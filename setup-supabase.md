@@ -1,53 +1,44 @@
-# Supabase Veritabanı Kurulum Rehberi
+# Supabase Database Setup Guide
 
-## 1. Supabase Connection String Kontrolü
+## 1. Checking Supabase Connection String
 
-Supabase dashboard'da:
-1. Project Settings > Database
-2. Connection String bölümüne gidin
-3. "URI" formatını seçin
-4. Connection string'i kopyalayın
+In Supabase dashboard:
+1. Go to Project Settings > Database
+2. Go to the Connection String section
+3. Select the "URI" format
+4. Copy the connection string
 
-## 2. .env Dosyasına Ekleyin
+## 2. Add to .env File
 
-`.env` dosyanıza şu formatta ekleyin:
+Add to your `.env` file in the following format:
 
 ```env
 DATABASE_URL="postgresql://postgres:postgres@db.faxjmkufrcvdyhxpjxxz.supabase.co:5432/postgres?sslmode=require"
 ```
 
-**Önemli:** 
-- SSL parametresi ekleyin: `?sslmode=require`
-- Veya Supabase'in connection pooling URL'ini kullanın (port 6543)
+**Important:** 
+- Add the SSL parameter: `?sslmode=require`
+- Or use Supabase's connection pooling URL (port 6543)
 
-## 3. Connection Pooling URL (Alternatif)
+## 3. Connection Pooling URL (Alternative)
 
-Supabase'de "Connection Pooling" bölümünden alınan URL:
+URL obtained from Supabase's "Connection Pooling" section:
 
 ```env
 DATABASE_URL="postgresql://postgres.faxjmkufrcvdyhxpjxxz:postgres@aws-0-eu-central-1.pooler.supabase.com:6543/postgres?sslmode=require"
 ```
 
-## 4. Veritabanını Kurma
+## 4. Setting Up the Database
 
-Bağlantı başarılı olduktan sonra:
+After successful connection:
 
 ```bash
 npx prisma generate
 npx prisma db push
 ```
 
-## 5. Sorun Giderme
+## 5. Troubleshooting
 
-- Supabase projesinin aktif olduğundan emin olun
-- Firewall ayarlarını kontrol edin
-- Connection string'deki kullanıcı adı ve şifrenin doğru olduğundan emin olun
-
-
-
-
-
-
-
-
-
+- Make sure the Supabase project is active
+- Check firewall settings
+- Ensure the username and password in the connection string are correct

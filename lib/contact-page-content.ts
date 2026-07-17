@@ -33,12 +33,12 @@ export const contactPageContent = {
     {
       question: "Do you offer support for custom integrations?",
       answer:
-        "Yes. Enterprise customers can discuss custom integration requirements with our team. We support WooCommerce, Shopify, WordPress, and custom API setups.",
+        "Yes. Enterprise customers can discuss custom integration requirements with our team. We support WooCommerce, WordPress, and custom API setups.",
     },
     {
       question: "How do I embed the chat widget on my website?",
       answer:
-        "Copy the one-line JavaScript snippet from your chatbot dashboard and paste it into your site before the closing body tag. WordPress and Shopify users have dedicated integration paths.",
+        "Copy the one-line JavaScript snippet from your chatbot dashboard and paste it into your site before the closing body tag. WordPress users have a dedicated integration path.",
     },
   ] satisfies ContactFaq[],
 };

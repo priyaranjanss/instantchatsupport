@@ -66,7 +66,7 @@ export default function NotificationDropdown() {
         setUnreadCount(data.count);
       }
     } catch (error: any) {
-      // AbortError'ı ignore et (sayfa geçişi sırasında normal)
+      // Ignore AbortError (normal during page navigation)
       if (error.name !== 'AbortError') {
         console.error("Failed to fetch unread count:", error);
       }
@@ -210,16 +210,16 @@ export default function NotificationDropdown() {
     // Initial fetch
     fetchUnreadCount(abortController.signal);
 
-    // Page Visibility API - sadece sayfa görünürken poll et
+    // Page Visibility API - only poll when page is visible
     const handleVisibilityChange = () => {
       if (document.hidden) {
-        // Sayfa gizliyken interval'ı temizle
+        // Clear interval when page is hidden
         if (interval) {
           clearInterval(interval);
           interval = null;
         }
       } else {
-        // Sayfa görünür olduğunda hemen kontrol et ve interval'ı başlat
+        // When page becomes visible, check immediately and start interval
         fetchUnreadCount(abortController.signal);
         if (!interval) {
           interval = setInterval(() => {
@@ -243,7 +243,7 @@ export default function NotificationDropdown() {
     return () => {
       if (interval) clearInterval(interval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      abortController.abort(); // Tüm pending istekleri iptal et
+      abortController.abort(); // Cancel all pending requests
     };
   }, []);
 

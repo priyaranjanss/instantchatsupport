@@ -67,7 +67,6 @@ model Chatbot {
   aiEnabled                    Boolean         @default(true)
   aiModel                      String          @default("gpt-3.5-turbo")
   aiInstructions               String          @default("You are a helpful customer support assistant.")
-  language                     String          @default("en")
   mode                         String          @default("auto")
   isActive                     Boolean         @default(true)
   domains                      String[]        @default([])
@@ -76,10 +75,6 @@ model Chatbot {
   appearanceSettings           Json?
   woocommerceDomain            String?
   woocommerceEnabled           Boolean         @default(false)
-  shopifyAdminApiToken         String?
-  shopifyEnabled               Boolean         @default(false)
-  shopifyStoreUrl              String?
-  shopifyStorefrontAccessToken String?
   woocommerceAppPassword       String?
   woocommerceUsername          String?
   responseStyle                String          @default("balanced")

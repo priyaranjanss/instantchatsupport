@@ -1,13 +1,13 @@
 # ChatFlow
 
-AI-powered, embeddable customer support chatbot platform with multi-model AI support, e-commerce integrations (WooCommerce & Shopify), and an admin dashboard for managing bots, conversations, and subscriptions.
+AI-powered, embeddable customer support chatbot platform with multi-model AI support, WooCommerce integration, and an admin dashboard for managing bots, conversations, and subscriptions.
 
 ## Key Features
 
 - Multi-model AI support (OpenAI, Gemini, OpenRouter)
 - Embeddable widget for websites
 - Knowledge-base with embeddings for semantic search
-- E-commerce integrations (WooCommerce, Shopify)
+- WooCommerce integration (optional)
 - Role-based access and multi-tenant support
 - Admin dashboard, billing (Stripe, PayPal), and ticketing
 

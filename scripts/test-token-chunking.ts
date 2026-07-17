@@ -6,42 +6,42 @@
 import { chunkTextByTokens, getTokenCount, chunkText } from "../lib/token-utils";
 
 // Test text samples
-const shortText = "Bu kısa bir test metnidir.";
+const shortText = "This is a short test text.";
 
 const mediumText = `
-Yapay zeka (AI), bilgisayarların insan benzeri düşünme ve öğrenme yeteneklerini geliştirmeyi amaçlayan bir bilim dalıdır. 
-Modern AI sistemleri, makine öğrenimi ve derin öğrenme tekniklerini kullanarak karmaşık problemleri çözebilir.
-Chatbot'lar, müşteri hizmetlerinde AI'ın en yaygın kullanım alanlarından biridir.
-RAG (Retrieval Augmented Generation) sistemleri, AI modellerinin bilgi tabanından ilgili bilgileri alarak daha doğru cevaplar vermesini sağlar.
+Artificial intelligence (AI) is a branch of science that aims to develop human-like thinking and learning capabilities in computers. 
+Modern AI systems can solve complex problems using machine learning and deep learning techniques.
+Chatbots are one of the most common use cases of AI in customer service.
+RAG (Retrieval Augmented Generation) systems enable AI models to provide more accurate answers by retrieving relevant information from a knowledge base.
 `;
 
 const longText = `
-Retrieval Augmented Generation (RAG) sistemi, büyük dil modellerinin (LLM) doğruluğunu artırmak için kullanılan gelişmiş bir tekniktir.
-Bu sistem, modelin yanıt vermeden önce ilgili bilgi kaynaklarını aramasını ve bulmasını sağlar.
+Retrieval Augmented Generation (RAG) is an advanced technique used to improve the accuracy of large language models (LLMs).
+This system allows the model to search and find relevant information sources before responding.
 
-RAG sisteminin temel bileşenleri şunlardır:
+The main components of the RAG system are:
 
-1. Veri Hazırlama: Bilgi tabanındaki metinler işlenir ve chunk'lara bölünür. Her chunk, anlamsal içeriğini koruyacak şekilde optimize edilir.
-   Bu aşamada token-based chunking kullanmak, karakter bazlı chunking'e göre daha doğru sonuçlar verir.
+1. Data Preparation: Texts in the knowledge base are processed and divided into chunks. Each chunk is optimized to preserve its semantic content.
+   Using token-based chunking at this stage provides more accurate results compared to character-based chunking.
 
-2. Embedding Oluşturma: Her chunk için vektorel temsiller (embeddings) oluşturulur. OpenAI, Gemini veya Sentence Transformers gibi
-   farklı embedding modelleri kullanılabilir. Her modelin avantajları ve dezavantajları vardır.
+2. Embedding Creation: Vector representations (embeddings) are created for each chunk. Different embedding models such as OpenAI, Gemini, or Sentence Transformers
+   can be used. Each model has its own advantages and disadvantages.
 
-3. Vektör Veritabanı: Oluşturulan embedding'ler pgvector gibi bir vektör veritabanında saklanır. Bu, hızlı similarity search
-   yapmayı mümkün kılar. IVFFlat veya HNSW gibi indexleme teknikleri performansı artırır.
+3. Vector Database: The generated embeddings are stored in a vector database such as pgvector. This enables fast similarity search.
+   Indexing techniques like IVFFlat or HNSW improve performance.
 
-4. Semantic Search: Kullanıcı sorgusu geldiğinde, sorgu da embedding'e çevrilir ve vektör veritabanında cosine similarity
-   kullanılarak en alakalı chunk'lar bulunur.
+4. Semantic Search: When a user query arrives, the query is also converted to an embedding and the most relevant chunks are found
+   in the vector database using cosine similarity.
 
-5. Context Building: Bulunan chunk'lar, AI modeline context olarak verilir. Model bu context'i kullanarak daha doğru ve
-   bilgilendirici cevaplar üretir.
+5. Context Building: The found chunks are provided as context to the AI model. The model uses this context to produce more accurate
+   and informative responses.
 
-Chunking stratejileri RAG sisteminin performansını doğrudan etkiler. Çok büyük chunk'lar gereksiz bilgi içerebilirken,
-çok küçük chunk'lar yeterli context sağlamayabilir. Optimal chunk boyutu genellikle 200-300 token arasındadır.
+Chunking strategies directly affect the performance of the RAG system. Very large chunks may contain unnecessary information,
+while very small chunks may not provide enough context. The optimal chunk size is typically between 200-300 tokens.
 
-Overlap mekanizması da önemlidir. Chunk'lar arasında %15-20 overlap kullanmak, chunk sınırlarında bilgi kaybını önler.
-Token-based chunking, karakter bazlı chunking'e göre daha tutarlı chunk boyutları sağlar çünkü farklı diller ve
-karakterler farklı sayıda token'a karşılık gelir.
+The overlap mechanism is also important. Using 15-20% overlap between chunks prevents information loss at chunk boundaries.
+Token-based chunking provides more consistent chunk sizes compared to character-based chunking because different languages and
+characters correspond to different numbers of tokens.
 `;
 
 console.log("=== TOKEN-BASED CHUNKING TEST ===\n");
@@ -110,7 +110,7 @@ charChunks.forEach((chunk, i) => {
 
 // Test 5: Sentence preservation
 console.log("\n5. SENTENCE PRESERVATION TEST");
-const testText = "İlk cümle burada. İkinci cümle şimdi geliyor. Üçüncü cümle de var. Dördüncü ve son cümle!";
+const testText = "First sentence here. Second sentence coming now. There is also a third sentence. Fourth and final sentence!";
 console.log(`Text: "${testText}"`);
 console.log(`Token count: ${getTokenCount(testText)}`);
 

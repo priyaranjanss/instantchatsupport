@@ -1,306 +1,304 @@
-# ChatFlow - Önde Gelen Özellikler (Diğer Scriptlere Kıyasla)
+# ChatFlow - Standout Features (vs Other Scripts)
 
-Bu doküman, ChatFlow platformunun diğer chatbot scriptlerine kıyasla öne çıkan ve rekabet avantajı sağlayan özelliklerini listeler.
+This document lists the standout features of the ChatFlow platform that provide a competitive advantage compared to other chatbot scripts.
 
-## 🏆 En Öne Çıkan 10 Özellik
+## 🏆 Top 10 Features
 
-### 1. 🤖 Çoklu AI Model Desteği (Gemini + OpenAI)
-**Diğer scriptlerden farkı:**
-- ✅ **Google Gemini entegrasyonu** (en uygun fiyat/performans oranı)
-- ✅ **OpenAI GPT-3.5, GPT-4, GPT-4o, GPT-5** desteği
-- ✅ Kullanıcı istediği AI modelini seçebilir
-- ✅ Model bazlı otomatik özellik seçimi (vision, function calling)
-- ✅ AI model değiştirme esnekliği
+### 1. 🤖 Multi AI Model Support (Gemini + OpenAI)
+**Difference from other scripts:**
+- ✅ **Google Gemini integration** (best price/performance ratio)
+- ✅ **OpenAI GPT-3.5, GPT-4, GPT-4o, GPT-5** support
+- ✅ Users can choose their preferred AI model
+- ✅ Model-based automatic feature selection (vision, function calling)
+- ✅ AI model switching flexibility
 
-**Rekabet avantajı:** Çoğu chatbot scripti sadece OpenAI kullanır. Gemini entegrasyonu maliyet avantajı sağlar.
-
----
-
-### 2. 🛒 Çift E-Ticaret Entegrasyonu (WooCommerce + Shopify)
-**Diğer scriptlerden farkı:**
-- ✅ **WooCommerce** tam entegrasyonu (REST API)
-- ✅ **Shopify** tam entegrasyonu (Storefront API)
-- ✅ **AI destekli ürün arama** - Doğal dil ile ürün bulma
-- ✅ **Sepet yönetimi** - Widget içinden sepet işlemleri
-- ✅ **Sipariş takibi** - Email/numara ile sipariş sorgulama
-- ✅ **Filtreleme:** Fiyat aralığı, kategori, marka, renk, beden, stok durumu
-- ✅ **Akıllı ürün önerileri** - "Başka ürünler göster" desteği
-- ✅ **Kampanya/indirim ürünleri** otomatik tespiti
-
-**Rekabet avantajı:** Çoğu chatbot scripti e-ticaret entegrasyonu sunmaz veya sadece bir platform destekler. İki platform desteği nadirdir.
+**Competitive advantage:** Most chatbot scripts only use OpenAI. Gemini integration provides cost advantage.
 
 ---
 
-### 3. 📸 Görüntü Analizi (Image Recognition)
-**Diğer scriptlerden farkı:**
-- ✅ **Vision-capable AI modelleri** ile görüntü analizi
-- ✅ Kullanıcılar fotoğraf gönderebilir
-- ✅ AI görüntüyü analiz edip yanıt verebilir
-- ✅ Ürün tanıma, sorun tespiti, görsel destek
-- ✅ Otomatik model seçimi (vision destekli modeller)
+### 2. 🛒 WooCommerce Integration
+**Difference from other scripts:**
+- ✅ **WooCommerce** full integration (REST API)
+- ✅ **AI-powered product search** - Find products with natural language
+- ✅ **Order tracking** - Order lookup by email/number
+- ✅ **Filtering:** Price range, category, brand, color, size, stock status
+- ✅ **Smart product recommendations** - "Show other products" support
+- ✅ **Campaign/discount products** automatic detection
 
-**Rekabet avantajı:** Çoğu chatbot scripti görüntü analizi sunmaz. Bu özellik özellikle e-ticaret ve teknik destek için kritiktir.
-
----
-
-### 4. 📚 Knowledge Base (Bilgi Tabanı) Sistemi
-**Diğer scriptlerden farkı:**
-- ✅ **Sınırsız knowledge base entry** oluşturma
-- ✅ **Başlık ve içerik** ile yapılandırılmış bilgi
-- ✅ **Aktif/Pasif** durum kontrolü
-- ✅ AI, knowledge base'i otomatik kullanır
-- ✅ **Context-aware** bilgi kullanımı
-- ✅ **PDF ve metin dosyası** desteği (upload ile)
-
-**Rekabet avantajı:** Çoğu chatbot scripti basit FAQ sistemi sunar. Yapılandırılmış knowledge base sistemi daha güçlü ve esnektir.
+**Competitive advantage:** Most chatbot scripts don't offer e-commerce integration or have limited support.
 
 ---
 
-### 5. 🎯 Otomatik Lead Capture (Müşteri Adayı Yakalama)
-**Diğer scriptlerden farkı:**
-- ✅ **AI destekli lead tespiti** - Konuşmalardan otomatik çıkarım
-- ✅ **Email, telefon, şirket adı** otomatik yakalama
-- ✅ **Lead dashboard** - Tüm lead'leri görüntüleme
-- ✅ **Lead detayları** - Her lead için konuşma geçmişi
+### 3. 📸 Image Recognition
+**Difference from other scripts:**
+- ✅ Image analysis with **Vision-capable AI models**
+- ✅ Users can send photos
+- ✅ AI can analyze the image and respond
+- ✅ Product recognition, issue detection, visual support
+- ✅ Automatic model selection (vision-capable models)
+
+**Competitive advantage:** Most chatbot scripts don't offer image analysis. This feature is critical especially for e-commerce and technical support.
+
+---
+
+### 4. 📚 Knowledge Base System
+**Difference from other scripts:**
+- ✅ **Unlimited knowledge base entries** creation
+- ✅ Structured information with **title and content**
+- ✅ **Active/Inactive** status control
+- ✅ AI automatically uses the knowledge base
+- ✅ **Context-aware** information usage
+- ✅ **PDF and text file** support (via upload)
+
+**Competitive advantage:** Most chatbot scripts offer a simple FAQ system. A structured knowledge base system is more powerful and flexible.
+
+---
+
+### 5. 🎯 Automatic Lead Capture
+**Difference from other scripts:**
+- ✅ **AI-powered lead detection** - Automatic extraction from conversations
+- ✅ **Email, phone, company name** automatic capture
+- ✅ **Lead dashboard** - View all leads
+- ✅ **Lead details** - Conversation history for each lead
 - ✅ **Lead export** - CSV/Excel export
-- ✅ **Lead istatistikleri** - Dashboard'da görselleştirme
-- ✅ **Kullanıcı bazlı bildirimler** - Lead yakalandığında bildirim
+- ✅ **Lead statistics** - Visualization on dashboard
+- ✅ **User-based notifications** - Notification when a lead is captured
 
-**Rekabet avantajı:** Çoğu chatbot scripti manuel lead toplama yapar. AI destekli otomatik lead capture zaman ve verimlilik kazandırır.
-
----
-
-### 6. 🎫 Ticket (Destek Bileti) Sistemi
-**Diğer scriptlerden farkı:**
-- ✅ **Konuşmadan ticket oluşturma** - Tek tıkla
-- ✅ **Ticket yönetimi** - Açık/Kapalı durum takibi
-- ✅ **Ticket mesajlaşma** - Ticket içinde iletişim
-- ✅ **Admin ticket görüntüleme** - Tüm ticket'ları yönetme
-- ✅ **Kullanıcı ticket görüntüleme** - Kendi ticket'larını görme
-- ✅ **Ticket durum güncelleme** - Çözüldü/Beklemede/İşlemde
-
-**Rekabet avantajı:** Çoğu chatbot scripti sadece konuşma yönetimi sunar. Entegre ticket sistemi profesyonel destek için kritiktir.
+**Competitive advantage:** Most chatbot scripts collect leads manually. AI-powered automatic lead capture saves time and improves efficiency.
 
 ---
 
-### 7. 🔔 Gelişmiş Bildirim Sistemi
-**Diğer scriptlerden farkı:**
-- ✅ **Kullanıcı bazlı bildirimler** - Ziyaretçi hesabı varsa ona bildirim
-- ✅ **Admin bildirimleri** - Sistem yöneticisine bildirim
-- ✅ **Bildirim şablonları** - Özelleştirilebilir bildirim mesajları
-- ✅ **Bildirim tipleri:**
-  - Yeni mesaj
-  - İnsan ajanı isteği
-  - Yeni lead yakalandı
-  - Ticket oluşturuldu
-  - Abonelik güncellemeleri
-- ✅ **Okunmamış bildirim sayısı** - Real-time güncelleme
-- ✅ **Bildirim dropdown** - Dashboard'da hızlı erişim
+### 6. 🎫 Ticket System
+**Difference from other scripts:**
+- ✅ **Create ticket from conversation** - One-click
+- ✅ **Ticket management** - Open/Closed status tracking
+- ✅ **Ticket messaging** - Communication within ticket
+- ✅ **Admin ticket view** - Manage all tickets
+- ✅ **User ticket view** - View own tickets
+- ✅ **Ticket status update** - Resolved/Pending/In Progress
 
-**Rekabet avantajı:** Çoğu chatbot scripti basit email bildirimleri sunar. Gelişmiş bildirim sistemi kullanıcı deneyimini artırır.
+**Competitive advantage:** Most chatbot scripts only offer conversation management. An integrated ticket system is critical for professional support.
 
 ---
 
-### 8. 🌍 90+ Dil Desteği
-**Diğer scriptlerden farkı:**
-- ✅ **90+ dil seçeneği** - Chatbot dil ayarı
-- ✅ **Bölgesel varyantlar** - en-US, en-GB, pt-BR, pt-PT gibi
-- ✅ **AI çok dilli yanıt** - Seçilen dilde otomatik yanıt
-- ✅ **Widget çok dilli** - Widget arayüzü dil desteği
-- ✅ **Kolay dil ekleme** - Yeni diller kolayca eklenebilir
+### 7. 🔔 Advanced Notification System
+**Difference from other scripts:**
+- ✅ **User-based notifications** - Notification to visitor if they have an account
+- ✅ **Admin notifications** - Notification to system admin
+- ✅ **Notification templates** - Customizable notification messages
+- ✅ **Notification types:**
+  - New message
+  - Human agent request
+  - New lead captured
+  - Ticket created
+  - Subscription updates
+- ✅ **Unread notification count** - Real-time update
+- ✅ **Notification dropdown** - Quick access on dashboard
 
-**Rekabet avantajı:** Çoğu chatbot scripti 5-10 dil destekler. 90+ dil desteği global pazara açılım sağlar.
-
----
-
-### 9. 💳 Stripe Abonelik Sistemi
-**Diğer scriptlerden farkı:**
-- ✅ **Tam Stripe entegrasyonu** - Checkout, webhook, subscription
-- ✅ **4 abonelik planı:**
-  - Free: 1 chatbot, 50 konuşma/ay
-  - Starter: 3 chatbot, 500 konuşma/ay, $29/ay
-  - Professional: 10 chatbot, 2000 konuşma/ay, $79/ay
-  - Enterprise: Sınırsız, özel fiyatlandırma
-- ✅ **Otomatik limit kontrolü** - Plan limitlerine göre kısıtlama
-- ✅ **Abonelik yönetimi** - Upgrade/downgrade, iptal
-- ✅ **Webhook entegrasyonu** - Otomatik abonelik güncellemeleri
-- ✅ **Fiyat ID yönetimi** - Admin panelden Stripe fiyat ID'leri
-
-**Rekabet avantajı:** Çoğu chatbot scripti tek seferlik ödeme veya manuel abonelik yönetimi sunar. Otomatik Stripe entegrasyonu profesyonel SaaS için kritiktir.
+**Competitive advantage:** Most chatbot scripts offer simple email notifications. An advanced notification system improves user experience.
 
 ---
 
-### 10. 🎨 Gelişmiş Widget Özelleştirme
-**Diğer scriptlerden farkı:**
-- ✅ **Renk özelleştirme** - Primary color, background, text
-- ✅ **Pozisyon seçimi** - Bottom-right, bottom-left
-- ✅ **Welcome message** - Özelleştirilebilir hoş geldin mesajı
-- ✅ **Placeholder text** - Input placeholder özelleştirme
-- ✅ **Widget boyutu** - Küçük/Orta/Büyük seçenekleri
-- ✅ **Animasyonlar** - Smooth açılma/kapanma
-- ✅ **Responsive tasarım** - Mobil/tablet/desktop uyumlu
-- ✅ **Dark mode hazır** - Altyapı mevcut
+### 8. 🌍 90+ Language Support
+**Difference from other scripts:**
+- ✅ **90+ language options** - Chatbot language setting
+- ✅ **Regional variants** - en-US, en-GB, pt-BR, pt-PT etc.
+- ✅ **AI multilingual response** - Automatic response in selected language
+- ✅ **Multilingual widget** - Widget interface language support
+- ✅ **Easy language addition** - New languages can be added easily
 
-**Rekabet avantajı:** Çoğu chatbot scripti sınırlı özelleştirme sunar. Gelişmiş widget özelleştirme marka uyumu için kritiktir.
+**Competitive advantage:** Most chatbot scripts support 5-10 languages. 90+ language support enables global market reach.
 
 ---
 
-## 🚀 Diğer Öne Çıkan Özellikler
+### 9. 💳 Stripe Subscription System
+**Difference from other scripts:**
+- ✅ **Full Stripe integration** - Checkout, webhook, subscription
+- ✅ **4 subscription plans:**
+  - Free: 1 chatbot, 50 conversations/month
+  - Starter: 3 chatbots, 500 conversations/month, $29/month
+  - Professional: 10 chatbots, 2000 conversations/month, $79/month
+  - Enterprise: Unlimited, custom pricing
+- ✅ **Automatic limit control** - Restriction based on plan limits
+- ✅ **Subscription management** - Upgrade/downgrade, cancel
+- ✅ **Webhook integration** - Automatic subscription updates
+- ✅ **Price ID management** - Stripe price IDs from admin panel
 
-### 11. 📊 Gelişmiş Analytics ve Raporlama
-- Dashboard'da görsel istatistikler
-- Konuşma sayıları, ortalama yanıt süreleri
-- En çok sorulan sorular
-- Chatbot performans metrikleri
-- Lead istatistikleri
-- Kullanıcı aktivite takibi
+**Competitive advantage:** Most chatbot scripts offer one-time payment or manual subscription management. Automatic Stripe integration is critical for a professional SaaS.
 
-### 12. 🔒 Güvenlik Özellikleri
-- **CORS koruması** - Domain bazlı erişim kontrolü
-- **JWT authentication** - Güvenli token tabanlı kimlik doğrulama
-- **Role-based access control** - Admin/User rolleri
+---
+
+### 10. 🎨 Advanced Widget Customization
+**Difference from other scripts:**
+- ✅ **Color customization** - Primary color, background, text
+- ✅ **Position selection** - Bottom-right, bottom-left
+- ✅ **Welcome message** - Customizable welcome message
+- ✅ **Placeholder text** - Input placeholder customization
+- ✅ **Widget size** - Small/Medium/Large options
+- ✅ **Animations** - Smooth open/close
+- ✅ **Responsive design** - Mobile/tablet/desktop compatible
+- ✅ **Dark mode ready** - Infrastructure available
+
+**Competitive advantage:** Most chatbot scripts offer limited customization. Advanced widget customization is critical for brand alignment.
+
+---
+
+## 🚀 Other Standout Features
+
+### 11. 📊 Advanced Analytics and Reporting
+- Visual statistics on dashboard
+- Conversation counts, average response times
+- Most frequently asked questions
+- Chatbot performance metrics
+- Lead statistics
+- User activity tracking
+
+### 12. 🔒 Security Features
+- **CORS protection** - Domain-based access control
+- **JWT authentication** - Secure token-based authentication
+- **Role-based access control** - Admin/User roles
 - **Encrypted passwords** - bcrypt hash
-- **Rate limiting** - DDoS koruması (eklenebilir)
-- **Widget security** - Güvenli widget entegrasyonu
+- **Rate limiting** - DDoS protection (addable)
+- **Widget security** - Secure widget integration
 
 ### 13. 💬 Real-Time Live Chat
-- **Socket.io** entegrasyonu
-- Anlık mesajlaşma
+- **Socket.io** integration
+- Instant messaging
 - Typing indicator
-- Online durum takibi
-- Çoklu ajan desteği
-- Konuşma transferi
+- Online status tracking
+- Multi-agent support
+- Conversation transfer
 
 ### 14. 📱 WordPress Plugin
-- Hazır WordPress plugin
-- Kolay kurulum
-- Widget otomatik entegrasyonu
-- Plugin ayarları
+- Ready WordPress plugin
+- Easy installation
+- Automatic widget integration
+- Plugin settings
 
-### 15. 🔄 Otomatik Konuşma Analizi
-- AI destekli konuşma analizi
-- Lead otomatik tespiti
-- Konuşma kategorilendirme
-- Sentiment analizi (altyapı mevcut)
+### 15. 🔄 Automatic Conversation Analysis
+- AI-powered conversation analysis
+- Automatic lead detection
+- Conversation categorization
+- Sentiment analysis (infrastructure available)
 
-### 16. 📧 Email Entegrasyonu
-- SMTP desteği
-- Email doğrulama
-- Şifre sıfırlama emaili
-- Bildirim emaili (altyapı mevcut)
+### 16. 📧 Email Integration
+- SMTP support
+- Email verification
+- Password reset email
+- Notification email (infrastructure available)
 
-### 17. 🎯 SEO Optimizasyonu
-- Site ayarlarından SEO yönetimi
-- Meta tags yönetimi
-- Keywords yönetimi
-- Open Graph desteği
+### 17. 🎯 SEO Optimization
+- SEO management from site settings
+- Meta tags management
+- Keywords management
+- Open Graph support
 
-### 18. 🏗️ Modern Teknoloji Stack
-- **Next.js 16** - En güncel React framework
-- **TypeScript** - Type-safe kod
-- **Prisma ORM** - Modern database yönetimi
+### 18. 🏗️ Modern Technology Stack
+- **Next.js 16** - Latest React framework
+- **TypeScript** - Type-safe code
+- **Prisma ORM** - Modern database management
 - **Radix UI** - Accessible component library
 - **Tailwind CSS** - Modern styling
 - **Socket.io** - Real-time communication
 
 ### 19. 📦 Standalone Deployment
-- Standalone build desteği
-- Docker hazır
-- Vercel/Railway/DigitalOcean uyumlu
-- Kolay deployment
+- Standalone build support
+- Docker ready
+- Vercel/Railway/DigitalOcean compatible
+- Easy deployment
 
-### 20. 📚 Kapsamlı Dokümantasyon
-- Detaylı kurulum rehberi
-- API keys rehberi
-- Admin setup rehberi
-- Deployment rehberi
-- Build rehberi
-- Feature dokümantasyonu
-- HTML dokümantasyon
+### 20. 📚 Comprehensive Documentation
+- Detailed installation guide
+- API keys guide
+- Admin setup guide
+- Deployment guide
+- Build guide
+- Feature documentation
+- HTML documentation
 
 ---
 
-## 💡 Rekabet Analizi
+## 💡 Competitive Analysis
 
-### Diğer Popüler Chatbot Scriptleri ile Karşılaştırma
+### Comparison with Other Popular Chatbot Scripts
 
-| Özellik | ChatFlow | Diğer Scriptler |
+| Feature | ChatFlow | Other Scripts |
 |---------|----------|-----------------|
-| **AI Modelleri** | Gemini + OpenAI | Genelde sadece OpenAI |
-| **E-Ticaret** | WooCommerce + Shopify | Genelde yok veya tek platform |
-| **Görüntü Analizi** | ✅ Var | ❌ Çoğunda yok |
-| **Knowledge Base** | ✅ Gelişmiş | ⚠️ Basit FAQ |
-| **Lead Capture** | ✅ AI destekli otomatik | ⚠️ Manuel |
-| **Ticket Sistemi** | ✅ Entegre | ❌ Çoğunda yok |
-| **Bildirimler** | ✅ Gelişmiş | ⚠️ Basit |
-| **Dil Desteği** | ✅ 90+ dil | ⚠️ 5-10 dil |
-| **Abonelik** | ✅ Stripe otomatik | ⚠️ Manuel veya yok |
-| **Widget Özelleştirme** | ✅ Gelişmiş | ⚠️ Sınırlı |
-| **WordPress Plugin** | ✅ Hazır | ❌ Çoğunda yok |
-| **Real-Time Chat** | ✅ Socket.io | ⚠️ Bazılarında yok |
-| **Analytics** | ✅ Gelişmiş | ⚠️ Basit |
-| **Dokümantasyon** | ✅ Kapsamlı | ⚠️ Sınırlı |
+| **AI Models** | Gemini + OpenAI | Usually only OpenAI |
+| **E-Commerce** | WooCommerce | Usually none or single platform |
+| **Image Analysis** | ✅ Yes | ❌ Most don't have |
+| **Knowledge Base** | ✅ Advanced | ⚠️ Simple FAQ |
+| **Lead Capture** | ✅ AI-powered automatic | ⚠️ Manual |
+| **Ticket System** | ✅ Integrated | ❌ Most don't have |
+| **Notifications** | ✅ Advanced | ⚠️ Basic |
+| **Language Support** | ✅ 90+ languages | ⚠️ 5-10 languages |
+| **Subscription** | ✅ Stripe automatic | ⚠️ Manual or none |
+| **Widget Customization** | ✅ Advanced | ⚠️ Limited |
+| **WordPress Plugin** | ✅ Ready | ❌ Most don't have |
+| **Real-Time Chat** | ✅ Socket.io | ⚠️ Some don't have |
+| **Analytics** | ✅ Advanced | ⚠️ Basic |
+| **Documentation** | ✅ Comprehensive | ⚠️ Limited |
 
 ---
 
-## 🎯 Hedef Kullanıcılar İçin Avantajlar
+## 🎯 Advantages by Target Users
 
-### E-Ticaret İşletmeleri
-- ✅ WooCommerce ve Shopify desteği
-- ✅ Sepet yönetimi
-- ✅ Sipariş takibi
-- ✅ Ürün arama ve önerileri
+### E-Commerce Businesses
+- ✅ WooCommerce support
+- ✅ Cart management
+- ✅ Order tracking
+- ✅ Product search and recommendations
 
-### SaaS Şirketleri
-- ✅ Teknik destek için ticket sistemi
-- ✅ Knowledge base ile dokümantasyon
-- ✅ Lead capture ile müşteri adayı toplama
-- ✅ Çoklu dil desteği ile global pazar
+### SaaS Companies
+- ✅ Ticket system for technical support
+- ✅ Documentation with knowledge base
+- ✅ Lead capture for collecting prospects
+- ✅ Global market with multi-language support
 
-### Küçük İşletmeler
-- ✅ Kolay kurulum
-- ✅ Uygun fiyatlı planlar
-- ✅ WordPress plugin ile kolay entegrasyon
-- ✅ Kapsamlı dokümantasyon
+### Small Businesses
+- ✅ Easy installation
+- ✅ Affordable plans
+- ✅ Easy integration with WordPress plugin
+- ✅ Comprehensive documentation
 
-### Büyük Kuruluşlar
-- ✅ Enterprise plan ile sınırsız kullanım
-- ✅ Özel fiyatlandırma
-- ✅ Gelişmiş analytics
-- ✅ Çoklu kullanıcı yönetimi
+### Large Enterprises
+- ✅ Unlimited usage with Enterprise plan
+- ✅ Custom pricing
+- ✅ Advanced analytics
+- ✅ Multi-user management
 
 ---
 
-## 🚀 Gelecek Özellikler (Roadmap)
+## 🚀 Future Features (Roadmap)
 
-- [ ] WhatsApp entegrasyonu
-- [ ] Facebook Messenger entegrasyonu
-- [ ] Email bildirimleri
-- [ ] Chatbot özel eğitimi
+- [ ] WhatsApp integration
+- [ ] Facebook Messenger integration
+- [ ] Email notifications
+- [ ] Custom chatbot training
 - [ ] A/B testing
-- [ ] Gelişmiş analytics (grafik görselleştirme)
-- [ ] API erişimi (dış entegrasyonlar)
-- [ ] Chatbot şablonları
-- [ ] Çok dilli arayüz
-- [ ] Mobil uygulama
+- [ ] Advanced analytics (chart visualization)
+- [ ] API access (external integrations)
+- [ ] Chatbot templates
+- [ ] Multilingual interface
+- [ ] Mobile app
 
 ---
 
-## 📈 Sonuç
+## 📈 Conclusion
 
-ChatFlow, diğer chatbot scriptlerine kıyasla şu alanlarda öne çıkıyor:
+ChatFlow stands out compared to other chatbot scripts in the following areas:
 
-1. **Teknoloji:** En güncel stack (Next.js 16, TypeScript, Prisma)
-2. **AI Desteği:** Çoklu model (Gemini + OpenAI)
-3. **E-Ticaret:** İki platform desteği (WooCommerce + Shopify)
-4. **Özellikler:** Görüntü analizi, lead capture, ticket sistemi
-5. **Özelleştirme:** Gelişmiş widget ve AI özelleştirme
-6. **Dokümantasyon:** Kapsamlı rehberler ve örnekler
-7. **Güvenlik:** CORS, JWT, role-based access
-8. **Ölçeklenebilirlik:** Multi-tenant SaaS yapısı
+1. **Technology:** Latest stack (Next.js 16, TypeScript, Prisma)
+2. **AI Support:** Multi-model (Gemini + OpenAI)
+3. **E-Commerce:** WooCommerce support
+4. **Features:** Image analysis, lead capture, ticket system
+5. **Customization:** Advanced widget and AI customization
+6. **Documentation:** Comprehensive guides and examples
+7. **Security:** CORS, JWT, role-based access
+8. **Scalability:** Multi-tenant SaaS structure
 
-Bu özellikler, ChatFlow'u piyasadaki en kapsamlı ve rekabetçi chatbot SaaS platformlarından biri yapıyor.
+These features make ChatFlow one of the most comprehensive and competitive chatbot SaaS platforms on the market.
 
 ---
 
-**Son Güncelleme:** 2024-12-08
+**Last Updated:** 2024-12-08

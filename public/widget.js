@@ -1628,7 +1628,7 @@
           <!-- Rating Section -->
           <div id="chatflow-rating-section" style="margin-bottom: 10px;">
             <p style="margin: 0 0 6px 0; font-size: 12px; color: #6b7280; font-weight: 500; text-align: center;">
-              Deneyiminizi değerlendirin
+              Rate your experience
             </p>
             <div id="chatflow-rating-stars" style="display: flex; justify-content: center; gap: 2px; margin-bottom: 10px;">
               <!-- Stars will be generated here -->
@@ -2586,13 +2586,7 @@
           const msg = messages[index];
           const sender = msg.sender === 'USER' ? 'user' : (msg.sender === 'AGENT' ? 'bot' : 'bot');
 
-          // Check for SHOW_CART tag and remove it (don't trigger cart on history load)
           let content = msg.content || '';
-          // Ultra-permissive regex
-          const showCartRegex = /\[\s*SHOW[-_]CART\s*\]/gi;
-          if (showCartRegex.test(content)) {
-            content = content.replace(showCartRegex, '').trim();
-          }
 
           // Check if message has file attachment
           if (msg.fileUrl) {
@@ -2762,22 +2756,7 @@
                 }
               }
 
-              // Check for SHOW_CART tag
               let content = msg.content || '';
-              // Ultra-permissive regex
-              const showCartRegex = /\[\s*SHOW[-_]CART\s*\]/gi;
-
-              if (showCartRegex.test(content)) {
-                console.log('ChatFlow Widget: [SHOW_CART] tag detected in polling, stripping and triggering cart...');
-                content = content.replace(showCartRegex, '').trim();
-
-                // Trigger cart display
-                setTimeout(function () {
-                  if (window.getShopifyCart) {
-                    window.getShopifyCart();
-                  }
-                }, 500);
-              }
 
               // Check if message has file attachment
               if (msg.fileUrl) {
@@ -2929,7 +2908,7 @@
       .catch(function (error) {
         console.error('ChatFlow Widget: Error getting AI response for PDF:', error);
         hideTyping();
-        showError('PDF analizi başarısız: ' + error.message);
+        showError('PDF analysis failed: ' + error.message);
       });
   }
 
@@ -3203,22 +3182,6 @@
           messageText = (data.cleanText && data.cleanText.trim()) || (data.response && data.response.trim()) || '';
         }
 
-        // Check for SHOW_CART tag
-        const showCartRegex = /\[\s*SHOW[-_]CART\s*\]/gi;
-        if (showCartRegex.test(messageText)) {
-          console.log('ChatFlow Widget: [SHOW_CART] tag detected in backend response, stripping and triggering cart...');
-          messageText = messageText.replace(showCartRegex, '').trim();
-
-          // Trigger cart display
-          setTimeout(function () {
-            if (window.getShopifyCart) {
-              window.getShopifyCart();
-            } else {
-              console.error('ChatFlow Widget: getShopifyCart function not found');
-            }
-          }, 500);
-        }
-
         // ALWAYS use JSON products/orders if available, don't fall back to markdown parsing
         if (hasProducts || hasOrders) {
           console.log('========================================');
@@ -3376,7 +3339,7 @@
         sendMessageToBackend(message);
       }).catch(function (error) {
         console.error('ChatFlow Widget: Failed to save user message:', error);
-        showError('Mesaj gönderilemedi. Lütfen tekrar deneyin.');
+        showError('Failed to send message. Please try again.');
         // Re-enable input
         const input = getElement('chatflow-input');
         const sendBtn = getElement('chatflow-send-btn');
@@ -3405,7 +3368,7 @@
     // Add chatbotId to formData for security validation
     formData.append('chatbotId', chatbotId);
 
-    // Upload to server (FormData kullanırken Content-Type header'ı ekleme, browser otomatik set eder)
+    // Upload to server (don't set Content-Type with FormData, browser sets it automatically)
     fetch(apiUrl + '/api/upload?chatbotId=' + encodeURIComponent(chatbotId), {
       method: 'POST',
       mode: 'cors',
@@ -3473,14 +3436,14 @@
           // If it's an image, send to AI for analysis
           if (data.type && data.type.startsWith('image/')) {
             const fullImageUrl = apiUrl + data.url;
-            const imageMessage = message || 'Bu görseli analiz eder misin?';
+            const imageMessage = message || 'Can you analyze this image?';
 
             // Send image to AI for analysis
             sendImageToAI(imageMessage, fullImageUrl);
           } else if (data.type === 'application/pdf') {
             // If it's a PDF, send to AI for analysis
             const fullPdfUrl = apiUrl + data.url;
-            const pdfMessage = message || 'Bu PDF dosyasını analiz eder misin? Önemli noktaları özetle.';
+            const pdfMessage = message || 'Can you analyze this PDF? Summarize the key points.';
 
             // Send PDF to AI for analysis
             sendPDFToAI(pdfMessage, fullPdfUrl);
@@ -3815,7 +3778,7 @@
       };
 
       const lastMessage = conv.lastMessage || 'No message';
-      const date = conv.updatedAt ? new Date(conv.updatedAt).toLocaleDateString('tr-TR', {
+      const date = conv.updatedAt ? new Date(conv.updatedAt).toLocaleDateString('en-US', {
         day: 'numeric',
         month: 'short',
         hour: '2-digit',
@@ -4093,7 +4056,7 @@
     recognition = new SpeechRecognition();
     recognition.continuous = false; // Stop after user stops speaking
     recognition.interimResults = true; // Show interim results
-    recognition.lang = 'tr-TR'; // Default to Turkish, can be changed based on chatbot language
+    recognition.lang = 'en-US';
 
     recognition.onstart = function () {
       console.log('ChatFlow Widget: Speech recognition started');
@@ -4131,19 +4094,19 @@
         micBtn.setAttribute('title', 'Voice input');
       }
 
-      let errorMsg = 'Ses tanıma hatası: ';
+      let errorMsg = 'Speech recognition error: ';
       switch (event.error) {
         case 'no-speech':
-          errorMsg = 'Ses algılanamadı. Lütfen tekrar deneyin.';
+          errorMsg = 'No speech detected. Please try again.';
           break;
         case 'audio-capture':
-          errorMsg = 'Mikrofon bulunamadı. Lütfen mikrofon izni verin.';
+          errorMsg = 'Microphone not found. Please grant microphone permission.';
           break;
         case 'not-allowed':
-          errorMsg = 'Mikrofon izni verilmedi. Lütfen tarayıcı ayarlarından izin verin.';
+          errorMsg = 'Microphone permission not granted. Please allow access in browser settings.';
           break;
         default:
-          errorMsg = 'Ses tanıma hatası: ' + event.error;
+          errorMsg = 'Speech recognition error: ' + event.error;
       }
 
       showError(errorMsg);
@@ -4163,7 +4126,7 @@
   // Toggle Speech Recognition
   function toggleSpeechRecognition() {
     if (!recognition) {
-      showError('Ses tanıma bu tarayıcıda desteklenmiyor.');
+      showError('Speech recognition is not supported in this browser.');
       return;
     }
 
@@ -4189,7 +4152,7 @@
         recognition.start();
       } catch (error) {
         console.error('ChatFlow Widget: Error starting speech recognition:', error);
-        showError('Ses tanıma başlatılamadı. Lütfen tekrar deneyin.');
+        showError('Could not start speech recognition. Please try again.');
       }
     }
   }
@@ -4221,9 +4184,9 @@
       products.push({
         name: finalName,
         image: imageUrl,
-        price: priceMatch ? priceMatch[1].trim() : 'Fiyat bilgisi yok',
-        stock: stockMatch ? stockMatch[1].trim() : 'Stok durumu bilinmiyor',
-        description: descMatch ? descMatch[1].trim() : 'Açıklama yok',
+        price: priceMatch ? priceMatch[1].trim() : 'No price information',
+        stock: stockMatch ? stockMatch[1].trim() : 'Stock status unknown',
+        description: descMatch ? descMatch[1].trim() : 'No description',
         link: linkMatch ? linkMatch[1].trim() : '#'
       });
 
@@ -4309,9 +4272,6 @@
     const decodedDesc = decodeHtmlEntities(productDesc);
     const decodedPrice = decodeHtmlEntities(productPrice);
 
-    // Store cart integrations are disabled — knowledge base mode only
-    const isShopifyEnabled = false;
-
     // Truncate product name to max 2 lines (approximately 60 characters)
     let displayName = decodedName;
     if (displayName.length > 60) {
@@ -4343,16 +4303,6 @@
           <div class="chatflow-product-stock" style="font-size: 12px; color: ${isInStock ? '#6ECF80' : '#ef4444'}; margin: 0;">${escapeHtml(stockDisplay)}</div>
         </div>
         <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px;">
-          ${isShopifyEnabled && variantId && isInStock ? `
-            <button class="chatflow-add-to-cart-button" data-variant-id="${escapeHtml(variantId)}" style="width: 100%; background: #10b981; color: white; border: none; padding: 12px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; height: 44px;" onmouseover="this.style.background='#059669'" onmouseout="this.style.background='#10b981'">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px;">
-                <circle cx="9" cy="21" r="1"></circle>
-                <circle cx="20" cy="21" r="1"></circle>
-                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-              </svg>
-              Add to Cart
-            </button>
-          ` : ''}
           <button class="chatflow-product-button" onclick="window.open('${sanitizeUrl(productLink)}', '_blank')" aria-label="View Product" style="width: 100%; background: transparent; color: #e5e7eb; border: 1.5px solid #4b5563; padding: 12px 16px; border-radius: 10px; font-weight: 500; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; height: 44px;" onmouseover="this.style.background='rgba(255,255,255,0.1)'; this.style.borderColor='#6b7280'" onmouseout="this.style.background='transparent'; this.style.borderColor='#4b5563'">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px;">
               <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>
@@ -4362,71 +4312,6 @@
         </div>
       </div>
     `;
-
-    // Add click handler for "Add to Cart" button
-    if (isShopifyEnabled && variantId && isInStock) {
-      const addToCartBtn = card.querySelector('.chatflow-add-to-cart-button');
-      if (addToCartBtn) {
-        addToCartBtn.addEventListener('click', function (e) {
-          e.preventDefault();
-          e.stopPropagation();
-
-          const btn = e.currentTarget;
-          const originalText = btn.innerHTML;
-
-          // Show loading state
-          btn.disabled = true;
-          btn.style.opacity = '0.6';
-          btn.innerHTML = `
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px; animation: spin 1s linear infinite;">
-              <circle cx="12" cy="12" r="10"></circle>
-            </svg>
-            Adding...
-          `;
-
-          // Add to cart
-          window.addToShopifyCart(variantId, 1)
-            .then(function (cart) {
-              // Show success state
-              btn.innerHTML = `
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;">
-                  <path d="M20 6L9 17l-5-5"></path>
-                </svg>
-                Added!
-              `;
-              btn.style.background = '#059669';
-
-              // Reset button after 2 seconds
-              setTimeout(function () {
-                btn.innerHTML = originalText;
-                btn.disabled = false;
-                btn.style.opacity = '1';
-                btn.style.background = '#10b981';
-              }, 2000);
-            })
-            .catch(function (error) {
-              // Show error state
-              btn.innerHTML = `
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="12" y1="8" x2="12" y2="12"></line>
-                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                </svg>
-                Failed
-              `;
-              btn.style.background = '#ef4444';
-
-              // Reset button after 2 seconds
-              setTimeout(function () {
-                btn.innerHTML = originalText;
-                btn.disabled = false;
-                btn.style.opacity = '1';
-                btn.style.background = '#10b981';
-              }, 2000);
-            });
-        });
-      }
-    }
 
     console.log('[ChatFlow Widget] ✅ Product card created successfully');
     return card;
@@ -4441,8 +4326,8 @@
 
     // Check if text contains order information (multiple formats)
     // Format 1: [ORDERSTART] ... [ORDER_END] (new format)
-    // Format 2: === ORDER INFORMATION (Sipariş #XXX) ===
-    // Format 3: **Sipariş Numarası:** #XXX (AI's markdown format)
+    // Format 2: === ORDER INFORMATION (Order #XXX) ===
+    // Format 3: **Order Number:** #XXX (AI's markdown format)
 
     // Try ORDERSTART format first (new format)
     const orderStartRegex = /\[ORDERSTART\]\s*([\s\S]*?)\s*\[ORDER_END\]/gi;
@@ -4468,7 +4353,7 @@
 
     // Try format 2 (structured format)
     if (orders.length === 0) {
-      const orderBlockRegex1 = /=== ORDER INFORMATION \(Sipariş #([^)]+)\) ===([\s\S]*?)(?=== ORDER INFORMATION|=== CUSTOMER ORDERS|=== ORDER TRACKING RULES|$)/gi;
+      const orderBlockRegex1 = /=== ORDER INFORMATION \(Order #([^)]+)\) ===([\s\S]*?)(?=== ORDER INFORMATION|=== CUSTOMER ORDERS|=== ORDER TRACKING RULES|$)/gi;
       let blockMatch1;
 
       while ((blockMatch1 = orderBlockRegex1.exec(text)) !== null) {
@@ -4482,8 +4367,8 @@
 
     // Try format 3 (AI's markdown format)
     if (orders.length === 0) {
-      // Look for **Order Number:** or **Sipariş Numarası:** pattern (support both)
-      const orderNumberMatch = text.match(/\*\*(?:Order Number|Sipariş Numarası):\*\*\s*#?(\d+)/i);
+      // Look for **Order Number:** pattern
+      const orderNumberMatch = text.match(/\*\*Order Number:\*\*\s*#?(\d+)/i);
       if (orderNumberMatch) {
         const orderNumber = orderNumberMatch[1].trim();
         // Extract order block from the message (look for the section starting with order number)
@@ -4505,7 +4390,7 @@
     cleanedText = cleanedText.replace(/=== ORDER TRACKING RULES ===[\s\S]*/gi, '').trim();
     cleanedText = cleanedText.replace(/=== CUSTOMER ORDERS ===[\s\S]*/gi, '').trim();
     // Remove markdown order format (more aggressive, support both languages)
-    cleanedText = cleanedText.replace(/\*\*(?:Order Number|Sipariş Numarası):\*\*[^\n]*[\s\S]*?(?=\n\n|$)/gi, '').trim();
+    cleanedText = cleanedText.replace(/\*\*Order Number:\*\*[^\n]*[\s\S]*?(?=\n\n|$)/gi, '').trim();
 
     return { orders, cleanedText };
   }
@@ -4620,12 +4505,12 @@
 
     // Clean tracking and delivery - set to null if "Not available" or similar
     let tracking = trackingMatch ? trackingMatch[1].trim() : null;
-    if (tracking && (tracking.toLowerCase().includes('not available') || tracking.toLowerCase().includes('yok') || tracking.toLowerCase().includes('henüz'))) {
+    if (tracking && tracking.toLowerCase().includes('not available')) {
       tracking = null;
     }
 
     let delivery = deliveryMatch ? deliveryMatch[1].trim() : null;
-    if (delivery && (delivery.toLowerCase().includes('not available') || delivery.toLowerCase().includes('yok') || delivery.toLowerCase().includes('henüz'))) {
+    if (delivery && delivery.toLowerCase().includes('not available')) {
       delivery = null;
     }
 
@@ -4664,7 +4549,7 @@
           const quantity = itemMatch[2].trim();
           const price = itemMatch[3].trim();
 
-          const imageMatch = itemsText.match(new RegExp(escapeRegex(itemName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) + '[\\s\\S]*?\\[Ürün Görseli:\\s*([^\\]]+)\\]', 'i'));
+          const imageMatch = itemsText.match(new RegExp(escapeRegex(itemName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) + '[\\s\\S]*?\\[Product Image:\\s*([^\\]]+)\\]', 'i'));
 
           items.push({
             name: itemName,
@@ -4691,22 +4576,21 @@
   // Extract order details from AI's markdown format
   function extractOrderDetailsFromMarkdown(orderBlock, orderNumber) {
     // Extract details from markdown format: **Label:** Value
-    // Support both Turkish and English labels for backward compatibility
-    const statusMatch = orderBlock.match(/\*\*(?:Sipariş Durumu|Order Status):\*\*\s*([^\n*]+)/i);
-    const dateMatch = orderBlock.match(/\*\*(?:Sipariş Tarihi|Order Date):\*\*\s*([^\n*]+)/i);
-    const totalMatch = orderBlock.match(/\*\*(?:Toplam Tutar|Total Amount):\*\*\s*([^\n*]+)/i);
-    const paymentMatch = orderBlock.match(/\*\*(?:Ödeme Yöntemi|Payment Method):\*\*\s*([^\n*]+)/i);
-    const trackingMatch = orderBlock.match(/\*\*(?:Kargo Takip Kodu|Tracking Number):\*\*\s*([^\n*]+)/i);
-    const deliveryMatch = orderBlock.match(/\*\*(?:Tahmini Teslim Tarihi|Estimated Delivery Date):\*\*\s*([^\n*]+)/i);
+    const statusMatch = orderBlock.match(/\*\*Order Status:\*\*\s*([^\n*]+)/i);
+    const dateMatch = orderBlock.match(/\*\*Order Date:\*\*\s*([^\n*]+)/i);
+    const totalMatch = orderBlock.match(/\*\*Total Amount:\*\*\s*([^\n*]+)/i);
+    const paymentMatch = orderBlock.match(/\*\*Payment Method:\*\*\s*([^\n*]+)/i);
+    const trackingMatch = orderBlock.match(/\*\*Tracking Number:\*\*\s*([^\n*]+)/i);
+    const deliveryMatch = orderBlock.match(/\*\*Estimated Delivery Date:\*\*\s*([^\n*]+)/i);
 
     // Extract order items from markdown list format
     const items = [];
-    const itemsSectionMatch = orderBlock.match(/\*\*(?:Sipariş İçeriği|Order Items):\*\*([\s\S]*?)(?=\*\*|$)/i);
+    const itemsSectionMatch = orderBlock.match(/\*\*Order Items:\*\*([\s\S]*?)(?=\*\*|$)/i);
     if (itemsSectionMatch) {
       const itemsText = itemsSectionMatch[1];
-      // Match markdown list items: * X adet/pcs/piece Product Name - Price
-      // Examples: "* 1 adet Erkek triko kazak - 0.00 EUR" or "* 1 pcs Product - Price"
-      const itemRegex = /[*•]\s*\*?\*?(\d+)\s*(?:adet|pcs|piece|pieces)\s+([^-]+?)(?:\s*-\s*([^\n*]+))?/gi;
+      // Match markdown list items: * X pcs/piece Product Name - Price
+      // Examples: "* 1 pcs Product - Price"
+      const itemRegex = /[*•]\s*\*?\*?(\d+)\s*(?:pcs|piece|pieces)\s+([^-]+?)(?:\s*-\s*([^\n*]+))?/gi;
       let itemMatch;
 
       while ((itemMatch = itemRegex.exec(itemsText)) !== null) {
@@ -4767,19 +4651,19 @@
     }
     // Map common status descriptions to short status (support both Turkish and English)
     const statusLower = statusText.toLowerCase();
-    if (statusLower.includes('processing') || statusLower.includes('işleniyor') || statusLower.includes('processing')) {
+    if (statusLower.includes('processing')) {
       statusText = 'Processing';
-    } else if (statusLower.includes('completed') || statusLower.includes('tamamlandı')) {
+    } else if (statusLower.includes('completed')) {
       statusText = 'Completed';
-    } else if (statusLower.includes('pending') || statusLower.includes('bekleniyor')) {
+    } else if (statusLower.includes('pending')) {
       statusText = 'Pending Payment';
-    } else if (statusLower.includes('on-hold') || statusLower.includes('beklemede')) {
+    } else if (statusLower.includes('on-hold')) {
       statusText = 'On Hold';
-    } else if (statusLower.includes('cancelled') || statusLower.includes('iptal')) {
+    } else if (statusLower.includes('cancelled')) {
       statusText = 'Cancelled';
-    } else if (statusLower.includes('refunded') || statusLower.includes('iade')) {
+    } else if (statusLower.includes('refunded')) {
       statusText = 'Refunded';
-    } else if (statusLower.includes('failed') || statusLower.includes('başarısız')) {
+    } else if (statusLower.includes('failed')) {
       statusText = 'Failed';
     }
 
@@ -4819,24 +4703,16 @@
     const orderDelivery = decodeHtmlEntities(String(order.delivery || ''));
     const orderTracking = decodeHtmlEntities(String(order.tracking || ''));
 
-    // Status color mapping (support both English and Turkish)
+    // Status color mapping
     const statusColors = {
       'Processing': '#075E54',
-      'İşleniyor': '#075E54',
       'Completed': '#10b981',
-      'Tamamlandı': '#10b981',
       'Pending Payment': '#f59e0b',
-      'Ödeme Bekleniyor': '#f59e0b',
       'On Hold': '#f59e0b',
-      'Beklemede': '#f59e0b',
       'Cancelled': '#ef4444',
-      'İptal Edildi': '#ef4444',
       'Refunded': '#ef4444',
-      'İade Edildi': '#ef4444',
       'Failed': '#ef4444',
-      'Başarısız': '#ef4444',
-      'Unknown': '#6b7280',
-      'Bilinmiyor': '#6b7280'
+      'Unknown': '#6b7280'
     };
 
     const statusColor = statusColors[orderStatus] || statusColors[order.status] || '#6b7280';
@@ -5943,398 +5819,7 @@
     }
   }
 
-  // ============================================
-  // SHOPIFY CART FUNCTIONS
-  // ============================================
-
-  // Cart state
-  let shopifyCartId = null;
-  let shopifyCartItems = [];
-
-  // Load cart ID from localStorage
-  function loadCartId() {
-    const storageKey = 'chatflow_shopify_cart_' + chatbotId;
-    const stored = localStorage.getItem(storageKey);
-    if (stored) {
-      try {
-        const cartData = JSON.parse(stored);
-        shopifyCartId = cartData.cartId;
-        console.log('ChatFlow Widget: Loaded cart ID:', shopifyCartId);
-      } catch (e) {
-        console.error('ChatFlow Widget: Failed to parse cart ID:', e);
-      }
-    }
-  }
-
-  // Save cart ID to localStorage
-  function saveCartId(cartId) {
-    const storageKey = 'chatflow_shopify_cart_' + chatbotId;
-    localStorage.setItem(storageKey, JSON.stringify({ cartId: cartId }));
-    shopifyCartId = cartId;
-    console.log('ChatFlow Widget: Saved cart ID:', cartId);
-  }
-
-  // Add product to cart
-  window.addToShopifyCart = function () {
-    return Promise.reject(new Error('Cart is not available'));
-  };
-
-  // Get cart details
-  window.getShopifyCart = function () {
-    return Promise.reject(new Error('Cart is not available'));
-  };
-
-  // Remove item from cart
-  window.removeFromShopifyCart = function (lineId) {
-    if (!shopifyCartId || !lineId) {
-      console.error('ChatFlow Widget: Cart ID and Line ID are required');
-      return Promise.reject('Cart ID and Line ID are required');
-    }
-
-    console.log('ChatFlow Widget: Removing from cart...', { cartId: shopifyCartId, lineId });
-
-    return fetch(apiUrl + '/api/store/cart', {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        chatbotId: chatbotId,
-        cartId: shopifyCartId,
-        lineId: lineId
-      }),
-      mode: 'cors',
-      credentials: 'omit',
-    })
-      .then(function (response) {
-        if (!response.ok) {
-          return response.json().then(function (error) {
-            throw new Error(error.error || 'Failed to remove from cart');
-          });
-        }
-        return response.json();
-      })
-      .then(function (data) {
-        if (data.success && data.cart) {
-          console.log('ChatFlow Widget: Item removed from cart:', data.cart);
-          shopifyCartItems = data.cart.items || [];
-
-          if (data.message) {
-            addMessage('bot', data.message + ' 🗑️');
-          }
-
-          updateCartUI(data.cart);
-          return data.cart;
-        } else {
-          throw new Error('Failed to remove from cart');
-        }
-      })
-      .catch(function (error) {
-        console.error('ChatFlow Widget: Failed to remove from cart:', error);
-        addMessage('bot', 'Sorry, I could not remove the item from your cart. Please try again.');
-        throw error;
-      });
-  };
-
-  // Update cart item quantity
-  window.updateShopifyCartQuantity = function (lineId, quantity) {
-    if (!shopifyCartId || !lineId) {
-      console.error('ChatFlow Widget: Cart ID and Line ID are required');
-      return Promise.reject('Cart ID and Line ID are required');
-    }
-
-    console.log('ChatFlow Widget: Updating cart quantity...', { cartId: shopifyCartId, lineId, quantity });
-
-    return fetch(apiUrl + '/api/store/cart', {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        chatbotId: chatbotId,
-        cartId: shopifyCartId,
-        lineId: lineId,
-        quantity: quantity
-      }),
-      mode: 'cors',
-      credentials: 'omit',
-    })
-      .then(function (response) {
-        if (!response.ok) {
-          return response.json().then(function (error) {
-            throw new Error(error.error || 'Failed to update cart');
-          });
-        }
-        return response.json();
-      })
-      .then(function (data) {
-        if (data.success && data.cart) {
-          console.log('ChatFlow Widget: Cart updated:', data.cart);
-          shopifyCartItems = data.cart.items || [];
-
-          if (data.message) {
-            addMessage('bot', data.message + ' ✅');
-          }
-
-          updateCartUI(data.cart);
-          return data.cart;
-        } else {
-          throw new Error('Failed to update cart');
-        }
-      })
-      .catch(function (error) {
-        console.error('ChatFlow Widget: Failed to update cart:', error);
-        addMessage('bot', 'Sorry, I could not update the cart. Please try again.');
-        throw error;
-      });
-  };
-
-  // Update cart UI (show cart summary in chat)
-  function updateCartUI(cart) {
-    if (!cart || !cart.items || cart.items.length === 0) {
-      console.log('ChatFlow Widget: Cart is empty');
-      return;
-    }
-
-    console.log('ChatFlow Widget: Updating cart UI:', cart);
-
-    // Create cart summary message
-    let cartHtml = '<div style="background: #1A1A1A; padding: 16px; border-radius: 12px; margin: 8px 0; border: 1px solid rgba(255, 255, 255, 0.1);">';
-    cartHtml += '<div style="font-weight: bold; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">';
-    cartHtml += '<span style="font-size: 20px;">🛒</span>';
-    cartHtml += '<span style="color: #ffffff; font-size: 16px;">Your Cart (' + cart.totalQuantity + ' items)</span>';
-    cartHtml += '</div>';
-
-    // List items
-    cart.items.forEach(function (item) {
-      cartHtml += '<div style="border-top: 1px solid rgba(255, 255, 255, 0.1); padding: 12px 0;">';
-
-      // Header row: Product name and Remove button
-      cartHtml += '<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">';
-      cartHtml += '<div style="flex: 1; min-width: 0;">';
-      cartHtml += '<div style="font-weight: 600; font-size: 14px; color: #ffffff; margin-bottom: 4px; line-height: 1.4;">' + escapeHtml(item.product.name) + '</div>';
-      if (item.product.variant && item.product.variant !== 'Default Title') {
-        cartHtml += '<div style="font-size: 12px; color: #B0B0B0;">' + escapeHtml(item.product.variant) + '</div>';
-      }
-      cartHtml += '</div>';
-
-      // Remove button (top right)
-      cartHtml += '<button class="chatflow-remove-from-cart-btn" data-line-id="' + escapeHtml(item.id) + '" style="background: transparent; border: none; color: #B3B3B3; padding: 4px 8px; cursor: pointer; transition: all 0.2s ease; flex-shrink: 0; display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 400; border-radius: 6px; margin-left: 12px;" title="Remove from cart" onmouseover="this.style.color=\'#f87171\'; this.style.background=\'rgba(248, 113, 113, 0.1)\'" onmouseout="this.style.color=\'#B3B3B3\'; this.style.background=\'transparent\'">';
-      cartHtml += '<span style="font-size: 14px; line-height: 1;">✕</span>';
-      cartHtml += '<span>Remove</span>';
-      cartHtml += '</button>';
-      cartHtml += '</div>';
-
-      // Bottom row: Quantity controls and Price info (properly aligned)
-      cartHtml += '<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px;">';
-
-      // Quantity controls (left side)
-      cartHtml += '<div style="display: flex; align-items: center; gap: 8px;">';
-      cartHtml += '<span style="font-size: 12px; color: #B0B0B0; white-space: nowrap;">Quantity:</span>';
-      cartHtml += '<div style="display: flex; align-items: center; gap: 0; background: rgba(255, 255, 255, 0.05); border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1); overflow: hidden;">';
-
-      // Decrease button
-      cartHtml += '<button class="chatflow-quantity-btn chatflow-quantity-decrease" data-line-id="' + escapeHtml(item.id) + '" data-current-qty="' + item.quantity + '" style="background: rgba(255, 255, 255, 0.05); border: none; color: #ffffff; width: 32px; height: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; transition: all 0.2s ease; user-select: none; line-height: 1;" onmouseover="this.style.background=\'rgba(255, 255, 255, 0.1)\'" onmouseout="this.style.background=\'rgba(255, 255, 255, 0.05)\'" title="Decrease quantity">−</button>';
-
-      // Quantity display
-      cartHtml += '<div class="chatflow-quantity-display" data-line-id="' + escapeHtml(item.id) + '" style="min-width: 48px; text-align: center; color: #ffffff; font-weight: 600; font-size: 14px; padding: 0 12px; user-select: none; line-height: 32px;">' + item.quantity + '</div>';
-
-      // Increase button
-      cartHtml += '<button class="chatflow-quantity-btn chatflow-quantity-increase" data-line-id="' + escapeHtml(item.id) + '" data-current-qty="' + item.quantity + '" style="background: rgba(255, 255, 255, 0.05); border: none; color: #ffffff; width: 32px; height: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; transition: all 0.2s ease; user-select: none; line-height: 1;" onmouseover="this.style.background=\'rgba(255, 255, 255, 0.1)\'" onmouseout="this.style.background=\'rgba(255, 255, 255, 0.05)\'" title="Increase quantity">+</button>';
-
-      cartHtml += '</div>'; // End quantity controls container
-      cartHtml += '</div>'; // End quantity section
-
-
-      cartHtml += '</div>'; // End bottom row
-      cartHtml += '</div>'; // End item container
-    });
-
-    // Total
-    cartHtml += '<div style="border-top: 2px solid rgba(255, 255, 255, 0.2); padding: 12px 0; margin-top: 8px; display: flex; justify-content: space-between; align-items: center;">';
-    cartHtml += '<div style="font-weight: bold; font-size: 16px; color: #ffffff;">Total:</div>';
-    cartHtml += '<div style="font-weight: bold; font-size: 20px; color: #10b981;">' + cart.cost.total + ' ' + cart.cost.currency + '</div>';
-    cartHtml += '</div>';
-
-    // Checkout button
-    if (cart.checkoutUrl) {
-      cartHtml += '<div style="margin-top: 16px;">';
-      cartHtml += '<a href="' + sanitizeUrl(cart.checkoutUrl) + '" target="_blank" rel="noopener noreferrer" style="display: block; background: #10b981; color: white; text-align: center; padding: 12px; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 14px; transition: all 0.2s ease;" onmouseover="this.style.background=\'#059669\'" onmouseout="this.style.background=\'#10b981\'">Proceed to Checkout →</a>';
-      cartHtml += '</div>';
-    }
-
-    cartHtml += '</div>';
-
-    // Add cart summary to chat (don't duplicate if already showing)
-    const messagesDiv = getElement('chatflow-messages');
-    if (messagesDiv) {
-      let cartSummaryElement = null;
-
-      // Check if last message is already a cart summary
-      const lastMessage = messagesDiv.lastElementChild;
-      if (lastMessage && lastMessage.querySelector('[data-cart-summary]')) {
-        // Update existing cart summary
-        const cartSummary = lastMessage.querySelector('[data-cart-summary]');
-        if (cartSummary) {
-          cartSummary.innerHTML = cartHtml;
-          cartSummaryElement = cartSummary;
-        }
-      } else {
-        // Add new cart summary
-        const messageDiv = document.createElement('div');
-        messageDiv.className = 'chatflow-message chatflow-bot-message';
-        messageDiv.innerHTML = '<div class="chatflow-message-content" data-cart-summary="true">' + cartHtml + '</div>';
-        messagesDiv.appendChild(messageDiv);
-        messagesDiv.scrollTop = messagesDiv.scrollHeight;
-        cartSummaryElement = messageDiv.querySelector('[data-cart-summary]');
-      }
-
-      // Add click handlers for Remove buttons
-      if (cartSummaryElement) {
-        const removeButtons = cartSummaryElement.querySelectorAll('.chatflow-remove-from-cart-btn');
-        removeButtons.forEach(function (btn) {
-          btn.addEventListener('click', function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-
-            const lineId = btn.getAttribute('data-line-id');
-            if (!lineId || !shopifyCartId) {
-              console.error('ChatFlow Widget: Missing line ID or cart ID');
-              return;
-            }
-
-            const originalText = btn.innerHTML;
-
-            // Show loading state
-            btn.disabled = true;
-            btn.style.opacity = '0.6';
-            btn.innerHTML = '<span style="font-size: 12px; color: #B3B3B3;">Removing...</span>';
-
-            // Remove from cart
-            window.removeFromShopifyCart(lineId)
-              .then(function (updatedCart) {
-                console.log('ChatFlow Widget: Item removed from cart:', updatedCart);
-                // Cart UI will be updated automatically by removeFromShopifyCart
-              })
-              .catch(function (error) {
-                console.error('ChatFlow Widget: Failed to remove from cart:', error);
-                // Reset button on error
-                btn.innerHTML = originalText;
-                btn.disabled = false;
-                btn.style.opacity = '';
-              });
-          });
-        });
-
-        // Add click handlers for quantity increase buttons
-        const increaseButtons = cartSummaryElement.querySelectorAll('.chatflow-quantity-increase');
-        increaseButtons.forEach(function (btn) {
-          btn.addEventListener('click', function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-
-            const lineId = btn.getAttribute('data-line-id');
-            const currentQty = parseInt(btn.getAttribute('data-current-qty'), 10) || 1;
-            const newQty = currentQty + 1;
-
-            if (!lineId || !shopifyCartId) {
-              console.error('ChatFlow Widget: Missing line ID or cart ID');
-              return;
-            }
-
-            // Disable buttons during update
-            const quantityControls = cartSummaryElement.querySelectorAll('[data-line-id="' + lineId + '"]');
-            quantityControls.forEach(function (control) {
-              if (control.tagName === 'BUTTON') {
-                control.disabled = true;
-                control.style.opacity = '0.5';
-                control.style.cursor = 'not-allowed';
-              }
-            });
-
-            // Update quantity
-            window.updateShopifyCartQuantity(lineId, newQty)
-              .then(function (updatedCart) {
-                console.log('ChatFlow Widget: Quantity increased:', updatedCart);
-                // Cart UI will be updated automatically by updateShopifyCartQuantity
-              })
-              .catch(function (error) {
-                console.error('ChatFlow Widget: Failed to update quantity:', error);
-                // Re-enable buttons on error
-                quantityControls.forEach(function (control) {
-                  if (control.tagName === 'BUTTON') {
-                    control.disabled = false;
-                    control.style.opacity = '';
-                    control.style.cursor = '';
-                  }
-                });
-              });
-          });
-        });
-
-        // Add click handlers for quantity decrease buttons
-        const decreaseButtons = cartSummaryElement.querySelectorAll('.chatflow-quantity-decrease');
-        decreaseButtons.forEach(function (btn) {
-          btn.addEventListener('click', function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-
-            const lineId = btn.getAttribute('data-line-id');
-            const currentQty = parseInt(btn.getAttribute('data-current-qty'), 10) || 1;
-            const newQty = Math.max(1, currentQty - 1);
-
-            if (!lineId || !shopifyCartId) {
-              console.error('ChatFlow Widget: Missing line ID or cart ID');
-              return;
-            }
-
-            // If quantity would be 0, remove item instead
-            if (newQty === 0) {
-              window.removeFromShopifyCart(lineId)
-                .then(function (updatedCart) {
-                  console.log('ChatFlow Widget: Item removed from cart:', updatedCart);
-                })
-                .catch(function (error) {
-                  console.error('ChatFlow Widget: Failed to remove from cart:', error);
-                });
-              return;
-            }
-
-            // Disable buttons during update
-            const quantityControls = cartSummaryElement.querySelectorAll('[data-line-id="' + lineId + '"]');
-            quantityControls.forEach(function (control) {
-              if (control.tagName === 'BUTTON') {
-                control.disabled = true;
-                control.style.opacity = '0.5';
-                control.style.cursor = 'not-allowed';
-              }
-            });
-
-            // Update quantity
-            window.updateShopifyCartQuantity(lineId, newQty)
-              .then(function (updatedCart) {
-                console.log('ChatFlow Widget: Quantity decreased:', updatedCart);
-                // Cart UI will be updated automatically by updateShopifyCartQuantity
-              })
-              .catch(function (error) {
-                console.error('ChatFlow Widget: Failed to update quantity:', error);
-                // Re-enable buttons on error
-                quantityControls.forEach(function (control) {
-                  if (control.tagName === 'BUTTON') {
-                    control.disabled = false;
-                    control.style.opacity = '';
-                    control.style.cursor = '';
-                  }
-                });
-              });
-          });
-        });
-      }
-    }
-  }
-
   // Load cart on widget initialization
-  loadCartId();
 
   // Initialize widget when DOM is ready
   if (document.readyState === 'loading') {

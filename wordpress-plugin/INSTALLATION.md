@@ -1,66 +1,64 @@
-# WordPress Eklentisi Kurulum Rehberi
+# WordPress Plugin Installation Guide
 
-## Yöntem 1: ZIP Dosyası Olarak Yükleme (Önerilen)
+## Method 1: Upload as ZIP File (Recommended)
 
-1. `chatflow-widget` klasörünü ZIP olarak sıkıştırın
-2. WordPress admin paneline giriş yapın
-3. **Eklentiler > Yeni Ekle** sayfasına gidin
-4. **Eklenti Yükle** butonuna tıklayın
-5. ZIP dosyasını seçin ve **Şimdi Yükle** butonuna tıklayın
-6. Yükleme tamamlandıktan sonra **Eklentiyi Etkinleştir** butonuna tıklayın
+1. Compress the `chatflow-widget` folder as a ZIP file
+2. Log in to the WordPress admin panel
+3. Go to **Plugins > Add New** page
+4. Click the **Upload Plugin** button
+5. Select the ZIP file and click **Install Now**
+6. After installation is complete, click **Activate Plugin**
 
-## Yöntem 2: FTP ile Yükleme
+## Method 2: Upload via FTP
 
-1. `chatflow-widget` klasörünü bilgisayarınıza indirin
-2. FTP istemcinizi kullanarak WordPress sunucunuza bağlanın
-3. `wp-content/plugins/` dizinine gidin
-4. `chatflow-widget` klasörünü buraya yükleyin
-5. WordPress admin panelinde **Eklentiler** sayfasına gidin
-6. **ChatFlow Widget** eklentisini bulun ve **Etkinleştir** butonuna tıklayın
+1. Download the `chatflow-widget` folder to your computer
+2. Connect to your WordPress server using an FTP client
+3. Navigate to the `wp-content/plugins/` directory
+4. Upload the `chatflow-widget` folder here
+5. Go to the **Plugins** page in the WordPress admin panel
+6. Find the **ChatFlow Widget** plugin and click **Activate**
 
-## Yöntem 3: WordPress CLI ile Kurulum
+## Method 3: Installation via WordPress CLI
 
 ```bash
 wp plugin install /path/to/chatflow-widget.zip --activate
 ```
 
-## İlk Kurulum Sonrası
+## After Initial Setup
 
-1. **Ayarlar > ChatFlow** sayfasına gidin
-2. ChatFlow dashboard'unuzdan aldığınız **Chatbot ID**'yi girin
-3. **Widget'ı Etkinleştir** seçeneğini işaretleyin
-4. **Ayarları Kaydet** butonuna tıklayın
-5. Widget sitenizde otomatik olarak görünecektir!
+1. Go to **Settings > ChatFlow** page
+2. Enter the **Chatbot ID** obtained from your ChatFlow dashboard
+3. Check the **Enable Widget** option
+4. Click the **Save Settings** button
+5. The widget will automatically appear on your site!
 
-## Chatbot ID Nasıl Bulunur?
+## How to Find Chatbot ID
 
-1. ChatFlow dashboard'unuza giriş yapın: `https://your-app.com/dashboard/chatbots`
-2. Widget'ı eklemek istediğiniz chatbot'un yanındaki **Settings** butonuna tıklayın
-3. **Widget** sekmesine gidin
-4. Chatbot ID'yi kopyalayın (örnek: `cmhpc3ehw00052u1rjbyfdqdq`)
+1. Log in to your ChatFlow dashboard: `https://your-app.com/dashboard/chatbots`
+2. Click the **Settings** button next to the chatbot you want to add the widget to
+3. Go to the **Widget** tab
+4. Copy the Chatbot ID (example: `cmhpc3ehw00052u1rjbyfdqdq`)
 
-## Sorun Giderme
+## Troubleshooting
 
-### Widget görünmüyor
+### Widget not showing
 
-- Chatbot ID'nin doğru girildiğinden emin olun
-- Widget'ın etkinleştirildiğini kontrol edin
-- Tarayıcı konsolunu kontrol edin (F12 > Console)
-- API URL'in doğru olduğundan emin olun
+- Make sure the Chatbot ID is entered correctly
+- Check that the widget is enabled
+- Check the browser console (F12 > Console)
+- Ensure the API URL is correct
 
-### Eklenti etkinleştirilemiyor
+### Plugin cannot be activated
 
-- PHP versiyonunuzun 7.4 veya üzeri olduğundan emin olun
-- WordPress versiyonunuzun 5.0 veya üzeri olduğundan emin olun
-- Eklenti dosyalarının tam olarak yüklendiğinden emin olun
+- Make sure your PHP version is 7.4 or higher
+- Make sure your WordPress version is 5.0 or higher
+- Ensure the plugin files are fully uploaded
 
-## Güncelleme
+## Updating
 
-Eklentiyi güncellemek için:
+To update the plugin:
 
-1. Eski eklentiyi devre dışı bırakın
-2. Yeni versiyonu yükleyin
-3. Eklentiyi tekrar etkinleştirin
-4. Ayarlarınız korunacaktır
-
-
+1. Deactivate the old plugin
+2. Install the new version
+3. Reactivate the plugin
+4. Your settings will be preserved

@@ -1,103 +1,103 @@
 # 🚀 Embedding Model Quick Start
 
-## ✅ Düzeltilen Sorunlar
+## ✅ Fixed Issues
 
-### 1. Database Column Mapping Hatası
+### 1. Database Column Mapping Error
 **Problem**: `column "chatbot_id" of relation "knowledge_base" does not exist`
 
-**Çözüm**: ✅ Düzeltildi! 
-- Prisma schema'ya `@map()` directive'leri eklendi
-- Database kolonları snake_case'e çevrildi
-- Foreign key ve index'ler güncellendi
+**Solution**: ✅ Fixed! 
+- Added `@map()` directives to Prisma schema
+- Database columns converted to snake_case
+- Foreign keys and indexes updated
 
 ### 2. Sentence Transformers Connection Error
 **Problem**: `ECONNREFUSED 127.0.0.1:5001`
 
-**Çözüm**: ✅ Otomatik fallback eklendi!
-- Eğer Sentence Transformers server çalışmıyorsa → OpenAI'ye fallback
-- Kullanıcı hiçbir şey fark etmez
+**Solution**: ✅ Automatic fallback added!
+- If Sentence Transformers server is not running → Falls back to OpenAI
+- User won't notice anything
 
 ---
 
-## 🎯 Embedding Model Seçenekleri
+## 🎯 Embedding Model Options
 
-### Seçenek 1: ENV ile Global Ayar (Önerilen)
+### Option 1: Global Setting via ENV (Recommended)
 
 ```env
-# Tüm chatbotlar için tek bir model kullan
-EMBEDDING_MODEL=gemini                    # Ucuz ve kaliteli (önerilen!)
-# veya
-EMBEDDING_MODEL=openai                    # En yüksek kalite
-# veya
-EMBEDDING_MODEL=sentence-transformers     # Ücretsiz (server gerektirir)
+# Use a single model for all chatbots
+EMBEDDING_MODEL=gemini                    # Cheap and high quality (recommended!)
+# or
+EMBEDDING_MODEL=openai                    # Highest quality
+# or
+EMBEDDING_MODEL=sentence-transformers     # Free (requires server)
 ```
 
-### Seçenek 2: Otomatik Detection (Esnek)
+### Option 2: Automatic Detection (Flexible)
 
 ```env
-# EMBEDDING_MODEL'i set etme
-# Her chatbot kendi AI modeline göre embedding seçer:
+# Don't set EMBEDDING_MODEL
+# Each chatbot selects embedding based on its own AI model:
 # - Gemini AI → Gemini embeddings
 # - OpenAI AI → OpenAI embeddings
 ```
 
 ---
 
-## 💡 Kullanım Senaryoları
+## 💡 Usage Scenarios
 
-### 🏆 En İyi Seçim (Production)
+### 🏆 Best Choice (Production)
 ```env
 EMBEDDING_MODEL=gemini
 GEMINI_API_KEY=your-api-key
 ```
-✅ Mükemmel kalite  
-✅ 16x ucuz ($0.00125/1M token)  
-✅ Hızlı
+✅ Excellent quality  
+✅ 16x cheaper ($0.00125/1M tokens)  
+✅ Fast
 
-### 💰 En Ucuz (Free)
+### 💰 Cheapest (Free)
 ```bash
-# 1. Server'ı başlat
+# 1. Start the server
 pip install sentence-transformers flask flask-cors
 python scripts/sentence-transformers-server.py
 
-# 2. ENV'e ekle
+# 2. Add to ENV
 EMBEDDING_MODEL=sentence-transformers
 SENTENCE_TRANSFORMERS_URL=http://localhost:5001
 ```
-✅ Tamamen ücretsiz  
-✅ API key yok  
-✅ Rate limit yok  
-⚠️ Server çalışmalı (fallback: OpenAI)
+✅ Completely free  
+✅ No API key required  
+✅ No rate limits  
+⚠️ Server must be running (fallback: OpenAI)
 
-### 🎯 En Yüksek Kalite
+### 🎯 Highest Quality
 ```env
 EMBEDDING_MODEL=openai
 OPENAI_API_KEY=sk-...
 ```
-✅ En iyi kalite  
-❌ En pahalı ($0.02/1M token)
+✅ Best quality  
+❌ Most expensive ($0.02/1M tokens)
 
 ---
 
 ## 🔧 Sentence Transformers Server
 
-### Kurulum
+### Installation
 ```bash
 pip install sentence-transformers flask flask-cors
 ```
 
-### Başlatma
+### Starting
 ```bash
-# Basit
+# Basic
 python scripts/sentence-transformers-server.py
 
-# GPU ile
+# With GPU
 DEVICE=cuda python scripts/sentence-transformers-server.py
 
-# Farklı port
+# Different port
 PORT=5002 python scripts/sentence-transformers-server.py
 
-# Farklı model
+# Different model
 MODEL=all-mpnet-base-v2 python scripts/sentence-transformers-server.py
 ```
 
@@ -110,37 +110,37 @@ curl http://localhost:5001/health
 ```bash
 curl -X POST http://localhost:5001/embed \
   -H "Content-Type: application/json" \
-  -d '{"text": "merhaba dünya"}'
+  -d '{"text": "hello world"}'
 ```
 
 ---
 
-## 🛠️ Sorun Giderme
+## 🛠️ Troubleshooting
 
-### "chatbot_id does not exist" Hatası
-✅ **Düzeltildi!** Migration otomatik uygulandı.
+### "chatbot_id does not exist" Error
+✅ **Fixed!** Migration applied automatically.
 
-Eğer hala görüyorsanız:
+If you still see it:
 ```bash
 cd /root/aicustomez
 PGPASSWORD=chatflow_password123 psql -U chatflow_user -h localhost -d chatflow -f scripts/fix-knowledge-base-columns.sql
 npx prisma generate
 ```
 
-### "ECONNREFUSED 5001" Hatası
-✅ **Otomatik fallback var!** Sistem OpenAI'ye geçer.
+### "ECONNREFUSED 5001" Error
+✅ **Automatic fallback exists!** System switches to OpenAI.
 
-Server'ı başlatmak isterseniz:
+If you want to start the server:
 ```bash
 python scripts/sentence-transformers-server.py
 ```
 
-### Embedding Model Değiştirme
+### Changing Embedding Model
 ```bash
-# 1. ENV'i güncelle
+# 1. Update ENV
 EMBEDDING_MODEL=gemini
 
-# 2. Mevcut knowledge'ları re-index et
+# 2. Re-index existing knowledge
 curl -X POST http://localhost:3000/api/chatbots/[chatbot-id]/knowledge/reindex \
   -H "Content-Type: application/json" \
   -d '{"force": true}'
@@ -148,9 +148,9 @@ curl -X POST http://localhost:3000/api/chatbots/[chatbot-id]/knowledge/reindex \
 
 ---
 
-## 📊 Maliyet Karşılaştırması
+## 📊 Cost Comparison
 
-| Model | 1M Token | 10M Token | Kalite | Hız |
+| Model | 1M Tokens | 10M Tokens | Quality | Speed |
 |-------|----------|-----------|--------|-----|
 | **Sentence Transformers** | **$0** | **$0** | ⭐⭐⭐⭐ | ⭐⭐⭐ |
 | **Gemini** | **$0.00125** | **$0.0125** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
@@ -158,45 +158,43 @@ curl -X POST http://localhost:3000/api/chatbots/[chatbot-id]/knowledge/reindex \
 
 ---
 
-## ✨ Öneriler
+## ✨ Recommendations
 
-1. **Production**: `EMBEDDING_MODEL=gemini` (performans/fiyat dengesi)
-2. **Development**: `EMBEDDING_MODEL=sentence-transformers` (ücretsiz)
-3. **Test**: ENV set etme (otomatik detection)
-4. **En yüksek kalite**: `EMBEDDING_MODEL=openai` (pahalı)
-
----
-
-## 🎉 Şimdi Ne Olacak?
-
-1. ✅ Database düzeltildi
-2. ✅ Prisma mappings güncellendi
-3. ✅ Fallback sistemi eklendi
-4. ✅ 3 embedding model desteği var
-
-**Sistem hazır!** Knowledge base'e yeni entry ekleyin ve test edin! 🚀
+1. **Production**: `EMBEDDING_MODEL=gemini` (performance/price balance)
+2. **Development**: `EMBEDDING_MODEL=sentence-transformers` (free)
+3. **Test**: Don't set ENV (automatic detection)
+4. **Highest quality**: `EMBEDDING_MODEL=openai` (expensive)
 
 ---
 
-## 📝 Test Etme
+## 🎉 What Happens Now?
+
+1. ✅ Database fixed
+2. ✅ Prisma mappings updated
+3. ✅ Fallback system added
+4. ✅ 3 embedding model options available
+
+**System is ready!** Add new entries to the knowledge base and test! 🚀
+
+---
+
+## 📝 Testing
 
 ```bash
-# 1. Knowledge ekle (UI'dan veya API'den)
-# Otomatik olarak embedding oluşturulur
+# 1. Add knowledge (via UI or API)
+# Embedding is automatically created
 
-# 2. Chat'te kullanın
-# RAG otomatik olarak ilgili knowledge'ları bulur
+# 2. Use in chat
+# RAG automatically finds relevant knowledge
 
 # 3. Test search
 curl -X POST "http://localhost:3000/api/chatbots/[chatbot-id]/knowledge/test-search" \
   -H "Content-Type: application/json" \
   -d '{
-    "query": "ödeme iadesi nasıl yapılır",
+    "query": "how to request a refund",
     "searchType": "semantic",
     "topK": 5
   }'
 ```
 
-Sistem **kusursuz çalışıyor**! 🎊
-
-
+System is **working flawlessly**! 🎊

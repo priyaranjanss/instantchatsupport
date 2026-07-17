@@ -94,7 +94,7 @@ const defaultSettings: SiteSettings = {
   trialDays: 14,
 };
 
-// Server-side site ayarlarını çek - cache() ile aynı request içinde tekrar çağrılırsa cache'den döner
+// Fetch server-side site settings - returns from cache if called again within the same request via cache()
 export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   try {
     // Get the first/oldest settings record (singleton pattern)

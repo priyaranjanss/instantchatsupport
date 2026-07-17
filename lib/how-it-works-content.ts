@@ -142,7 +142,7 @@ export const howItWorksPhases: WorkPhase[] = [
     phase: "Phase 3",
     title: "Deploy to Your Website",
     description:
-      "Embed the chat widget on any site with a single line of JavaScript. WordPress and Shopify users get dedicated integration paths with zero manual coding.",
+      "Embed the chat widget on any site with a single line of JavaScript. WordPress users get a dedicated integration path with zero manual coding.",
     icon: Code2,
     accent: "text-brand-teal",
     iconColor: "text-brand-teal",
@@ -165,16 +165,15 @@ export const howItWorksPhases: WorkPhase[] = [
       },
       {
         number: "07",
-        title: "Install on WordPress or Shopify",
+        title: "Install on WordPress",
         description:
-          "Download the ready-made WordPress plugin ZIP directly from the dashboard and activate it in one click. Shopify merchants copy Liquid snippet instructions tailored for their storefront.",
+          "Download the ready-made WordPress plugin ZIP directly from the dashboard and activate it in one click.",
         icon: Code2,
         accent: "text-brand-teal",
         iconColor: "text-brand-teal",
         badgeClass: "border-brand-emerald/50 bg-brand-emerald/5",
         details: [
           "Per-chatbot WordPress plugin download — no configuration needed",
-          "Shopify Storefront and Admin API integration built in",
           "Product cards and order lookup work out of the box",
         ],
       },
@@ -195,14 +194,14 @@ export const howItWorksPhases: WorkPhase[] = [
         number: "08",
         title: "AI answers questions instantly",
         description:
-          "Visitors ask questions in natural language. The bot performs semantic search across your knowledge base, retrieves the most relevant content, and generates a grounded, accurate reply — in 30+ languages.",
+          "Visitors ask questions in natural language. The bot performs semantic search across your knowledge base, retrieves the most relevant content, and generates a grounded, accurate reply.",
         icon: MessageCircle,
         accent: "text-brand-purple",
         iconColor: "text-brand-purple",
         badgeClass: "border-brand-purple/50 bg-brand-purple/5",
         details: [
           "Semantic RAG retrieval — answers grounded in your content",
-          "Multilingual support across 30+ languages",
+          "Semantic RAG retrieval — answers grounded in your content",
           "File attachments, emoji, and speech-to-text for visitors",
         ],
       },

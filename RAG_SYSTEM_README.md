@@ -1,123 +1,123 @@
-# 🚀 RAG (Retrieval Augmented Generation) Sistemi
+# 🚀 RAG (Retrieval Augmented Generation) System
 
-## 📋 Özet
+## 📋 Summary
 
-Sisteminiz artık **pgvector** ve **semantic search** ile güçlendirilmiş bir RAG (Retrieval Augmented Generation) sistemine sahip!
+Your system now has a RAG (Retrieval Augmented Generation) system powered by **pgvector** and **semantic search**!
 
-### ✅ Tamamlanan İşlemler
+### ✅ Completed Operations
 
-1. ✅ **pgvector Extension Kurulumu**
-   - PostgreSQL 16'ya pgvector extension kuruldu
-   - Vector similarity search için indexler oluşturuldu
+1. ✅ **pgvector Extension Installation**
+   - pgvector extension installed on PostgreSQL 16
+   - Indexes created for vector similarity search
    
-2. ✅ **Database Schema Güncellendi**
-   - `knowledge_base` tablosuna yeni kolonlar eklendi:
+2. ✅ **Database Schema Updated**
+   - New columns added to the `knowledge_base` table:
      - `embedding` (vector 1536) - Semantic embeddings
-     - `chunk_index` (integer) - Büyük dökümanların parça numarası
-     - `source_url` (text) - Kaynak URL
-     - `metadata` (jsonb) - Ek metadata
+     - `chunk_index` (integer) - Chunk number for large documents
+     - `source_url` (text) - Source URL
+     - `metadata` (jsonb) - Additional metadata
 
-3. ✅ **Embedding Servisi** (`lib/embeddings.ts`)
-   - OpenAI `text-embedding-3-small` desteği
-   - Gemini `embedding-001` desteği (768 boyuttan 1536'ya padding)
-   - Batch embedding oluşturma
-   - Text chunking fonksiyonu
+3. ✅ **Embedding Service** (`lib/embeddings.ts`)
+   - OpenAI `text-embedding-3-small` support
+   - Gemini `embedding-001` support (padded from 768 to 1536)
+   - Batch embedding generation
+   - Text chunking function
 
-4. ✅ **RAG Search Servisi** (`lib/rag.ts`)
+4. ✅ **RAG Search Service** (`lib/rag.ts`)
    - Semantic search (pgvector cosine similarity)
    - Hybrid search (semantic + keyword)
    - Fallback keyword search
    - Knowledge context builder
 
-5. ✅ **Knowledge Base API Güncellendi** (`app/api/chatbots/[id]/knowledge/route.ts`)
-   - Yeni knowledge eklendiğinde otomatik embedding oluşturma
-   - Büyük içerikleri chunk'lara bölme
-   - Chatbot'un AI modeline göre embedding model seçimi
+5. ✅ **Knowledge Base API Updated** (`app/api/chatbots/[id]/knowledge/route.ts`)
+   - Automatic embedding generation when new knowledge is added
+   - Splitting large content into chunks
+   - Embedding model selection based on chatbot's AI model
 
-6. ✅ **Chat API'de RAG Entegrasyonu** (`app/api/ai/chat/route.ts`)
-   - Keyword matching yerine semantic search
-   - Relevance score ile en alakalı bilgileri bulma
-   - Fallback mekanizmaları
+6. ✅ **RAG Integration in Chat API** (`app/api/ai/chat/route.ts`)
+   - Semantic search instead of keyword matching
+   - Finding most relevant information with relevance score
+   - Fallback mechanisms
 
-## 📦 Kurulum ve Kullanım
+## 📦 Installation and Usage
 
-### 1. Mevcut Knowledge'ları Migrate Etme
+### 1. Migrating Existing Knowledge
 
-Eğer sistemde zaten knowledge base entry'leri varsa, bunlar için embedding oluşturun:
+If there are already knowledge base entries in the system, generate embeddings for them:
 
 ```bash
-# Dry run (değişiklik yapmadan test)
+# Dry run (test without making changes)
 npx tsx scripts/migrate-knowledge-embeddings.ts --dry-run
 
-# Gerçek migration
+# Real migration
 npx tsx scripts/migrate-knowledge-embeddings.ts
 
-# Belirli bir model ile
+# With a specific model
 npx tsx scripts/migrate-knowledge-embeddings.ts --model gemini
 npx tsx scripts/migrate-knowledge-embeddings.ts --model openai
 ```
 
-### 2. Yeni Knowledge Ekleme
+### 2. Adding New Knowledge
 
-Knowledge Base API'si artık otomatik olarak embedding oluşturur:
+The Knowledge Base API now automatically generates embeddings:
 
 ```typescript
 // POST /api/chatbots/[id]/knowledge
 {
-  "title": "Ürün İade Politikası",
-  "content": "14 gün içinde iade yapabilirsiniz...",
-  "category": "Politikalar"
+  "title": "Product Return Policy",
+  "content": "You can return within 14 days...",
+  "category": "Policies"
 }
 ```
 
-### 3. Chat'te Kullanım
+### 3. Usage in Chat
 
-Chat API'si artık otomatik olarak RAG kullanır. Kullanıcı bir soru sorduğunda:
+The Chat API now automatically uses RAG. When a user asks a question:
 
-1. **Semantic Search**: Soru için embedding oluşturulur
-2. **Vector Search**: pgvector ile en alakalı 5 knowledge entry bulunur
-3. **Context Building**: Bulunan bilgiler AI'ya context olarak verilir
-4. **AI Response**: AI bu context'e göre cevap üretir
+1. **Semantic Search**: Embedding is generated for the question
+2. **Vector Search**: Finds the 5 most relevant knowledge entries with pgvector
+3. **Context Building**: Retrieved information is given to AI as context
+4. **AI Response**: AI generates a response based on this context
 
-## 🔧 Yapılandırma
+## 🔧 Configuration
 
-### Embedding Model Seçimi
+### Embedding Model Selection
 
-Chatbot'un `aiModel` ayarına göre otomatik seçilir:
+Automatically selected based on the chatbot's `aiModel` setting:
 
-- `gemini-*` modeller → Gemini embeddings kullanır
-- Diğer modeller → OpenAI embeddings kullanır
+- `gemini-*` models → Uses Gemini embeddings
+- Other models → Uses OpenAI embeddings
 
 ### Similarity Threshold
 
-`lib/rag.ts` dosyasında ayarlanabilir:
+Configurable in `lib/rag.ts`:
 
 ```typescript
 const results = await semanticSearch(
   chatbotId,
   query,
-  5,      // Top 5 sonuç
-  0.5     // Minimum %50 similarity
+  5,      // Top 5 results
+  0.5     // Minimum 50% similarity
 );
 ```
 
 ### Chunk Size
 
-Büyük dökümanlar için chunk size ayarı (`lib/embeddings.ts`):
+Chunk size setting for large documents (`lib/embeddings.ts`):
 
 ```typescript
 const chunks = chunkText(
   text,
-  1000,   // Max 1000 karakter
-  100     // 100 karakter overlap
+  1000,   // Max 1000 characters
+  100     // 100 character overlap
 );
 ```
 
-## 📊 Performans
+## 📊 Performance
 
 ### Vector Index
 
-IVFFlat index kullanılıyor (hızlı arama için):
+Using IVFFlat index (for fast search):
 
 ```sql
 CREATE INDEX knowledge_base_embedding_idx 
@@ -126,88 +126,88 @@ USING ivfflat (embedding vector_cosine_ops)
 WITH (lists = 100);
 ```
 
-### Token Maliyeti
+### Token Cost
 
 - **OpenAI** `text-embedding-3-small`: ~$0.00002 per 1K tokens
-- **Gemini** `embedding-001`: Ücretsiz (quota limitleri dahilinde)
+- **Gemini** `embedding-001`: Free (within quota limits)
 
-### Arama Hızı
+### Search Speed
 
 - Semantic search: ~200-500ms
 - Keyword fallback: ~50-100ms
 
-## 🎯 Avantajlar
+## 🎯 Advantages
 
-### Önceki Sistem (Keyword Matching)
-- ❌ Sadece tam kelime eşleşmesi
-- ❌ Farklı ifadeleri anlamaz
-- ❌ "iade" ve "geri gönder" farklı kabul edilir
-- ✅ Çok hızlı (~50ms)
+### Previous System (Keyword Matching)
+- ❌ Only exact word matching
+- ❌ Does not understand different expressions
+- ❌ "refund" and "return" considered different
+- ✅ Very fast (~50ms)
 
-### Yeni Sistem (RAG)
-- ✅ Anlam bazlı arama
-- ✅ Farklı ifadeleri anlar ("iade", "geri gönder", "return")
-- ✅ Alakalı bilgiyi bulur (%80-90 doğruluk)
-- ✅ Context-aware cevaplar
-- ⚠️ Biraz yavaş (~200-500ms)
-- ⚠️ Embedding maliyeti var
+### New System (RAG)
+- ✅ Meaning-based search
+- ✅ Understands different expressions ("refund", "return")
+- ✅ Finds relevant information (80-90% accuracy)
+- ✅ Context-aware responses
+- ⚠️ Slightly slower (~200-500ms)
+- ⚠️ Embedding cost involved
 
-## 🔍 Test Etme
+## 🔍 Testing
 
-### 1. Knowledge Base Entry Ekle
+### 1. Add Knowledge Base Entry
 
-Dashboard'dan veya API ile:
+Via dashboard or API:
 
 ```bash
 curl -X POST http://localhost:3000/api/chatbots/[CHATBOT_ID]/knowledge \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "title": "Kargo Süresi",
-    "content": "Ürünler 2-3 iş günü içinde kargoya verilir. Teslimat süresi 3-5 iş günü arasındadır."
+    "title": "Shipping Time",
+    "content": "Products are shipped within 2-3 business days. Delivery time is between 3-5 business days."
   }'
 ```
 
-### 2. Chat'te Test Et
+### 2. Test in Chat
 
-Widget'tan veya API ile:
+Via widget or API:
 
 ```
-Kullanıcı: "ne kadar sürede gelir?"
-Bot: "Ürünler 2-3 iş günü içinde kargoya verilir..."
+User: "how long does it take?"
+Bot: "Products are shipped within 2-3 business days..."
 ```
 
-RAG semantic search sayesinde "gelir", "teslimat", "kargo süresi" gibi farklı ifadelerin hepsi doğru bilgiyi bulacaktır.
+Thanks to RAG semantic search, all different expressions like "arrive", "delivery", "shipping time" will find the correct information.
 
-## 🛠️ Sorun Giderme
+## 🛠️ Troubleshooting
 
-### Embedding Oluşturulmuyor
+### Embedding Not Being Created
 
 ```bash
-# Log'ları kontrol edin
+# Check logs
 tail -f logs/app.log | grep RAG
 tail -f logs/app.log | grep Embedding
 ```
 
-### Semantic Search Çalışmıyor
+### Semantic Search Not Working
 
 ```bash
-# pgvector kurulu mu kontrol edin
+# Check if pgvector is installed
 sudo -u postgres psql -d chatflow -c "SELECT * FROM pg_extension WHERE extname='vector';"
 
-# Index'ler oluşturulmuş mu kontrol edin
+# Check if indexes are created
 sudo -u postgres psql -d chatflow -c "SELECT indexname FROM pg_indexes WHERE tablename='knowledge_base';"
 ```
 
-### Fallback'e Düşüyor
+### Falling Back to Fallback
 
-Eğer sürekli fallback keyword search kullanılıyorsa:
+If keyword search fallback is constantly being used:
 
-1. Embedding'ler oluşturulmuş mu kontrol edin
-2. API key'ler doğru mu kontrol edin (`OPENAI_API_KEY`, `GEMINI_API_KEY`)
-3. Rate limit'e takılmış olabilir (bekleyip tekrar deneyin)
+1. Check if embeddings are created
+2. Check if API keys are correct (`OPENAI_API_KEY`, `GEMINI_API_KEY`)
+3. Might be hitting rate limits (wait and try again)
 
-## 📝 Script'ler
+## 📝 Scripts
 
 ### 1. Migration Script
 
@@ -215,7 +215,7 @@ Eğer sürekli fallback keyword search kullanılıyorsa:
 npx tsx scripts/migrate-knowledge-embeddings.ts [--dry-run] [--model openai|gemini]
 ```
 
-### 2. pgvector Kurulum Script
+### 2. pgvector Installation Script
 
 ```bash
 npx tsx scripts/apply-pgvector.ts
@@ -227,30 +227,28 @@ npx tsx scripts/apply-pgvector.ts
 npx tsx scripts/fix-migrations.ts
 ```
 
-## 🔐 Güvenlik
+## 🔐 Security
 
-- Embedding'ler database'de encrypted olarak tutulur (PostgreSQL encryption)
-- API key'ler environment variable'larda saklanır
-- Rate limiting ve quota yönetimi önemlidir
+- Embeddings are stored encrypted in the database (PostgreSQL encryption)
+- API keys are stored in environment variables
+- Rate limiting and quota management are important
 
-## 📈 Gelecek İyileştirmeler
+## 📈 Future Improvements
 
-- [ ] Hybrid search'ü varsayılan yap
-- [ ] Embedding cache mekanizması
-- [ ] Multi-language support için language-specific embeddings
-- [ ] Re-ranking algoritması ekle
-- [ ] Streaming responses için vector search optimization
+- [ ] Make hybrid search the default
+- [ ] Embedding cache mechanism
+- [ ] Multi-language support with language-specific embeddings
+- [ ] Add re-ranking algorithm
+- [ ] Vector search optimization for streaming responses
 
-## 🎉 Sonuç
+## 🎉 Conclusion
 
-RAG sistemi başarıyla kuruldu! Artık chatbot'unuz:
+RAG system has been successfully installed! Now your chatbot:
 
-1. ✅ Anlam bazlı arama yapıyor
-2. ✅ Context-aware cevaplar veriyor
-3. ✅ Farklı ifadeleri anlıyor
-4. ✅ %80-90 doğruluk oranı
-5. ✅ Otomatik fallback mekanizması
+1. ✅ Performs meaning-based search
+2. ✅ Provides context-aware responses
+3. ✅ Understands different expressions
+4. ✅ 80-90% accuracy rate
+5. ✅ Automatic fallback mechanism
 
-**İyi kullanımlar!** 🚀
-
-
+**Enjoy!** 🚀

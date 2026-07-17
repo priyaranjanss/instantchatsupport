@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
             session.subscription as string
           );
 
-          // Stripe trial kontrolü: status 'trialing' ise TRIALING, değilse ACTIVE
+          // Stripe trial check: if status is 'trialing' use TRIALING, otherwise ACTIVE
           const subscriptionStatus = subscription.status === 'trialing'
             ? 'TRIALING'
             : subscription.status === 'active'

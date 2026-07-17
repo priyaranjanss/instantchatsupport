@@ -43,7 +43,7 @@ export const useCases: UseCase[] = [
       },
       {
         title: "Product discovery in chat",
-        description: "The AI surfaces matching products from WooCommerce or Shopify and displays them as inline cards during the conversation.",
+        description: "The AI surfaces matching products from WooCommerce and displays them as inline cards during the conversation.",
       },
       {
         title: "Automated return requests",
@@ -115,7 +115,7 @@ export const useCases: UseCase[] = [
       },
       {
         title: "Multilingual student support",
-        description: "Serve international students in their native language with 30+ language support built into every chatbot.",
+        description: "Serve international students with multilingual support built into every chatbot.",
       },
       {
         title: "Staff knowledge base",
@@ -221,29 +221,25 @@ export const useCases: UseCase[] = [
   },
   {
     id: "global",
-    title: "Global & Multilingual Businesses",
+    title: "Global Businesses",
     description:
-      "Reach customers wherever they are, in the language they speak, without maintaining separate support teams per region.",
+      "Reach customers wherever they are with consistent, always-on support — no separate teams per region needed.",
     icon: Globe,
     accent: "text-brand-cyan",
     iconColor: "text-brand-cyan",
     badgeClass: "border-brand-cyan/50 bg-brand-cyan/5",
     items: [
       {
-        title: "30+ language support",
-        description: "The AI detects and responds in the visitor's language automatically — no separate bots or manual translation needed.",
+        title: "24/7 coverage across time zones",
+        description: "AI handles support around the clock so customers in every region get instant answers regardless of your team's hours.",
       },
       {
         title: "Localised knowledge bases",
         description: "Maintain region-specific content within the same account by creating separate chatbots per market.",
       },
       {
-        title: "24/7 coverage across time zones",
-        description: "AI handles support around the clock so customers in every region get instant answers regardless of your team's hours.",
-      },
-      {
         title: "Multi-currency e-commerce support",
-        description: "Assist shoppers with currency and pricing questions across your WooCommerce or Shopify stores in any region.",
+        description: "Assist shoppers with currency and pricing questions across your WooCommerce stores in any region.",
       },
       {
         title: "Timezone-aware off-hours messaging",

@@ -13,7 +13,7 @@ export {
 } from "@/lib/api-errors";
 
 export function formatDate(date: Date | string): string {
-  return new Date(date).toLocaleDateString("tr-TR", {
+  return new Date(date).toLocaleDateString("en-US", {
     day: "2-digit",
     month: "long",
     year: "numeric",
@@ -21,7 +21,7 @@ export function formatDate(date: Date | string): string {
 }
 
 export function formatDateTime(date: Date | string): string {
-  return new Date(date).toLocaleDateString("tr-TR", {
+  return new Date(date).toLocaleDateString("en-US", {
     day: "2-digit",
     month: "long",
     year: "numeric",

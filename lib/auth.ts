@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 
-// JWT_SECRET kontrolü - güvenlik için zorunlu
+// JWT_SECRET check - required for security
 const JWT_SECRET = process.env.JWT_SECRET;
 
 if (!JWT_SECRET) {
@@ -19,7 +19,7 @@ if (JWT_SECRET.length < 32) {
   );
 }
 
-// Type assertion - runtime'da kontrol ettikten sonra güvenli
+// Type assertion - safe after runtime check
 const SECRET: string = JWT_SECRET;
 
 export interface JWTPayload {

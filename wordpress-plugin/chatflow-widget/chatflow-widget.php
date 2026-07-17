@@ -6,8 +6,6 @@
  * Author: ChatFlow
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain: chatflow-widget
- * Domain Path: /languages
  */
 
 // Exit if accessed directly
@@ -66,8 +64,6 @@ class ChatFlow_Widget {
      * Initialize plugin
      */
     public function init() {
-        // Load text domain for translations
-        load_plugin_textdomain('chatflow-widget', false, dirname(plugin_basename(__FILE__)) . '/languages');
         
         // Add admin menu
         add_action('admin_menu', array($this, 'add_admin_menu'));

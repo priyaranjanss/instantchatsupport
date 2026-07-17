@@ -123,7 +123,6 @@ export async function POST(
         chunk_max_tokens: maxTokensPerChunk,
         chunk_overlap_tokens: overlapTokens,
         content_length: chunk.length,
-        language: data.language || null,
       };
 
       const createdEntry = await prisma.knowledgeBase.create({

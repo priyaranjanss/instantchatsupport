@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
-    // İstatistikler
+    // Statistics
     const stats = {
       total: await prisma.ticket.count(),
       open: await prisma.ticket.count({ where: { status: "OPEN" } }),
@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ tickets, stats });
   } catch (error: any) {
     return NextResponse.json(
-      { error: error.message || "Ticket'lar alınamadı" },
+      { error: error.message || "Failed to fetch tickets" },
       { status: error.message === "Unauthorized" || error.message === "Forbidden" ? 403 : 500 }
     );
   }

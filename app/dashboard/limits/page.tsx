@@ -84,7 +84,7 @@ export default function LimitsPage() {
   const formatDate = (dateString: string) => {
     if (!dateString) return "";
     const date = new Date(dateString);
-    return date.toLocaleDateString("tr-TR", { 
+    return date.toLocaleDateString("en-US", { 
       year: "numeric", 
       month: "long", 
       day: "numeric" 
@@ -110,7 +110,7 @@ export default function LimitsPage() {
       max: limits.chatbot.max,
       percentage: limits.chatbot.percentage,
       canUse: limits.chatbot.canCreate,
-      description: limits.chatbot.max === -1 ? "Sınırsız" : `${limits.chatbot.current} / ${limits.chatbot.max}`,
+      description: limits.chatbot.max === -1 ? "Unlimited" : `${limits.chatbot.current} / ${limits.chatbot.max}`,
       color: "text-blue-600",
     },
     {
@@ -120,7 +120,7 @@ export default function LimitsPage() {
       max: limits.conversation.max,
       percentage: limits.conversation.percentage,
       canUse: limits.conversation.canCreate,
-      description: limits.conversation.max === -1 ? "Sınırsız" : `${limits.conversation.current} / ${limits.conversation.max}`,
+      description: limits.conversation.max === -1 ? "Unlimited" : `${limits.conversation.current} / ${limits.conversation.max}`,
       resetDate: limits.conversation.resetDate,
       color: "text-green-600",
     },
@@ -131,7 +131,7 @@ export default function LimitsPage() {
       max: limits.aiResponse.max,
       percentage: limits.aiResponse.percentage,
       canUse: limits.aiResponse.canSend,
-      description: limits.aiResponse.max === -1 ? "Sınırsız" : `${limits.aiResponse.current} / ${limits.aiResponse.max}`,
+      description: limits.aiResponse.max === -1 ? "Unlimited" : `${limits.aiResponse.current} / ${limits.aiResponse.max}`,
       resetDate: limits.aiResponse.resetDate,
       color: "text-primary",
     },
@@ -142,7 +142,7 @@ export default function LimitsPage() {
       max: limits.lead.max,
       percentage: limits.lead.percentage,
       canUse: limits.lead.canCreate,
-      description: limits.lead.max === -1 ? "Sınırsız" : `${limits.lead.current} / ${limits.lead.max}`,
+      description: limits.lead.max === -1 ? "Unlimited" : `${limits.lead.current} / ${limits.lead.max}`,
       resetDate: limits.lead.resetDate,
       color: "text-primary",
     },
@@ -153,9 +153,9 @@ export default function LimitsPage() {
       max: limits.message.max,
       percentage: 0,
       canUse: true,
-      description: `${limits.message.current} mesaj`,
+      description: `${limits.message.current} messages`,
       color: "text-orange-600",
-      note: "Mesaj limiti conversation bazlıdır",
+      note: "Message limit is per conversation",
     },
   ] : [];
 

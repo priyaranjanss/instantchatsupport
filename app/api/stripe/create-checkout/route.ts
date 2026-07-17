@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
 
     if (!priceId) {
       return NextResponse.json(
-        { error: "Price ID gereklidir" },
+        { error: "Price ID is required" },
         { status: 400 }
       );
     }
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
           quantity: 1,
         },
       ],
-      // Abonelik ayarları
+      // Subscription settings
       subscription_data: {
         trial_period_days: effectiveTrialDays,
         metadata: {
@@ -102,9 +102,9 @@ export async function POST(request: NextRequest) {
           planName,
         },
       },
-      // Ödeme ayarları
-      payment_method_collection: "always", // Her zaman ödeme yöntemi iste
-      allow_promotion_codes: true, // Promosyon kodlarına izin ver
+      // Payment settings
+      payment_method_collection: "always", // Always request payment method
+      allow_promotion_codes: true, // Allow promotion codes
       success_url: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/dashboard/settings?success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/dashboard/settings?canceled=true`,
       metadata: {
@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error("Stripe checkout error:", error);
     return NextResponse.json(
-      { error: error.message || "Ödeme oturumu oluşturulamadı" },
+      { error: error.message || "Failed to create checkout session" },
       { status: 500 }
     );
   }

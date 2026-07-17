@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // output: 'standalone', // Standalone mod kaldırıldı - CSS sorunları nedeniyle
+  // output: 'standalone', // Standalone mode removed - CSS issues
   // Performance optimizations
   experimental: {
     optimizePackageImports: ['lucide-react', '@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu'],
@@ -31,14 +31,14 @@ const nextConfig = {
   async headers() {
     return [
       {
-        // Widget.js için sadece method ve header'lar (origin dinamik olarak kontrol edilecek)
+        // Widget.js only needs method and headers (origin will be checked dynamically)
         source: '/widget.js',
         headers: [
           { key: 'Access-Control-Allow-Methods', value: 'GET, OPTIONS' },
           { key: 'Access-Control-Allow-Headers', value: 'Content-Type' },
         ],
       },
-      // API routes için CORS header'ları kaldırıldı - dinamik kontrol kullanılacak
+      // API routes CORS headers removed - dynamic check will be used
     ];
   },
 }

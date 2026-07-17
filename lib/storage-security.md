@@ -1,26 +1,26 @@
-# localStorage Güvenlik Rehberi
+# localStorage Security Guide
 
-## Mevcut Durum
+## Current Status
 
-### Saklanan Veriler:
+### Stored Data:
 1. **JWT Token** - `localStorage.getItem("token")`
-   - ⚠️ **Yüksek Risk**: XSS saldırılarına açık
+   - ⚠️ **High Risk**: Vulnerable to XSS attacks
    
 2. **User Info** - `chatflow_user_info_${chatbotId}`
    - Name, Email, Subject
-   - ⚠️ **Orta Risk**: GDPR hassasiyeti
+   - ⚠️ **Medium Risk**: GDPR sensitivity
    
 3. **Conversation ID** - `chatflow_conversation_${chatbotId}`
-   - ✅ **Düşük Risk**: ID'ler genelde hassas değil
+   - ✅ **Low Risk**: IDs are generally not sensitive
    
 4. **Sound Setting** - `chatflow_sound_${chatbotId}`
-   - ✅ **Düşük Risk**: Hassas değil
+   - ✅ **Low Risk**: Not sensitive
 
-## Güvenlik İyileştirmeleri
+## Security Improvements
 
-### 1. Token için Öneriler:
+### 1. Recommendations for Token:
 
-#### Option A: HttpOnly Cookies (En Güvenli)
+#### Option A: HttpOnly Cookies (Most Secure)
 ```javascript
 // Backend
 response.cookies.set('token', token, {
@@ -30,15 +30,15 @@ response.cookies.set('token', token, {
 });
 ```
 
-#### Option B: SessionStorage (Daha Güvenli)
+#### Option B: SessionStorage (More Secure)
 ```javascript
-// Tarayıcı tab'ı kapanınca otomatik silinir
+// Automatically deleted when browser tab closes
 sessionStorage.setItem("token", token);
 ```
 
-#### Option C: Şifreleme (Ekstra Katman)
+#### Option C: Encryption (Extra Layer)
 ```javascript
-// Basit XOR şifreleme
+// Simple XOR encryption
 function encrypt(data, key) {
   return btoa(data.split('').map((c, i) => 
     String.fromCharCode(c.charCodeAt(0) ^ key.charCodeAt(i % key.length))
@@ -46,50 +46,50 @@ function encrypt(data, key) {
 }
 ```
 
-### 2. Hassas Veriler için:
+### 2. For Sensitive Data:
 
-#### Email Şifreleme:
+#### Email Encryption:
 ```javascript
-// Email'i hash'leyebilirsiniz veya sadece domain'i saklayın
+// You can hash the email or store only the domain
 const emailHash = btoa(email.split('@')[0] + '***@' + email.split('@')[1]);
 ```
 
-### 3. XSS Koruması:
+### 3. XSS Protection:
 
-- **Content Security Policy (CSP)** header'ı ekleyin
-- **Input sanitization** yapın
-- **HTTPS** kullanın
+- Add **Content Security Policy (CSP)** header
+- Perform **Input sanitization**
+- Use **HTTPS**
 
-## localStorage Kullanım Best Practices
+## localStorage Best Practices
 
-### ✅ Güvenli Kullanım:
-- Tercihler (theme, language)
+### ✅ Safe Usage:
+- Preferences (theme, language)
 - UI state (sidebar collapsed)
 - Non-sensitive IDs
-- Cache veriler (public data)
+- Cache data (public data)
 
-### ❌ Güvenli OLMAYAN Kullanım:
+### ❌ UNSAFE Usage:
 - Passwords
 - Credit card info
 - Full JWT tokens (session info)
 - Personal identifiers (SSN, etc.)
 - API keys
 
-## Önerilen Değişiklikler
+## Recommended Changes
 
-### Kritik:
-1. **Token'ı HttpOnly Cookie'ye taşı** - En yüksek öncelik
-2. **CSP Header ekle** - XSS koruması
-3. **Input validation** - Tüm user input'ları
+### Critical:
+1. **Move token to HttpOnly Cookie** - Highest priority
+2. **Add CSP Header** - XSS protection
+3. **Input validation** - All user inputs
 
-### Önemli:
-1. **Email'leri hash'le** - GDPR uyumluluğu
-2. **Token expiration** kontrolü yap
-3. **Auto-logout** implementasyonu
+### Important:
+1. **Hash emails** - GDPR compliance
+2. **Check token expiration**
+3. **Implement auto-logout**
 
-### İyileştirme:
-1. **Encryption library** kullan (crypto-js)
-2. **Secure flag** tüm cookie'lerde
+### Improvement:
+1. **Use encryption library** (crypto-js)
+2. **Secure flag** on all cookies
 3. **SameSite** cookie attribute
 
 

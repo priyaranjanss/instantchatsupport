@@ -56,11 +56,11 @@ export async function GET(
 
     const chatbotId = conversation.chatbotId;
 
-    // Check authorization - token varsa admin kontrolü yap
+    // Check authorization - if token exists, check admin
     const token = request.headers.get("authorization")?.split(" ")[1];
 
     if (token) {
-      // Admin/dashboard isteği - user ownership kontrolü
+      // Admin/dashboard request - check user ownership
       const user = await verifyToken(token);
       if (!user) {
         const response = NextResponse.json(
@@ -78,17 +78,17 @@ export async function GET(
         return handleCorsWithChatbot(response, request, chatbotId);
       }
     } else {
-      // Widget isteği - widget güvenlik kontrolü
+      // Widget request - widget security check
       const { response: securityResponse } = await validateWidgetRequestWithResponse(
         request,
         chatbotId
       );
 
       if (securityResponse) {
-        return securityResponse; // Güvenlik hatası
+        return securityResponse; // Security error
       }
 
-      // Chatbot aktif mi kontrol et
+      // Check if chatbot is active
       if (!conversation.chatbot.isActive) {
         const response = NextResponse.json(
           { error: "Chatbot is not active" },
@@ -116,7 +116,7 @@ export async function GET(
   } catch (error) {
     console.error("Get messages error:", error);
     const response = NextResponse.json(
-      { error: "Mesajlar yüklenemedi" },
+      { error: "Messages could not be loaded" },
       { status: 500 }
     );
     // id is already defined at function scope, but TypeScript needs it here
@@ -153,7 +153,7 @@ export async function POST(
     const { content, sender, fileUrl, fileName, fileType, fileSize } = await request.json();
 
     // Check authentication for AGENT messages (admin messages require auth)
-    // Conversation'ı al
+    // Get conversation
     const conversation = await prisma.conversation.findUnique({
       where: { id: id },
       include: { chatbot: true },
@@ -179,7 +179,7 @@ export async function POST(
     const chatbotId = conversation.chatbotId;
 
     if (sender === "AGENT") {
-      // AGENT mesajları için authentication gerekli
+      // Authentication required for AGENT messages
       const token = request.headers.get("authorization")?.split(" ")[1];
       if (!token) {
         const response = NextResponse.json(
@@ -206,14 +206,14 @@ export async function POST(
         return handleCorsWithChatbot(response, request, chatbotId);
       }
     } else {
-      // USER veya BOT mesajları için widget güvenlik kontrolü
+      // Widget security check for USER or BOT messages
       const { response: securityResponse } = await validateWidgetRequestWithResponse(
         request,
         chatbotId
       );
 
       if (securityResponse) {
-        return securityResponse; // Güvenlik hatası
+        return securityResponse; // Security error
       }
 
     }

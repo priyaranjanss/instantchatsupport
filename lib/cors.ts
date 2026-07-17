@@ -2,16 +2,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from './prisma';
 
 /**
- * CORS kontrolünü environment variable'dan yönet
- * DISABLE_CORS_CHECK=true ise tüm origin'lere izin ver
- * Runtime'da okumak için fonksiyon kullanıyoruz
+ * Manage CORS check from environment variable
+ * Allow all origins if DISABLE_CORS_CHECK=true
+ * Use a function to read at runtime
  */
 function isCorsDisabled(): boolean {
-  // Runtime'da environment variable'ı oku
+  // Read environment variable at runtime
   const value = process.env.DISABLE_CORS_CHECK;
   const disabled = value === 'true' || value === '1' || value === 'yes';
   
-  // Debug log (production'da kaldırılabilir)
+  // Debug log (can be removed in production)
   if (process.env.NODE_ENV === 'development' && disabled) {
     console.log('[CORS] DISABLE_CORS_CHECK is enabled, allowing all origins');
   }
@@ -20,9 +20,9 @@ function isCorsDisabled(): boolean {
 }
 
 /**
- * Wildcard CORS kaldırıldı - sadece method ve header'ları döndürür
- * Origin kontrolü dinamik olarak yapılmalı
- * Eğer DISABLE_CORS_CHECK=true ise, tüm origin'lere izin ver
+ * Wildcard CORS removed - only returns method and headers
+ * Origin check should be done dynamically
+ * If DISABLE_CORS_CHECK=true, allow all origins
  */
 export function corsHeaders() {
   const headers: Record<string, string> = {
@@ -30,7 +30,7 @@ export function corsHeaders() {
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   };
 
-  // Eğer CORS kontrolü devre dışıysa, tüm origin'lere izin ver
+  // If CORS check is disabled, allow all origins
   if (isCorsDisabled()) {
     headers['Access-Control-Allow-Origin'] = '*';
     headers['Access-Control-Allow-Credentials'] = 'true';
@@ -39,9 +39,7 @@ export function corsHeaders() {
   return headers;
 }
 
-/**
- * Origin ile websiteUrl'i karşılaştırır
- */
+/** Compare origin with websiteUrl */
 function isOriginAllowed(origin: string | null, websiteUrl: string | null): boolean {
   if (!origin || !websiteUrl) {
     return false;
@@ -51,15 +49,15 @@ function isOriginAllowed(origin: string | null, websiteUrl: string | null): bool
     const originUrl = new URL(origin);
     let websiteUrlObj: URL;
 
-    // websiteUrl'de protocol varsa direkt kullan
+    // Use directly if websiteUrl has protocol
     if (websiteUrl.startsWith('http://') || websiteUrl.startsWith('https://')) {
       websiteUrlObj = new URL(websiteUrl);
     } else {
-      // Protocol yoksa https ekle
+      // Add https if no protocol
       websiteUrlObj = new URL(`https://${websiteUrl}`);
     }
 
-    // Hostname karşılaştırması (www. önekini kaldırarak)
+    // Hostname comparison (removing www. prefix)
     const originHostname = originUrl.hostname.replace(/^www\./, '');
     const websiteHostname = websiteUrlObj.hostname.replace(/^www\./, '');
 
@@ -70,9 +68,9 @@ function isOriginAllowed(origin: string | null, websiteUrl: string | null): bool
 }
 
 /**
- * Chatbot ID'den websiteUrl'i çekip origin kontrolü yapar
- * Eşleşiyorsa origin'i CORS header'ına ekler, eşleşmiyorsa eklemez
- * Eğer DISABLE_CORS_CHECK=true ise, tüm origin'lere izin ver
+ * Get websiteUrl from chatbot ID and check origin
+ * If matched, add origin to CORS header; if not, don't add
+ * If DISABLE_CORS_CHECK=true, allow all origins
  */
 export async function getCorsHeadersForChatbot(
   request: NextRequest,
@@ -81,10 +79,10 @@ export async function getCorsHeadersForChatbot(
   const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    'Access-Control-Max-Age': '86400', // 24 saat preflight cache
+    'Access-Control-Max-Age': '86400', // 24 hour preflight cache
   };
 
-  // Eğer CORS kontrolü devre dışıysa, tüm origin'lere izin ver
+  // If CORS check is disabled, allow all origins
   if (isCorsDisabled()) {
     const origin = request.headers.get('origin');
     if (origin) {
@@ -100,32 +98,32 @@ export async function getCorsHeadersForChatbot(
   }
 
   try {
-    // Chatbot'u bul ve websiteUrl'i al
+    // Find chatbot and get websiteUrl
     const chatbot = await prisma.chatbot.findUnique({
       where: { id: chatbotId },
       select: { websiteUrl: true },
     });
 
     if (!chatbot || !chatbot.websiteUrl) {
-      // websiteUrl yoksa CORS header'ı ekleme (güvenlik)
+      // Don't add CORS header if no websiteUrl (security)
       return headers;
     }
 
-    // Request'ten origin'i al
+    // Get origin from request
     const origin = request.headers.get('origin');
 
-    // Origin ile websiteUrl'i karşılaştır
+    // Compare origin with websiteUrl
     if (isOriginAllowed(origin, chatbot.websiteUrl)) {
-      // Eşleşiyorsa origin'i CORS header'ına ekle
+      // Add origin to CORS header if matched
       headers['Access-Control-Allow-Origin'] = origin!;
       headers['Access-Control-Allow-Credentials'] = 'true';
     }
-    // Eşleşmiyorsa CORS header'ı ekleme (güvenlik)
+    // Don't add CORS header if not matched (security)
 
     return headers;
   } catch (error) {
     console.error('CORS header generation error:', error);
-    // Hata durumunda CORS header'ı ekleme
+    // Don't add CORS headers on error
     return headers;
   }
 }
@@ -133,7 +131,7 @@ export async function getCorsHeadersForChatbot(
 export function handleCors(response: NextResponse, request?: NextRequest) {
   const headers = corsHeaders();
   
-  // Eğer CORS kontrolü devre dışıysa, origin'i ekle
+  // If CORS check is disabled, add origin
   if (isCorsDisabled()) {
     if (request) {
       const origin = request.headers.get('origin');
@@ -154,7 +152,7 @@ export function handleCors(response: NextResponse, request?: NextRequest) {
 }
 
 /**
- * Chatbot ID ile dinamik CORS header'ları ekler
+ * Add dynamic CORS headers with chatbot ID
  */
 export async function handleCorsWithChatbot(
   response: NextResponse,
@@ -176,7 +174,7 @@ export function handleOptions() {
 }
 
 /**
- * Chatbot ID ile dinamik OPTIONS handler
+ * Dynamic OPTIONS handler with chatbot ID
  */
 export async function handleOptionsWithChatbot(
   request: NextRequest,

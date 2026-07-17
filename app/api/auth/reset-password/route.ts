@@ -50,11 +50,11 @@ export async function POST(request: NextRequest) {
         password: hashedPassword,
         passwordResetToken: null,
         passwordResetExpires: null,
-        lockedUntil: null, // Kilit durumunu temizle
+        lockedUntil: null, // Clear lock status
       },
     });
 
-    // Tüm login denemelerini temizle (rate limit'i sıfırla)
+    // Clear all login attempts (reset rate limit)
     await prisma.loginAttempt.deleteMany({
       where: {
         email: user.email,

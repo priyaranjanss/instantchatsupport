@@ -4,8 +4,8 @@ import { assertCronAuthorized } from "@/lib/cron-auth";
 import { sendTrialExpiredEmail } from "@/lib/email";
 
 /**
- * Cron Job: Trial süresi dolmuş kullanıcıları FREE ACTIVE plana geçirir
- * Vercel Cron: Her gün 00:00'da çalışmalı
+ * Cron Job: Moves expired trial users to FREE ACTIVE plan
+ * Vercel Cron: Should run at 00:00 daily
  */
 export async function GET(request: NextRequest) {
     try {
@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
 
         const now = new Date();
 
-        // Trial süresi dolmuş subscriptionları bul
+        // Find expired trial subscriptions
         const expiredTrials = await prisma.subscription.findMany({
             where: {
                 status: "TRIALING",
@@ -36,12 +36,12 @@ export async function GET(request: NextRequest) {
         const updatedUsers = [];
 
         for (const sub of expiredTrials) {
-            // FREE trial süresi dolmuş - erişimi kapat (CANCELED)
+            // FREE trial expired - block access (CANCELED)
             await prisma.subscription.update({
                 where: { id: sub.id },
                 data: {
-                    status: "CANCELED", // Trial bitince erişim yok
-                    // Plan FREE kalır ama kullanıcı upgrade yapana kadar erişim yok
+                    status: "CANCELED", // No access after trial ends
+                    // Plan stays FREE but user has no access until upgrade
                 },
             });
 

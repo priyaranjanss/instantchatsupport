@@ -1,5 +1,5 @@
 // Socket.io server setup
-// Bu dosya gerçek zamanlı mesajlaşma için kullanılacak
+// This file will be used for real-time messaging
 // Next.js API routes ile Socket.io entegrasyonu
 
 export interface SocketMessage {

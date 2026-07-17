@@ -1,6 +1,5 @@
 /**
  * Optional store connector mapping.
- * Prisma still uses legacy column names; the app exposes generic names only.
  */
 
 export type StoreConnectorConfig = {
@@ -53,10 +52,6 @@ export function storeConnectorToPrisma(data: Record<string, any>) {
         : data.woocommerceAppPassword !== undefined
           ? data.woocommerceAppPassword || null
           : undefined,
-    // Legacy second-platform columns stay unused
-    shopifyEnabled: false,
-    shopifyStoreUrl: null,
-    shopifyStorefrontAccessToken: null,
-    shopifyAdminApiToken: null,
+
   };
 }

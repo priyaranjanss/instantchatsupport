@@ -59,10 +59,7 @@ export const featureCategories: FeatureCategory[] = [
         title: "Per-conversation AI toggle",
         description: "Agents can turn AI on or off for any live thread when a human needs to take over.",
       },
-      {
-        title: "30+ languages",
-        description: "Serve global audiences with multilingual response support built into each chatbot.",
-      },
+
     ],
   },
   {
@@ -168,10 +165,7 @@ export const featureCategories: FeatureCategory[] = [
         title: "WordPress plugin export",
         description: "Download a ready-made plugin ZIP per chatbot for quick WordPress installation.",
       },
-      {
-        title: "Shopify theme snippets",
-        description: "Copy Liquid integration instructions designed for Shopify storefronts.",
-      },
+
     ],
   },
   {
@@ -188,12 +182,8 @@ export const featureCategories: FeatureCategory[] = [
         description: "Search products, look up orders by email or order number, and answer shipping questions from chat.",
       },
       {
-        title: "Shopify integration",
-        description: "Surface products, manage carts, process checkout flows, and retrieve order status via Storefront and Admin APIs.",
-      },
-      {
         title: "Inline product cards",
-        description: "Display WooCommerce or Shopify products directly inside the conversation as rich cards.",
+        description: "Display WooCommerce products directly inside the conversation as rich cards.",
       },
       {
         title: "AI return tickets",

@@ -4,31 +4,31 @@ import { requireAuth } from "@/lib/middleware";
 import { handleOptions, handleCors, handleOptionsWithChatbot, handleCorsWithChatbot } from "@/lib/cors";
 
 /**
- * websiteUrl'den domain'i çıkarır ve domains array'ine ekler
+ * Extracts domain from websiteUrl and adds to domains array
  */
 function extractDomainFromUrl(url: string | null | undefined): string | null {
   if (!url) return null;
 
   try {
-    // URL formatını kontrol et
+    // Check URL format
     let urlObj: URL;
     if (url.startsWith('http://') || url.startsWith('https://')) {
       urlObj = new URL(url);
     } else {
-      // Protocol yoksa https ekle
+      // Add https if no protocol
       urlObj = new URL(`https://${url}`);
     }
 
-    // www. önekini kaldır
+    // Remove www. prefix
     return urlObj.hostname.replace(/^www\./, '');
   } catch {
-    // URL parse edilemezse, direkt olarak domain olarak kabul et
+    // If URL cannot be parsed, treat as domain directly
     return url.replace(/^www\./, '').replace(/^https?:\/\//, '');
   }
 }
 
 /**
- * websiteUrl ve mevcut domains'i birleştirir
+ * Merges websiteUrl with existing domains
  */
 function mergeDomains(websiteUrl: string | null | undefined, existingDomains: string[] = []): string[] {
   const domainFromUrl = extractDomainFromUrl(websiteUrl);
@@ -37,7 +37,7 @@ function mergeDomains(websiteUrl: string | null | undefined, existingDomains: st
     return existingDomains;
   }
 
-  // Eğer domain zaten array'de varsa, tekrar ekleme
+  // Don't add domain if already in array
   const normalizedExisting = existingDomains.map(d => {
     try {
       if (d.startsWith('http://') || d.startsWith('https://')) {
@@ -50,10 +50,10 @@ function mergeDomains(websiteUrl: string | null | undefined, existingDomains: st
   });
 
   if (normalizedExisting.includes(domainFromUrl)) {
-    return existingDomains; // Zaten var, değişiklik yok
+    return existingDomains; // Already exists, no change
   }
 
-  // Yeni domain'i ekle
+  // Add new domain
   return [...existingDomains, domainFromUrl];
 }
 
@@ -75,12 +75,12 @@ export async function GET(
   try {
     const token = request.headers.get("authorization")?.replace("Bearer ", "");
 
-    // Eğer Authorization header varsa, kullanıcı kontrolü yap (dashboard için)
+    // If Authorization header exists, check user (for dashboard)
     if (token) {
       try {
         const user = requireAuth(request);
 
-        // Kullanıcının bu chatbot'a sahip olup olmadığını kontrol et
+        // Check if user owns this chatbot
         const chatbot = await prisma.chatbot.findFirst({
           where: {
             id: id,
@@ -96,7 +96,6 @@ export async function GET(
             aiEnabled: true,
             aiModel: true,
             aiInstructions: true,
-            language: true,
             mode: true,
             isActive: true,
             domains: true,
@@ -129,7 +128,6 @@ export async function GET(
           aiEnabled: chatbot.aiEnabled,
           aiModel: chatbot.aiModel,
           aiInstructions: chatbot.aiInstructions,
-          language: chatbot.language,
           mode: chatbot.mode,
           isActive: chatbot.isActive,
           domains: chatbot.domains,
@@ -139,12 +137,12 @@ export async function GET(
           ...store,
         });
       } catch (authError) {
-        // Auth hatası varsa widget için devam et
-        // (Widget için token olmayabilir)
+        // If auth error, continue for widget
+        // (Widget may not have token)
       }
     }
 
-    // Widget için: widget güvenlik kontrolü
+    // For widget: widget security check
     const { validateWidgetRequestWithResponse } = await import("@/lib/widget-security");
     const { response: securityResponse, chatbot } = await validateWidgetRequestWithResponse(
       request,
@@ -152,7 +150,7 @@ export async function GET(
     );
 
     if (securityResponse) {
-      return securityResponse; // Güvenlik hatası
+      return securityResponse; // Security error
     }
 
     if (!chatbot) {
@@ -173,7 +171,6 @@ export async function GET(
       aiEnabled: chatbot.aiEnabled,
       aiModel: chatbot.aiModel,
       aiInstructions: chatbot.aiInstructions,
-      language: chatbot.language,
       mode: chatbot.mode,
       isActive: chatbot.isActive,
       domains: chatbot.domains,
@@ -210,12 +207,12 @@ export async function PUT(
 
     if (!chatbot) {
       return NextResponse.json(
-        { error: "Chatbot bulunamadı" },
+        { error: "Chatbot not found" },
         { status: 404 }
       );
     }
 
-    // websiteUrl güncelleniyorsa, otomatik olarak domains array'ine ekle
+    // If websiteUrl is being updated, add to domains array
     const websiteUrl = data.websiteUrl !== undefined ? data.websiteUrl : chatbot.websiteUrl;
     const existingDomains = data.domains !== undefined ? data.domains : chatbot.domains;
     const domains = mergeDomains(websiteUrl, existingDomains);
@@ -250,11 +247,6 @@ export async function PUT(
           storeData.woocommerceEnabled !== undefined
             ? storeData.woocommerceEnabled
             : chatbot.woocommerceEnabled,
-        shopifyEnabled: false,
-        shopifyStoreUrl: null,
-        shopifyStorefrontAccessToken: null,
-        shopifyAdminApiToken: null,
-        language: data.language,
         mode: data.mode,
         domains: domains,
         isActive: data.isActive,
@@ -272,7 +264,6 @@ export async function PUT(
       aiEnabled: updated.aiEnabled,
       aiModel: updated.aiModel,
       aiInstructions: updated.aiInstructions,
-      language: updated.language,
       mode: updated.mode,
       isActive: updated.isActive,
       domains: updated.domains,
@@ -283,7 +274,7 @@ export async function PUT(
     });
   } catch (error: any) {
     return NextResponse.json(
-      { error: error.message || "Chatbot güncellenemedi" },
+      { error: error.message || "Chatbot could not be updated" },
       { status: error.message === "Unauthorized" ? 401 : 500 }
     );
   }
@@ -307,7 +298,7 @@ export async function DELETE(
 
     if (!chatbot) {
       return NextResponse.json(
-        { error: "Chatbot bulunamadı" },
+        { error: "Chatbot not found" },
         { status: 404 }
       );
     }
@@ -319,7 +310,7 @@ export async function DELETE(
     return NextResponse.json({ success: true });
   } catch (error: any) {
     return NextResponse.json(
-      { error: error.message || "Chatbot silinemedi" },
+      { error: error.message || "Chatbot could not be deleted" },
       { status: error.message === "Unauthorized" ? 401 : 500 }
     );
   }

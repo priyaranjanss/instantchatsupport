@@ -8,7 +8,7 @@ import {
 } from "./subscription";
 
 /**
- * Chatbot oluşturma limiti kontrolü
+ * Chatbot creation limit check
  */
 export async function requireChatbotLimit(request: NextRequest) {
     const user = requireAuth(request);
@@ -31,7 +31,7 @@ export async function requireChatbotLimit(request: NextRequest) {
 }
 
 /**
- * Aylık conversation limiti kontrolü
+ * Monthly conversation limit check
  */
 export async function requireConversationLimit(request: NextRequest) {
     const user = requireAuth(request);
@@ -55,7 +55,7 @@ export async function requireConversationLimit(request: NextRequest) {
 }
 
 /**
- * AI response limiti kontrolü
+ * AI response limit check
  */
 export async function requireAiResponseLimit(request: NextRequest) {
     const user = requireAuth(request);
@@ -79,7 +79,7 @@ export async function requireAiResponseLimit(request: NextRequest) {
 }
 
 /**
- * Lead oluşturma limiti kontrolü
+ * Lead creation limit check
  */
 export async function requireLeadLimit(request: NextRequest) {
     const user = requireAuth(request);
@@ -103,7 +103,7 @@ export async function requireLeadLimit(request: NextRequest) {
 }
 
 /**
- * Helper: NextResponse olup olmadığını kontrol et
+ * Helper: Check if result is NextResponse
  */
 export function isLimitError(result: any): result is NextResponse {
     return result instanceof NextResponse;

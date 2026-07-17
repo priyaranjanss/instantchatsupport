@@ -5,31 +5,31 @@ import { checkChatbotLimit } from "@/lib/subscription";
 import { DEFAULT_CHATBOT_APPEARANCE, DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib/chatbot-defaults";
 
 /**
- * websiteUrl'den domain'i çıkarır ve domains array'ine ekler
+ * Extracts domain from websiteUrl and adds to domains array
  */
 function extractDomainFromUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   
   try {
-    // URL formatını kontrol et
+    // Check URL format
     let urlObj: URL;
     if (url.startsWith('http://') || url.startsWith('https://')) {
       urlObj = new URL(url);
     } else {
-      // Protocol yoksa https ekle
+      // Add https if no protocol
       urlObj = new URL(`https://${url}`);
     }
     
-    // www. önekini kaldır
+    // Remove www. prefix
     return urlObj.hostname.replace(/^www\./, '');
   } catch {
-    // URL parse edilemezse, direkt olarak domain olarak kabul et
+    // If URL cannot be parsed, treat as domain directly
     return url.replace(/^www\./, '').replace(/^https?:\/\//, '');
   }
 }
 
 /**
- * websiteUrl ve mevcut domains'i birleştirir
+ * Merges websiteUrl with existing domains
  */
 function mergeDomains(websiteUrl: string | null | undefined, existingDomains: string[] = []): string[] {
   const domainFromUrl = extractDomainFromUrl(websiteUrl);
@@ -38,7 +38,7 @@ function mergeDomains(websiteUrl: string | null | undefined, existingDomains: st
     return existingDomains;
   }
   
-  // Eğer domain zaten array'de varsa, tekrar ekleme
+  // Don't add domain if already in array
   const normalizedExisting = existingDomains.map(d => {
     try {
       if (d.startsWith('http://') || d.startsWith('https://')) {
@@ -51,10 +51,10 @@ function mergeDomains(websiteUrl: string | null | undefined, existingDomains: st
   });
   
   if (normalizedExisting.includes(domainFromUrl)) {
-    return existingDomains; // Zaten var, değişiklik yok
+    return existingDomains; // Already exists, no change
   }
   
-  // Yeni domain'i ekle
+  // Add new domain
   return [...existingDomains, domainFromUrl];
 }
 
@@ -76,7 +76,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(chatbots);
   } catch (error: any) {
     return NextResponse.json(
-      { error: error.message || "Bir hata oluştu" },
+      { error: error.message || "An error occurred" },
       { status: error.message === "Unauthorized" ? 401 : 500 }
     );
   }
@@ -88,13 +88,13 @@ export async function POST(request: NextRequest) {
     const user = requireAuth(request);
     const data = await request.json();
 
-    // Chatbot limitini kontrol et
+    // Check chatbot limit
     const limitCheck = await checkChatbotLimit(user.userId);
     
     if (!limitCheck.canCreate) {
       return NextResponse.json(
         { 
-          error: limitCheck.error || "Chatbot limitinize ulaştınız",
+          error: limitCheck.error || "You have reached your chatbot limit",
           limitInfo: {
             currentCount: limitCheck.currentCount,
             maxAllowed: limitCheck.maxAllowed,
@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // websiteUrl varsa, otomatik olarak domains array'ine ekle
+    // If websiteUrl exists, auto-add to domains
     const websiteUrl = data.websiteUrl || null;
     const domains = mergeDomains(websiteUrl, data.domains);
 
@@ -128,7 +128,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(chatbot);
   } catch (error: any) {
     return NextResponse.json(
-      { error: error.message || "Chatbot oluşturulamadı" },
+      { error: error.message || "Chatbot could not be created" },
       { status: error.message === "Unauthorized" ? 401 : 500 }
     );
   }

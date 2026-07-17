@@ -20,13 +20,13 @@ export async function GET(request: NextRequest) {
     const notifications = await prisma.notification.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      take: 50, // Son 50 bildirim
+      take: 50, // Last 50 notifications
     });
 
     return NextResponse.json(notifications);
   } catch (error: any) {
     return NextResponse.json(
-      { error: error.message || "Bildirimler alınamadı" },
+      { error: error.message || "Failed to fetch notifications" },
       { status: error.message === "Unauthorized" ? 401 : 500 }
     );
   }
@@ -55,7 +55,7 @@ export async function PATCH(request: NextRequest) {
 
     if (!notificationId) {
       return NextResponse.json(
-        { error: "Notification ID gereklidir" },
+        { error: "Notification ID is required" },
         { status: 400 }
       );
     }
@@ -67,14 +67,14 @@ export async function PATCH(request: NextRequest) {
 
     if (!notification) {
       return NextResponse.json(
-        { error: "Bildirim bulunamadı" },
+        { error: "Notification not found" },
         { status: 404 }
       );
     }
 
     if (notification.userId !== user.userId) {
       return NextResponse.json(
-        { error: "Yetkisiz işlem" },
+        { error: "Unauthorized action" },
         { status: 403 }
       );
     }
@@ -87,7 +87,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (error: any) {
     return NextResponse.json(
-      { error: error.message || "Bildirim güncellenemedi" },
+      { error: error.message || "Failed to update notification" },
       { status: error.message === "Unauthorized" ? 401 : 500 }
     );
   }
@@ -102,7 +102,7 @@ export async function DELETE(request: NextRequest) {
 
     if (!notificationId) {
       return NextResponse.json(
-        { error: "Notification ID gereklidir" },
+        { error: "Notification ID is required" },
         { status: 400 }
       );
     }
@@ -113,14 +113,14 @@ export async function DELETE(request: NextRequest) {
 
     if (!notification) {
       return NextResponse.json(
-        { error: "Bildirim bulunamadı" },
+        { error: "Notification not found" },
         { status: 404 }
       );
     }
 
     if (notification.userId !== user.userId) {
       return NextResponse.json(
-        { error: "Yetkisiz işlem" },
+        { error: "Unauthorized action" },
         { status: 403 }
       );
     }
@@ -132,7 +132,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (error: any) {
     return NextResponse.json(
-      { error: error.message || "Bildirim silinemedi" },
+      { error: error.message || "Failed to delete notification" },
       { status: error.message === "Unauthorized" ? 401 : 500 }
     );
   }

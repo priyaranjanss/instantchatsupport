@@ -8,7 +8,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
 });
 
 /**
- * FREE Trial kart setup tamamlandıktan sonra trial'ı başlatır
+ * Starts the trial after FREE Trial card setup is completed
  */
 export async function POST(request: NextRequest) {
     try {
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Stripe session'ı doğrula
+        // Verify Stripe session
         const session = await stripe.checkout.sessions.retrieve(sessionId);
 
         if (session.metadata?.userId !== user.userId) {
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Setup Intent'ten payment method al
+        // Get payment method from Setup Intent
         const setupIntent = await stripe.setupIntents.retrieve(
             session.setup_intent as string
         );
@@ -53,19 +53,19 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Payment method'u customer'a attach et
+        // Attach payment method to customer
         await stripe.paymentMethods.attach(paymentMethod, {
             customer: session.customer as string,
         });
 
-        // Default payment method olarak ayarla
+        // Set as default payment method
         await stripe.customers.update(session.customer as string, {
             invoice_settings: {
                 default_payment_method: paymentMethod,
             },
         });
 
-        // FREE Trial başlat
+        // Start FREE Trial
         const now = new Date();
 
         // Fetch trial days from site settings

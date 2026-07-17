@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe-client";
 import { assertCronAuthorized } from "@/lib/cron-auth";
 
-// Vercel cron job için
+// For Vercel cron job
 export async function GET(request: NextRequest) {
   try {
     const authError = assertCronAuthorized(request);
@@ -11,15 +11,15 @@ export async function GET(request: NextRequest) {
 
     const stripe = getStripe();
 
-    // Süresi dolmuş abonelikleri bul
+    // Find expired subscriptions
     const expiredSubscriptions = await prisma.subscription.findMany({
       where: {
         status: "ACTIVE",
         currentPeriodEnd: {
-          lt: new Date(), // Şu anki tarihten küçük olanlar (süresi dolmuş)
+          lt: new Date(), // Less than current date (expired)
         },
         stripeSubscriptionId: {
-          not: null, // Stripe aboneliği olanlar
+          not: null, // Has Stripe subscription
         },
       },
       include: {
@@ -36,12 +36,12 @@ export async function GET(request: NextRequest) {
 
     for (const subscription of expiredSubscriptions) {
       try {
-        // Stripe'dan abonelik durumunu kontrol et
+        // Check subscription status from Stripe
         const stripeSubscription = await stripe.subscriptions.retrieve(
           subscription.stripeSubscriptionId!
         );
 
-        // Stripe'da da süresi dolmuşsa, veritabanını güncelle
+        // If also expired on Stripe, update database
         if (stripeSubscription.status === "past_due" || stripeSubscription.status === "canceled") {
           await prisma.subscription.update({
             where: { id: subscription.id },
@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
       } catch (error) {
         console.error(`Error checking subscription ${subscription.id}:`, error);
         
-        // Stripe'dan bilgi alınamazsa, aboneliği iptal et
+        // If Stripe info unavailable, cancel subscription
         await prisma.subscription.update({
           where: { id: subscription.id },
           data: {

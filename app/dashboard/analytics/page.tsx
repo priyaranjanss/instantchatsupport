@@ -88,13 +88,13 @@ export default function AnalyticsPage() {
     }
   };
 
-  // Yüzde değişimini hesapla
+  // Calculate percentage change
   const calculateChange = (current: number, previous: number): number => {
     if (previous === 0) return current > 0 ? 100 : 0;
     return ((current - previous) / previous) * 100;
   };
 
-  // Peak hours için maksimum değeri bul
+  // Find maximum value for peak hours
   const maxPeakCount =
     stats.peakHours.length > 0
       ? Math.max(...stats.peakHours.map((h) => h.count), 1)

@@ -51,13 +51,4 @@ export function formatStoreCartForWidget(_cart: any): any {
   return null;
 }
 
-/** Compatibility aliases for existing call sites */
-export const getChatbotShopifyProducts = getStoreProducts;
-export const convertShopifyProductsToWidgetFormat = formatStoreProductsForWidget;
-export const getShopifyCustomerOrders = getStoreCustomerOrders;
-export const formatShopifyOrdersForWidget = formatStoreOrdersForWidget;
-export const createOrUpdateShopifyCart = createOrUpdateStoreCart;
-export const getShopifyCart = getStoreCart;
-export const removeFromShopifyCart = removeFromStoreCart;
-export const updateShopifyCartQuantity = updateStoreCartQuantity;
-export const formatShopifyCartForWidget = formatStoreCartForWidget;
+

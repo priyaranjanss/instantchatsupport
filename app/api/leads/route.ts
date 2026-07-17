@@ -139,13 +139,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Lead limitini kontrol et
+    // Check lead limit
     const limitCheck = await checkLeadLimit(user.userId);
 
     if (!limitCheck.canCreate) {
       return NextResponse.json(
         {
-          error: limitCheck.error || "Aylık lead limitinize ulaştınız",
+          error: limitCheck.error || "You have reached your monthly lead limit",
           limitInfo: {
             currentCount: limitCheck.currentCount,
             maxAllowed: limitCheck.maxAllowed,

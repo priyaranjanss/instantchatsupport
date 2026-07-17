@@ -74,7 +74,7 @@ export default function ChatbotSettingsPage() {
 
       if (!res.ok) {
         if (res.status === 403 || res.status === 404) {
-          // Sessizce yönlendir, hata mesajı gösterme
+          // Redirect silently, don't show error message
           router.push("/dashboard/chatbots");
           return;
         }
@@ -84,7 +84,6 @@ export default function ChatbotSettingsPage() {
       const data = await res.json();
       setChatbot({
         ...data,
-        language: data.language || 'en',
         mode: data.mode || 'auto',
         responseStyle: data.responseStyle || 'balanced',
       });
@@ -105,7 +104,7 @@ export default function ChatbotSettingsPage() {
       }
     } catch (error) {
       console.error("Chatbot fetch error:", error);
-      // Sessizce yönlendir
+      // Redirect silently
       router.push("/dashboard/chatbots");
     } finally {
       setLoading(false);
@@ -258,7 +257,7 @@ export default function ChatbotSettingsPage() {
   }
 
   if (!chatbot && !loading) {
-    // Sessizce yönlendir, hiçbir şey gösterme
+    // Redirect silently, don't show anything
     return null;
   }
 
@@ -292,12 +291,11 @@ export default function ChatbotSettingsPage() {
 
         <Tabs defaultValue="general" className="space-y-4">
           <div className="w-full overflow-x-auto pb-1">
-            <TabsList className="inline-flex w-auto min-w-full sm:grid sm:w-full sm:grid-cols-7 h-auto">
+            <TabsList className="inline-flex w-auto min-w-full sm:grid sm:w-full sm:grid-cols-6 h-auto">
               <TabsTrigger value="general" className="whitespace-nowrap text-xs sm:text-sm">General</TabsTrigger>
               <TabsTrigger value="appearance" className="whitespace-nowrap text-xs sm:text-sm">Appearance</TabsTrigger>
               <TabsTrigger value="ai" className="whitespace-nowrap text-xs sm:text-sm">AI Settings</TabsTrigger>
               <TabsTrigger value="training" className="whitespace-nowrap text-xs sm:text-sm">Training</TabsTrigger>
-              <TabsTrigger value="language" className="whitespace-nowrap text-xs sm:text-sm">Language</TabsTrigger>
               <TabsTrigger value="integrations" className="whitespace-nowrap text-xs sm:text-sm">Integrations</TabsTrigger>
               <TabsTrigger value="embed" className="whitespace-nowrap text-xs sm:text-sm">Widget</TabsTrigger>
             </TabsList>
@@ -1063,144 +1061,6 @@ export default function ChatbotSettingsPage() {
               </CardContent>
             </Card>
 
-          </TabsContent>
-
-          <TabsContent value="language" className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Language Settings</CardTitle>
-                <CardDescription>
-                  Set the language for your chatbot responses
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="language">Chatbot Language</Label>
-                  <select
-                    id="language"
-                    value={chatbot.language || "en"}
-                    onChange={(e) =>
-                      setChatbot({ ...chatbot, language: e.target.value })
-                    }
-                    className="w-full h-10 px-3 rounded-md border border-input bg-background"
-                  >
-                    <option value="en">🇬🇧 English</option>
-                    <option value="tr">🇹🇷 Türkçe</option>
-                    <option value="es">🇪🇸 Español</option>
-                    <option value="fr">🇫🇷 Français</option>
-                    <option value="de">🇩🇪 Deutsch</option>
-                    <option value="it">🇮🇹 Italiano</option>
-                    <option value="pt">🇵🇹 Português</option>
-                    <option value="ru">🇷🇺 Русский</option>
-                    <option value="ja">🇯🇵 日本語</option>
-                    <option value="zh">🇨🇳 中文 (简体)</option>
-                    <option value="zh-TW">🇹🇼 中文 (繁體)</option>
-                    <option value="ar">🇸🇦 العربية</option>
-                    <option value="hi">🇮🇳 हिन्दी</option>
-                    <option value="ko">🇰🇷 한국어</option>
-                    <option value="nl">🇳🇱 Nederlands</option>
-                    <option value="pl">🇵🇱 Polski</option>
-                    <option value="sv">🇸🇪 Svenska</option>
-                    <option value="da">🇩🇰 Dansk</option>
-                    <option value="no">🇳🇴 Norsk</option>
-                    <option value="fi">🇫🇮 Suomi</option>
-                    <option value="cs">🇨🇿 Čeština</option>
-                    <option value="hu">🇭🇺 Magyar</option>
-                    <option value="ro">🇷🇴 Română</option>
-                    <option value="bg">🇧🇬 Български</option>
-                    <option value="hr">🇭🇷 Hrvatski</option>
-                    <option value="sk">🇸🇰 Slovenčina</option>
-                    <option value="sl">🇸🇮 Slovenščina</option>
-                    <option value="el">🇬🇷 Ελληνικά</option>
-                    <option value="he">🇮🇱 עברית</option>
-                    <option value="th">🇹🇭 ไทย</option>
-                    <option value="vi">🇻🇳 Tiếng Việt</option>
-                    <option value="id">🇮🇩 Bahasa Indonesia</option>
-                    <option value="ms">🇲🇾 Bahasa Melayu</option>
-                    <option value="tl">🇵🇭 Tagalog</option>
-                    <option value="uk">🇺🇦 Українська</option>
-                    <option value="be">🇧🇾 Беларуская</option>
-                    <option value="sr">🇷🇸 Srpski</option>
-                    <option value="mk">🇲🇰 Македонски</option>
-                    <option value="sq">🇦🇱 Shqip</option>
-                    <option value="lv">🇱🇻 Latviešu</option>
-                    <option value="lt">🇱🇹 Lietuvių</option>
-                    <option value="et">🇪🇪 Eesti</option>
-                    <option value="is">🇮🇸 Íslenska</option>
-                    <option value="ga">🇮🇪 Gaeilge</option>
-                    <option value="mt">🇲🇹 Malti</option>
-                    <option value="ca">🇪🇸 Català</option>
-                    <option value="eu">🇪🇸 Euskara</option>
-                    <option value="gl">🇪🇸 Galego</option>
-                    <option value="cy">🇬🇧 Cymraeg</option>
-                    <option value="br">🇫🇷 Brezhoneg</option>
-                    <option value="sw">🇹🇿 Kiswahili</option>
-                    <option value="af">🇿🇦 Afrikaans</option>
-                    <option value="zu">🇿🇦 isiZulu</option>
-                    <option value="xh">🇿🇦 isiXhosa</option>
-                    <option value="bn">🇧🇩 বাংলা</option>
-                    <option value="ta">🇮🇳 தமிழ்</option>
-                    <option value="te">🇮🇳 తెలుగు</option>
-                    <option value="mr">🇮🇳 मराठी</option>
-                    <option value="gu">🇮🇳 ગુજરાતી</option>
-                    <option value="kn">🇮🇳 ಕನ್ನಡ</option>
-                    <option value="ml">🇮🇳 മലയാളം</option>
-                    <option value="pa">🇮🇳 ਪੰਜਾਬੀ</option>
-                    <option value="ur">🇵🇰 اردو</option>
-                    <option value="fa">🇮🇷 فارسی</option>
-                    <option value="az">🇦🇿 Azərbaycan</option>
-                    <option value="kk">🇰🇿 Қазақ</option>
-                    <option value="uz">🇺🇿 Oʻzbek</option>
-                    <option value="ky">🇰🇬 Кыргызча</option>
-                    <option value="mn">🇲🇳 Монгол</option>
-                    <option value="ne">🇳🇵 नेपाली</option>
-                    <option value="si">🇱🇰 සිංහල</option>
-                    <option value="my">🇲🇲 မြန်မာ</option>
-                    <option value="km">🇰🇭 ខ្មែរ</option>
-                    <option value="lo">🇱🇦 ລາວ</option>
-                    <option value="ka">🇬🇪 ქართული</option>
-                    <option value="hy">🇦🇲 Հայերեն</option>
-                    <option value="am">🇪🇹 አማርኛ</option>
-                    <option value="ha">🇳🇬 Hausa</option>
-                    <option value="yo">🇳🇬 Yorùbá</option>
-                    <option value="ig">🇳🇬 Igbo</option>
-                    <option value="pt-BR">🇧🇷 Português (Brasil)</option>
-                    <option value="es-MX">🇲🇽 Español (México)</option>
-                    <option value="es-AR">🇦🇷 Español (Argentina)</option>
-                    <option value="es-CO">🇨🇴 Español (Colombia)</option>
-                    <option value="fr-CA">🇨🇦 Français (Canada)</option>
-                    <option value="en-US">🇺🇸 English (US)</option>
-                    <option value="en-GB">🇬🇧 English (UK)</option>
-                    <option value="en-AU">🇦🇺 English (Australia)</option>
-                    <option value="en-CA">🇨🇦 English (Canada)</option>
-                    <option value="en-NZ">🇳🇿 English (New Zealand)</option>
-                    <option value="en-ZA">🇿🇦 English (South Africa)</option>
-                    <option value="en-IE">🇮🇪 English (Ireland)</option>
-                  </select>
-                </div>
-
-                <div className="p-4 bg-muted rounded-lg space-y-2">
-                  <p className="font-medium text-sm">Language-specific settings:</p>
-                  <ul className="text-sm text-muted-foreground space-y-1">
-                    <li>✓ AI will respond in the selected language</li>
-                    <li>✓ Welcome message will be translated</li>
-                    <li>✓ Widget interface will adapt to the language</li>
-                  </ul>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Custom Language Instructions (Optional)</Label>
-                  <textarea
-                    className="w-full min-h-[100px] px-3 py-2 rounded-md border border-input bg-background"
-                    placeholder="Add specific language preferences or tone guidelines...&#10;Example: Use formal language, avoid slang, be professional."
-                    value={chatbot.languageInstructions || ""}
-                    onChange={(e) =>
-                      setChatbot({ ...chatbot, languageInstructions: e.target.value })
-                    }
-                  />
-                </div>
-              </CardContent>
-            </Card>
           </TabsContent>
 
           <TabsContent value="integrations" className="space-y-4">

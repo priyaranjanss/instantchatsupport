@@ -49,26 +49,26 @@ export async function PATCH(
 
     const chatbotId = conversation.chatbotId;
 
-    // Widget güvenlik kontrolü
+    // Widget security check
     const { response: securityResponse } = await validateWidgetRequestWithResponse(
       request,
       chatbotId
     );
 
     if (securityResponse) {
-      return securityResponse; // Güvenlik hatası
+      return securityResponse; // Security error
     }
 
-    // Widget kullanıcıları sadece status (CLOSED) ve rating güncelleyebilir
+    // Widget users can only update status (CLOSED) and rating
     const updateData: any = {};
 
-    // Status güncelleme - sadece CLOSED'a çevrilebilir
+    // Status update - can only be set to CLOSED
     if (status === "CLOSED") {
       updateData.status = "CLOSED";
       updateData.isResolved = true;
     }
 
-    // Rating güncelleme - 1-5 arası
+    // Rating update - between 1-5
     if (rating !== undefined) {
       if (rating >= 1 && rating <= 5 && Number.isInteger(rating)) {
         updateData.rating = rating;
@@ -81,12 +81,12 @@ export async function PATCH(
       }
     }
 
-    // Feedback güncelleme
+    // Feedback update
     if (feedback !== undefined) {
       updateData.feedback = feedback;
     }
 
-    // En az bir field güncellenmeli
+    // At least one field must be updated
     if (Object.keys(updateData).length === 0) {
       const response = NextResponse.json(
         { error: "No valid fields to update" },

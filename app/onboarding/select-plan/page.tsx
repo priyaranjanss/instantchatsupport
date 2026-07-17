@@ -90,10 +90,10 @@ export default function SelectPlan() {
 
         setLoading(true);
 
-        // Plan seçimini localStorage'a kaydet
+        // Save plan selection to localStorage
         localStorage.setItem("selectedPlan", selectedPlan);
 
-        // Ödeme sayfasına yönlendir
+        // Redirect to payment page
         router.push(`/onboarding/payment?plan=${selectedPlan}`);
     };
 

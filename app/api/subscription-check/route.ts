@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
     const stripe = getStripe();
     const user = requireAuth(request);
 
-    // Kullanıcının aboneliğini kontrol et
+    // Check user's subscription
     let subscription = await prisma.subscription.findUnique({
       where: { userId: user.userId },
     });
@@ -26,20 +26,20 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Süresi dolmuş mu kontrol et
+    // Check if expired
     const isExpired = subscription.currentPeriodEnd &&
       new Date() > new Date(subscription.currentPeriodEnd);
 
-    // Eğer süresi dolmuşsa ve Stripe aboneliği varsa, Stripe'dan kontrol et
+    // If expired and has Stripe subscription, check with Stripe
     if (isExpired && subscription.stripeSubscriptionId && subscription.status === "ACTIVE") {
       try {
         const stripeSubscription = await stripe.subscriptions.retrieve(subscription.stripeSubscriptionId);
 
-        // Stripe'da da süresi dolmuşsa veya ödeme başarısızsa
+        // If expired on Stripe or payment failed
         if (stripeSubscription.status === "past_due" || stripeSubscription.status === "canceled" ||
           stripeSubscription.status === "unpaid" || stripeSubscription.status === "incomplete_expired") {
 
-          // Aboneliği FREE plana çevir
+          // Downgrade subscription to FREE plan
           subscription = await prisma.subscription.update({
             where: { id: subscription.id },
             data: {
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
       } catch (error) {
         console.error("Stripe subscription check error:", error);
 
-        // Stripe'dan bilgi alınamazsa, aboneliği iptal et
+        // If Stripe info unavailable, cancel subscription
         if (subscription.status === "ACTIVE") {
           subscription = await prisma.subscription.update({
             where: { id: subscription.id },
@@ -64,9 +64,9 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Abonelik durumunu kontrol et
-    // CANCELED olsa bile süresi dolmamışsa aktif sayılır (Grace Period)
-    // Yeni süre kontrolü (güncellenmiş subscription için)
+    // Check subscription status
+    // If CANCELED but not expired, still active (Grace Period)
+    // New date check (for updated subscription)
     const finalIsExpired = subscription.currentPeriodEnd &&
       new Date() > new Date(subscription.currentPeriodEnd);
 
@@ -74,22 +74,22 @@ export async function GET(request: NextRequest) {
       subscription.status === "TRIALING" ||
       (subscription.status === "CANCELED" && !finalIsExpired);
 
-    // Gerçek ödeme yapılmış mı kontrol et (Stripe subscription ID olmalı)
-    // Ancak admin tarafından manuel verilen subscription'lar için stripeSubscriptionId olmayabilir
+    // Check if real payment was made (should have Stripe subscription ID)
+    // Admin-granted subscriptions may not have stripeSubscriptionId
     const hasRealPayment = !!subscription.stripeSubscriptionId;
 
-    // FREE plan hariç tüm planlar ücretli olmalı
+    // All non-FREE plans should be paid
     const isPaidPlan = subscription.plan !== "FREE";
 
-    // Admin tarafından manuel verilen subscription kontrolü
-    // Eğer status ACTIVE, plan FREE değil ve stripeSubscriptionId yoksa, admin tarafından verilmiş demektir
+    // Admin-granted subscription check
+    // If status ACTIVE, plan not FREE, and no stripeSubscriptionId, it was granted by admin
     const isAdminGranted = isActive && isPaidPlan && !hasRealPayment;
 
-    // Erişim kontrolü: 
-    // FREE plan: Sadece trial süresince (TRIALING) erişim var, bitince upgrade gerekir
-    // Ücretli planlar: Aktif olmalı + (Gerçek ödeme VEYA admin grant) + Süresi dolmamış
+    // Access control:
+    // FREE plan: Access only during trial (TRIALING), upgrade required after
+    // Paid plans: Must be active + (Real payment OR admin grant) + Not expired
     const hasAccess = subscription.plan === "FREE"
-      ? isActive && !finalIsExpired  // FREE plan için basit kontrol
+      ? isActive && !finalIsExpired  // Simple check for FREE plan
       : isActive && (hasRealPayment || isAdminGranted) && !finalIsExpired && isPaidPlan;
 
     return NextResponse.json({
@@ -100,7 +100,7 @@ export async function GET(request: NextRequest) {
       isExpired: finalIsExpired,
       hasRealPayment,
       isTrial: subscription.status === "TRIALING",
-      // Trial bitmiş FREE kullanıcılara mesaj
+      // Message for expired FREE trial users
       message: !hasAccess && subscription.plan === "FREE" && (finalIsExpired || subscription.status === "CANCELED")
         ? "Your free trial has ended. Please upgrade to a paid plan to continue using our services."
         : undefined,

@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ count });
   } catch (error: any) {
     return NextResponse.json(
-      { error: error.message || "Bildirim sayısı alınamadı" },
+      { error: error.message || "Failed to get notification count" },
       { status: error.message === "Unauthorized" ? 401 : 500 }
     );
   }

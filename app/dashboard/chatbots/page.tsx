@@ -54,7 +54,7 @@ export default function ChatbotsPage() {
       });
       const data = await res.json();
       
-      // Hata kontrolü - eğer error varsa veya array değilse boş array set et
+      // Error check - if error exists or not an array, set empty array
       if (res.ok && Array.isArray(data)) {
         setChatbots(data);
       } else {
@@ -189,7 +189,7 @@ export default function ChatbotsPage() {
             onOpenChange={(isOpen) => {
               setOpen(isOpen);
               if (isOpen) {
-                // Dialog açıldığında form state'lerini temizle
+                // Clear form states when dialog opens
                 setNewChatbotName("");
                 setNewChatbotWebsite("");
                 setError(null);
@@ -264,11 +264,11 @@ export default function ChatbotsPage() {
                       <AlertDescription className="font-semibold">{error}</AlertDescription>
                       {limitInfo && (
                         <div className="mt-2 space-y-1 text-sm">
-                          <p>Mevcut: {limitInfo.currentCount} / {limitInfo.maxAllowed === -1 ? "Sınırsız" : limitInfo.maxAllowed}</p>
+                          <p>Current: {limitInfo.currentCount} / {limitInfo.maxAllowed === -1 ? "Unlimited" : limitInfo.maxAllowed}</p>
                           <p className="text-xs">Plan: {limitInfo.plan}</p>
                           {limitInfo.maxAllowed !== -1 && (
                             <p className="text-xs opacity-80">
-                              Daha fazla chatbot için planınızı yükseltin.
+                              Upgrade your plan for more chatbots.
                             </p>
                           )}
                         </div>
@@ -281,12 +281,12 @@ export default function ChatbotsPage() {
                   <div className="flex items-start gap-2 p-3 bg-primary/5 border border-primary/20 rounded-lg">
                     <Info className="h-4 w-4 text-primary mt-0.5 shrink-0" />
                     <div className="text-sm">
-                      <p className="font-medium text-primary">Limit Bilgisi</p>
+                      <p className="font-medium text-primary">Limit Info</p>
                       <p className="text-muted-foreground mt-1">
-                        {limitInfo.currentCount} / {limitInfo.maxAllowed} chatbot kullanıyorsunuz.
+                        {limitInfo.currentCount} / {limitInfo.maxAllowed} chatbots used.
                       </p>
                       <Link href="/plans" className="text-primary hover:underline text-xs font-medium mt-1 inline-block">
-                        Planı yükselt →
+                        Upgrade Plan →
                       </Link>
                     </div>
                   </div>
@@ -395,7 +395,7 @@ export default function ChatbotsPage() {
         )}
       </div>
 
-      {/* Preview Widget - Sadece tablet ve üzeri ekranlarda göster */}
+      {/* Preview Widget - Show only on tablet and above */}
       {previewChatbot && previewSettings && (
         <div className="hidden md:block fixed bottom-4 right-4 lg:bottom-6 lg:right-6 z-50 w-[320px] h-[500px] md:w-[350px] md:h-[550px] lg:w-[400px] lg:h-[600px] shadow-2xl border-2 border-gray-300 rounded-lg overflow-hidden bg-gray-100">
           <div className="absolute top-2 left-2 bg-white/90 backdrop-blur-sm px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg shadow-md flex items-center justify-between gap-2 text-xs font-semibold z-10 w-[calc(100%-16px)]">

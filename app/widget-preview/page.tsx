@@ -469,7 +469,7 @@ function WidgetPreviewContent() {
     const rec = new SpeechRecognition();
     rec.continuous = false;
     rec.interimResults = true;
-    rec.lang = 'tr-TR';
+    rec.lang = 'en-US';
 
     rec.onstart = () => {
       console.log('Speech recognition started');

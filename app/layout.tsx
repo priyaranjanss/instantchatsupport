@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
     return {
       title: settings.siteName || getDefaultSiteName(),
-      description: settings.siteDescription || "Yapay zeka destekli müşteri destek chatbot platformu",
+      description: settings.siteDescription || "AI-powered customer support chatbot platform",
       keywords: settings.keywords ? settings.keywords.split(',').map(k => k.trim()) : undefined,
       icons: settings.faviconUrl ? {
         icon: settings.faviconUrl,
@@ -31,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
     console.error("Error generating metadata:", error);
     return {
       title: getDefaultSiteName(),
-      description: "Yapay zeka destekli müşteri destek chatbot platformu",
+      description: "AI-powered customer support chatbot platform",
     };
   }
 }
@@ -65,7 +65,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="tr" className={plusJakarta.variable}>
+    <html lang="en" className={plusJakarta.variable}>
       <head>
         {settings.googleAnalyticsId && (
           <>

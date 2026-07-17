@@ -58,7 +58,7 @@ export default function PlanLimitsBanner() {
         setLimits(data);
       }
     } catch (error: any) {
-      // AbortError'ı ignore et (sayfa geçişi sırasında normal)
+      // Ignore AbortError (normal during page navigation)
       if (error.name !== 'AbortError') {
         console.error("Error fetching limits:", error);
       }
@@ -75,16 +75,16 @@ export default function PlanLimitsBanner() {
     // Initial fetch
     fetchLimits(abortController.signal);
 
-    // Page Visibility API - sadece sayfa görünürken poll et
+    // Page Visibility API - only poll when page is visible
     const handleVisibilityChange = () => {
       if (document.hidden) {
-        // Sayfa gizliyken interval'ı temizle
+        // Clear interval when page is hidden
         if (interval) {
           clearInterval(interval);
           interval = null;
         }
       } else {
-        // Sayfa görünür olduğunda hemen kontrol et ve interval'ı başlat
+        // When page becomes visible, check immediately and start interval
         fetchLimits(abortController.signal);
         if (!interval) {
           interval = setInterval(() => {
@@ -108,13 +108,13 @@ export default function PlanLimitsBanner() {
     return () => {
       if (interval) clearInterval(interval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      abortController.abort(); // Tüm pending istekleri iptal et
+      abortController.abort(); // Cancel all pending requests
     };
   }, []);
 
   if (loading || !limits) return null;
 
-  // Sadece limit yaklaşmışsa veya aşılmışsa göster
+  // Only show if limit is approaching or exceeded
   const hasWarning = 
     (!limits.chatbot.canCreate || limits.chatbot.percentage >= 80) ||
     (!limits.conversation.canCreate || limits.conversation.percentage >= 80) ||
@@ -167,10 +167,10 @@ export default function PlanLimitsBanner() {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-semibold text-sm text-yellow-900 dark:text-yellow-100">
-                  Plan Limitleri
+                  Plan Limits
                 </h3>
                 <div className="text-xs text-yellow-700 dark:text-yellow-300 mt-0.5">
-                  Mevcut Plan: <Badge variant="outline" className="ml-1">{limits.plan.name}</Badge>
+                  Current Plan: <Badge variant="outline" className="ml-1">{limits.plan.name}</Badge>
                 </div>
               </div>
             </div>
@@ -200,7 +200,7 @@ export default function PlanLimitsBanner() {
                     </div>
                     {!item.canUse && (
                       <p className="text-xs text-red-600 dark:text-red-400 font-medium">
-                        Limit aşıldı!
+                        Limit exceeded!
                       </p>
                     )}
                   </div>
@@ -212,7 +212,7 @@ export default function PlanLimitsBanner() {
                 href="/dashboard/limits" 
                 className="text-xs text-yellow-700 dark:text-yellow-300 hover:text-yellow-900 dark:hover:text-yellow-100 font-medium underline"
               >
-                Tüm limitleri görüntüle →
+                View all limits →
               </a>
             </div>
           </div>

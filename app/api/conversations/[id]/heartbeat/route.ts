@@ -46,14 +46,14 @@ export async function POST(
 
     const chatbotId = conversation.chatbotId;
 
-    // Widget güvenlik kontrolü
+    // Widget security check
     const { response: securityResponse } = await validateWidgetRequestWithResponse(
       request,
       chatbotId
     );
 
     if (securityResponse) {
-      return securityResponse; // Güvenlik hatası
+      return securityResponse; // Security error
     }
 
     // Update lastSeenAt

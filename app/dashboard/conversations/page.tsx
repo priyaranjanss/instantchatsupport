@@ -58,16 +58,16 @@ export default function ConversationsPage() {
     // Initial fetch
     fetchConversations();
 
-    // Page Visibility API - sadece sayfa görünürken poll et
+    // Page Visibility API - only poll when page is visible
     const handleVisibilityChange = () => {
       if (document.hidden) {
-        // Sayfa gizliyken interval'ı temizle
+        // Clear interval when page is hidden
         if (interval) {
           clearInterval(interval);
           interval = null;
         }
       } else {
-        // Sayfa görünür olduğunda hemen kontrol et ve interval'ı başlat
+        // When page becomes visible, check immediately and start interval
         fetchConversations();
         if (!interval) {
           interval = setInterval(() => {
@@ -109,16 +109,16 @@ export default function ConversationsPage() {
       fetchMessages(selectedConversation.id);
       setAiEnabled(selectedConversation.aiEnabled !== false);
 
-      // Page Visibility API - sadece sayfa görünürken poll et
+      // Page Visibility API - only poll when page is visible
       const handleVisibilityChange = () => {
         if (document.hidden) {
-          // Sayfa gizliyken interval'ı temizle
+          // Clear interval when page is hidden
           if (interval) {
             clearInterval(interval);
             interval = null;
           }
         } else {
-          // Sayfa görünür olduğunda hemen kontrol et ve interval'ı başlat
+          // When page becomes visible, check immediately and start interval
           fetchMessages(selectedConversation.id);
           if (!interval) {
             interval = setInterval(() => {
@@ -417,24 +417,24 @@ export default function ConversationsPage() {
   };
 
   const isUserOnline = (conv: any) => {
-    // Önce lastSeenAt kontrolü (heartbeat ile güncelleniyor)
+    // First check lastSeenAt (updated by heartbeat)
     if (conv.lastSeenAt) {
       const lastSeen = new Date(conv.lastSeenAt);
       const now = new Date();
       const diffMins = (now.getTime() - lastSeen.getTime()) / (1000 * 60);
-      // 2 dakikadan kısa sürede görüldüyse online (heartbeat her 30 saniyede bir gönderiliyor)
-      // 2 dakika = 120 saniye, güvenlik için 3 dakika (180 saniye) kullanıyoruz
+      // Online if seen within 2 minutes (heartbeat sent every 30 seconds)
+      // 2 minutes = 120 seconds, using 3 minutes (180 seconds) as safety margin
       return diffMins < 3;
     }
     
-    // Fallback: Son aktiviteye bak (conversation güncellenme zamanı)
-    // Eğer lastSeenAt yoksa, eski sistem: updatedAt kullan
+    // Fallback: Check last activity (conversation update time)
+    // If lastSeenAt doesn't exist, use legacy system: updatedAt
     const updatedAt = new Date(conv.updatedAt);
     const now = new Date();
     const diffMins = (now.getTime() - updatedAt.getTime()) / (1000 * 60);
     
-    // 2 dakikadan kısa sürede aktivite varsa online
-    // ANCAK sadece OPEN/IN_PROGRESS durumunda
+    // Online if activity within 2 minutes
+    // BUT only when status is OPEN/IN_PROGRESS
     return diffMins < 2 && 
            (conv.status === 'OPEN' || conv.status === 'IN_PROGRESS' || conv.status === 'WAITING_CUSTOMER');
   };
@@ -454,7 +454,7 @@ export default function ConversationsPage() {
     const now = new Date();
     const diffHours = (now.getTime() - lastMessageTime.getTime()) / (1000 * 60 * 60);
     
-    // 24 saatten fazla yanıt yoksa otomatik kapatılabilir
+    // Can be auto-closed if no response for more than 24 hours
     return diffHours > 24 && conv.status !== 'CLOSED' && conv.status !== 'RESOLVED';
   };
 
@@ -462,12 +462,12 @@ export default function ConversationsPage() {
     if (!conv.messages || conv.messages.length === 0) return false;
     const minutesSinceLastActivity = getMinutesSinceLastActivity(conv);
     
-    // 30 dakikadan fazla aktivite yoksa ve live chat ise otomatik kapat
+    // Auto-close if no activity for more than 30 minutes and is live chat
     return minutesSinceLastActivity > 30 && 
            (conv.status === 'OPEN' || conv.status === 'IN_PROGRESS' || conv.status === 'WAITING_CUSTOMER');
   };
 
-  // Otomatik kapatma işlemi
+  // Auto-close process
   useEffect(() => {
     const autoCloseInterval = setInterval(() => {
       const conversationsToClose = conversations.filter(shouldAutoCloseInactive);
@@ -618,7 +618,7 @@ export default function ConversationsPage() {
 
           {/* Main Layout - Responsive Master-Detail */}
           <div className="flex min-h-0 flex-1 gap-3 border-t border-brand-blue/10 px-3 py-3 sm:px-4 sm:py-4 lg:px-5">
-            {/* Conversations Sidebar with Tabs - Mobilde gizle eğer conversation seçiliyse */}
+            {/* Conversations Sidebar with Tabs - Hide on mobile if conversation is selected */}
             <div className={`${selectedConversation ? 'hidden md:flex' : 'flex'} w-full md:w-72 flex-col`}>
               <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "live" | "history")} className="h-full flex flex-col">
                 <TabsList className="grid w-full grid-cols-2">
@@ -829,13 +829,13 @@ export default function ConversationsPage() {
               </Tabs>
             </div>
 
-            {/* Messages Area - Mobilde full width, desktop'ta flex */}
+            {/* Messages Area - Full width on mobile, flex on desktop */}
             <div className={`${!selectedConversation ? 'hidden md:flex' : 'flex'} flex-1 flex-col min-w-0`}>
               {selectedConversation ? (
                 <Card className="h-full flex flex-col">
                   {/* Compact Header with Back Button */}
                   <div className="flex items-center justify-between p-2 sm:p-3 border-b bg-muted/30 gap-2">
-                    {/* Back button - Mobilde görünür */}
+                    {/* Back button - Visible on mobile */}
                     <Button
                       variant="ghost"
                       size="icon"
@@ -883,7 +883,7 @@ export default function ConversationsPage() {
                     </div>
                     
                     <div className="flex items-center gap-1 sm:gap-2">
-                      {/* Quick Actions - Mobilde icon only */}
+                      {/* Quick Actions - Icon only on mobile */}
                       {(selectedConversation.status === 'OPEN' || selectedConversation.status === 'IN_PROGRESS') && (
                         <>
                     <Button

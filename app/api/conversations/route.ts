@@ -11,16 +11,16 @@ export const runtime = 'nodejs';
 
 // OPTIONS handler for CORS
 export async function OPTIONS(request: NextRequest) {
-  // Preflight için chatbotId'yi query param'dan veya body'den çekmeye çalış
+  // Try to get chatbotId from query param or body for preflight
   let chatbotId = request.nextUrl.searchParams.get('chatbotId');
 
-  // Body'den chatbotId çekmeye çalış (eğer varsa)
+  // Try to get chatbotId from body (if present)
   if (!chatbotId) {
     try {
       const body = await request.clone().json().catch(() => ({}));
       chatbotId = body.chatbotId;
     } catch {
-      // Body okunamazsa devam et
+      // Continue if body cannot be read
     }
   }
 
@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(conversations);
   } catch (error: any) {
     return NextResponse.json(
-      { error: error.message || "Bir hata oluştu" },
+      { error: error.message || "An error occurred" },
       { status: error.message === "Unauthorized" ? 401 : 500 }
     );
   }
@@ -85,13 +85,13 @@ export async function POST(request: NextRequest) {
 
     if (!chatbotId) {
       const response = NextResponse.json(
-        { error: "Chatbot ID gereklidir" },
+        { error: "Chatbot ID is required" },
         { status: 400 }
       );
       return handleCors(response, request); // Chatbot ID yok, wildcard CORS
     }
 
-    // Widget güvenlik kontrolü
+    // Widget security check
     const { validateWidgetRequestWithResponse } = await import("@/lib/widget-security");
     const { response: securityResponse, chatbot } = await validateWidgetRequestWithResponse(
       request,
@@ -99,24 +99,24 @@ export async function POST(request: NextRequest) {
     );
 
     if (securityResponse) {
-      return securityResponse; // Güvenlik hatası
+      return securityResponse; // Security error
     }
 
     if (!chatbot) {
       const response = NextResponse.json(
-        { error: "Chatbot bulunamadı" },
+        { error: "Chatbot not found" },
         { status: 404 }
       );
       return handleCorsWithChatbot(response, request, chatbotId);
     }
 
-    // Sohbet limitini kontrol et
+    // Check conversation limit
     const limitCheck = await checkConversationLimit(chatbot.userId);
 
     if (!limitCheck.canCreate) {
       const response = NextResponse.json(
         {
-          error: limitCheck.error || "Aylık sohbet limitinize ulaştınız",
+          error: limitCheck.error || "You have reached your monthly conversation limit",
           limitInfo: {
             currentCount: limitCheck.currentCount,
             maxAllowed: limitCheck.maxAllowed,
@@ -154,7 +154,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     const { chatbotId } = await request.json().catch(() => ({ chatbotId: null }));
     const response = NextResponse.json(
-      { error: error.message || "Konuşma oluşturulamadı" },
+      { error: error.message || "Conversation could not be created" },
       { status: 500 }
     );
     if (chatbotId) {

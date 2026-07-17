@@ -40,13 +40,13 @@ export async function POST(request: NextRequest) {
 
     const user = await findUserByEmail(normalizedEmail);
 
-    // IP ve User-Agent bilgilerini al
+    // Get IP and User-Agent info
     const ipAddress = request.headers.get("x-forwarded-for") || 
                      request.headers.get("x-real-ip") || 
                      "unknown";
     const userAgent = request.headers.get("user-agent") || "unknown";
 
-    // Kullanıcı yoksa bile denemeyi kaydet (güvenlik için)
+    // Record attempt even if user doesn't exist (security)
     if (!user) {
       await recordAttempt({
         email: normalizedEmail,
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Kilit kontrolü
+    // Lock check
     if (user.lockedUntil && user.lockedUntil > new Date()) {
       const remainingMinutes = Math.ceil(
         (user.lockedUntil.getTime() - new Date().getTime()) / (1000 * 60)
@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Son 1 saatteki başarısız denemeleri say
+    // Count failed attempts in last hour
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
     const failedAttempts = await safe(
       () =>
@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
     const isValidPassword = await comparePassword(password, user.password);
 
     if (!isValidPassword) {
-      // Başarısız denemeyi kaydet
+      // Record failed attempt
       await recordAttempt({
         email: normalizedEmail,
         success: false,
@@ -111,10 +111,10 @@ export async function POST(request: NextRequest) {
         userId: user.id,
       });
 
-      // 5 veya daha fazla başarısız deneme varsa kilitle
+      // Lock if 5 or more failed attempts
       const newFailedCount = failedAttempts + 1;
       if (newFailedCount >= 5) {
-        const lockUntil = new Date(Date.now() + 15 * 60 * 1000); // 15 dakika
+        const lockUntil = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
         await prisma.user.update({
           where: { id: user.id },
           data: { lockedUntil: lockUntil },
@@ -136,8 +136,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Başarılı login
-    // Son 1 saatteki tüm denemeleri temizle (başarısız olanları)
+    // Successful login
+    // Clear all attempts (failed ones) from last hour
     await safe(
       () =>
         prisma.loginAttempt.deleteMany({
@@ -154,7 +154,7 @@ export async function POST(request: NextRequest) {
       userId: user.id,
     });
 
-    // Kilit durumunu temizle
+    // Clear lock status
     if (user.lockedUntil) {
       await prisma.user.update({
         where: { id: user.id },

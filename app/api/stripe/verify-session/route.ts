@@ -6,10 +6,10 @@ import { getStripe } from "@/lib/stripe-client";
 export async function GET(request: NextRequest) {
   try {
     const stripe = getStripe();
-    // Kullanıcı kimlik doğrulaması
+    // User authentication
     const user = requireAuth(request);
 
-    // URL'den session_id parametresini al
+    // Get session_id from URL parameter
     const url = new URL(request.url);
     const sessionId = url.searchParams.get("session_id");
 
@@ -20,10 +20,10 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Stripe'dan session'ı doğrula
+    // Verify session from Stripe
     const session = await stripe.checkout.sessions.retrieve(sessionId);
 
-    // Session'ın tamamlandığını ve doğru kullanıcıya ait olduğunu kontrol et
+    // Verify session is completed and belongs to correct user
     if (session.status !== "complete") {
       return NextResponse.json(
         { error: "Payment session is not complete" },
@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Subscription'ı kontrol et
+    // Check subscription
     if (!session.subscription) {
       return NextResponse.json(
         { error: "No subscription found in session" },
@@ -46,12 +46,12 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Subscription bilgilerini getir
+    // Get subscription info
     const subscription = await stripe.subscriptions.retrieve(
       session.subscription as string
     );
 
-    // Veritabanında subscription'ı güncelle (webhook'tan bağımsız olarak)
+    // Update subscription in database (independent of webhook)
     await prisma.subscription.update({
       where: { userId: user.userId },
       data: {

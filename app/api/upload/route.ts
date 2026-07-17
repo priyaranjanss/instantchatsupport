@@ -7,7 +7,7 @@ import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { verifyToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-// Rate limiting storage (in-memory, production'da Redis kullanılmalı)
+// Rate limiting storage (in-memory, should use Redis in production)
 const uploadAttempts = new Map<string, { count: number; resetTime: number }>();
 
 // Clean up old rate limit entries
@@ -46,7 +46,7 @@ function checkRateLimit(key: string): boolean {
 }
 
 export async function OPTIONS(request: NextRequest) {
-  // Preflight için chatbotId'yi query param'dan çek
+  // Get chatbotId from query param for preflight
   const chatbotId = request.nextUrl.searchParams.get('chatbotId');
   
   if (chatbotId) {
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
         { error: "Too many upload requests. Please try again later." },
         { status: 429 }
       );
-      return handleCors(response); // Rate limit - chatbotId yok
+      return handleCors(response); // Rate limit - no chatbotId
     }
 
     const formData = await request.formData();
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
     const token = request.headers.get("authorization")?.split(" ")[1];
     
     if (token) {
-      // Admin/dashboard isteği - token kontrolü
+      // Admin/dashboard request - token check
       const user = await verifyToken(token);
       if (!user) {
         const response = NextResponse.json(
@@ -130,10 +130,10 @@ export async function POST(request: NextRequest) {
           { error: "Chatbot ID is required for file uploads" },
           { status: 400 }
         );
-        return handleCors(response); // chatbotId yok
+        return handleCors(response); // no chatbotId
       }
     } else {
-      // Widget isteği - widget güvenlik kontrolü (chatbotId zorunlu)
+      // Widget request - widget security check (chatbotId required)
       if (!chatbotId) {
         const response = NextResponse.json(
           { error: "Chatbot ID is required" },
@@ -148,7 +148,7 @@ export async function POST(request: NextRequest) {
       );
 
       if (securityResponse) {
-        return securityResponse; // Güvenlik hatası
+        return securityResponse; // Security error
       }
     }
 
@@ -364,7 +364,7 @@ export async function POST(request: NextRequest) {
       { error: error.message || "Failed to upload file" },
       { status: 500 }
     );
-    // chatbotId'yi scope dışında kullanamayız, bu yüzden handleCors kullanıyoruz
+    // chatbotId not in scope, using handleCors
     return handleCors(response);
   }
 }

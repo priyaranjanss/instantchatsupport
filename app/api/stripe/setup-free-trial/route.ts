@@ -8,8 +8,8 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
 });
 
 /**
- * FREE Trial için Stripe Setup Intent oluşturur
- * Kullanıcının kartını kaydeder ama ücretlendirmez
+ * Creates Stripe Setup Intent for FREE Trial
+ * Saves user's card without charging
  */
 export async function POST(request: NextRequest) {
     try {
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
                 { status: 403 }
             );
         }
-        // Kullanıcının zaten subscription'ı var mı kontrol et
+        // Check if user already has a subscription
         const existingSubscription = await prisma.subscription.findUnique({
             where: { userId: user.userId },
         });
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Stripe customer oluştur veya getir
+        // Create or get Stripe customer
         let customerId = existingSubscription?.stripeCustomerId;
 
         if (!customerId) {
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
             customerId = customer.id;
         }
 
-        // FREE Trial için Checkout Session oluştur (setup mode)
+        // Create Checkout Session for FREE Trial (setup mode)
         const session = await stripe.checkout.sessions.create({
             customer: customerId,
             mode: "setup",
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
             },
         });
 
-        // Subscription'ı güncelle (stripeCustomerId ekle)
+        // Update subscription (add stripeCustomerId)
         await prisma.subscription.upsert({
             where: { userId: user.userId },
             update: { stripeCustomerId: customerId },

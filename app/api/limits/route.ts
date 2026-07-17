@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   try {
     const user = requireAuth(request);
 
-    // Tüm limit kontrollerini yap
+    // Check all limits
     const [chatbotLimit, conversationLimit, aiResponseLimit, leadLimit] = await Promise.all([
       checkChatbotLimit(user.userId),
       checkConversationLimit(user.userId),
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
       checkLeadLimit(user.userId),
     ]);
 
-    // Plan limitlerini al
+    // Get plan limits
     const subscription = await prisma.subscription.findUnique({
       where: { userId: user.userId },
     });
@@ -37,12 +37,12 @@ export async function GET(request: NextRequest) {
 
     const planLimits = await getPlanLimits(plan);
 
-    // Bu ayın başlangıcını hesapla
+    // Calculate start of this month
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
 
-    // Toplam mesaj sayısını al (bu ay)
+    // Get total message count (this month)
     const totalMessagesThisMonth = await prisma.message.count({
       where: {
         conversation: {
@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
       message: {
         current: totalMessagesThisMonth,
         max: planLimits.maxMessagesPerConversation || -1,
-        percentage: 0, // Mesaj limiti conversation bazlı olduğu için genel yüzde hesaplanmıyor
+        percentage: 0, // Message limit is per-conversation, no overall percentage
       },
       plan: {
         name: plan,
@@ -101,7 +101,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: any) {
     return NextResponse.json(
-      { error: error.message || "Bir hata oluştu" },
+      { error: error.message || "An error occurred" },
       { status: error.message === "Unauthorized" ? 401 : 500 }
     );
   }

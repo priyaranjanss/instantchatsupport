@@ -10,14 +10,14 @@ interface WidgetSecurityResult {
 }
 
 /**
- * Widget güvenlik kontrolü - Chatbot aktiflik kontrolü
+ * Widget security check - Chatbot active status check
  */
 export async function validateWidgetRequest(
   request: NextRequest,
   chatbotId: string
 ): Promise<WidgetSecurityResult> {
   try {
-    // Chatbot'u bul (woocommerce ve shopify alanları dahil)
+    // Chatbot'u bul
     const chatbot = await prisma.chatbot.findUnique({
       where: { id: chatbotId },
       select: {
@@ -30,7 +30,6 @@ export async function validateWidgetRequest(
         aiEnabled: true,
         aiModel: true,
         aiInstructions: true,
-        language: true,
         mode: true,
         isActive: true,
         domains: true,
@@ -39,11 +38,7 @@ export async function validateWidgetRequest(
         woocommerceUsername: true,
         woocommerceAppPassword: true,
         woocommerceEnabled: true,
-        shopifyStoreUrl: true, // SHOPIFY FIELD ADDED
-        shopifyStorefrontAccessToken: true, // SHOPIFY FIELD ADDED
-        shopifyAdminApiToken: true, // SHOPIFY ADMIN API TOKEN
-        shopifyEnabled: true, // SHOPIFY FIELD ADDED
-        userId: true, // Subscription kontrolü için gerekli
+        userId: true, // Required for subscription check
       },
     });
 
@@ -55,7 +50,7 @@ export async function validateWidgetRequest(
       };
     }
 
-    // Domain kontrolü kaldırıldı - artık tüm domain'lerden erişim serbest
+    // Domain check removed - now all domains are allowed
 
     return {
       isValid: true,
@@ -72,7 +67,7 @@ export async function validateWidgetRequest(
 }
 
 /**
- * Widget güvenlik kontrolü ile hızlı response döndürme
+ * Quick response with widget security check
  */
 export async function validateWidgetRequestWithResponse(
   request: NextRequest,

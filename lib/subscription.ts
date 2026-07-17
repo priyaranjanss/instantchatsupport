@@ -2,21 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "./prisma";
 import { requireAuth } from "./middleware";
 
-// Abonelik durumunu kontrol eden middleware
+// Middleware that checks subscription status
 export async function requireSubscription(
   request: NextRequest,
   minimumPlan: "STARTER" | "PROFESSIONAL" | "ENTERPRISE" = "STARTER"
 ) {
   try {
-    // Önce kullanıcı kimlik doğrulaması yap
+    // First authenticate user
     const user = requireAuth(request);
     
-    // Kullanıcının aboneliğini kontrol et
+    // Check user's subscription
     const subscription = await prisma.subscription.findUnique({
       where: { userId: user.userId },
     });
     
-    // Abonelik yoksa
+    // If no subscription
     if (!subscription) {
       return NextResponse.json(
         { error: "This feature requires a paid subscription" },
@@ -24,7 +24,7 @@ export async function requireSubscription(
       );
     }
     
-    // Plan seviyesini kontrol et
+    // Check plan level
     const planLevels: Record<string, number> = {
       STARTER: 1,
       PROFESSIONAL: 2,
@@ -45,7 +45,7 @@ export async function requireSubscription(
       );
     }
     
-    // Abonelik aktif mi kontrol et
+    // Check if subscription is active
     if (subscription.status !== "ACTIVE" && subscription.status !== "TRIALING") {
       return NextResponse.json(
         { 
@@ -58,7 +58,7 @@ export async function requireSubscription(
     
     return user;
   } catch (error) {
-    // requireAuth zaten hata fırlatacak, ama yine de kontrol edelim
+    // requireAuth will throw an error, but let's check anyway
     if (error instanceof Error) {
       return NextResponse.json(
         { error: error.message },
@@ -72,7 +72,7 @@ export async function requireSubscription(
   }
 }
 
-// Kullanıcının abonelik durumunu kontrol eden yardımcı fonksiyon
+// Helper function to check user's subscription status
 export async function checkSubscriptionAccess(
   userId: string,
   minimumPlan: "STARTER" | "PROFESSIONAL" | "ENTERPRISE" = "STARTER"
@@ -94,7 +94,7 @@ export async function checkSubscriptionAccess(
       };
     }
     
-    // Plan seviyesini kontrol et
+    // Check plan level
     const planLevels: Record<string, number> = {
       STARTER: 1,
       PROFESSIONAL: 2,
@@ -122,7 +122,7 @@ export async function checkSubscriptionAccess(
   }
 }
 
-// Plan limitlerini tanımlayan interface
+// Interface defining plan limits
 export interface PlanLimits {
   maxChatbots: number; // -1 = unlimited
   maxConversationsPerMonth: number; // -1 = unlimited
@@ -131,7 +131,7 @@ export interface PlanLimits {
   maxLeadsPerMonth?: number; // -1 = unlimited
 }
 
-// Varsayılan plan limitleri
+// Default plan limits
 const defaultPlanLimits: Record<string, PlanLimits> = {
   FREE: {
     maxChatbots: 1,
@@ -163,10 +163,10 @@ const defaultPlanLimits: Record<string, PlanLimits> = {
   },
 };
 
-// Her plan için limitleri döndüren fonksiyon (veritabanından okur)
+// Function that returns limits for each plan (reads from database)
 export async function getPlanLimits(plan: "FREE" | "STARTER" | "PROFESSIONAL" | "ENTERPRISE"): Promise<PlanLimits> {
   try {
-    // Veritabanından site settings'i al
+    // Get site settings from database
     const siteSettings = await prisma.siteSettings.findFirst();
     
     if (siteSettings?.subscriptionPlans) {
@@ -174,7 +174,7 @@ export async function getPlanLimits(plan: "FREE" | "STARTER" | "PROFESSIONAL" | 
       const planData = plans[plan];
       
       if (planData?.limits) {
-        // Veritabanından gelen limitleri kullan
+        // Use limits from database
         return {
           maxChatbots: planData.limits.maxChatbots ?? defaultPlanLimits[plan].maxChatbots,
           maxConversationsPerMonth: planData.limits.maxConversationsPerMonth ?? defaultPlanLimits[plan].maxConversationsPerMonth,
@@ -185,21 +185,21 @@ export async function getPlanLimits(plan: "FREE" | "STARTER" | "PROFESSIONAL" | 
       }
     }
     
-    // Varsayılan limitleri döndür
+    // Return default limits
     return defaultPlanLimits[plan] || defaultPlanLimits.FREE;
   } catch (error) {
     console.error("Error fetching plan limits from database:", error);
-    // Hata durumunda varsayılan limitleri döndür
+    // Return default limits on error
     return defaultPlanLimits[plan] || defaultPlanLimits.FREE;
   }
 }
 
-// Senkron versiyon (eski kod uyumluluğu için - varsayılan değerleri döndürür)
+// Synchronous version (for legacy code compatibility - returns default values)
 export function getPlanLimitsSync(plan: "FREE" | "STARTER" | "PROFESSIONAL" | "ENTERPRISE"): PlanLimits {
   return defaultPlanLimits[plan] || defaultPlanLimits.FREE;
 }
 
-// Kullanıcının chatbot limitini kontrol eden fonksiyon
+// Function to check user's chatbot limit
 export async function checkChatbotLimit(userId: string): Promise<{
   canCreate: boolean;
   currentCount: number;
@@ -218,18 +218,18 @@ export async function checkChatbotLimit(userId: string): Promise<{
         currentCount: 0,
         maxAllowed: 0,
         plan: "STARTER",
-        error: "Abonelik bulunamadı",
+        error: "Subscription not found",
       };
     }
 
-    // Abonelik aktif mi kontrol et
+    // Check if subscription is active
     if (subscription.status !== "ACTIVE" && subscription.status !== "TRIALING") {
       return {
         canCreate: false,
         currentCount: 0,
         maxAllowed: 0,
         plan: subscription.plan,
-        error: "Aboneliğiniz aktif değil",
+        error: "Your subscription is not active",
       };
     }
 
@@ -238,7 +238,7 @@ export async function checkChatbotLimit(userId: string): Promise<{
       where: { userId },
     });
 
-    // Enterprise planında sınırsız
+    // Unlimited for Enterprise plan
     if (limits.maxChatbots === -1) {
       return {
         canCreate: true,
@@ -255,7 +255,7 @@ export async function checkChatbotLimit(userId: string): Promise<{
       currentCount,
       maxAllowed: limits.maxChatbots,
       plan: subscription.plan,
-      error: canCreate ? undefined : `Plan limitinize ulaştınız. Maksimum ${limits.maxChatbots} chatbot oluşturabilirsiniz.`,
+      error: canCreate ? undefined : `You have reached your plan limit. Maximum ${limits.maxChatbots} chatbots can be created.`,
     };
   } catch (error) {
     return {
@@ -263,12 +263,12 @@ export async function checkChatbotLimit(userId: string): Promise<{
       currentCount: 0,
       maxAllowed: 0,
       plan: "FREE",
-      error: "Limit kontrolü sırasında bir hata oluştu",
+      error: "An error occurred during limit check",
     };
   }
 }
 
-// Kullanıcının aylık sohbet limitini kontrol eden fonksiyon
+// Function to check user's monthly conversation limit
 export async function checkConversationLimit(userId: string): Promise<{
   canCreate: boolean;
   currentCount: number;
@@ -278,7 +278,7 @@ export async function checkConversationLimit(userId: string): Promise<{
   resetDate?: Date;
 }> {
   try {
-    // userId kontrolü
+    // Check userId
     if (!userId) {
       return {
         canCreate: false,
@@ -293,18 +293,18 @@ export async function checkConversationLimit(userId: string): Promise<{
       where: { userId },
     });
 
-    // Subscription yoksa veya aktif değilse FREE plan limitlerini uygula
+    // Apply FREE plan limits if no subscription or not active
     let plan: "FREE" | "STARTER" | "PROFESSIONAL" | "ENTERPRISE" = "FREE";
     
     if (subscription) {
       const isActive = subscription.status === "ACTIVE" || subscription.status === "TRIALING";
-      // Abonelik aktifse planını kullan, değilse FREE plan limitlerini uygula
+      // Use subscription plan if active, otherwise apply FREE plan limits
       plan = isActive ? (subscription.plan as "FREE" | "STARTER" | "PROFESSIONAL" | "ENTERPRISE") : "FREE";
     }
 
     const limits = await getPlanLimits(plan);
 
-    // Enterprise planında sınırsız
+    // Unlimited for Enterprise plan
     if (limits.maxConversationsPerMonth === -1) {
       return {
         canCreate: true,
@@ -314,12 +314,12 @@ export async function checkConversationLimit(userId: string): Promise<{
       };
     }
 
-    // Bu ayın başlangıcını hesapla
+    // Calculate start of this month
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
 
-    // Kullanıcının bu ay oluşturduğu sohbet sayısını say
+    // Count user's conversations this month
     const currentCount = await prisma.conversation.count({
       where: {
         chatbot: {
@@ -339,7 +339,7 @@ export async function checkConversationLimit(userId: string): Promise<{
       currentCount,
       maxAllowed: limits.maxConversationsPerMonth,
       plan: plan,
-      error: canCreate ? undefined : `Aylık sohbet limitinize ulaştınız. Maksimum ${limits.maxConversationsPerMonth} sohbet oluşturabilirsiniz.`,
+      error: canCreate ? undefined : `You have reached your monthly conversation limit. Maximum ${limits.maxConversationsPerMonth} conversations can be created.`,
       resetDate: endOfMonth,
     };
   } catch (error) {
@@ -348,12 +348,12 @@ export async function checkConversationLimit(userId: string): Promise<{
       currentCount: 0,
       maxAllowed: 0,
       plan: "FREE",
-      error: "Limit kontrolü sırasında bir hata oluştu",
+      error: "An error occurred during limit check",
     };
   }
 }
 
-// Kullanıcının aylık AI response limitini kontrol eden fonksiyon
+// Function to check user's monthly AI response limit
 export async function checkAiResponseLimit(userId: string): Promise<{
   canSend: boolean;
   currentCount: number;
@@ -367,18 +367,18 @@ export async function checkAiResponseLimit(userId: string): Promise<{
       where: { userId },
     });
 
-    // Subscription yoksa veya aktif değilse FREE plan limitlerini uygula
+    // Apply FREE plan limits if no subscription or not active
     let plan: "FREE" | "STARTER" | "PROFESSIONAL" | "ENTERPRISE" = "FREE";
     
     if (subscription) {
       const isActive = subscription.status === "ACTIVE" || subscription.status === "TRIALING";
-      // Abonelik aktifse planını kullan, değilse FREE plan limitlerini uygula
+      // Use subscription plan if active, otherwise apply FREE plan limits
       plan = isActive ? (subscription.plan as "FREE" | "STARTER" | "PROFESSIONAL" | "ENTERPRISE") : "FREE";
     }
 
     const limits = await getPlanLimits(plan);
 
-    // Enterprise planında sınırsız
+    // Unlimited for Enterprise plan
     if (limits.maxAiResponsesPerMonth === -1 || !limits.maxAiResponsesPerMonth) {
       return {
         canSend: true,
@@ -388,12 +388,12 @@ export async function checkAiResponseLimit(userId: string): Promise<{
       };
     }
 
-    // Bu ayın başlangıcını hesapla
+    // Calculate start of this month
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
 
-    // Kullanıcının bu ay gönderdiği AI response (BOT mesajları) sayısını say
+    // Count user's AI responses (BOT messages) this month
     const currentCount = await prisma.message.count({
       where: {
         sender: "BOT",
@@ -416,7 +416,7 @@ export async function checkAiResponseLimit(userId: string): Promise<{
       currentCount,
       maxAllowed: limits.maxAiResponsesPerMonth || -1,
       plan: plan,
-      error: canSend ? undefined : `Aylık AI response limitinize ulaştınız. Maksimum ${limits.maxAiResponsesPerMonth} AI response gönderebilirsiniz.`,
+      error: canSend ? undefined : `You have reached your monthly AI response limit. Maximum ${limits.maxAiResponsesPerMonth} AI responses can be sent.`,
       resetDate: endOfMonth,
     };
   } catch (error) {
@@ -425,12 +425,12 @@ export async function checkAiResponseLimit(userId: string): Promise<{
       currentCount: 0,
       maxAllowed: 0,
       plan: "FREE",
-      error: "Limit kontrolü sırasında bir hata oluştu",
+      error: "An error occurred during limit check",
     };
   }
 }
 
-// Kullanıcının aylık lead limitini kontrol eden fonksiyon
+// Function to check user's monthly lead limit
 export async function checkLeadLimit(userId: string): Promise<{
   canCreate: boolean;
   currentCount: number;
@@ -444,18 +444,18 @@ export async function checkLeadLimit(userId: string): Promise<{
       where: { userId },
     });
 
-    // Subscription yoksa veya aktif değilse FREE plan limitlerini uygula
+    // Apply FREE plan limits if no subscription or not active
     let plan: "FREE" | "STARTER" | "PROFESSIONAL" | "ENTERPRISE" = "FREE";
     
     if (subscription) {
       const isActive = subscription.status === "ACTIVE" || subscription.status === "TRIALING";
-      // Abonelik aktifse planını kullan, değilse FREE plan limitlerini uygula
+      // Use subscription plan if active, otherwise apply FREE plan limits
       plan = isActive ? (subscription.plan as "FREE" | "STARTER" | "PROFESSIONAL" | "ENTERPRISE") : "FREE";
     }
 
     const limits = await getPlanLimits(plan);
 
-    // Enterprise planında sınırsız
+    // Unlimited for Enterprise plan
     if (limits.maxLeadsPerMonth === -1 || !limits.maxLeadsPerMonth) {
       return {
         canCreate: true,
@@ -465,12 +465,12 @@ export async function checkLeadLimit(userId: string): Promise<{
       };
     }
 
-    // Bu ayın başlangıcını hesapla
+    // Calculate start of this month
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
 
-    // Kullanıcının bu ay oluşturduğu lead sayısını say
+    // Count user's leads this month
     const currentCount = await prisma.lead.count({
       where: {
         chatbot: {
@@ -490,7 +490,7 @@ export async function checkLeadLimit(userId: string): Promise<{
       currentCount,
       maxAllowed: limits.maxLeadsPerMonth || -1,
       plan: plan,
-      error: canCreate ? undefined : `Aylık lead limitinize ulaştınız. Maksimum ${limits.maxLeadsPerMonth} lead oluşturabilirsiniz.`,
+      error: canCreate ? undefined : `You have reached your monthly lead limit. Maximum ${limits.maxLeadsPerMonth} leads can be created.`,
       resetDate: endOfMonth,
     };
   } catch (error) {
@@ -499,12 +499,12 @@ export async function checkLeadLimit(userId: string): Promise<{
       currentCount: 0,
       maxAllowed: 0,
       plan: "FREE",
-      error: "Limit kontrolü sırasında bir hata oluştu",
+      error: "An error occurred during limit check",
     };
   }
 }
 
-// Kullanıcının mesaj limitini kontrol eden fonksiyon (bir sohbet içinde)
+// Function to check user's message limit (within a conversation)
 export async function checkMessageLimit(
   userId: string,
   conversationId: string
@@ -526,13 +526,13 @@ export async function checkMessageLimit(
         currentCount: 0,
         maxAllowed: 0,
         plan: "STARTER",
-        error: "Abonelik bulunamadı",
+        error: "Subscription not found",
       };
     }
 
     const limits = await getPlanLimits(subscription.plan as "FREE" | "STARTER" | "PROFESSIONAL" | "ENTERPRISE");
 
-    // Enterprise planında sınırsız
+    // Unlimited for Enterprise plan
     if (limits.maxMessagesPerConversation === -1) {
       return {
         canSend: true,
@@ -542,7 +542,7 @@ export async function checkMessageLimit(
       };
     }
 
-    // Bu sohbetteki mesaj sayısını say
+    // Count messages in this conversation
     const currentCount = await prisma.message.count({
       where: {
         conversationId,
@@ -556,7 +556,7 @@ export async function checkMessageLimit(
       currentCount,
       maxAllowed: limits.maxMessagesPerConversation || 100,
       plan: subscription.plan,
-      error: canSend ? undefined : `Bu sohbet için mesaj limitinize ulaştınız. Maksimum ${limits.maxMessagesPerConversation} mesaj gönderebilirsiniz.`,
+      error: canSend ? undefined : `You have reached the message limit for this conversation. Maximum ${limits.maxMessagesPerConversation} messages can be sent.`,
     };
   } catch (error) {
     return {
@@ -564,7 +564,7 @@ export async function checkMessageLimit(
       currentCount: 0,
       maxAllowed: 0,
       plan: "FREE",
-      error: "Limit kontrolü sırasında bir hata oluştu",
+      error: "An error occurred during limit check",
     };
   }
 }

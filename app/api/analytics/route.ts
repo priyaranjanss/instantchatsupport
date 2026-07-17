@@ -8,12 +8,12 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const days = parseInt(searchParams.get("days") || "30");
 
-    // Tarih aralığını hesapla
+    // Calculate date range
     const endDate = new Date();
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
 
-    // Kullanıcının chatbot'larını bul
+    // Find user's chatbots
     const chatbots = await prisma.chatbot.findMany({
       where: { userId: user.userId },
       select: { id: true },
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Tüm mesajları çek
+    // Fetch all messages
     const messages = await prisma.message.findMany({
       where: {
         conversation: {
@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: "asc" },
     });
 
-    // Önceki dönem için tarih aralığı
+    // Date range for previous period
     const previousEndDate = new Date(startDate);
     const previousStartDate = new Date(startDate);
     previousStartDate.setDate(previousStartDate.getDate() - days);
@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
     const totalMessages = messages.length;
     const previousTotalMessages = previousMessages.length;
 
-    // Active Chats (açık ve çözülmemiş konuşmalar)
+    // Active Chats (open and unresolved conversations)
     const activeChats = await prisma.conversation.count({
       where: {
         chatbotId: { in: chatbotIds },
@@ -98,7 +98,7 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    // Avg Response Time hesapla (BOT mesajlarının USER mesajlarından sonra ne kadar sürede geldiği)
+    // Calculate Avg Response Time (how long after USER messages BOT responds)
     const userMessages = messages.filter((m) => m.sender === "USER");
     const responseTimes: number[] = [];
 
@@ -122,7 +122,7 @@ export async function GET(request: NextRequest) {
         ? responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length
         : 0;
 
-    // Önceki dönem için response time
+    // Response time for previous period
     const previousUserMessages = previousMessages.filter(
       (m) => m.sender === "USER"
     );
@@ -187,7 +187,7 @@ export async function GET(request: NextRequest) {
 
     const previousSatisfactionRate = (previousAvgRating / 5) * 100;
 
-    // Peak Hours (saatlik mesaj dağılımı)
+    // Peak Hours (hourly message distribution)
     const hourlyStats: { [key: number]: number } = {};
     messages.forEach((msg) => {
       const hour = msg.createdAt.getHours();
@@ -199,14 +199,14 @@ export async function GET(request: NextRequest) {
       count: hourlyStats[i] || 0,
     }));
 
-    // Top Questions (en çok tekrar eden USER mesajları)
+    // Top Questions (most repeated USER messages)
     const questionCounts: { [key: string]: number } = {};
     messages
       .filter((m) => m.sender === "USER")
       .forEach((msg) => {
         const normalizedContent = msg.content.trim().toLowerCase();
         if (normalizedContent.length > 10) {
-          // Sadece anlamlı mesajları say
+          // Count only meaningful messages
           questionCounts[normalizedContent] =
             (questionCounts[normalizedContent] || 0) + 1;
         }
@@ -261,7 +261,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       totalMessages,
-      avgResponseTime, // saniye cinsinden
+      avgResponseTime, // in seconds
       satisfactionRate,
       activeChats,
       peakHours,
@@ -280,7 +280,7 @@ export async function GET(request: NextRequest) {
   } catch (error: any) {
     console.error("Analytics error:", error);
     return NextResponse.json(
-      { error: error.message || "Analytics verileri alınamadı" },
+      { error: error.message || "Failed to fetch analytics data" },
       { status: 500 }
     );
   }
