@@ -1,0 +1,96 @@
+import { prisma } from "@/lib/prisma";
+import type { User } from "@prisma/client";
+import {
+  ensureLegacyRolesMigrated,
+  fixUserRole,
+  isLegacyCustomerRole,
+  normalizeStoredRole,
+} from "@/lib/legacy-user-roles";
+
+type RawUserDoc = Record<string, unknown>;
+
+function mapRawUser(doc: RawUserDoc): User {
+  const id = String(doc._id ?? doc.id ?? "");
+  const storedRole = String(doc.role ?? "ADMIN");
+
+  return {
+    id,
+    email: String(doc.email ?? ""),
+    password: String(doc.password ?? ""),
+    name: doc.name != null ? String(doc.name) : null,
+    role: normalizeStoredRole(storedRole) as User["role"],
+    createdAt: doc.createdAt ? new Date(doc.createdAt as string | Date) : new Date(),
+    updatedAt: doc.updatedAt ? new Date(doc.updatedAt as string | Date) : new Date(),
+    isSuspended: Boolean(doc.isSuspended),
+    suspendedAt: doc.suspendedAt ? new Date(doc.suspendedAt as string | Date) : null,
+    suspensionReason: doc.suspensionReason != null ? String(doc.suspensionReason) : null,
+    emailVerificationExpires: doc.emailVerificationExpires
+      ? new Date(doc.emailVerificationExpires as string | Date)
+      : null,
+    emailVerificationToken:
+      doc.emailVerificationToken != null ? String(doc.emailVerificationToken) : null,
+    emailVerified: Boolean(doc.emailVerified),
+    passwordResetExpires: doc.passwordResetExpires
+      ? new Date(doc.passwordResetExpires as string | Date)
+      : null,
+    passwordResetToken:
+      doc.passwordResetToken != null ? String(doc.passwordResetToken) : null,
+    lockedUntil: doc.lockedUntil ? new Date(doc.lockedUntil as string | Date) : null,
+  };
+}
+
+async function findRawUser(filter: Record<string, unknown>): Promise<User | null> {
+  const rows = (await prisma.user.findRaw({
+    filter,
+    options: { limit: 1 },
+  })) as RawUserDoc[] | null;
+
+  if (!rows?.length) return null;
+
+  const doc = rows[0];
+  const user = mapRawUser(doc);
+  const storedRole = String(doc.role ?? "");
+
+  if (isLegacyCustomerRole(storedRole)) {
+    await fixUserRole(user.id, normalizeStoredRole(storedRole));
+  }
+
+  return user;
+}
+
+async function findUserSafe(
+  lookup: () => Promise<User | null>,
+  rawFilter: Record<string, unknown>
+): Promise<User | null> {
+  await ensureLegacyRolesMigrated();
+
+  try {
+    const user = await lookup();
+    if (user) return user;
+  } catch (error) {
+    console.error("Prisma user lookup failed, trying raw query:", error);
+  }
+
+  return findRawUser(rawFilter);
+}
+
+export async function findUserByEmail(email: string): Promise<User | null> {
+  return findUserSafe(
+    () => prisma.user.findUnique({ where: { email } }),
+    { email }
+  );
+}
+
+export async function findUserByPasswordResetToken(token: string): Promise<User | null> {
+  return findUserSafe(
+    () => prisma.user.findFirst({ where: { passwordResetToken: token } }),
+    { passwordResetToken: token }
+  );
+}
+
+export async function findUserByEmailVerificationToken(token: string): Promise<User | null> {
+  return findUserSafe(
+    () => prisma.user.findFirst({ where: { emailVerificationToken: token } }),
+    { emailVerificationToken: token }
+  );
+}

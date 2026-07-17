@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chatbot Widget</title>
+</head>
+
+<body>
+  <h1>Chatbot Widget Test</h1>
+
+  <div
+    style="max-width: 800px; margin: 20px auto; padding: 20px; background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; font-family: Arial, sans-serif;">
+    <h3 style="color: #495057; margin-top: 0;">Integration Information</h3>
+    <p style="color: #6c757d; line-height: 1.6; margin: 10px 0;">
+      Due to Shopify API limitations, the Shopify integration currently supports <strong>add-to-cart and order
+        placement</strong> features.
+    </p>
+    <p style="color: #6c757d; line-height: 1.6; margin: 10px 0;">
+      For demonstration purposes, <strong>product search uses a Shopify store with sample snowboard products</strong>.
+    </p>
+    <p style="color: #6c757d; line-height: 1.6; margin: 10px 0;">
+      The WooCommerce integration supports <strong>full features</strong>, including product search and order queries.
+    </p>
+    <p style="color: #6c757d; line-height: 1.6; margin: 10px 0;">
+      To test WooCommerce, simply disable Shopify from the bot settings and add your WooCommerce store.
+    </p>
+    <p style="color: #6c757d; line-height: 1.6; margin: 10px 0;">
+      Further improvements will be included in upcoming updates. Thank you for your understanding.
+    </p>
+  </div>
+  <script src="/widget-ticket-extension.js"></script>
+  <script>
+    (function () {
+      var script = document.createElement('script');
+      script.src = 'http://212.64.201.82:3000/widget.js';
+      script.setAttribute('data-chatbot-id', 'cmkzuj2hr000h14c0wsi8pqgy');
+      script.setAttribute('data-api-url', 'http://212.64.201.82:3000');
+
+      script.onload = function () {
+        console.log('✅ ChatFlow Widget başarıyla yüklendi!');
+      };
+
+      script.onerror = function () {
+        console.error('❌ ChatFlow Widget yüklenemedi!');
+        alert('Widget yüklenemedi. Sunucu çalışıyor mu?');
+      };
+
+      document.body.appendChild(script);
+    })();
+  </script>
+</body>
+
+</html>
