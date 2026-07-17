@@ -1,6 +1,6 @@
-# ChatFlow - Deployment Guide
+# LaconAI - Deployment Guide
 
-This guide provides step-by-step instructions to deploy ChatFlow to a production environment.
+This guide provides step-by-step instructions to deploy LaconAI to a production environment.
 
 ## 🚀 Deploy to Vercel
 
@@ -18,7 +18,7 @@ Vercel is the easiest deployment option for Next.js projects.
 Add these variables in the Vercel dashboard:
 
 ```
-DATABASE_URL=mongodb+srv://username:password@cluster.mongodb.net/chatflow?retryWrites=true&w=majority
+DATABASE_URL=mongodb+srv://username:password@cluster.mongodb.net/laconai?retryWrites=true&w=majority
 JWT_SECRET=your-secret-key
 OPENAI_API_KEY=sk-...
 STRIPE_SECRET_KEY=sk_live_...
@@ -40,7 +40,7 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_...
 Example:
 
 ```
-DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/chatflow?retryWrites=true&w=majority"
+DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/laconai?retryWrites=true&w=majority"
 ```
 
 ### Prisma Migrations
@@ -78,7 +78,7 @@ web: node server.js
 ```
 NODE_ENV=production
 PORT=3000
-DATABASE_URL=mongodb+srv://username:password@cluster.mongodb.net/chatflow?retryWrites=true&w=majority
+DATABASE_URL=mongodb+srv://username:password@cluster.mongodb.net/laconai?retryWrites=true&w=majority
 JWT_SECRET=your-secret-key
 OPENAI_API_KEY=sk-...
 NEXT_PUBLIC_APP_URL=https://your-app.vercel.app

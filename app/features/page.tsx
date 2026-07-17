@@ -12,7 +12,7 @@ import { featureCategories } from "@/lib/features-page-content";
 
 export default function FeaturesPage() {
   const { settings: siteSettings } = useSiteSettings();
-  const siteName = siteSettings.siteName || "ChatFlow";
+  const siteName = siteSettings.siteName || "LaconAI";
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {

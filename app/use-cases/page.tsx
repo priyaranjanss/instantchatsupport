@@ -12,7 +12,7 @@ import { useCases } from "@/lib/use-cases-content";
 
 export default function UseCasesPage() {
   const { settings: siteSettings } = useSiteSettings();
-  const siteName = siteSettings.siteName || "ChatFlow";
+  const siteName = siteSettings.siteName || "LaconAI";
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {

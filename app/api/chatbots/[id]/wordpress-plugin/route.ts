@@ -43,7 +43,7 @@ export async function GET(
     const appBaseUrl = settings?.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || 'https://your-app.com';
 
     // Plugin directory path
-    const pluginDir = join(process.cwd(), "wordpress-plugin", "chatflow-widget");
+    const pluginDir = join(process.cwd(), "wordpress-plugin", "laconai-widget");
 
     if (!existsSync(pluginDir)) {
       return NextResponse.json(
@@ -53,7 +53,7 @@ export async function GET(
     }
 
     // Create a temporary ZIP file
-    const tempZipPath = join(process.cwd(), "tmp", `chatflow-widget-${id}.zip`);
+    const tempZipPath = join(process.cwd(), "tmp", `laconai-widget-${id}.zip`);
     const tempDir = join(process.cwd(), "tmp");
 
     // Ensure tmp directory exists
@@ -71,7 +71,7 @@ export async function GET(
 
     // Read plugin files and add to ZIP
     const pluginFiles = [
-      "chatflow-widget.php",
+      "laconai-widget.php",
       "readme.txt",
       "README.md",
     ];
@@ -82,25 +82,25 @@ export async function GET(
         const fileContent = readFileSync(filePath, "utf-8");
 
         // Replace chatbot ID and API URL placeholders in PHP file
-        if (file === "chatflow-widget.php") {
+        if (file === "laconai-widget.php") {
           let modifiedContent = fileContent;
           // Replace the activation hook to set chatbot ID automatically
           modifiedContent = modifiedContent.replace(
-            /add_option\('chatflow_chatbot_id', ''\);/g,
-            `add_option('chatflow_chatbot_id', '${id}');`
+            /add_option\('laconai_chatbot_id', ''\);/g,
+            `add_option('laconai_chatbot_id', '${id}');`
           );
           // Replace API URL with app base URL
           modifiedContent = modifiedContent.replace(
-            /add_option\('chatflow_api_url', 'https:\/\/your-app\.com'\);/g,
-            `add_option('chatflow_api_url', '${appBaseUrl}');`
+            /add_option\('laconai_api_url', 'https:\/\/your-app\.com'\);/g,
+            `add_option('laconai_api_url', '${appBaseUrl}');`
           );
           modifiedContent = modifiedContent.replace(
             /'https:\/\/your-app\.com'/g,
             `'${appBaseUrl}'`
           );
-          zipfile.addBuffer(Buffer.from(modifiedContent), `chatflow-widget/${file}`);
+          zipfile.addBuffer(Buffer.from(modifiedContent), `laconai-widget/${file}`);
         } else {
-          zipfile.addBuffer(Buffer.from(fileContent), `chatflow-widget/${file}`);
+          zipfile.addBuffer(Buffer.from(fileContent), `laconai-widget/${file}`);
         }
       }
     }
@@ -123,7 +123,7 @@ export async function GET(
     return new NextResponse(zipBuffer, {
       headers: {
         "Content-Type": "application/zip",
-        "Content-Disposition": `attachment; filename="chatflow-widget-${id}.zip"`,
+        "Content-Disposition": `attachment; filename="laconai-widget-${id}.zip"`,
         "Content-Length": zipBuffer.length.toString(),
       },
     });

@@ -262,7 +262,7 @@ function PlansContent() {
           <div className="flex justify-center mb-6">
             <Link href="/" className="flex items-center space-x-2">
               <MessageSquare className="h-10 w-10 text-primary" />
-              <span className="text-3xl font-bold">{siteSettings.siteName || "ChatFlow"}</span>
+              <span className="text-3xl font-bold">{siteSettings.siteName || "LaconAI"}</span>
             </Link>
           </div>
 

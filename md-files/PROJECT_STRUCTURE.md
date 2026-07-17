@@ -1,7 +1,7 @@
-# ChatFlow - Project Structure
+# LaconAI - Project Structure
 
 ```
-chatflow-saas/
+laconai-saas/
 │
 ├── app/                          # Next.js 14 App Router
 │   ├── (auth)/                   # Authentication route group

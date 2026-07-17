@@ -39,13 +39,13 @@ export default function SuperAdminLayout({ children }: SuperAdminLayoutProps) {
   try {
     const contextSettings = useSiteSettings();
     siteSettings = {
-      siteName: contextSettings.settings.siteName || "ChatFlow",
+      siteName: contextSettings.settings.siteName || "LaconAI",
       logoUrl: contextSettings.settings.logoUrl || null,
     };
   } catch (error) {
     console.warn("SiteSettingsProvider not available in SuperAdminLayout, using defaults");
     siteSettings = {
-      siteName: "ChatFlow",
+      siteName: "LaconAI",
       logoUrl: null,
     };
   }

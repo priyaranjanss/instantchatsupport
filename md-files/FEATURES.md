@@ -1,8 +1,8 @@
-# ChatFlow - Features and Capabilities
+# LaconAI - Features and Capabilities
 
 ## 🎯 Overview
 
-ChatFlow is a fully-featured SaaS customer support chatbot platform for modern websites. It combines artificial intelligence and live support features to deliver a seamless customer experience.
+LaconAI is a fully-featured SaaS customer support chatbot platform for modern websites. It combines artificial intelligence and live support features to deliver a seamless customer experience.
 
 ## 🚀 Core Features
 

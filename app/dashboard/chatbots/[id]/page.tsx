@@ -1228,7 +1228,7 @@ export default function ChatbotSettingsPage() {
                             const url = window.URL.createObjectURL(blob);
                             const a = document.createElement("a");
                             a.href = url;
-                            a.download = `chatflow-widget-${chatbotId}.zip`;
+                            a.download = `laconai-widget-${chatbotId}.zip`;
                             document.body.appendChild(a);
                             a.click();
                             window.URL.revokeObjectURL(url);
@@ -1251,7 +1251,7 @@ export default function ChatbotSettingsPage() {
                         <li>Go to WordPress Admin → Plugins → Add New</li>
                         <li>Click "Upload Plugin" and select the downloaded ZIP file</li>
                         <li>Click "Install Now" and then "Activate Plugin"</li>
-                        <li>Go to Settings → ChatFlow and verify your Chatbot ID is pre-filled</li>
+                        <li>Go to Settings → LaconAI and verify your Chatbot ID is pre-filled</li>
                         <li>Enable the widget and save settings</li>
                       </ol>
                     </div>

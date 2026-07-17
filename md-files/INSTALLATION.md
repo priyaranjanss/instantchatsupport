@@ -1,6 +1,6 @@
-# ChatFlow - Installation Guide
+# LaconAI - Installation Guide
 
-This guide provides step-by-step instructions to run the ChatFlow SaaS customer support chatbot platform in your local environment.
+This guide provides step-by-step instructions to run the LaconAI SaaS customer support chatbot platform in your local environment.
 
 ## Requirements
 
@@ -27,7 +27,7 @@ cp .env.example .env
 Edit the `.env` file:
 
 ```env
-DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/chatflow?retryWrites=true&w=majority"
+DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/laconai?retryWrites=true&w=majority"
 JWT_SECRET="your-secret-key-minimum-32-characters-long"
 OPENAI_API_KEY="sk-your-openai-api-key"
 STRIPE_SECRET_KEY="sk_test_your-stripe-secret-key"
@@ -108,7 +108,7 @@ npm run create-admin <email> <password> <name>
 
 **Example:**
 ```bash
-npm run create-admin admin@chatflow.com MySecurePassword123 "Admin User"
+npm run create-admin admin@laconai.com MySecurePassword123 "Admin User"
 ```
 
 ### Method 2: Manual Database Update
@@ -150,12 +150,12 @@ Test HTML file example:
 <!DOCTYPE html>
 <html>
 <head>
-    <title>ChatFlow Test</title>
+    <title>LaconAI Test</title>
 </head>
 <body>
-    <h1>ChatFlow Chatbot Test</h1>
+    <h1>LaconAI Chatbot Test</h1>
     
-    <!-- ChatFlow Widget -->
+    <!-- LaconAI Widget -->
     <script>
       (function() {
         var script = document.createElement('script');

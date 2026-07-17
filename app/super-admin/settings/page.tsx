@@ -148,7 +148,7 @@ export default function AdminSettingsPage() {
         } else {
           // If no settings exist, create default
           setSettings({
-            siteName: "ChatFlow",
+            siteName: "LaconAI",
             siteDescription: null,
             keywords: null,
             googleAnalyticsId: null,
@@ -170,7 +170,7 @@ export default function AdminSettingsPage() {
         console.error("Error fetching settings:", error);
         // Set default on error
         setSettings({
-          siteName: "ChatFlow",
+          siteName: "LaconAI",
           siteDescription: null,
           keywords: null,
           googleAnalyticsId: null,
@@ -490,7 +490,7 @@ export default function AdminSettingsPage() {
                     id="siteName"
                     value={settings.siteName || ""}
                     onChange={(e) => setSettings({ ...settings, siteName: e.target.value })}
-                    placeholder="ChatFlow"
+                    placeholder="LaconAI"
                     required
                     className="h-10 sm:h-11 text-sm sm:text-base"
                   />
@@ -560,7 +560,7 @@ export default function AdminSettingsPage() {
                     id="copyright"
                     value={settings.copyright || ""}
                     onChange={(e) => setSettings({ ...settings, copyright: e.target.value })}
-                    placeholder="© 2024 ChatFlow. All rights reserved."
+                    placeholder="© 2024 LaconAI. All rights reserved."
                     className="h-10 sm:h-11 text-sm sm:text-base"
                   />
                   <p className="text-xs text-muted-foreground">
@@ -664,7 +664,7 @@ export default function AdminSettingsPage() {
                     className="h-10 sm:h-11 text-sm sm:text-base"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Base URL for your application (used in WordPress plugin, API endpoints, etc.). Example: https://app.chatflow.com
+                    Base URL for your application (used in WordPress plugin, API endpoints, etc.). Example: https://app.laconai.com
                   </p>
                 </div>
               </CardContent>

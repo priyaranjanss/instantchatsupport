@@ -1,4 +1,4 @@
-# ChatFlow
+# LaconAI
 
 AI-powered, embeddable customer support chatbot platform with multi-model AI support, WooCommerce integration, and an admin dashboard for managing bots, conversations, and subscriptions.
 

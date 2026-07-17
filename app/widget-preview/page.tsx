@@ -37,7 +37,7 @@ function WidgetPreviewContent() {
     if (!appearance) return;
 
     // Apply appearance settings as CSS
-    const styleId = "chatflow-preview-styles";
+    const styleId = "laconai-preview-styles";
     let styleElement = document.getElementById(styleId);
     if (!styleElement) {
       styleElement = document.createElement("style");
@@ -67,12 +67,12 @@ function WidgetPreviewContent() {
       * {
         box-sizing: border-box;
       }
-      #chatflow-widget {
+      #laconai-widget {
         font-family: ${appearance.fontFamily || 'Inter'}, sans-serif;
         z-index: 999999;
         position: fixed;
       }
-      #chatflow-button {
+      #laconai-button {
         position: fixed;
         width: 64px;
         height: 64px;
@@ -93,17 +93,17 @@ function WidgetPreviewContent() {
       }
         ${Object.entries(positionStyles.button).map(([key, value]) => `${key}: ${value};`).join(' ')}
       }
-      #chatflow-button:hover {
+      #laconai-button:hover {
         transform: translateY(-4px) scale(1.05);
         box-shadow: 0 12px 32px rgba(102, 126, 234, 0.5);
       }
-      #chatflow-button svg {
+      #laconai-button svg {
         width: 32px;
         height: 32px;
         fill: white;
         filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
       }
-      #chatflow-chat-window {
+      #laconai-chat-window {
         position: fixed;
         width: 100%;
         height: 100%;
@@ -123,7 +123,7 @@ function WidgetPreviewContent() {
         z-index: 999998;
         animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       }
-      #chatflow-chat-window.open {
+      #laconai-chat-window.open {
         display: flex;
       }
       @keyframes slideUp {
@@ -136,7 +136,7 @@ function WidgetPreviewContent() {
           transform: translateY(0);
         }
       }
-      #chatflow-header {
+      #laconai-header {
         padding: 20px 24px;
         color: ${appearance.headerTextColor || '#ffffff'};
         display: flex;
@@ -148,7 +148,7 @@ function WidgetPreviewContent() {
         flex-shrink: 0;
         box-shadow: 0 2px 8px rgba(0,0,0,0.1);
       }
-      #chatflow-header::before {
+      #laconai-header::before {
         content: '';
         position: absolute;
         top: 0;
@@ -158,7 +158,7 @@ function WidgetPreviewContent() {
         background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 100%);
         pointer-events: none;
       }
-      #chatflow-header-content {
+      #laconai-header-content {
         display: flex;
         align-items: center;
         gap: 14px;
@@ -166,10 +166,10 @@ function WidgetPreviewContent() {
         z-index: 1;
         flex: 1;
       }
-      #chatflow-header-text {
+      #laconai-header-text {
         flex: 1;
       }
-      #chatflow-header-text h3 {
+      #laconai-header-text h3 {
         margin: 0;
         font-size: 16px;
         font-weight: 600;
@@ -177,13 +177,13 @@ function WidgetPreviewContent() {
         line-height: 1.3;
         font-family: ${appearance.fontFamily || 'Inter'}, sans-serif;
       }
-      #chatflow-header-text p {
+      #laconai-header-text p {
         margin: 2px 0 0 0;
         font-size: 12px;
         opacity: 0.95;
         font-weight: 400;
       }
-      #chatflow-avatar {
+      #laconai-avatar {
         width: 44px;
         height: 44px;
         border-radius: 50%;
@@ -196,13 +196,13 @@ function WidgetPreviewContent() {
         box-shadow: 0 2px 8px rgba(0,0,0,0.15);
         flex-shrink: 0;
       }
-      #chatflow-avatar svg {
+      #laconai-avatar svg {
         width: 24px;
         height: 24px;
         stroke: white;
         stroke-width: 2;
       }
-      #chatflow-avatar::after {
+      #laconai-avatar::after {
         content: '';
         position: absolute;
         bottom: 0;
@@ -214,14 +214,14 @@ function WidgetPreviewContent() {
         border-radius: 50%;
         box-shadow: 0 2px 4px rgba(0,0,0,0.2);
       }
-      #chatflow-header-actions {
+      #laconai-header-actions {
         display: flex;
         align-items: center;
         gap: 8px;
         position: relative;
         z-index: 1;
       }
-      #chatflow-close {
+      #laconai-close {
         background: rgba(255,255,255,0.2);
         border: none;
         color: white;
@@ -238,35 +238,35 @@ function WidgetPreviewContent() {
         line-height: 1;
         font-weight: 600;
       }
-      #chatflow-close:hover {
+      #laconai-close:hover {
         background: rgba(255,255,255,0.3);
         transform: scale(1.1);
       }
-        #chatflow-messages {
+        #laconai-messages {
           flex: 1;
           overflow-y: auto;
           padding: 20px 24px;
           background: #ffffff;
           scroll-behavior: smooth;
         }
-      #chatflow-messages::-webkit-scrollbar {
+      #laconai-messages::-webkit-scrollbar {
         width: 6px;
       }
-      #chatflow-messages::-webkit-scrollbar-track {
+      #laconai-messages::-webkit-scrollbar-track {
         background: transparent;
       }
-      #chatflow-messages::-webkit-scrollbar-thumb {
+      #laconai-messages::-webkit-scrollbar-thumb {
         background: rgba(0,0,0,0.1);
         border-radius: 3px;
       }
-        .chatflow-message {
+        .laconai-message {
           margin-bottom: 12px;
           display: flex;
         }
-      .chatflow-message.user {
+      .laconai-message.user {
         justify-content: flex-end;
       }
-        .chatflow-message-content {
+        .laconai-message-content {
           max-width: 75%;
           padding: 12px 16px;
           border-radius: ${appearance.messageRadius || 16}px;
@@ -276,20 +276,20 @@ function WidgetPreviewContent() {
           position: relative;
           font-family: ${appearance.fontFamily || 'Inter'}, sans-serif;
         }
-        .chatflow-message.bot .chatflow-message-content {
+        .laconai-message.bot .laconai-message-content {
           background: ${appearance.messageBotBg || '#f1f5f9'};
           color: ${appearance.messageBotText || '#1e293b'};
           border: none;
           box-shadow: 0 1px 3px rgba(0,0,0,0.08);
           border-radius: ${appearance.messageRadius || 16}px ${appearance.messageRadius || 16}px ${appearance.messageRadius || 16}px 4px;
         }
-        .chatflow-message.user .chatflow-message-content {
+        .laconai-message.user .laconai-message-content {
           color: ${appearance.messageUserText || '#ffffff'};
           background: ${appearance.messageUserBg || appearance.primaryColor || brand.blue};
           box-shadow: 0 2px 8px rgba(102, 126, 234, 0.25);
           border-radius: ${appearance.messageRadius || 16}px ${appearance.messageRadius || 16}px 4px ${appearance.messageRadius || 16}px;
         }
-        #chatflow-input-area {
+        #laconai-input-area {
           padding: 14px 16px;
           background: ${appearance.inputBg || '#ffffff'};
           border-top: 1px solid ${appearance.inputBorder || '#e5e7eb'};
@@ -299,13 +299,13 @@ function WidgetPreviewContent() {
           flex-shrink: 0;
           position: relative;
         }
-        #chatflow-input-wrapper {
+        #laconai-input-wrapper {
           flex: 1;
           position: relative;
           display: flex;
           align-items: center;
         }
-        #chatflow-input {
+        #laconai-input {
           width: 100%;
           padding: 12px 140px 12px 16px;
           border: 1.5px solid ${appearance.inputBorder || '#e5e7eb'};
@@ -322,7 +322,7 @@ function WidgetPreviewContent() {
           color: ${appearance.inputText || appearance.textColor || '#1f2937'};
           box-sizing: border-box;
         }
-        #chatflow-input-buttons {
+        #laconai-input-buttons {
           position: absolute;
           right: 8px;
           top: 50%;
@@ -332,9 +332,9 @@ function WidgetPreviewContent() {
           gap: 4px;
           pointer-events: none;
         }
-        #chatflow-emoji-btn,
-        #chatflow-file-btn,
-        #chatflow-mic-btn {
+        #laconai-emoji-btn,
+        #laconai-file-btn,
+        #laconai-mic-btn {
           padding: 4px;
           background: transparent;
           border: none;
@@ -349,20 +349,20 @@ function WidgetPreviewContent() {
           height: 28px;
           pointer-events: auto;
         }
-        #chatflow-emoji-btn svg,
-        #chatflow-file-btn svg,
-        #chatflow-mic-btn svg {
+        #laconai-emoji-btn svg,
+        #laconai-file-btn svg,
+        #laconai-mic-btn svg {
           width: 16px;
           height: 16px;
           stroke-width: 2;
         }
-        #chatflow-emoji-btn:hover,
-        #chatflow-file-btn:hover,
-        #chatflow-mic-btn:hover {
+        #laconai-emoji-btn:hover,
+        #laconai-file-btn:hover,
+        #laconai-mic-btn:hover {
           background: #f3f4f6;
           color: ${brand.blue};
         }
-        #chatflow-mic-btn.recording {
+        #laconai-mic-btn.recording {
           background: #fee2e2;
           color: #ef4444;
           animation: pulse 1.5s ease-in-out infinite;
@@ -375,12 +375,12 @@ function WidgetPreviewContent() {
             opacity: 0.6;
           }
         }
-        #chatflow-input:focus {
+        #laconai-input:focus {
           border-color: ${appearance.primaryColor || brand.blue};
           background: white;
           box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
         }
-        #chatflow-send-btn {
+        #laconai-send-btn {
           padding: 0;
           border: none;
           border-radius: 12px;
@@ -405,23 +405,23 @@ function WidgetPreviewContent() {
           : `background: transparent; border: 2px solid ${appearance.primaryColor || brand.blue}; color: ${appearance.primaryColor || brand.blue};`
       }
         }
-        #chatflow-send-btn:hover:not(:disabled) {
+        #laconai-send-btn:hover:not(:disabled) {
           transform: translateY(-1px);
           box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
         }
-      #chatflow-conversations-list {
+      #laconai-conversations-list {
         flex: 1;
         overflow-y: auto;
         background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
         padding: 16px;
       }
-      #chatflow-user-form {
+      #laconai-user-form {
         padding: 24px;
         background: white;
         height: 100%;
         overflow-y: auto;
       }
-      #chatflow-user-form input {
+      #laconai-user-form input {
         width: 100%;
         padding: 10px 14px;
         border: 1.5px solid #e5e7eb;
@@ -432,7 +432,7 @@ function WidgetPreviewContent() {
         box-sizing: border-box;
         font-family: ${appearance.fontFamily || 'Inter'}, sans-serif;
       }
-      #chatflow-user-form input:focus {
+      #laconai-user-form input:focus {
         border-color: ${appearance.primaryColor || brand.blue};
         box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
       }
@@ -445,7 +445,7 @@ function WidgetPreviewContent() {
   useEffect(() => {
     if (isOpen && appearance && currentView === 'chat') {
       setTimeout(() => {
-        const messagesDiv = document.getElementById('chatflow-messages');
+        const messagesDiv = document.getElementById('laconai-messages');
         if (messagesDiv) {
           messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
@@ -459,7 +459,7 @@ function WidgetPreviewContent() {
 
     if (!SpeechRecognition) {
       console.log('Speech recognition not supported');
-      const micBtn = document.getElementById('chatflow-mic-btn');
+      const micBtn = document.getElementById('laconai-mic-btn');
       if (micBtn) {
         micBtn.style.display = 'none';
       }
@@ -474,7 +474,7 @@ function WidgetPreviewContent() {
     rec.onstart = () => {
       console.log('Speech recognition started');
       setIsRecording(true);
-      const micBtn = document.getElementById('chatflow-mic-btn');
+      const micBtn = document.getElementById('laconai-mic-btn');
       if (micBtn) {
         micBtn.classList.add('recording');
         micBtn.setAttribute('title', 'Recording... Click to stop');
@@ -482,7 +482,7 @@ function WidgetPreviewContent() {
     };
 
     rec.onresult = (event: any) => {
-      const input = document.getElementById('chatflow-input') as HTMLTextAreaElement;
+      const input = document.getElementById('laconai-input') as HTMLTextAreaElement;
       if (!input) return;
 
       let transcript = '';
@@ -498,7 +498,7 @@ function WidgetPreviewContent() {
     rec.onerror = (event: any) => {
       console.error('Speech recognition error:', event.error);
       setIsRecording(false);
-      const micBtn = document.getElementById('chatflow-mic-btn');
+      const micBtn = document.getElementById('laconai-mic-btn');
       if (micBtn) {
         micBtn.classList.remove('recording');
         micBtn.setAttribute('title', 'Voice input');
@@ -508,7 +508,7 @@ function WidgetPreviewContent() {
     rec.onend = () => {
       console.log('Speech recognition ended');
       setIsRecording(false);
-      const micBtn = document.getElementById('chatflow-mic-btn');
+      const micBtn = document.getElementById('laconai-mic-btn');
       if (micBtn) {
         micBtn.classList.remove('recording');
         micBtn.setAttribute('title', 'Voice input');
@@ -518,13 +518,13 @@ function WidgetPreviewContent() {
     setRecognition(rec);
 
     // Add click handler for mic button
-    const micBtn = document.getElementById('chatflow-mic-btn');
+    const micBtn = document.getElementById('laconai-mic-btn');
     const handleMicClick = () => {
       if (isRecording) {
         rec.stop();
       } else {
         try {
-          const input = document.getElementById('chatflow-input') as HTMLTextAreaElement;
+          const input = document.getElementById('laconai-input') as HTMLTextAreaElement;
           if (input && !input.value.trim()) {
             input.value = '';
           }
@@ -594,8 +594,8 @@ function WidgetPreviewContent() {
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const nameInput = document.getElementById('chatflow-form-name') as HTMLInputElement;
-    const emailInput = document.getElementById('chatflow-form-email') as HTMLInputElement;
+    const nameInput = document.getElementById('laconai-form-name') as HTMLInputElement;
+    const emailInput = document.getElementById('laconai-form-email') as HTMLInputElement;
 
     if (nameInput && emailInput) {
       setUserInfo({
@@ -610,7 +610,7 @@ function WidgetPreviewContent() {
   };
 
   const handleSendMessage = () => {
-    const input = document.getElementById('chatflow-input') as HTMLTextAreaElement;
+    const input = document.getElementById('laconai-input') as HTMLTextAreaElement;
     if (!input || !input.value.trim()) return;
 
     const messageText = input.value.trim();
@@ -646,10 +646,10 @@ function WidgetPreviewContent() {
 
   return (
     <div className="w-full h-screen bg-gray-100 relative">
-      <div id="chatflow-widget">
+      <div id="laconai-widget">
         {/* Widget Button */}
         <button
-          id="chatflow-button"
+          id="laconai-button"
           aria-label="Open chat"
           onClick={toggleChat}
         >
@@ -659,10 +659,10 @@ function WidgetPreviewContent() {
         </button>
 
         {/* Chat Window */}
-        <div id="chatflow-chat-window" className={isOpen ? 'open' : ''}>
+        <div id="laconai-chat-window" className={isOpen ? 'open' : ''}>
           {/* Header */}
-          <div id="chatflow-header">
-            <div id="chatflow-header-content">
+          <div id="laconai-header">
+            <div id="laconai-header-content">
               {currentView === 'chat' && (
                 <button
                   onClick={showConversationList}
@@ -675,25 +675,25 @@ function WidgetPreviewContent() {
                   </svg>
                 </button>
               )}
-              <div id="chatflow-avatar">
+              <div id="laconai-avatar">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                   <circle cx="12" cy="7" r="4"></circle>
                 </svg>
               </div>
-              <div id="chatflow-header-text">
-                <h3 id="chatflow-title">Support Team</h3>
-                <p id="chatflow-status">We're here to help!</p>
+              <div id="laconai-header-text">
+                <h3 id="laconai-title">Support Team</h3>
+                <p id="laconai-status">We're here to help!</p>
               </div>
             </div>
-            <div id="chatflow-header-actions">
-              <button id="chatflow-close" aria-label="Close chat" onClick={toggleChat}>×</button>
+            <div id="laconai-header-actions">
+              <button id="laconai-close" aria-label="Close chat" onClick={toggleChat}>×</button>
             </div>
           </div>
 
           {/* Conversation List View */}
           {currentView === 'conversation-list' && (
-            <div id="chatflow-conversations-list" style={{ flex: 1, overflowY: 'auto', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)', padding: '16px' }}>
+            <div id="laconai-conversations-list" style={{ flex: 1, overflowY: 'auto', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)', padding: '16px' }}>
               <div style={{ marginBottom: '24px' }}>
                 <h4 style={{ margin: '0 0 12px 0', fontSize: '14px', fontWeight: 600, color: '#1f2937' }}>Start New Conversation</h4>
                 <button
@@ -723,7 +723,7 @@ function WidgetPreviewContent() {
 
           {/* User Form View */}
           {currentView === 'user-form' && (
-            <div id="chatflow-user-form" style={{ padding: '24px', background: 'white', height: '100%', overflowY: 'auto' }}>
+            <div id="laconai-user-form" style={{ padding: '24px', background: 'white', height: '100%', overflowY: 'auto' }}>
               <div style={{ textAlign: 'center', marginBottom: '24px' }}>
                 <div style={{ width: '56px', height: '56px', margin: '0 auto 12px', background: `linear-gradient(135deg, ${appearance?.primaryColor || brand.blue} 0%, ${appearance?.secondaryColor || '#764ba2'} 100%)`, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -733,14 +733,14 @@ function WidgetPreviewContent() {
                 <h4 style={{ margin: '0 0 8px 0', fontSize: '18px', fontWeight: 600, color: '#111827' }}>Welcome! 👋</h4>
                 <p style={{ margin: 0, fontSize: '14px', color: '#6b7280' }}>Let's get started with your information</p>
               </div>
-              <form id="chatflow-form" onSubmit={handleFormSubmit} noValidate>
+              <form id="laconai-form" onSubmit={handleFormSubmit} noValidate>
                 <div style={{ marginBottom: '16px' }}>
                   <label style={{ display: 'block', fontSize: '13px', marginBottom: '6px', color: '#374151', fontWeight: 500 }}>
                     Name <span style={{ color: '#ef4444' }}>*</span>
                   </label>
                   <input
                     type="text"
-                    id="chatflow-form-name"
+                    id="laconai-form-name"
                     required
                     placeholder="John Doe"
                     className="w-full px-3.5 py-2.5 border-2 border-gray-200 rounded-lg text-sm outline-none transition-all focus:border-primary focus:shadow-sm"
@@ -752,7 +752,7 @@ function WidgetPreviewContent() {
                   </label>
                   <input
                     type="email"
-                    id="chatflow-form-email"
+                    id="laconai-form-email"
                     required
                     placeholder="john@example.com"
                     className="w-full px-3.5 py-2.5 border-2 border-gray-200 rounded-lg text-sm outline-none transition-all focus:border-primary focus:shadow-sm"
@@ -764,14 +764,14 @@ function WidgetPreviewContent() {
                   </label>
                   <input
                     type="text"
-                    id="chatflow-form-subject"
+                    id="laconai-form-subject"
                     placeholder="How can we help you?"
                     className="w-full px-3.5 py-2.5 border-2 border-gray-200 rounded-lg text-sm outline-none transition-all focus:border-primary focus:shadow-sm"
                   />
                 </div>
                 <button
                   type="submit"
-                  id="chatflow-form-submit"
+                  id="laconai-form-submit"
                   className="w-full py-3 text-white border-none rounded-lg text-base font-semibold cursor-pointer transition-all shadow-md hover:-translate-y-0.5 hover:shadow-lg"
                   style={{
                     background: `linear-gradient(135deg, ${appearance?.primaryColor || brand.blue} 0%, ${appearance?.secondaryColor || '#764ba2'} 100%)`,
@@ -791,10 +791,10 @@ function WidgetPreviewContent() {
           {currentView === 'chat' && (
             <>
               {/* Messages Area */}
-              <div id="chatflow-messages">
+              <div id="laconai-messages">
                 {messages.map((msg, index) => (
-                  <div key={index} className={`chatflow-message ${msg.type === 'user' ? 'user' : ''}`}>
-                    <div className="chatflow-message-content">
+                  <div key={index} className={`laconai-message ${msg.type === 'user' ? 'user' : ''}`}>
+                    <div className="laconai-message-content">
                       {msg.content}
                     </div>
                   </div>
@@ -802,17 +802,17 @@ function WidgetPreviewContent() {
               </div>
 
               {/* Input Area */}
-              <div id="chatflow-input-area">
-                <div id="chatflow-input-wrapper">
+              <div id="laconai-input-area">
+                <div id="laconai-input-wrapper">
                   <textarea
-                    id="chatflow-input"
+                    id="laconai-input"
                     placeholder="Your message..."
                     rows={1}
                     onKeyDown={handleKeyPress}
                     onChange={handleInputChange}
                   />
-                  <div id="chatflow-input-buttons">
-                    <button id="chatflow-emoji-btn" type="button" aria-label="Add emoji">
+                  <div id="laconai-input-buttons">
+                    <button id="laconai-emoji-btn" type="button" aria-label="Add emoji">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <circle cx="12" cy="12" r="10"></circle>
                         <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
@@ -820,12 +820,12 @@ function WidgetPreviewContent() {
                         <line x1="15" y1="9" x2="15.01" y2="9"></line>
                       </svg>
                     </button>
-                    <button id="chatflow-file-btn" type="button" aria-label="Attach file">
+                    <button id="laconai-file-btn" type="button" aria-label="Attach file">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
                       </svg>
                     </button>
-                    <button id="chatflow-mic-btn" type="button" aria-label="Voice input" title="Voice input">
+                    <button id="laconai-mic-btn" type="button" aria-label="Voice input" title="Voice input">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
                         <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
@@ -835,7 +835,7 @@ function WidgetPreviewContent() {
                     </button>
                   </div>
                 </div>
-                <button id="chatflow-send-btn" type="button" title="Send message" onClick={handleSendMessage}>
+                <button id="laconai-send-btn" type="button" title="Send message" onClick={handleSendMessage}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
                   </svg>

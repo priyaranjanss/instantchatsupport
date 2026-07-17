@@ -23,7 +23,7 @@ You need to update these API keys in your .env file:
 
 4. **Update .env file:**
    ```env
-   DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/chatflow?retryWrites=true&w=majority"
+   DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/laconai?retryWrites=true&w=majority"
    ```
 
 ---
@@ -111,7 +111,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 To test chatbot features only:
 
 ```env
-DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/chatflow?retryWrites=true&w=majority"
+DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/laconai?retryWrites=true&w=majority"
 JWT_SECRET="test-secret-key-minimum-32-characters-long"
 OPENAI_API_KEY="sk-your-openai-key-here"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"

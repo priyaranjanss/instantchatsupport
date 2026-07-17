@@ -1,6 +1,6 @@
-# ChatFlow - Standout Features (vs Other Scripts)
+# LaconAI - Standout Features (vs Other Scripts)
 
-This document lists the standout features of the ChatFlow platform that provide a competitive advantage compared to other chatbot scripts.
+This document lists the standout features of the LaconAI platform that provide a competitive advantage compared to other chatbot scripts.
 
 ## 🏆 Top 10 Features
 
@@ -222,7 +222,7 @@ This document lists the standout features of the ChatFlow platform that provide 
 
 ### Comparison with Other Popular Chatbot Scripts
 
-| Feature | ChatFlow | Other Scripts |
+| Feature | LaconAI | Other Scripts |
 |---------|----------|-----------------|
 | **AI Models** | Gemini + OpenAI | Usually only OpenAI |
 | **E-Commerce** | WooCommerce | Usually none or single platform |
@@ -286,7 +286,7 @@ This document lists the standout features of the ChatFlow platform that provide 
 
 ## 📈 Conclusion
 
-ChatFlow stands out compared to other chatbot scripts in the following areas:
+LaconAI stands out compared to other chatbot scripts in the following areas:
 
 1. **Technology:** Latest stack (Next.js 16, TypeScript, Prisma)
 2. **AI Support:** Multi-model (Gemini + OpenAI)
@@ -297,7 +297,7 @@ ChatFlow stands out compared to other chatbot scripts in the following areas:
 7. **Security:** CORS, JWT, role-based access
 8. **Scalability:** Multi-tenant SaaS structure
 
-These features make ChatFlow one of the most comprehensive and competitive chatbot SaaS platforms on the market.
+These features make LaconAI one of the most comprehensive and competitive chatbot SaaS platforms on the market.
 
 ---
 

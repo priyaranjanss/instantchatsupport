@@ -16,11 +16,11 @@
     currentScript.src.split('/widget.js')[0];
 
   if (!chatbotId) {
-    console.error('ChatFlow Widget: Chatbot ID is required. Use data-chatbot-id attribute or ?id= query parameter');
+    console.error('LaconAI Widget: Chatbot ID is required. Use data-chatbot-id attribute or ?id= query parameter');
     return;
   }
 
-  console.log('ChatFlow Widget: Initializing...', { chatbotId, apiUrl });
+  console.log('LaconAI Widget: Initializing...', { chatbotId, apiUrl });
 
   let isOpen = false;
   let conversationId = null;
@@ -100,11 +100,11 @@
 
   // Generate or get browser session ID
   function getBrowserId() {
-    let id = localStorage.getItem('chatflow_browser_id');
+    let id = localStorage.getItem('laconai_browser_id');
     if (!id) {
       // Generate unique ID for this browser
       id = 'browser_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-      localStorage.setItem('chatflow_browser_id', id);
+      localStorage.setItem('laconai_browser_id', id);
     }
     return id;
   }
@@ -112,49 +112,49 @@
   browserId = getBrowserId();
 
   // Check for sound setting in localStorage
-  const storedSoundSetting = localStorage.getItem('chatflow_sound_' + chatbotId);
+  const storedSoundSetting = localStorage.getItem('laconai_sound_' + chatbotId);
   if (storedSoundSetting !== null) {
     soundEnabled = storedSoundSetting === 'true';
   }
 
   // Load conversations list from localStorage (browser-specific)
   function loadConversationsList() {
-    const storageKey = 'chatflow_conversations_' + browserId + '_' + chatbotId;
+    const storageKey = 'laconai_conversations_' + browserId + '_' + chatbotId;
     const stored = localStorage.getItem(storageKey);
-    console.log('ChatFlow Widget: Loading conversations from storage key:', storageKey);
-    console.log('ChatFlow Widget: Stored data:', stored);
+    console.log('LaconAI Widget: Loading conversations from storage key:', storageKey);
+    console.log('LaconAI Widget: Stored data:', stored);
     if (stored) {
       try {
         conversations = JSON.parse(stored);
-        console.log('ChatFlow Widget: Loaded conversations:', conversations);
+        console.log('LaconAI Widget: Loaded conversations:', conversations);
         // Set most recent conversation (open or closed) to resume from last session
         if (conversations.length > 0) {
           // First try to find an open conversation
           const activeConv = conversations.find(c => c.status !== 'CLOSED');
           if (activeConv) {
             conversationId = activeConv.id;
-            console.log('ChatFlow Widget: Set active conversation:', conversationId);
+            console.log('LaconAI Widget: Set active conversation:', conversationId);
           } else {
             // If no open conversation, use the most recent one (first in array)
             conversationId = conversations[0].id;
-            console.log('ChatFlow Widget: Set most recent conversation:', conversationId);
+            console.log('LaconAI Widget: Set most recent conversation:', conversationId);
           }
         }
       } catch (e) {
-        console.error('ChatFlow Widget: Failed to parse conversations:', e);
+        console.error('LaconAI Widget: Failed to parse conversations:', e);
         conversations = [];
       }
     } else {
-      console.log('ChatFlow Widget: No stored conversations found');
+      console.log('LaconAI Widget: No stored conversations found');
     }
   }
 
   // Save conversations list to localStorage (browser-specific)
   function saveConversationsList() {
-    const storageKey = 'chatflow_conversations_' + browserId + '_' + chatbotId;
+    const storageKey = 'laconai_conversations_' + browserId + '_' + chatbotId;
     const data = JSON.stringify(conversations);
     localStorage.setItem(storageKey, data);
-    console.log('ChatFlow Widget: Saved conversations to storage:', storageKey, conversations);
+    console.log('LaconAI Widget: Saved conversations to storage:', storageKey, conversations);
   }
 
   // Add or update conversation in list
@@ -182,10 +182,10 @@
   loadConversationsList();
 
   // Also load conversationId directly from localStorage (backup method)
-  const storedConversationId = localStorage.getItem('chatflow_conversation_' + chatbotId);
+  const storedConversationId = localStorage.getItem('laconai_conversation_' + chatbotId);
   if (storedConversationId && !conversationId) {
     conversationId = storedConversationId;
-    console.log('ChatFlow Widget: Loaded conversationId from localStorage:', conversationId);
+    console.log('LaconAI Widget: Loaded conversationId from localStorage:', conversationId);
   }
 
 
@@ -202,19 +202,19 @@
   // Create widget HTML
   function createWidget() {
     // Check if widget already exists
-    if (getElement('chatflow-widget-host')) {
-      console.warn('ChatFlow Widget: Widget already exists');
+    if (getElement('laconai-widget-host')) {
+      console.warn('LaconAI Widget: Widget already exists');
       return;
     }
 
     const host = document.createElement('div');
-    host.id = 'chatflow-widget-host';
+    host.id = 'laconai-widget-host';
     document.body.appendChild(host);
 
     shadowRoot = host.attachShadow({ mode: 'open' });
 
     const widgetContainer = document.createElement('div');
-    widgetContainer.id = 'chatflow-widget';
+    widgetContainer.id = 'laconai-widget';
     widgetContainer.innerHTML = `
       <style>
         :host {
@@ -233,12 +233,12 @@
         * {
           box-sizing: border-box;
         }
-        #chatflow-widget {
+        #laconai-widget {
           font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
           z-index: 999999;
           position: fixed;
         }
-        #chatflow-button {
+        #laconai-button {
           position: fixed;
           bottom: 24px;
           right: 24px;
@@ -260,25 +260,25 @@
           backdrop-filter: blur(4px);
           border: 1px solid rgba(255, 255, 255, 0.1);
         }
-        #chatflow-button.hidden {
+        #laconai-button.hidden {
           opacity: 0;
           transform: scale(0);
           pointer-events: none;
         }
-        #chatflow-button:hover:not(.hidden) {
+        #laconai-button:hover:not(.hidden) {
           transform: translateY(-4px) scale(1.05);
           box-shadow: 0 12px 32px rgba(7, 94, 84, 0.5);
         }
-        #chatflow-button:active:not(.hidden) {
+        #laconai-button:active:not(.hidden) {
           transform: translateY(-2px) scale(1.02);
         }
-        #chatflow-button svg {
+        #laconai-button svg {
           width: 32px;
           height: 32px;
           fill: white;
           filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
         }
-        #chatflow-chat-window {
+        #laconai-chat-window {
           position: fixed;
           bottom: 100px;
           right: 24px;
@@ -298,7 +298,7 @@
           animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
           border: 1px solid rgba(255, 255, 255, 0.2);
         }
-        #chatflow-chat-window.open {
+        #laconai-chat-window.open {
           display: flex;
         }
         @keyframes slideUp {
@@ -311,7 +311,7 @@
             transform: translateY(0);
           }
         }
-        #chatflow-header {
+        #laconai-header {
           padding: 20px 24px;
           color: white;
           display: flex;
@@ -323,7 +323,7 @@
           flex-shrink: 0;
           box-shadow: 0 2px 10px rgba(0,0,0,0.05);
         }
-        #chatflow-menu-btn {
+        #laconai-menu-btn {
           background: rgba(255,255,255,0.2);
           border: none;
           color: white;
@@ -341,10 +341,10 @@
           z-index: 1;
           margin-right: 8px;
         }
-        #chatflow-menu-btn:hover {
+        #laconai-menu-btn:hover {
           background: rgba(255,255,255,0.3);
         }
-        #chatflow-menu-dropdown {
+        #laconai-menu-dropdown {
           position: absolute;
           top: calc(100% + 8px);
           right: 24px;
@@ -357,7 +357,7 @@
           overflow: hidden;
           animation: slideDown 0.2s ease;
         }
-        #chatflow-menu-dropdown.open {
+        #laconai-menu-dropdown.open {
           display: block;
         }
         @keyframes spin {
@@ -378,7 +378,7 @@
             transform: translateY(0);
           }
         }
-        .chatflow-menu-item {
+        .laconai-menu-item {
           display: flex;
           align-items: center;
           gap: 12px;
@@ -396,24 +396,24 @@
           position: relative;
           z-index: 1;
         }
-        .chatflow-menu-item * {
+        .laconai-menu-item * {
           pointer-events: none;
         }
-        .chatflow-menu-item:hover {
+        .laconai-menu-item:hover {
           background: #f3f4f6;
         }
-        .chatflow-menu-item.danger {
+        .laconai-menu-item.danger {
           color: #ef4444;
         }
-        .chatflow-menu-item.danger:hover {
+        .laconai-menu-item.danger:hover {
           background: #fee2e2;
         }
-        .chatflow-menu-item svg {
+        .laconai-menu-item svg {
           width: 18px;
           height: 18px;
           flex-shrink: 0;
         }
-        #chatflow-header::before {
+        #laconai-header::before {
           content: '';
           position: absolute;
           top: 0;
@@ -423,7 +423,7 @@
           background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 100%);
           pointer-events: none;
         }
-        #chatflow-header-content {
+        #laconai-header-content {
           display: flex;
           align-items: center;
           gap: 14px;
@@ -431,7 +431,7 @@
           z-index: 1;
           flex: 1;
         }
-        #chatflow-avatar {
+        #laconai-avatar {
           width: 44px;
           height: 44px;
           border-radius: 50%;
@@ -444,13 +444,13 @@
           box-shadow: 0 2px 8px rgba(0,0,0,0.15);
           flex-shrink: 0;
         }
-        #chatflow-avatar svg {
+        #laconai-avatar svg {
           width: 24px;
           height: 24px;
           stroke: white;
           stroke-width: 2;
         }
-        #chatflow-avatar::after {
+        #laconai-avatar::after {
           content: '';
           position: absolute;
           bottom: 0;
@@ -461,30 +461,30 @@
           border: 2px solid white;
           border-radius: 50%;
         }
-        #chatflow-header-text {
+        #laconai-header-text {
           flex: 1;
         }
-        #chatflow-header-text h3 {
+        #laconai-header-text h3 {
           margin: 0;
           font-size: 16px;
           font-weight: 600;
           letter-spacing: -0.01em;
           line-height: 1.3;
         }
-        #chatflow-header-text p {
+        #laconai-header-text p {
           margin: 2px 0 0 0;
           font-size: 12px;
           opacity: 0.95;
           font-weight: 400;
         }
-        #chatflow-header-actions {
+        #laconai-header-actions {
           display: flex;
           align-items: center;
           gap: 8px;
           position: relative;
           z-index: 1;
         }
-        #chatflow-minimize {
+        #laconai-minimize {
           background: rgba(255,255,255,0.2);
           border: none;
           color: white;
@@ -500,10 +500,10 @@
           transition: all 0.2s ease;
           line-height: 1;
         }
-        #chatflow-minimize:hover {
+        #laconai-minimize:hover {
           background: rgba(255,255,255,0.3);
         }
-        #chatflow-close {
+        #laconai-close {
           background: rgba(255,255,255,0.2);
           border: none;
           color: white;
@@ -520,36 +520,36 @@
           line-height: 1;
           font-weight: 600;
         }
-        #chatflow-close:hover {
+        #laconai-close:hover {
           background: rgba(255,255,255,0.3);
           transform: scale(1.1);
         }
-        #chatflow-messages {
+        #laconai-messages {
           flex: 1;
           overflow-y: auto;
           padding: 24px;
           background: transparent;
           scroll-behavior: smooth;
         }
-        #chatflow-messages:empty::after {
+        #laconai-messages:empty::after {
           content: '';
           display: block;
           height: 1px;
         }
-        #chatflow-messages::-webkit-scrollbar {
+        #laconai-messages::-webkit-scrollbar {
           width: 6px;
         }
-        #chatflow-messages::-webkit-scrollbar-track {
+        #laconai-messages::-webkit-scrollbar-track {
           background: transparent;
         }
-        #chatflow-messages::-webkit-scrollbar-thumb {
+        #laconai-messages::-webkit-scrollbar-thumb {
           background: rgba(0,0,0,0.1);
           border-radius: 3px;
         }
-        #chatflow-messages::-webkit-scrollbar-thumb:hover {
+        #laconai-messages::-webkit-scrollbar-thumb:hover {
           background: rgba(0,0,0,0.15);
         }
-        .chatflow-message {
+        .laconai-message {
           margin-bottom: 8px;
           display: flex;
           align-items: flex-end;
@@ -565,13 +565,13 @@
             transform: translateY(0) scale(1);
           }
         }
-        .chatflow-message.user {
+        .laconai-message.user {
           justify-content: flex-end;
         }
-        .chatflow-message.bot {
+        .laconai-message.bot {
           justify-content: flex-start;
         }
-        .chatflow-message-content {
+        .laconai-message-content {
           display: inline-block;
           max-width: 82%;
           min-width: 40px;
@@ -585,64 +585,64 @@
           box-sizing: border-box;
           transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
-        .chatflow-message.bot .chatflow-message-content {
+        .laconai-message.bot .laconai-message-content {
           background: #f1f5f9;
           color: #374151;
           border: 1px solid #e2e8f0;
           box-shadow: none;
           border-radius: 18px 18px 18px 4px;
         }
-        .chatflow-message.user .chatflow-message-content {
+        .laconai-message.user .laconai-message-content {
           background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
           color: #ffffff;
           border: none;
           box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
           border-radius: 18px 18px 4px 18px;
         }
-        .chatflow-message-content span,
-        .chatflow-message-content div {
+        .laconai-message-content span,
+        .laconai-message-content div {
           display: block;
           word-break: break-word;
           overflow-wrap: break-word;
           max-width: 100%;
         }
-        .chatflow-message-content a {
+        .laconai-message-content a {
           color: inherit;
           text-decoration: underline;
           font-weight: 500;
           transition: opacity 0.2s;
         }
-        .chatflow-message-content a:hover {
+        .laconai-message-content a:hover {
           opacity: 0.8;
         }
-        .chatflow-message.bot .chatflow-message-content a {
+        .laconai-message.bot .laconai-message-content a {
           color: #075E54;
         }
-        .chatflow-message.user .chatflow-message-content a {
+        .laconai-message.user .laconai-message-content a {
           color: #ffffff;
           text-decoration-color: rgba(255, 255, 255, 0.7);
         }
-        .chatflow-message-content strong {
+        .laconai-message-content strong {
           font-weight: 600;
         }
-        .chatflow-message-content em {
+        .laconai-message-content em {
           font-style: italic;
         }
-        .chatflow-message-content p {
+        .laconai-message-content p {
           margin: 0;
           padding: 0;
         }
-        .chatflow-message-content p + p {
+        .laconai-message-content p + p {
           margin-top: 8px;
         }
-        #chatflow-input-area {
+        #laconai-input-area {
           padding: 0 20px 24px 20px;
           background: transparent;
           border-top: none;
           flex-shrink: 0;
           position: relative;
         }
-        #chatflow-input-container {
+        #laconai-input-container {
           width: 100%;
           box-sizing: border-box;
           background: #f8fafc;
@@ -655,12 +655,12 @@
           gap: 8px;
           box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
         }
-        #chatflow-input-container:focus-within {
+        #laconai-input-container:focus-within {
           background: #ffffff;
           border-color: #6366f1;
           box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.1), 0 4px 6px -2px rgba(99, 102, 241, 0.05);
         }
-        #chatflow-input {
+        #laconai-input {
           width: 100%;
           padding: 0;
           border: none;
@@ -675,22 +675,22 @@
           color: #1f2937;
           box-shadow: none !important;
         }
-        #chatflow-input::placeholder {
+        #laconai-input::placeholder {
           color: #9ca3af;
         }
-        #chatflow-input-footer {
+        #laconai-input-footer {
           display: flex;
           align-items: center;
           justify-content: space-between;
         }
-        #chatflow-input-tools {
+        #laconai-input-tools {
           display: flex;
           align-items: center;
           gap: 4px;
         }
-        #chatflow-emoji-btn,
-        #chatflow-file-btn,
-        #chatflow-mic-btn {
+        #laconai-emoji-btn,
+        #laconai-file-btn,
+        #laconai-mic-btn {
           padding: 6px;
           background: transparent;
           border: none;
@@ -704,13 +704,13 @@
           width: 32px;
           height: 32px;
         }
-        #chatflow-emoji-btn:hover,
-        #chatflow-file-btn:hover,
-        #chatflow-mic-btn:hover {
+        #laconai-emoji-btn:hover,
+        #laconai-file-btn:hover,
+        #laconai-mic-btn:hover {
           background: #e0e7ff;
           color: #6366f1;
         }
-        #chatflow-send-btn {
+        #laconai-send-btn {
           padding: 8px;
           border: none;
           border-radius: 8px;
@@ -724,30 +724,30 @@
           width: 32px;
           height: 32px;
         }
-        #chatflow-send-btn:hover:not(:disabled) {
+        #laconai-send-btn:hover:not(:disabled) {
           transform: translateY(-1px);
           box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);
         }
-        #chatflow-send-btn:disabled {
+        #laconai-send-btn:disabled {
           opacity: 0.5;
           cursor: not-allowed;
         }
-        #chatflow-emoji-picker {
+        #laconai-emoji-picker {
           scrollbar-width: thin;
           scrollbar-color: #cbd5e1 #f1f5f9;
         }
-        #chatflow-emoji-picker::-webkit-scrollbar {
+        #laconai-emoji-picker::-webkit-scrollbar {
           width: 6px;
         }
-        #chatflow-emoji-picker::-webkit-scrollbar-track {
+        #laconai-emoji-picker::-webkit-scrollbar-track {
           background: #f1f5f9;
           border-radius: 3px;
         }
-        #chatflow-emoji-picker::-webkit-scrollbar-thumb {
+        #laconai-emoji-picker::-webkit-scrollbar-thumb {
           background: #cbd5e1;
           border-radius: 3px;
         }
-        #chatflow-emoji-picker button {
+        #laconai-emoji-picker button {
           background: transparent;
           border: none;
           font-size: 24px;
@@ -757,17 +757,17 @@
           transition: background 0.2s;
           line-height: 1;
         }
-        #chatflow-emoji-picker button:hover {
+        #laconai-emoji-picker button:hover {
           background: #f3f4f6;
           transform: scale(1.2);
         }
-        .chatflow-message-image {
+        .laconai-message-image {
           max-width: 100%;
           border-radius: 12px;
           margin-top: 8px;
           cursor: pointer;
         }
-        .chatflow-message-file {
+        .laconai-message-file {
           display: flex;
           align-items: center;
           gap: 8px;
@@ -776,10 +776,10 @@
           border-radius: 8px;
           margin-top: 8px;
         }
-        .chatflow-message-file svg {
+        .laconai-message-file svg {
           flex-shrink: 0;
         }
-        .chatflow-product-card {
+        .laconai-product-card {
           margin-top: 12px;
           border: 1px solid rgba(255, 255, 255, 0.1);
           border-radius: 14px;
@@ -789,17 +789,17 @@
           transition: all 0.3s ease;
           max-width: 380px;
         }
-        .chatflow-product-card::before {
+        .laconai-product-card::before {
           display: none;
         }
-        .chatflow-product-card:hover {
+        .laconai-product-card:hover {
           box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
           transform: translateY(-2px);
         }
-        .chatflow-product-card:hover::before {
+        .laconai-product-card:hover::before {
           display: none;
         }
-        .chatflow-product-image-wrapper {
+        .laconai-product-image-wrapper {
           width: 100%;
           aspect-ratio: 4 / 5;
           overflow: hidden;
@@ -808,32 +808,32 @@
           align-items: center;
           justify-content: center;
         }
-        .chatflow-product-image {
+        .laconai-product-image {
           width: 100%;
           height: 100%;
           object-fit: cover;
           display: block;
         }
-        .chatflow-product-card:hover .chatflow-product-image {
+        .laconai-product-card:hover .laconai-product-image {
           transform: none;
         }
-        .chatflow-product-image-wrapper::after {
+        .laconai-product-image-wrapper::after {
           display: none;
         }
-        .chatflow-product-card:hover .chatflow-product-image-wrapper::after {
+        .laconai-product-card:hover .laconai-product-image-wrapper::after {
           display: none;
         }
-        .chatflow-product-image-wrapper::before {
+        .laconai-product-image-wrapper::before {
           display: none;
         }
-        .chatflow-product-card:hover .chatflow-product-image-wrapper::before {
+        .laconai-product-card:hover .laconai-product-image-wrapper::before {
           display: none;
         }
-        .chatflow-product-info {
+        .laconai-product-info {
           padding: 16px;
           background: #ffffff;
         }
-        .chatflow-product-title {
+        .laconai-product-title {
           font-size: 16px;
           font-weight: 600;
           color: #111827;
@@ -844,7 +844,7 @@
           -webkit-box-orient: vertical;
           overflow: hidden;
         }
-        .chatflow-product-description {
+        .laconai-product-description {
           font-size: 14px;
           color: #6b7280;
           margin: 0 0 16px 0;
@@ -854,14 +854,14 @@
           -webkit-box-orient: vertical;
           overflow: hidden;
         }
-        .chatflow-product-details {
+        .laconai-product-details {
           display: flex;
           justify-content: space-between;
           align-items: center;
           margin-bottom: 16px;
           padding: 0;
         }
-        .chatflow-product-price {
+        .laconai-product-price {
           font-size: 18px;
           font-weight: 900;
           background: linear-gradient(135deg, #10b981 0%, #059669 100%);
@@ -869,13 +869,13 @@
           -webkit-text-fill-color: transparent;
           background-clip: text;
         }
-        .chatflow-product-price-amount {
+        .laconai-product-price-amount {
           display: none;
         }
-        .chatflow-product-price-currency {
+        .laconai-product-price-currency {
           display: none;
         }
-        .chatflow-product-stock {
+        .laconai-product-stock {
           font-size: 13px;
           padding: 6px 12px;
           border-radius: 6px;
@@ -884,11 +884,11 @@
           align-items: center;
           gap: 4px;
         }
-        .chatflow-product-stock.in-stock {
+        .laconai-product-stock.in-stock {
           background: #d1fae5;
           color: #065f46;
         }
-        .chatflow-product-stock.in-stock::before {
+        .laconai-product-stock.in-stock::before {
           display: none;
         }
         @keyframes stockPulse {
@@ -901,17 +901,17 @@
             transform: scale(1.2);
           }
         }
-        .chatflow-product-stock.in-stock:hover {
+        .laconai-product-stock.in-stock:hover {
           background: #a7f3d0;
         }
-        .chatflow-product-stock.out-of-stock {
+        .laconai-product-stock.out-of-stock {
           background: #fee2e2;
           color: #991b1b;
         }
-        .chatflow-product-stock.out-of-stock:hover {
+        .laconai-product-stock.out-of-stock:hover {
           background: #fecaca;
         }
-        .chatflow-product-button {
+        .laconai-product-button {
           width: 100%;
           padding: 14px 20px;
           background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
@@ -928,35 +928,35 @@
           gap: 8px;
           box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
         }
-        .chatflow-product-button::before {
+        .laconai-product-button::before {
           display: none;
         }
-        .chatflow-product-button:hover {
+        .laconai-product-button:hover {
           background: linear-gradient(135deg, #5568d3 0%, #6b3fa0 100%);
           transform: translateY(-2px);
           box-shadow: 0 8px 20px rgba(7, 94, 84, 0.4);
         }
-        .chatflow-product-button:hover::before {
+        .laconai-product-button:hover::before {
           display: none;
         }
-        .chatflow-product-button:active {
+        .laconai-product-button:active {
           transform: translateY(0);
         }
-        .chatflow-product-button svg {
+        .laconai-product-button svg {
           width: 18px;
           height: 18px;
           transition: transform 0.3s ease;
         }
-        .chatflow-product-button:hover svg {
+        .laconai-product-button:hover svg {
           transform: translateX(4px);
         }
-        .chatflow-products-container {
+        .laconai-products-container {
           display: flex;
           flex-direction: column;
           gap: 16px;
           margin-top: 8px;
         }
-        .chatflow-order-card {
+        .laconai-order-card {
           margin-top: 16px;
           border: 1px solid #e2e8f0;
           border-radius: 16px;
@@ -967,19 +967,19 @@
           max-width: 480px;
           position: relative;
         }
-        .chatflow-order-card:hover {
+        .laconai-order-card:hover {
           box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1), 0 4px 12px rgba(0, 0, 0, 0.06);
           transform: translateY(-2px);
           border-color: #d1d5db;
         }
-        .chatflow-order-header {
+        .laconai-order-header {
           padding: 18px 20px;
           color: #ffffff;
           position: relative;
           overflow: hidden;
           background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
         }
-        .chatflow-order-header::before {
+        .laconai-order-header::before {
           content: '';
           position: absolute;
           top: -50%;
@@ -997,7 +997,7 @@
             transform: translate(30px, 30px);
           }
         }
-        .chatflow-order-number {
+        .laconai-order-number {
           font-size: 18px;
           font-weight: 800;
           margin-bottom: 4px;
@@ -1006,7 +1006,7 @@
           z-index: 1;
           text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
         }
-        .chatflow-order-status {
+        .laconai-order-status {
           font-size: 12px;
           opacity: 0.98;
           text-transform: uppercase;
@@ -1015,11 +1015,11 @@
           position: relative;
           z-index: 1;
         }
-        .chatflow-order-body {
+        .laconai-order-body {
           padding: 20px;
           background: #ffffff;
         }
-        .chatflow-order-info-row {
+        .laconai-order-info-row {
           display: flex;
           justify-content: space-between;
           align-items: center;
@@ -1027,7 +1027,7 @@
           border-bottom: 1px solid #f3f4f6;
           transition: all 0.2s ease;
         }
-        .chatflow-order-info-row:hover {
+        .laconai-order-info-row:hover {
           background: #f9fafb;
           padding-left: 6px;
           padding-right: 6px;
@@ -1035,10 +1035,10 @@
           margin-right: -6px;
           border-radius: 6px;
         }
-        .chatflow-order-info-row:last-of-type {
+        .laconai-order-info-row:last-of-type {
           border-bottom: none;
         }
-        .chatflow-order-info-label {
+        .laconai-order-info-label {
           font-size: 12px;
           color: #6b7280;
           font-weight: 600;
@@ -1046,13 +1046,13 @@
           align-items: center;
           gap: 6px;
         }
-        .chatflow-order-info-value {
+        .laconai-order-info-value {
           font-size: 13px;
           color: #111827;
           font-weight: 700;
           text-align: right;
         }
-        .chatflow-order-items {
+        .laconai-order-items {
           margin-top: 20px;
           padding-top: 20px;
           border-top: 1px solid #e5e7eb;
@@ -1062,7 +1062,7 @@
           margin-right: -20px;
           border-radius: 0;
         }
-        .chatflow-order-item {
+        .laconai-order-item {
           display: flex;
           align-items: flex-start;
           gap: 14px;
@@ -1075,20 +1075,20 @@
           box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
           position: relative;
         }
-        .chatflow-order-item:hover {
+        .laconai-order-item:hover {
           transform: translateY(-1px);
           box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
           border-color: #d1d5db;
         }
-        .chatflow-order-item:last-child {
+        .laconai-order-item:last-child {
           border-bottom: none;
           margin-bottom: 0;
         }
-        .chatflow-order-item-image-wrapper {
+        .laconai-order-item-image-wrapper {
           position: relative;
           flex-shrink: 0;
         }
-        .chatflow-order-item-image {
+        .laconai-order-item-image {
           width: 80px;
           height: 80px;
           object-fit: cover;
@@ -1097,11 +1097,11 @@
           border: 1px solid #e5e7eb;
           transition: all 0.25s ease;
         }
-        .chatflow-order-item:hover .chatflow-order-item-image {
+        .laconai-order-item:hover .laconai-order-item-image {
           transform: scale(1.03);
           border-color: #d1d5db;
         }
-        .chatflow-order-item-badge {
+        .laconai-order-item-badge {
           position: absolute;
           top: -4px;
           right: -4px;
@@ -1115,27 +1115,27 @@
           z-index: 2;
           border: 1.5px solid #ffffff;
         }
-        .chatflow-order-item-info {
+        .laconai-order-item-info {
           flex: 1;
           min-width: 0;
           display: flex;
           flex-direction: column;
           gap: 8px;
         }
-        .chatflow-order-item-header {
+        .laconai-order-item-header {
           display: flex;
           justify-content: space-between;
           align-items: flex-start;
           gap: 12px;
         }
-        .chatflow-order-item-name {
+        .laconai-order-item-name {
           font-size: 15px;
           font-weight: 700;
           color: #111827;
           line-height: 1.4;
           flex: 1;
         }
-        .chatflow-order-item-description {
+        .laconai-order-item-description {
           font-size: 12px;
           color: #6b7280;
           line-height: 1.5;
@@ -1145,19 +1145,19 @@
           border-radius: 6px;
           border-left: 2px solid #d1d5db;
         }
-        .chatflow-order-item-details {
+        .laconai-order-item-details {
           display: flex;
           flex-direction: column;
           gap: 6px;
           margin-top: 8px;
         }
-        .chatflow-order-item-detail-row {
+        .laconai-order-item-detail-row {
           display: flex;
           flex-wrap: wrap;
           gap: 6px;
           align-items: center;
         }
-        .chatflow-order-item-detail-badge {
+        .laconai-order-item-detail-badge {
           display: inline-flex;
           align-items: center;
           gap: 4px;
@@ -1168,30 +1168,30 @@
           font-size: 11px;
           transition: all 0.2s ease;
         }
-        .chatflow-order-item-detail-badge:hover {
+        .laconai-order-item-detail-badge:hover {
           background: #f3f4f6;
           border-color: #d1d5db;
         }
-        .chatflow-order-item-detail-icon {
+        .laconai-order-item-detail-icon {
           font-size: 12px;
           line-height: 1;
         }
-        .chatflow-order-item-detail-label {
+        .laconai-order-item-detail-label {
           font-weight: 600;
           color: #6b7280;
         }
-        .chatflow-order-item-detail-value {
+        .laconai-order-item-detail-value {
           font-weight: 700;
           color: #111827;
         }
-        .chatflow-order-item-price {
+        .laconai-order-item-price {
           font-size: 16px;
           font-weight: 800;
           color: #10b981;
           white-space: nowrap;
           flex-shrink: 0;
         }
-        .chatflow-order-tracking {
+        .laconai-order-tracking {
           margin-top: 18px;
           padding: 14px;
           background: #f0fdf4;
@@ -1199,7 +1199,7 @@
           border: 1px solid #bbf7d0;
           position: relative;
         }
-        .chatflow-order-tracking-label {
+        .laconai-order-tracking-label {
           font-size: 11px;
           color: #166534;
           font-weight: 700;
@@ -1210,7 +1210,7 @@
           align-items: center;
           gap: 4px;
         }
-        .chatflow-order-tracking-code {
+        .laconai-order-tracking-code {
           font-size: 13px;
           font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
           color: #15803d;
@@ -1231,7 +1231,7 @@
             transform: translateY(0) scale(1);
           }
         }
-        .chatflow-product-card {
+        .laconai-product-card {
           animation: productCardSlide 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
           background: #1A1A1A;
           border-radius: 14px;
@@ -1242,7 +1242,7 @@
           position: relative;
           max-width: 380px;
         }
-        .chatflow-product-card::before {
+        .laconai-product-card::before {
           content: '';
           position: absolute;
           top: 0;
@@ -1254,27 +1254,27 @@
           transition: opacity 0.3s ease;
           z-index: 1;
         }
-        .chatflow-product-card:hover {
+        .laconai-product-card:hover {
           box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
           transform: translateY(-4px);
           border-color: rgba(16, 185, 129, 0.3);
         }
-        .chatflow-product-card:hover::before {
+        .laconai-product-card:hover::before {
           opacity: 1;
         }
-        .chatflow-product-card:nth-child(1) {
+        .laconai-product-card:nth-child(1) {
           animation-delay: 0.1s;
         }
-        .chatflow-product-card:nth-child(2) {
+        .laconai-product-card:nth-child(2) {
           animation-delay: 0.2s;
         }
-        .chatflow-product-card:nth-child(3) {
+        .laconai-product-card:nth-child(3) {
           animation-delay: 0.3s;
         }
-        .chatflow-product-card:nth-child(n+4) {
+        .laconai-product-card:nth-child(n+4) {
           animation-delay: 0.4s;
         }
-        .chatflow-typing {
+        .laconai-typing {
           display: none;
           padding: 12px 18px;
           background: #f1f5f9;
@@ -1283,28 +1283,28 @@
           box-shadow: none;
           border: 1px solid #e2e8f0;
         }
-        .chatflow-typing.active {
+        .laconai-typing.active {
           display: block;
         }
-        .chatflow-typing-dots {
+        .laconai-typing-dots {
           display: flex;
           gap: 6px;
           align-items: center;
         }
-        .chatflow-typing-dot {
+        .laconai-typing-dot {
           width: 8px;
           height: 8px;
           border-radius: 50%;
           background: #6366f1;
           animation: typingBounce 1.4s infinite ease-in-out;
         }
-        .chatflow-typing-dot:nth-child(1) {
+        .laconai-typing-dot:nth-child(1) {
           animation-delay: 0s;
         }
-        .chatflow-typing-dot:nth-child(2) {
+        .laconai-typing-dot:nth-child(2) {
           animation-delay: 0.2s;
         }
-        .chatflow-typing-dot:nth-child(3) {
+        .laconai-typing-dot:nth-child(3) {
           animation-delay: 0.4s;
         }
         @keyframes typingBounce {
@@ -1317,7 +1317,7 @@
             opacity: 1;
           }
         }
-        .chatflow-quick-replies {
+        .laconai-quick-replies {
           display: flex;
           flex-wrap: wrap;
           gap: 10px;
@@ -1330,7 +1330,7 @@
           animation: fadeIn 0.3s ease-out;
           box-shadow: none;
         }
-        .chatflow-quick-reply-btn {
+        .laconai-quick-reply-btn {
           padding: 10px 18px;
           background: white;
           border: 1.5px solid #e5e7eb;
@@ -1346,14 +1346,14 @@
           align-items: center;
           gap: 6px;
         }
-        .chatflow-quick-reply-btn:hover {
+        .laconai-quick-reply-btn:hover {
           background: #f3f4f6;
           border-color: #6366f1;
           color: #6366f1;
           transform: translateY(-2px);
           box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
         }
-        .chatflow-quick-reply-btn:active {
+        .laconai-quick-reply-btn:active {
           transform: translateY(0);
           box-shadow: 0 2px 4px rgba(0,0,0,0.06);
         }
@@ -1367,7 +1367,7 @@
             transform: translateY(0);
           }
         }
-        .chatflow-error {
+        .laconai-error {
           padding: 12px;
           background: #fee;
           border: 1px solid #fcc;
@@ -1377,7 +1377,7 @@
           margin-bottom: 12px;
         }
         @media (max-width: 480px) {
-          #chatflow-chat-window {
+          #laconai-chat-window {
             bottom: 0 !important;
             right: 0 !important;
             left: 0 !important;
@@ -1387,45 +1387,45 @@
             max-height: 100vh !important;
             border-radius: 0 !important;
           }
-          #chatflow-button {
+          #laconai-button {
             bottom: 20px;
             right: 20px;
           }
-          .chatflow-message-content {
+          .laconai-message-content {
             max-width: 90%;
           }
-          #chatflow-header {
+          #laconai-header {
             padding: 16px 20px;
           }
-          #chatflow-input-area {
+          #laconai-input-area {
             padding: 12px 16px;
           }
-          .chatflow-product-card {
+          .laconai-product-card {
             max-width: 100%;
           }
-          #chatflow-close, #chatflow-minimize, #chatflow-menu-btn {
+          #laconai-close, #laconai-minimize, #laconai-menu-btn {
             width: 42px !important;
             height: 42px !important;
             font-size: 22px !important;
           }
-          #chatflow-back-btn {
+          #laconai-back-btn {
             width: 42px !important;
             height: 42px !important;
           }
         }
       </style>
       
-      <button id="chatflow-button" aria-label="Open chat">
+      <button id="laconai-button" aria-label="Open chat">
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M20 2H4C2.9 2 2.01 2.9 2.01 4L2 22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM20 16H5.17L4.58 16.59L4 17.17V4H20V16ZM7 9H17V11H7V9ZM7 6H17V8H7V6ZM7 12H14V14H7V12Z" fill="currentColor"/>
         </svg>
       </button>
       
-      <div id="chatflow-chat-window">
-        <div id="chatflow-header">
-          <div id="chatflow-header-content">
+      <div id="laconai-chat-window">
+        <div id="laconai-header">
+          <div id="laconai-header-content">
             <button 
-              id="chatflow-back-btn" 
+              id="laconai-back-btn" 
               aria-label="Back to conversations" 
               title="Back to conversations"
               style="display: none; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.1); color: white; cursor: pointer; font-size: 20px; padding: 0; width: 38px; height: 38px; border-radius: 12px; align-items: center; justify-content: center; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); margin-right: 12px; position: relative; z-index: 1;"
@@ -1437,67 +1437,67 @@
                 <polyline points="12 19 5 12 12 5"></polyline>
               </svg>
             </button>
-            <div id="chatflow-avatar">
+            <div id="laconai-avatar">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                 <circle cx="12" cy="7" r="4"></circle>
               </svg>
             </div>
-            <div id="chatflow-header-text">
-              <h3 id="chatflow-title">Support Team</h3>
-              <p id="chatflow-status">We're here to help!</p>
+            <div id="laconai-header-text">
+              <h3 id="laconai-title">Support Team</h3>
+              <p id="laconai-status">We're here to help!</p>
             </div>
           </div>
-          <div id="chatflow-header-actions">
-            <button id="chatflow-menu-btn" aria-label="Menu" title="Menu">
+          <div id="laconai-header-actions">
+            <button id="laconai-menu-btn" aria-label="Menu" title="Menu">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="3" y1="12" x2="21" y2="12"></line>
                 <line x1="3" y1="6" x2="21" y2="6"></line>
                 <line x1="3" y1="18" x2="21" y2="18"></line>
               </svg>
             </button>
-            <button id="chatflow-minimize" aria-label="Minimize chat" style="display: none;">
+            <button id="laconai-minimize" aria-label="Minimize chat" style="display: none;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="5" y1="12" x2="19" y2="12"></line>
               </svg>
             </button>
-            <button id="chatflow-close" aria-label="Close chat">×</button>
+            <button id="laconai-close" aria-label="Close chat">×</button>
             
             <!-- Dropdown Menu -->
-            <div id="chatflow-menu-dropdown">
-              <button class="chatflow-menu-item" id="chatflow-menu-change-name" type="button">
+            <div id="laconai-menu-dropdown">
+              <button class="laconai-menu-item" id="laconai-menu-change-name" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                   <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
             </svg>
                 <span>Change Name</span>
               </button>
-              <button class="chatflow-menu-item" id="chatflow-menu-sound-toggle" type="button">
-                <svg id="chatflow-menu-sound-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+              <button class="laconai-menu-item" id="laconai-menu-sound-toggle" type="button">
+                <svg id="laconai-menu-sound-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
                   <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                   <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
                 </svg>
-                <svg id="chatflow-menu-sound-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg id="laconai-menu-sound-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                   <line x1="23" y1="9" x2="17" y2="15"></line>
                   <line x1="17" y1="9" x2="23" y2="15"></line>
                 </svg>
-                <span id="chatflow-menu-sound-text">Sound On</span>
+                <span id="laconai-menu-sound-text">Sound On</span>
               </button>
-              <button class="chatflow-menu-item" id="chatflow-menu-ecommerce-toggle" type="button">
-                <svg id="chatflow-menu-ecommerce-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+              <button class="laconai-menu-item" id="laconai-menu-ecommerce-toggle" type="button">
+                <svg id="laconai-menu-ecommerce-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
                   <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
                   <line x1="1" y1="10" x2="23" y2="10"></line>
                 </svg>
-                <svg id="chatflow-menu-ecommerce-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg id="laconai-menu-ecommerce-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
                   <line x1="1" y1="10" x2="23" y2="10"></line>
                   <line x1="7" y1="2" x2="7" y2="6"></line>
                   <line x1="17" y1="2" x2="17" y2="6"></line>
                 </svg>
-                <span id="chatflow-menu-ecommerce-text">Ecommerce: Off</span>
+                <span id="laconai-menu-ecommerce-text">Ecommerce: Off</span>
               </button>
-              <button class="chatflow-menu-item" id="chatflow-menu-submit-ticket" type="button">
+              <button class="laconai-menu-item" id="laconai-menu-submit-ticket" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M15 5v2"></path>
                   <path d="M15 11v2"></path>
@@ -1506,7 +1506,7 @@
                 </svg>
                 <span>Submit Ticket</span>
               </button>
-              <button class="chatflow-menu-item danger" id="chatflow-menu-close-conversation" type="button">
+              <button class="laconai-menu-item danger" id="laconai-menu-close-conversation" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"></circle>
                   <line x1="15" y1="9" x2="9" y2="15"></line>
@@ -1519,12 +1519,12 @@
         </div>
         
         <!-- Conversation List View -->
-        <div id="chatflow-conversations-list" style="display: none; flex: 1; overflow-y: auto; background: transparent; padding: 24px;">
+        <div id="laconai-conversations-list" style="display: none; flex: 1; overflow-y: auto; background: transparent; padding: 24px;">
           <!-- Start New Chat Section -->
           <div style="margin-bottom: 24px;">
             <h4 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #1f2937;">Start New Conversation</h4>
           <button 
-              id="chatflow-start-new-chat" 
+              id="laconai-start-new-chat" 
               type="button"
               style="width: 100%; padding: 18px; background: white; border: 1px solid #e2e8f0; border-radius: 16px; text-align: left; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.02);"
               onmouseover="this.style.borderColor='#6366f1'; this.style.boxShadow='0 4px 12px rgba(99, 102, 241, 0.08)';"
@@ -1544,19 +1544,19 @@
           <!-- Recent Conversations Section -->
           <div>
             <h4 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #1f2937;">Recent Conversations</h4>
-            <div id="chatflow-recent-conversations" style="space-y: 8px;">
+            <div id="laconai-recent-conversations" style="space-y: 8px;">
               <!-- Conversations will be dynamically added here -->
             </div>
-            <div id="chatflow-no-conversations" style="text-align: center; padding: 32px 16px; color: #9ca3af; font-size: 13px;">
+            <div id="laconai-no-conversations" style="text-align: center; padding: 32px 16px; color: #9ca3af; font-size: 13px;">
               No conversations yet
             </div>
           </div>
         </div>
         
-        <div id="chatflow-messages" style="display: none;"></div>
+        <div id="laconai-messages" style="display: none;"></div>
         
         <!-- User Info Form (shown first time) -->
-        <div id="chatflow-user-form" style="display: none; padding: 24px; background: transparent; height: 100%; overflow-y: auto;">
+        <div id="laconai-user-form" style="display: none; padding: 24px; background: transparent; height: 100%; overflow-y: auto;">
           <div style="text-align: center; margin-bottom: 24px; padding-top: 10px;">
             <div style="width: 60px; height: 60px; margin: 0 auto 16px; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border-radius: 18px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 25px rgba(99, 102, 241, 0.3); transform: rotate(-5deg);">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1566,14 +1566,14 @@
             <h4 style="margin: 0 0 8px 0; font-size: 20px; font-weight: 700; color: #111827; letter-spacing: -0.02em;">Welcome! 👋</h4>
             <p style="margin: 0; font-size: 14px; color: #6b7280; font-weight: 500;">Let's get started with your information</p>
           </div>
-          <form id="chatflow-form">
+          <form id="laconai-form">
             <div style="margin-bottom: 16px;">
               <label style="display: block; font-size: 13px; margin-bottom: 6px; color: #374151; font-weight: 500;">
                 Name <span style="color: #ef4444;">*</span>
               </label>
               <input 
                 type="text" 
-                id="chatflow-form-name" 
+                id="laconai-form-name" 
                 required
                 placeholder="John Doe"
                 style="width: 100%; padding: 10px 14px; border: 1.5px solid #e5e7eb; border-radius: 10px; font-size: 14px; outline: none; transition: all 0.2s; box-sizing: border-box;"
@@ -1587,7 +1587,7 @@
               </label>
               <input 
                 type="email" 
-                id="chatflow-form-email" 
+                id="laconai-form-email" 
                 required
                 placeholder="john@example.com"
                 style="width: 100%; padding: 10px 14px; border: 1.5px solid #e5e7eb; border-radius: 10px; font-size: 14px; outline: none; transition: all 0.2s; box-sizing: border-box;"
@@ -1601,7 +1601,7 @@
               </label>
               <input 
                 type="text" 
-                id="chatflow-form-subject" 
+                id="laconai-form-subject" 
                 placeholder="How can we help you?"
                 style="width: 100%; padding: 10px 14px; border: 1.5px solid #e5e7eb; border-radius: 10px; font-size: 14px; outline: none; transition: all 0.2s; box-sizing: border-box;"
                 onfocus="this.style.borderColor='#6366f1'; this.style.boxShadow='0 0 0 3px rgba(99, 102, 241, 0.1)';"
@@ -1610,7 +1610,7 @@
             </div>
             <button 
               type="submit" 
-              id="chatflow-form-submit"
+              id="laconai-form-submit"
               style="width: 100%; padding: 13px; background: linear-gradient(135deg, #075E54 0%, #39CB6E 100%); color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px rgba(7, 94, 84, 0.3);"
               onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 6px 16px rgba(7, 94, 84, 0.4)';"
               onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(7, 94, 84, 0.3)';"
@@ -1624,31 +1624,31 @@
         </div>
         
         <!-- Conversation Footer (Rating) - Only shown when conversation is closed -->
-        <div id="chatflow-footer" style="display: none; padding: 12px 16px; background: #f9fafb; border-top: 1px solid #e5e7eb; flex-shrink: 0;">
+        <div id="laconai-footer" style="display: none; padding: 12px 16px; background: #f9fafb; border-top: 1px solid #e5e7eb; flex-shrink: 0;">
           <!-- Rating Section -->
-          <div id="chatflow-rating-section" style="margin-bottom: 10px;">
+          <div id="laconai-rating-section" style="margin-bottom: 10px;">
             <p style="margin: 0 0 6px 0; font-size: 12px; color: #6b7280; font-weight: 500; text-align: center;">
               Rate your experience
             </p>
-            <div id="chatflow-rating-stars" style="display: flex; justify-content: center; gap: 2px; margin-bottom: 10px;">
+            <div id="laconai-rating-stars" style="display: flex; justify-content: center; gap: 2px; margin-bottom: 10px;">
               <!-- Stars will be generated here -->
             </div>
           </div>
           
           <!-- Thank You Message (shown after rating) -->
-          <div id="chatflow-thank-you" style="display: none; text-align: center; padding: 10px; background: #ecfdf5; border-radius: 6px; margin-top: 10px;">
+          <div id="laconai-thank-you" style="display: none; text-align: center; padding: 10px; background: #ecfdf5; border-radius: 6px; margin-top: 10px;">
             <p style="margin: 0; font-size: 13px; color: #059669; font-weight: 500;">
               ✓ Thank you for your feedback!
             </p>
           </div>
         </div>
         
-        <div id="chatflow-input-area">
-          <div id="chatflow-input-container">
-            <textarea id="chatflow-input" placeholder="Compose your message..." rows="1"></textarea>
-            <div id="chatflow-input-footer">
-              <div id="chatflow-input-tools">
-                <button id="chatflow-emoji-btn" type="button" aria-label="Add emoji" title="Add emoji">
+        <div id="laconai-input-area">
+          <div id="laconai-input-container">
+            <textarea id="laconai-input" placeholder="Compose your message..." rows="1"></textarea>
+            <div id="laconai-input-footer">
+              <div id="laconai-input-tools">
+                <button id="laconai-emoji-btn" type="button" aria-label="Add emoji" title="Add emoji">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="10"></circle>
                     <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
@@ -1656,12 +1656,12 @@
                     <line x1="15" y1="9" x2="15.01" y2="9"></line>
                   </svg>
                 </button>
-                <button id="chatflow-file-btn" type="button" aria-label="Attach file" title="Attach file">
+                <button id="laconai-file-btn" type="button" aria-label="Attach file" title="Attach file">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
                   </svg>
                 </button>
-                <button id="chatflow-mic-btn" type="button" aria-label="Voice input" title="Voice input">
+                <button id="laconai-mic-btn" type="button" aria-label="Voice input" title="Voice input">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
                     <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
@@ -1670,28 +1670,28 @@
                   </svg>
                 </button>
               </div>
-              <button id="chatflow-send-btn" type="button" title="Send message">
+              <button id="laconai-send-btn" type="button" title="Send message">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
                 </svg>
               </button>
             </div>
           </div>
-          <input type="file" id="chatflow-file-input" accept="image/*,.pdf,.doc,.docx,.txt" style="display: none;" />
+          <input type="file" id="laconai-file-input" accept="image/*,.pdf,.doc,.docx,.txt" style="display: none;" />
         </div>
         
         <!-- Emoji Picker -->
-        <div id="chatflow-emoji-picker" style="display: none; position: absolute; bottom: 70px; left: 10px; background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; max-width: 320px;">
+        <div id="laconai-emoji-picker" style="display: none; position: absolute; bottom: 70px; left: 10px; background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; max-width: 320px;">
           <div style="display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; max-height: 200px; overflow-y: auto;">
             <!-- Emojis will be populated here -->
           </div>
         </div>
         
         <!-- File Preview -->
-        <div id="chatflow-file-preview" style="display: none; padding: 8px 16px; background: #f3f4f6; border-top: 1px solid #e5e7eb;">
+        <div id="laconai-file-preview" style="display: none; padding: 8px 16px; background: #f3f4f6; border-top: 1px solid #e5e7eb;">
           <div style="display: flex; align-items: center; gap: 8px;">
-            <div id="chatflow-file-info" style="flex: 1; font-size: 13px; color: #374151;"></div>
-            <button id="chatflow-file-remove" style="background: transparent; border: none; color: #ef4444; cursor: pointer; font-size: 18px; padding: 0; width: 24px; height: 24px;">×</button>
+            <div id="laconai-file-info" style="flex: 1; font-size: 13px; color: #374151;"></div>
+            <button id="laconai-file-remove" style="background: transparent; border: none; color: #ef4444; cursor: pointer; font-size: 18px; padding: 0; width: 24px; height: 24px;">×</button>
           </div>
         </div>
       </div>
@@ -1703,25 +1703,25 @@
 
   // Initialize widget functionality
   function initializeWidget() {
-    const button = getElement('chatflow-button');
-    const chatWindow = getElement('chatflow-chat-window');
-    const closeBtn = getElement('chatflow-close');
-    const input = getElement('chatflow-input');
-    const sendBtn = getElement('chatflow-send-btn');
-    const userForm = getElement('chatflow-form');
-    const emojiBtn = getElement('chatflow-emoji-btn');
-    const fileBtn = getElement('chatflow-file-btn');
-    const micBtn = getElement('chatflow-mic-btn');
-    const fileInput = getElement('chatflow-file-input');
-    const fileRemoveBtn = getElement('chatflow-file-remove');
-    const menuBtn = getElement('chatflow-menu-btn');
-    const menuDropdown = getElement('chatflow-menu-dropdown');
-    const menuChangeName = getElement('chatflow-menu-change-name');
-    const menuSoundToggle = getElement('chatflow-menu-sound-toggle');
-    const menuEcommerceToggle = getElement('chatflow-menu-ecommerce-toggle');
-    const menuCloseConversation = getElement('chatflow-menu-close-conversation');
-    const startNewChatBtn = getElement('chatflow-start-new-chat');
-    const backBtn = getElement('chatflow-back-btn');
+    const button = getElement('laconai-button');
+    const chatWindow = getElement('laconai-chat-window');
+    const closeBtn = getElement('laconai-close');
+    const input = getElement('laconai-input');
+    const sendBtn = getElement('laconai-send-btn');
+    const userForm = getElement('laconai-form');
+    const emojiBtn = getElement('laconai-emoji-btn');
+    const fileBtn = getElement('laconai-file-btn');
+    const micBtn = getElement('laconai-mic-btn');
+    const fileInput = getElement('laconai-file-input');
+    const fileRemoveBtn = getElement('laconai-file-remove');
+    const menuBtn = getElement('laconai-menu-btn');
+    const menuDropdown = getElement('laconai-menu-dropdown');
+    const menuChangeName = getElement('laconai-menu-change-name');
+    const menuSoundToggle = getElement('laconai-menu-sound-toggle');
+    const menuEcommerceToggle = getElement('laconai-menu-ecommerce-toggle');
+    const menuCloseConversation = getElement('laconai-menu-close-conversation');
+    const startNewChatBtn = getElement('laconai-start-new-chat');
+    const backBtn = getElement('laconai-back-btn');
 
     // Update sound menu icon based on current setting
     updateSoundMenuIcon();
@@ -1748,7 +1748,7 @@
     }
 
     if (!button || !chatWindow || !closeBtn || !input || !sendBtn) {
-      console.error('ChatFlow Widget: Required elements not found');
+      console.error('LaconAI Widget: Required elements not found');
       return;
     }
 
@@ -1794,7 +1794,7 @@
       });
     }
 
-    const menuSubmitTicket = getElement('chatflow-menu-submit-ticket');
+    const menuSubmitTicket = getElement('laconai-menu-submit-ticket');
     if (menuSubmitTicket) {
       menuSubmitTicket.addEventListener('click', function () {
         closeMenu();
@@ -1815,9 +1815,9 @@
     }
 
     if (menuCloseConversation) {
-      console.log('ChatFlow Widget: Setting up close conversation menu item');
+      console.log('LaconAI Widget: Setting up close conversation menu item');
       menuCloseConversation.addEventListener('click', function (e) {
-        console.log('ChatFlow Widget: Close conversation menu item clicked');
+        console.log('LaconAI Widget: Close conversation menu item clicked');
         e.preventDefault();
         e.stopPropagation();
         closeMenu();
@@ -1827,7 +1827,7 @@
         }, 100);
       });
     } else {
-      console.error('ChatFlow Widget: menuCloseConversation element not found');
+      console.error('LaconAI Widget: menuCloseConversation element not found');
     }
 
     // Close menu when clicking outside
@@ -1845,7 +1845,7 @@
     sendBtn.addEventListener('click', function () {
       // Don't send if button is disabled (conversation closed)
       if (this.disabled) {
-        console.log('ChatFlow Widget: Send button is disabled, message blocked');
+        console.log('LaconAI Widget: Send button is disabled, message blocked');
         return;
       }
 
@@ -1853,7 +1853,7 @@
       if (conversationId) {
         const currentConversation = conversations.find(c => c.id === conversationId);
         if (currentConversation && (currentConversation.status === 'CLOSED' || currentConversation.status === 'RESOLVED')) {
-          console.log('ChatFlow Widget: Conversation is closed, message blocked');
+          console.log('LaconAI Widget: Conversation is closed, message blocked');
           showError('This conversation is closed. Please start a new conversation.');
           return;
         }
@@ -1897,8 +1897,8 @@
 
     // Close emoji picker when clicking outside
     document.addEventListener('click', function (e) {
-      const emojiPicker = getElement('chatflow-emoji-picker');
-      const emojiButton = getElement('chatflow-emoji-btn');
+      const emojiPicker = getElement('laconai-emoji-picker');
+      const emojiButton = getElement('laconai-emoji-btn');
 
       if (emojiPickerOpen && emojiPicker && emojiButton) {
         if (!emojiPicker.contains(e.target) && !emojiButton.contains(e.target)) {
@@ -1920,7 +1920,7 @@
 
         // Don't send if input is disabled (conversation closed)
         if (this.disabled) {
-          console.log('ChatFlow Widget: Input is disabled, message blocked');
+          console.log('LaconAI Widget: Input is disabled, message blocked');
           return;
         }
 
@@ -1928,7 +1928,7 @@
         if (conversationId) {
           const currentConversation = conversations.find(c => c.id === conversationId);
           if (currentConversation && (currentConversation.status === 'CLOSED' || currentConversation.status === 'RESOLVED')) {
-            console.log('ChatFlow Widget: Conversation is closed, message blocked');
+            console.log('LaconAI Widget: Conversation is closed, message blocked');
             showError('This conversation is closed. Please start a new conversation.');
             return;
           }
@@ -1945,31 +1945,31 @@
     });
 
     // Check if user info is already stored
-    const storedUserInfo = localStorage.getItem('chatflow_user_info_' + chatbotId);
+    const storedUserInfo = localStorage.getItem('laconai_user_info_' + chatbotId);
     if (storedUserInfo) {
       try {
         userInfo = JSON.parse(storedUserInfo);
-        console.log('ChatFlow Widget: Loaded user info from localStorage:', userInfo);
+        console.log('LaconAI Widget: Loaded user info from localStorage:', userInfo);
       } catch (e) {
-        console.error('ChatFlow Widget: Failed to parse stored user info');
+        console.error('LaconAI Widget: Failed to parse stored user info');
       }
     }
   }
 
   // Load chatbot configuration
   function loadChatbotConfig() {
-    console.log('ChatFlow Widget: Loading config for chatbot:', chatbotId);
+    console.log('LaconAI Widget: Loading config for chatbot:', chatbotId);
 
     // Check if preview settings are available (for live preview)
-    if (window.chatflowPreviewSettings) {
-      console.log('ChatFlow Widget: Using preview settings');
+    if (window.laconaiPreviewSettings) {
+      console.log('LaconAI Widget: Using preview settings');
       chatbotConfig = {
         name: 'Support',
         welcomeMessage: 'Hello! How can I help you?',
-        primaryColor: window.chatflowPreviewSettings.primaryColor || '#075E54',
-        position: window.chatflowPreviewSettings.position || 'bottom-right',
+        primaryColor: window.laconaiPreviewSettings.primaryColor || '#075E54',
+        position: window.laconaiPreviewSettings.position || 'bottom-right',
         aiEnabled: true,
-        appearanceSettings: window.chatflowPreviewSettings,
+        appearanceSettings: window.laconaiPreviewSettings,
       };
       window.chatbotConfig = chatbotConfig;
       applyConfig();
@@ -1985,7 +1985,7 @@
       credentials: 'omit'
     })
       .then(function (response) {
-        console.log('ChatFlow Widget: Config response status:', response.status);
+        console.log('LaconAI Widget: Config response status:', response.status);
         if (!response.ok) {
           throw new Error('HTTP error! status: ' + response.status);
         }
@@ -1994,7 +1994,7 @@
       .then(function (data) {
         chatbotConfig = data;
         window.chatbotConfig = chatbotConfig;
-        console.log('ChatFlow Widget: Config loaded successfully:', chatbotConfig);
+        console.log('LaconAI Widget: Config loaded successfully:', chatbotConfig);
         applyConfig();
 
         updateExistingProductCards();
@@ -2003,7 +2003,7 @@
         // Messages will be loaded when widget is opened by user
       })
       .catch(function (error) {
-        console.error('ChatFlow Widget: Failed to load config:', error);
+        console.error('LaconAI Widget: Failed to load config:', error);
         // Use default config
         chatbotConfig = {
           name: 'Support',
@@ -2037,7 +2037,7 @@
     const appearance = chatbotConfig.appearanceSettings || {};
 
     // Apply custom styles
-    const styleId = 'chatflow-appearance-styles';
+    const styleId = 'laconai-appearance-styles';
     let styleElement = getElement(styleId);
     if (!styleElement) {
       styleElement = document.createElement('style');
@@ -2046,30 +2046,30 @@
     }
 
     const css = `
-      #chatflow-chat-window {
+      #laconai-chat-window {
         font-family: ${appearance.fontFamily || 'Inter'}, sans-serif !important;
       }
-      #chatflow-chat-window.open {
+      #laconai-chat-window.open {
         background: ${appearance.backgroundColor || '#ffffff'} !important;
         border-radius: ${appearance.widgetRadius || 16}px !important;
         box-shadow: 0 4px 20px rgba(0,0,0,${appearance.shadowIntensity || 0.15}) !important;
       }
-      #chatflow-header {
+      #laconai-header {
         background: ${appearance.headerColor || chatbotConfig.primaryColor || '#075E54'} !important;
         color: ${appearance.headerTextColor || '#ffffff'} !important;
       }
-      .chatflow-message.user .chatflow-message-content {
+      .laconai-message.user .laconai-message-content {
         background: ${appearance.messageUserBg || chatbotConfig.primaryColor || '#075E54'} !important;
         color: ${appearance.messageUserText || '#ffffff'} !important;
         border-radius: ${appearance.messageRadius || 18}px ${appearance.messageRadius || 18}px 6px ${appearance.messageRadius || 18}px !important;
       }
-      .chatflow-message.bot .chatflow-message-content {
+      .laconai-message.bot .laconai-message-content {
         background: ${appearance.messageBotBg || '#ffffff'} !important;
         color: ${appearance.messageBotText || '#1f2937'} !important;
         border-radius: ${appearance.messageRadius || 18}px ${appearance.messageRadius || 18}px ${appearance.messageRadius || 18}px 6px !important;
         border: 1px solid ${appearance.messageBotBorder || '#e5e7eb'} !important;
       }
-      #chatflow-input-area {
+      #laconai-input-area {
         background: transparent !important;
         border-top: none !important;
         padding-bottom: 24px !important;
@@ -2077,20 +2077,20 @@
         width: 100% !important;
         box-sizing: border-box !important;
       }
-      #chatflow-input-container {
+      #laconai-input-container {
         background: ${appearance.inputBg || '#ffffff'} !important;
         border: 1px solid ${appearance.inputBorder || '#e2e8f0'} !important;
         width: 100% !important;
         box-sizing: border-box !important;
       }
-      #chatflow-input {
+      #laconai-input {
         background: white !important;
         border-color: ${appearance.inputBorder || '#e5e7eb'} !important;
         border-radius: ${appearance.buttonRadius || 18}px !important;
         font-size: ${appearance.fontSize || 14}px !important;
         color: ${appearance.inputText || appearance.textColor || '#1f2937'} !important;
       }
-      #chatflow-send-btn {
+      #laconai-send-btn {
         background: ${appearance.buttonStyle === 'gradient'
         ? `linear-gradient(135deg, ${appearance.primaryColor || chatbotConfig.primaryColor || '#075E54'} 0%, ${appearance.secondaryColor || '#39CB6E'} 100%)`
         : appearance.buttonStyle === 'solid'
@@ -2099,7 +2099,7 @@
       } !important;
         border: ${appearance.buttonStyle === 'outline' ? `2px solid ${appearance.primaryColor || chatbotConfig.primaryColor || '#075E54'}` : 'none'} !important;
       }
-      #chatflow-send-btn:hover:not(:disabled) {
+      #laconai-send-btn:hover:not(:disabled) {
         background: ${appearance.buttonStyle === 'gradient'
         ? `linear-gradient(135deg, ${appearance.primaryColor || chatbotConfig.primaryColor || '#075E54'}dd 0%, ${appearance.secondaryColor || '#39CB6E'}dd 100%)`
         : appearance.buttonStyle === 'solid'
@@ -2111,10 +2111,10 @@
 
     styleElement.textContent = css;
 
-    const title = getElement('chatflow-title');
-    const button = getElement('chatflow-button');
-    const header = getElement('chatflow-header');
-    const sendBtn = getElement('chatflow-send-btn');
+    const title = getElement('laconai-title');
+    const button = getElement('laconai-button');
+    const header = getElement('laconai-header');
+    const sendBtn = getElement('laconai-send-btn');
 
     if (chatbotConfig.name && title) {
       title.textContent = chatbotConfig.name;
@@ -2129,7 +2129,7 @@
 
     // Apply position
     const position = appearance.position || chatbotConfig.position || 'bottom-right';
-    const chatWindow = getElement('chatflow-chat-window');
+    const chatWindow = getElement('laconai-chat-window');
 
     if (button && chatWindow) {
       // Reset all positions
@@ -2179,8 +2179,8 @@
   // Toggle chat window
   function toggleChat() {
     isOpen = !isOpen;
-    const chatWindow = getElement('chatflow-chat-window');
-    const button = getElement('chatflow-button');
+    const chatWindow = getElement('laconai-chat-window');
+    const button = getElement('laconai-button');
 
     if (!chatWindow) return;
 
@@ -2216,11 +2216,11 @@
 
   // Show user information form
   function showUserForm() {
-    const form = getElement('chatflow-user-form');
-    const messages = getElement('chatflow-messages');
-    const inputArea = getElement('chatflow-input-area');
-    const listView = getElement('chatflow-conversations-list');
-    const resetBtn = getElement('chatflow-reset-form');
+    const form = getElement('laconai-user-form');
+    const messages = getElement('laconai-messages');
+    const inputArea = getElement('laconai-input-area');
+    const listView = getElement('laconai-conversations-list');
+    const resetBtn = getElement('laconai-reset-form');
 
     if (form && messages && inputArea) {
       form.style.display = 'block';
@@ -2231,7 +2231,7 @@
 
       // Focus on name input
       setTimeout(function () {
-        const nameInput = getElement('chatflow-form-name');
+        const nameInput = getElement('laconai-form-name');
         if (nameInput) nameInput.focus();
       }, 100);
 
@@ -2242,10 +2242,10 @@
 
   // Hide user form and show conversation list
   function hideUserForm() {
-    const form = getElement('chatflow-user-form');
-    const messages = getElement('chatflow-messages');
-    const inputArea = getElement('chatflow-input-area');
-    const listView = getElement('chatflow-conversations-list');
+    const form = getElement('laconai-user-form');
+    const messages = getElement('laconai-messages');
+    const inputArea = getElement('laconai-input-area');
+    const listView = getElement('laconai-conversations-list');
 
     if (form && messages && inputArea && listView) {
       form.style.display = 'none';
@@ -2268,8 +2268,8 @@
     closeMenu();
 
     // Clear stored user info
-    localStorage.removeItem('chatflow_user_info_' + chatbotId);
-    localStorage.removeItem('chatflow_conversation_' + chatbotId);
+    localStorage.removeItem('laconai_user_info_' + chatbotId);
+    localStorage.removeItem('laconai_conversation_' + chatbotId);
     userInfo = null;
 
     // Clear conversation
@@ -2278,15 +2278,15 @@
     lastMessageCount = 0;
 
     // Clear messages
-    const messagesContainer = getElement('chatflow-messages');
+    const messagesContainer = getElement('laconai-messages');
     if (messagesContainer) {
       messagesContainer.innerHTML = '';
     }
 
     // Reset form fields
-    const nameInput = getElement('chatflow-form-name');
-    const emailInput = getElement('chatflow-form-email');
-    const subjectInput = getElement('chatflow-form-subject');
+    const nameInput = getElement('laconai-form-name');
+    const emailInput = getElement('laconai-form-email');
+    const subjectInput = getElement('laconai-form-subject');
 
     if (nameInput) nameInput.value = '';
     if (emailInput) emailInput.value = '';
@@ -2301,10 +2301,10 @@
 
   // Handle form submission
   function handleFormSubmit() {
-    const nameInput = getElement('chatflow-form-name');
-    const emailInput = getElement('chatflow-form-email');
-    const subjectInput = getElement('chatflow-form-subject');
-    const submitBtn = getElement('chatflow-form-submit');
+    const nameInput = getElement('laconai-form-name');
+    const emailInput = getElement('laconai-form-email');
+    const subjectInput = getElement('laconai-form-subject');
+    const submitBtn = getElement('laconai-form-submit');
 
     if (!nameInput || !emailInput) return;
 
@@ -2332,13 +2332,13 @@
 
     // Store user info
     userInfo = { name: name, email: email, subject: subject };
-    localStorage.setItem('chatflow_user_info_' + chatbotId, JSON.stringify(userInfo));
+    localStorage.setItem('laconai_user_info_' + chatbotId, JSON.stringify(userInfo));
 
     // Hide form and show chat directly
-    const form = getElement('chatflow-user-form');
-    const messages = getElement('chatflow-messages');
-    const inputArea = getElement('chatflow-input-area');
-    const listView = getElement('chatflow-conversations-list');
+    const form = getElement('laconai-user-form');
+    const messages = getElement('laconai-messages');
+    const inputArea = getElement('laconai-input-area');
+    const listView = getElement('laconai-conversations-list');
 
     if (form && messages && inputArea) {
       form.style.display = 'none';
@@ -2382,7 +2382,7 @@
           // Let's assume we can try sending.
           // However, the best place is to use the `pendingMessage` in the startup logic.
           // But for this patch, let's just try:
-          const input = getElement('chatflow-input');
+          const input = getElement('laconai-input');
           if (input) input.disabled = false;
 
           // We already added the message to UI visually in sendMessage interception
@@ -2441,9 +2441,9 @@
         saveMessage(subject, 'USER').then(function (savedMessage) {
           // Update message ID
           if (savedMessage && savedMessage.id) {
-            const messagesContainer = getElement('chatflow-messages');
+            const messagesContainer = getElement('laconai-messages');
             if (messagesContainer) {
-              const userMessages = messagesContainer.querySelectorAll('.chatflow-message.user');
+              const userMessages = messagesContainer.querySelectorAll('.laconai-message.user');
               const lastUserMessage = userMessages[userMessages.length - 1];
               if (lastUserMessage && !lastUserMessage.getAttribute('data-message-id')) {
                 lastUserMessage.setAttribute('data-message-id', savedMessage.id);
@@ -2453,7 +2453,7 @@
           // Trigger AI response after message is saved
           sendMessageToBackend(subject);
         }).catch(function (error) {
-          console.error('ChatFlow Widget: Failed to save subject message:', error);
+          console.error('LaconAI Widget: Failed to save subject message:', error);
         });
       }
     }, 500);
@@ -2463,16 +2463,16 @@
   function initializeConversation() {
     // First, try to load conversationId from localStorage if not already set
     if (!conversationId) {
-      const storedConversationId = localStorage.getItem('chatflow_conversation_' + chatbotId);
+      const storedConversationId = localStorage.getItem('laconai_conversation_' + chatbotId);
       if (storedConversationId) {
         conversationId = storedConversationId;
-        console.log('ChatFlow Widget: Loaded conversationId from localStorage in initializeConversation:', conversationId);
+        console.log('LaconAI Widget: Loaded conversationId from localStorage in initializeConversation:', conversationId);
       }
     }
 
     // Check if we already have a conversation
     if (conversationId) {
-      console.log('ChatFlow Widget: Using existing conversation:', conversationId);
+      console.log('LaconAI Widget: Using existing conversation:', conversationId);
 
       // First check if conversation is closed before loading messages
       checkConversationStatusAndLoad();
@@ -2480,21 +2480,21 @@
     }
 
     // No existing conversation, create a new one
-    console.log('ChatFlow Widget: No existing conversation found, creating new one...');
+    console.log('LaconAI Widget: No existing conversation found, creating new one...');
     createNewConversation();
   }
 
   // Load existing messages from conversation and update last message
   function loadExistingMessages() {
     if (!conversationId) {
-      console.warn('ChatFlow Widget: Cannot load messages, no conversation ID');
+      console.warn('LaconAI Widget: Cannot load messages, no conversation ID');
       return;
     }
 
-    console.log('ChatFlow Widget: Loading existing messages for conversation:', conversationId);
+    console.log('LaconAI Widget: Loading existing messages for conversation:', conversationId);
 
     // Clear existing messages first to prevent duplicates
-    const messagesContainer = getElement('chatflow-messages');
+    const messagesContainer = getElement('laconai-messages');
     if (messagesContainer) {
       messagesContainer.innerHTML = '';
     }
@@ -2509,10 +2509,10 @@
     })
       .then(function (response) {
         if (!response.ok) {
-          console.error('ChatFlow Widget: Failed to load messages, status:', response.status);
+          console.error('LaconAI Widget: Failed to load messages, status:', response.status);
           if (response.status === 404) {
-            console.log('ChatFlow Widget: Conversation not found, clearing conversation ID');
-            localStorage.removeItem('chatflow_conversation_' + chatbotId);
+            console.log('LaconAI Widget: Conversation not found, clearing conversation ID');
+            localStorage.removeItem('laconai_conversation_' + chatbotId);
             conversationId = null;
           }
           return null;
@@ -2521,7 +2521,7 @@
       })
       .then(function (data) {
         if (!data) {
-          console.warn('ChatFlow Widget: No data received from messages API');
+          console.warn('LaconAI Widget: No data received from messages API');
           return;
         }
 
@@ -2538,16 +2538,16 @@
         }
 
         if (!messages || !Array.isArray(messages)) {
-          console.log('ChatFlow Widget: No messages or invalid format. Data:', data);
+          console.log('LaconAI Widget: No messages or invalid format. Data:', data);
           return;
         }
 
-        console.log('ChatFlow Widget: Loading', messages.length, 'existing messages');
+        console.log('LaconAI Widget: Loading', messages.length, 'existing messages');
 
         // Ensure messages container exists
-        const messagesContainer = getElement('chatflow-messages');
+        const messagesContainer = getElement('laconai-messages');
         if (!messagesContainer) {
-          console.error('ChatFlow Widget: Messages container not found');
+          console.error('LaconAI Widget: Messages container not found');
           return;
         }
 
@@ -2566,7 +2566,7 @@
               }
             }, 50);
             lastMessageCount = messages.length;
-            console.log('ChatFlow Widget: Messages loaded, count set to:', lastMessageCount);
+            console.log('LaconAI Widget: Messages loaded, count set to:', lastMessageCount);
 
             // Update last message in conversation list
             if (messages.length > 0 && conversationId) {
@@ -2610,11 +2610,11 @@
         renderNextMessage();
       })
       .catch(function (error) {
-        console.error('ChatFlow Widget: Failed to load messages:', error);
+        console.error('LaconAI Widget: Failed to load messages:', error);
         // Show error message to user
-        const messagesContainer = getElement('chatflow-messages');
+        const messagesContainer = getElement('laconai-messages');
         if (messagesContainer) {
-          messagesContainer.innerHTML = '<div class="chatflow-message bot"><div class="chatflow-message-content">An error occurred while loading messages. Please try again.</div></div>';
+          messagesContainer.innerHTML = '<div class="laconai-message bot"><div class="laconai-message-content">An error occurred while loading messages. Please try again.</div></div>';
         }
       });
   }
@@ -2633,13 +2633,13 @@
     // First poll immediately, then every 3 seconds (optimized)
     function pollMessages() {
       if (!conversationId) {
-        console.log('ChatFlow Widget: Skipping poll - no conversation');
+        console.log('LaconAI Widget: Skipping poll - no conversation');
         return;
       }
 
       // Continue polling even when widget is closed (for sound notifications)
 
-      console.log('ChatFlow Widget: Polling for new messages...');
+      console.log('LaconAI Widget: Polling for new messages...');
 
       // Fetch messages and conversation status together
       fetch(apiUrl + '/api/conversations/' + conversationId + '/messages', {
@@ -2652,7 +2652,7 @@
       })
         .then(function (response) {
           if (!response.ok) {
-            console.log('ChatFlow Widget: Poll response not OK:', response.status);
+            console.log('LaconAI Widget: Poll response not OK:', response.status);
             return;
           }
           return response.json();
@@ -2672,25 +2672,25 @@
               // If status changed to CLOSED/RESOLVED, update input state and stop polling
               if ((oldStatus !== 'CLOSED' && oldStatus !== 'RESOLVED') &&
                 (conversationData.status === 'CLOSED' || conversationData.status === 'RESOLVED')) {
-                console.log('ChatFlow Widget: Conversation was closed by admin, updating UI');
+                console.log('LaconAI Widget: Conversation was closed by admin, updating UI');
                 updateInputState();
                 stopMessagePolling();
               }
             }
           }
           if (!messages || !Array.isArray(messages)) {
-            console.log('ChatFlow Widget: No messages received or invalid format');
+            console.log('LaconAI Widget: No messages received or invalid format');
             return;
           }
 
-          console.log('ChatFlow Widget: Total messages:', messages.length, 'Last count:', lastMessageCount);
+          console.log('LaconAI Widget: Total messages:', messages.length, 'Last count:', lastMessageCount);
 
           // Check if there are new messages
           // Check for new messages by comparing IDs, not just count
-          const messagesContainer = getElement('chatflow-messages');
+          const messagesContainer = getElement('laconai-messages');
           const existingMessageIds = new Set();
           if (messagesContainer) {
-            messagesContainer.querySelectorAll('.chatflow-message').forEach(function (elem) {
+            messagesContainer.querySelectorAll('.laconai-message').forEach(function (elem) {
               const msgId = elem.getAttribute('data-message-id');
               if (msgId) {
                 existingMessageIds.add(msgId);
@@ -2704,7 +2704,7 @@
           });
 
           if (newMessages.length > 0) {
-            console.log('ChatFlow Widget: Found', newMessages.length, 'new messages');
+            console.log('LaconAI Widget: Found', newMessages.length, 'new messages');
 
             // Check if there are new messages from bot/agent (not from user)
             const hasBotMessage = newMessages.some(function (msg) {
@@ -2725,7 +2725,7 @@
                 sender = 'bot';
               }
 
-              console.log('ChatFlow Widget: Displaying new message:', {
+              console.log('LaconAI Widget: Displaying new message:', {
                 id: msg.id,
                 content: msg.content ? msg.content.substring(0, 50) + '...' : '(no content)',
                 sender: msg.sender,
@@ -2733,7 +2733,7 @@
               });
 
               // Check if we already have this message (content match check for race conditions)
-              const messagesContainer = getElement('chatflow-messages');
+              const messagesContainer = getElement('laconai-messages');
               if (messagesContainer) {
                 const lastMsg = messagesContainer.lastElementChild;
                 if (lastMsg) {
@@ -2748,7 +2748,7 @@
                   const isBotLast = lastMsg.classList.contains('bot');
 
                   if (isBotObj && isBotLast && normMsgContent === normLastContent && !lastMsg.hasAttribute('data-message-id')) {
-                    console.log('ChatFlow Widget: Skipping duplicate polling message (optimistic match):', msg.id);
+                    console.log('LaconAI Widget: Skipping duplicate polling message (optimistic match):', msg.id);
                     // Update the ID of the existing message instead of adding new one
                     lastMsg.setAttribute('data-message-id', msg.id);
                     return;
@@ -2783,11 +2783,11 @@
               renderConversationsList();
             }
           } else {
-            console.log('ChatFlow Widget: No new messages');
+            console.log('LaconAI Widget: No new messages');
           }
         })
         .catch(function (error) {
-          console.error('ChatFlow Widget: Polling error:', error);
+          console.error('LaconAI Widget: Polling error:', error);
         });
     }
 
@@ -2845,11 +2845,11 @@
     })
       .then(function (response) {
         if (!response.ok) {
-          console.log('ChatFlow Widget: Heartbeat failed:', response.status);
+          console.log('LaconAI Widget: Heartbeat failed:', response.status);
         }
       })
       .catch(function (error) {
-        console.error('ChatFlow Widget: Heartbeat error:', error);
+        console.error('LaconAI Widget: Heartbeat error:', error);
       });
   }
 
@@ -2857,11 +2857,11 @@
   // Send image to AI for analysis
   function sendPDFToAI(message, pdfUrl) {
     if (!conversationId) {
-      console.error('ChatFlow Widget: No conversation ID');
+      console.error('LaconAI Widget: No conversation ID');
       return;
     }
 
-    console.log('ChatFlow Widget: Requesting AI response for PDF:', pdfUrl);
+    console.log('LaconAI Widget: Requesting AI response for PDF:', pdfUrl);
 
     // Show typing indicator
     showTyping();
@@ -2882,7 +2882,7 @@
       }),
     })
       .then(function (response) {
-        console.log('ChatFlow Widget: AI response status:', response.status);
+        console.log('LaconAI Widget: AI response status:', response.status);
         hideTyping();
 
         if (!response.ok) {
@@ -2893,7 +2893,7 @@
         return response.json();
       })
       .then(function (data) {
-        console.log('ChatFlow Widget: AI response:', data);
+        console.log('LaconAI Widget: AI response:', data);
 
         if (data.response) {
           // Add AI response to chat
@@ -2901,12 +2901,12 @@
 
           // Save bot message to backend
           saveMessage(data.response, 'BOT').catch(function (error) {
-            console.error('ChatFlow Widget: Failed to save bot message:', error);
+            console.error('LaconAI Widget: Failed to save bot message:', error);
           });
         }
       })
       .catch(function (error) {
-        console.error('ChatFlow Widget: Error getting AI response for PDF:', error);
+        console.error('LaconAI Widget: Error getting AI response for PDF:', error);
         hideTyping();
         showError('PDF analysis failed: ' + error.message);
       });
@@ -2914,11 +2914,11 @@
 
   function sendImageToAI(message, imageUrl) {
     if (!conversationId) {
-      console.error('ChatFlow Widget: No conversation ID');
+      console.error('LaconAI Widget: No conversation ID');
       return;
     }
 
-    console.log('ChatFlow Widget: Requesting AI response for image:', imageUrl);
+    console.log('LaconAI Widget: Requesting AI response for image:', imageUrl);
 
     // Show typing indicator
     showTyping();
@@ -2939,7 +2939,7 @@
       }),
     })
       .then(function (response) {
-        console.log('ChatFlow Widget: AI response status:', response.status);
+        console.log('LaconAI Widget: AI response status:', response.status);
         hideTyping();
 
         if (!response.ok) {
@@ -2950,16 +2950,16 @@
         return response.json();
       })
       .then(function (data) {
-        console.log('ChatFlow Widget: AI response received:', data);
+        console.log('LaconAI Widget: AI response received:', data);
 
         if (data.response) {
           // Save bot message
           saveMessage(data.response, 'BOT').then(function (savedMessage) {
-            console.log('ChatFlow Widget: Bot message saved with ID:', savedMessage?.id);
+            console.log('LaconAI Widget: Bot message saved with ID:', savedMessage?.id);
 
             // Check if human agent was requested
             if (data.humanAgentRequested) {
-              console.log('ChatFlow Widget: Human agent requested');
+              console.log('LaconAI Widget: Human agent requested');
 
               const convIndex = conversations.findIndex(c => c.id === conversationId);
               if (convIndex !== -1) {
@@ -2973,7 +2973,7 @@
 
             // Check if AI detected conversation ending
             if (data.conversationEnded) {
-              console.log('ChatFlow Widget: AI detected conversation end');
+              console.log('LaconAI Widget: AI detected conversation end');
 
               const convIndex = conversations.findIndex(c => c.id === conversationId);
               if (convIndex !== -1) {
@@ -2986,14 +2986,14 @@
               }, 500);
             }
           }).catch(function (error) {
-            console.error('ChatFlow Widget: Failed to save bot message:', error);
+            console.error('LaconAI Widget: Failed to save bot message:', error);
           });
         } else {
           addMessage('Sorry, response could not be generated.', 'bot');
         }
       })
       .catch(function (error) {
-        console.error('ChatFlow Widget: AI request failed:', error);
+        console.error('LaconAI Widget: AI request failed:', error);
         hideTyping();
         addMessage('Sorry, I cannot analyze the image at the moment. Please try again.', 'bot');
       });
@@ -3001,7 +3001,7 @@
 
   function sendMessageToBackend(message) {
     if (!conversationId) {
-      console.error('ChatFlow Widget: No conversation ID');
+      console.error('LaconAI Widget: No conversation ID');
       return;
     }
 
@@ -3013,16 +3013,16 @@
     const requestUrl = apiUrl + '/api/ai/chat?chatbotId=' + encodeURIComponent(chatbotId);
 
     console.log('========================================');
-    console.log('[ChatFlow Widget] 🚀 Sending message to backend');
-    console.log('[ChatFlow Widget] Request URL:', requestUrl);
-    console.log('[ChatFlow Widget] Request Method: POST');
-    console.log('[ChatFlow Widget] Request Headers:', {
+    console.log('[LaconAI Widget] 🚀 Sending message to backend');
+    console.log('[LaconAI Widget] Request URL:', requestUrl);
+    console.log('[LaconAI Widget] Request Method: POST');
+    console.log('[LaconAI Widget] Request Headers:', {
       'Content-Type': 'application/json'
     });
-    console.log('[ChatFlow Widget] Request Body:', JSON.stringify(requestBody, null, 2));
-    console.log('[ChatFlow Widget] Message:', message);
-    console.log('[ChatFlow Widget] Chatbot ID:', chatbotId);
-    console.log('[ChatFlow Widget] Conversation ID:', conversationId);
+    console.log('[LaconAI Widget] Request Body:', JSON.stringify(requestBody, null, 2));
+    console.log('[LaconAI Widget] Message:', message);
+    console.log('[LaconAI Widget] Chatbot ID:', chatbotId);
+    console.log('[LaconAI Widget] Conversation ID:', conversationId);
 
     // Note: User message should already be saved by sendMessage() function
     // Show typing indicator
@@ -3039,19 +3039,19 @@
       body: JSON.stringify(requestBody),
     })
       .then(function (response) {
-        console.log('[ChatFlow Widget] ✅ Response received');
-        console.log('[ChatFlow Widget] Response Status:', response.status, response.statusText);
-        console.log('[ChatFlow Widget] Response Headers:', Object.fromEntries(response.headers.entries()));
+        console.log('[LaconAI Widget] ✅ Response received');
+        console.log('[LaconAI Widget] Response Status:', response.status, response.statusText);
+        console.log('[LaconAI Widget] Response Headers:', Object.fromEntries(response.headers.entries()));
         hideTyping();
 
         if (!response.ok) {
           return response.json().then(function (data) {
             console.error('========================================');
-            console.error('[ChatFlow Widget] ❌ API ERROR');
-            console.error('[ChatFlow Widget] Status:', response.status, response.statusText);
-            console.error('[ChatFlow Widget] Error Data:', JSON.stringify(data, null, 2));
-            console.error('[ChatFlow Widget] Request URL:', requestUrl);
-            console.error('[ChatFlow Widget] Request Body:', JSON.stringify(requestBody, null, 2));
+            console.error('[LaconAI Widget] ❌ API ERROR');
+            console.error('[LaconAI Widget] Status:', response.status, response.statusText);
+            console.error('[LaconAI Widget] Error Data:', JSON.stringify(data, null, 2));
+            console.error('[LaconAI Widget] Request URL:', requestUrl);
+            console.error('[LaconAI Widget] Request Body:', JSON.stringify(requestBody, null, 2));
             console.error('========================================');
             throw new Error(data.error || 'HTTP error! status: ' + response.status);
           });
@@ -3060,17 +3060,17 @@
       })
       .then(function (data) {
         console.log('========================================');
-        console.log('[ChatFlow Widget] 📦 AI Response received');
-        console.log('[ChatFlow Widget] Response data keys:', Object.keys(data || {}));
-        console.log('[ChatFlow Widget] Full Response:', JSON.stringify(data, null, 2));
-        console.log('[ChatFlow Widget] data.response:', data?.response);
-        console.log('[ChatFlow Widget] data.cleanText:', data?.cleanText);
-        console.log('[ChatFlow Widget] data.products:', data?.products);
-        console.log('[ChatFlow Widget] data.products count:', data?.products?.length || 0);
-        console.log('[ChatFlow Widget] data.orders:', data?.orders);
-        console.log('[ChatFlow Widget] data.orders count:', data?.orders?.length || 0);
+        console.log('[LaconAI Widget] 📦 AI Response received');
+        console.log('[LaconAI Widget] Response data keys:', Object.keys(data || {}));
+        console.log('[LaconAI Widget] Full Response:', JSON.stringify(data, null, 2));
+        console.log('[LaconAI Widget] data.response:', data?.response);
+        console.log('[LaconAI Widget] data.cleanText:', data?.cleanText);
+        console.log('[LaconAI Widget] data.products:', data?.products);
+        console.log('[LaconAI Widget] data.products count:', data?.products?.length || 0);
+        console.log('[LaconAI Widget] data.orders:', data?.orders);
+        console.log('[LaconAI Widget] data.orders count:', data?.orders?.length || 0);
         if (data?.products && data.products.length > 0) {
-          console.log('[ChatFlow Widget] First product:', JSON.stringify(data.products[0], null, 2));
+          console.log('[LaconAI Widget] First product:', JSON.stringify(data.products[0], null, 2));
         }
         console.log('========================================');
 
@@ -3078,41 +3078,41 @@
         let products = data?.products && Array.isArray(data.products) ? data.products : [];
         let orders = data?.orders && Array.isArray(data.orders) ? data.orders : [];
 
-        console.log('ChatFlow Widget: ========== PARSE DEBUG START ==========');
-        console.log('ChatFlow Widget: Full data object:', data);
-        console.log('ChatFlow Widget: data.orders exists?', !!data?.orders);
-        console.log('ChatFlow Widget: data.orders is array?', Array.isArray(data?.orders));
-        console.log('ChatFlow Widget: Direct orders from backend:', orders.length);
-        console.log('ChatFlow Widget: Direct products from backend:', products.length);
+        console.log('LaconAI Widget: ========== PARSE DEBUG START ==========');
+        console.log('LaconAI Widget: Full data object:', data);
+        console.log('LaconAI Widget: data.orders exists?', !!data?.orders);
+        console.log('LaconAI Widget: data.orders is array?', Array.isArray(data?.orders));
+        console.log('LaconAI Widget: Direct orders from backend:', orders.length);
+        console.log('LaconAI Widget: Direct products from backend:', products.length);
         if (orders.length > 0) {
-          console.log('ChatFlow Widget: First order:', orders[0]);
+          console.log('LaconAI Widget: First order:', orders[0]);
         }
 
         // If no products/orders in direct fields, try to parse from response text
         // IMPORTANT: Use data.response (original) not data.cleanText (ORDERSTART already removed)
         if ((!products || products.length === 0) && (!orders || orders.length === 0)) {
           const responseText = data?.response || data?.cleanText || '';
-          console.log('ChatFlow Widget: No direct orders/products, parsing from text, length:', responseText.length);
-          console.log('ChatFlow Widget: Response text preview:', responseText.substring(0, 300));
+          console.log('LaconAI Widget: No direct orders/products, parsing from text, length:', responseText.length);
+          console.log('LaconAI Widget: Response text preview:', responseText.substring(0, 300));
 
           // First try to parse ORDERSTART format from original response
           const parsedOrdersFromText = parseOrders(responseText);
-          console.log('ChatFlow Widget: parseOrders returned:', parsedOrdersFromText);
+          console.log('LaconAI Widget: parseOrders returned:', parsedOrdersFromText);
 
           // parseOrders returns { orders: [...], cleanText: '...' }
           if (parsedOrdersFromText && parsedOrdersFromText.orders && parsedOrdersFromText.orders.length > 0) {
             orders = parsedOrdersFromText.orders;
-            console.log('ChatFlow Widget: ✅ Parsed orders from ORDERSTART format:', orders.length);
-            console.log('ChatFlow Widget: Order data:', JSON.stringify(orders[0]));
+            console.log('LaconAI Widget: ✅ Parsed orders from ORDERSTART format:', orders.length);
+            console.log('LaconAI Widget: Order data:', JSON.stringify(orders[0]));
           } else {
-            console.log('ChatFlow Widget: ❌ No orders found in ORDERSTART format from response');
+            console.log('LaconAI Widget: ❌ No orders found in ORDERSTART format from response');
             // Try cleanText if response didn't work
             if (data?.cleanText && data.cleanText !== responseText) {
-              console.log('ChatFlow Widget: Trying cleanText for order parsing...');
+              console.log('LaconAI Widget: Trying cleanText for order parsing...');
               const parsedOrdersFromCleanText = parseOrders(data.cleanText);
               if (parsedOrdersFromCleanText && parsedOrdersFromCleanText.orders && parsedOrdersFromCleanText.orders.length > 0) {
                 orders = parsedOrdersFromCleanText.orders;
-                console.log('ChatFlow Widget: ✅ Parsed orders from cleanText:', orders.length);
+                console.log('LaconAI Widget: ✅ Parsed orders from cleanText:', orders.length);
               }
             }
           }
@@ -3127,11 +3127,11 @@
                 const parsed = JSON.parse(jsonText);
                 if (parsed.products && Array.isArray(parsed.products)) {
                   products = parsed.products;
-                  console.log('ChatFlow Widget: Parsed products from JSON code block:', products.length);
+                  console.log('LaconAI Widget: Parsed products from JSON code block:', products.length);
                 }
                 if (parsed.orders && Array.isArray(parsed.orders)) {
                   orders = parsed.orders;
-                  console.log('ChatFlow Widget: Parsed orders from JSON code block:', orders.length);
+                  console.log('LaconAI Widget: Parsed orders from JSON code block:', orders.length);
                 }
               } else {
                 // Try to find JSON object directly in text
@@ -3142,16 +3142,16 @@
                   const parsed = JSON.parse(jsonObjectMatch[0]);
                   if (parsed.products && Array.isArray(parsed.products)) {
                     products = parsed.products;
-                    console.log('ChatFlow Widget: Parsed products from JSON object:', products.length);
+                    console.log('LaconAI Widget: Parsed products from JSON object:', products.length);
                   }
                   if (parsed.orders && Array.isArray(parsed.orders)) {
                     orders = parsed.orders;
-                    console.log('ChatFlow Widget: Parsed orders from JSON object:', orders.length);
+                    console.log('LaconAI Widget: Parsed orders from JSON object:', orders.length);
                   }
                 }
               }
             } catch (parseError) {
-              console.log('ChatFlow Widget: Failed to parse JSON from response text:', parseError);
+              console.log('LaconAI Widget: Failed to parse JSON from response text:', parseError);
             }
           }
         }
@@ -3159,9 +3159,9 @@
         const hasProducts = products && products.length > 0;
         const hasOrders = orders && orders.length > 0;
 
-        console.log('ChatFlow Widget: hasProducts:', hasProducts);
-        console.log('ChatFlow Widget: hasOrders:', hasOrders);
-        console.log('ChatFlow Widget: ========== PARSE DEBUG END ==========');
+        console.log('LaconAI Widget: hasProducts:', hasProducts);
+        console.log('LaconAI Widget: hasOrders:', hasOrders);
+        console.log('LaconAI Widget: ========== PARSE DEBUG END ==========');
 
         // Use cleanText if available and not empty, otherwise use full response
         // If we have orders/products, use cleanText (ORDERSTART already removed by backend)
@@ -3185,18 +3185,18 @@
         // ALWAYS use JSON products/orders if available, don't fall back to markdown parsing
         if (hasProducts || hasOrders) {
           console.log('========================================');
-          console.log('[ChatFlow Widget] ✅ USING JSON FORMAT FOR PRODUCTS/ORDERS');
-          console.log('[ChatFlow Widget] Products count:', hasProducts ? products.length : 0);
-          console.log('[ChatFlow Widget] Orders count:', hasOrders ? orders.length : 0);
-          console.log('[ChatFlow Widget] Message text:', messageText);
-          console.log('[ChatFlow Widget] Products array:', JSON.stringify(products, null, 2));
-          console.log('[ChatFlow Widget] Calling addMessageWithStructuredData...');
+          console.log('[LaconAI Widget] ✅ USING JSON FORMAT FOR PRODUCTS/ORDERS');
+          console.log('[LaconAI Widget] Products count:', hasProducts ? products.length : 0);
+          console.log('[LaconAI Widget] Orders count:', hasOrders ? orders.length : 0);
+          console.log('[LaconAI Widget] Message text:', messageText);
+          console.log('[LaconAI Widget] Products array:', JSON.stringify(products, null, 2));
+          console.log('[LaconAI Widget] Calling addMessageWithStructuredData...');
           console.log('========================================');
           // Add message with products/orders from JSON
           addMessageWithStructuredData(messageText, 'bot', null, null, null, null, products || [], orders || []);
         } else if (messageText) {
           // Regular message without products/orders - use normal addMessage
-          console.log('ChatFlow Widget: No JSON products/orders, using regular message');
+          console.log('LaconAI Widget: No JSON products/orders, using regular message');
           // Capture the created message element
           const msgElement = addMessage(messageText, 'bot');
 
@@ -3205,7 +3205,7 @@
             // Store reference if needed, or rely on subsequent polling/save
           }
         } else {
-          console.error('ChatFlow Widget: No response text, products, or orders received. Data:', data);
+          console.error('LaconAI Widget: No response text, products, or orders received. Data:', data);
           addMessage('Sorry, response could not be generated. Please try again.', 'bot');
         }
 
@@ -3213,25 +3213,25 @@
         const messageToSave = data.response || messageText;
         if (messageToSave) {
           saveMessage(messageToSave, 'BOT').then(function (savedMessage) {
-            console.log('ChatFlow Widget: Bot message saved with ID:', savedMessage?.id);
+            console.log('LaconAI Widget: Bot message saved with ID:', savedMessage?.id);
 
             // Try to find the last bot message and update its ID to prevent duplication by polling
             if (savedMessage?.id) {
-              const messagesContainer = getElement('chatflow-messages');
+              const messagesContainer = getElement('laconai-messages');
               if (messagesContainer) {
-                const botMessages = messagesContainer.querySelectorAll('.chatflow-message.bot:not([data-message-id])');
+                const botMessages = messagesContainer.querySelectorAll('.laconai-message.bot:not([data-message-id])');
                 if (botMessages.length > 0) {
                   // Update the last one without an ID
                   const lastBotMsg = botMessages[botMessages.length - 1];
                   lastBotMsg.setAttribute('data-message-id', savedMessage.id);
-                  console.log('ChatFlow Widget: Updated DOM message with ID:', savedMessage.id);
+                  console.log('LaconAI Widget: Updated DOM message with ID:', savedMessage.id);
                 }
               }
             }
 
             // Check if human agent was requested
             if (data.humanAgentRequested) {
-              console.log('ChatFlow Widget: Human agent requested');
+              console.log('LaconAI Widget: Human agent requested');
 
               // Update local conversation status
               const convIndex = conversations.findIndex(c => c.id === conversationId);
@@ -3247,7 +3247,7 @@
 
             // Check if AI detected conversation ending
             if (data.conversationEnded) {
-              console.log('ChatFlow Widget: AI detected conversation end');
+              console.log('LaconAI Widget: AI detected conversation end');
 
               // Update local conversation status
               const convIndex = conversations.findIndex(c => c.id === conversationId);
@@ -3262,12 +3262,12 @@
               }, 500); // Small delay to ensure bot message is displayed first
             }
           }).catch(function (error) {
-            console.error('ChatFlow Widget: Failed to save bot message:', error);
+            console.error('LaconAI Widget: Failed to save bot message:', error);
           });
         }
       })
       .catch(function (error) {
-        console.error('ChatFlow Widget: AI request failed:', error);
+        console.error('LaconAI Widget: AI request failed:', error);
         hideTyping();
         addMessage('Sorry, I cannot respond at the moment. Please try again.', 'bot');
       });
@@ -3275,11 +3275,11 @@
 
   // Send message (from user input)
   function sendMessage() {
-    const input = getElement('chatflow-input');
-    const sendBtn = getElement('chatflow-send-btn');
+    const input = getElement('laconai-input');
+    const sendBtn = getElement('laconai-send-btn');
 
     if (!input || !sendBtn) {
-      console.error('ChatFlow Widget: Input or send button not found');
+      console.error('LaconAI Widget: Input or send button not found');
       return;
     }
 
@@ -3287,12 +3287,12 @@
 
     // Check if we have either message or file
     if (!message && !selectedFile) {
-      console.log('ChatFlow Widget: Empty message and no file, ignoring');
+      console.log('LaconAI Widget: Empty message and no file, ignoring');
       return;
     }
 
     if (!conversationId) {
-      console.error('ChatFlow Widget: No conversation ID');
+      console.error('LaconAI Widget: No conversation ID');
       showError('Failed to start conversation. Please refresh the page.');
       return;
     }
@@ -3300,12 +3300,12 @@
     // Check if conversation is closed or resolved
     const currentConversation = conversations.find(c => c.id === conversationId);
     if (currentConversation && (currentConversation.status === 'CLOSED' || currentConversation.status === 'RESOLVED')) {
-      console.log('ChatFlow Widget: Conversation is closed/resolved, blocking message');
+      console.log('LaconAI Widget: Conversation is closed/resolved, blocking message');
       showError('This conversation is closed. Please start a new conversation.');
       return;
     }
 
-    console.log('ChatFlow Widget: Sending message:', message, 'File:', selectedFile);
+    console.log('LaconAI Widget: Sending message:', message, 'File:', selectedFile);
 
     // Disable input
     input.disabled = true;
@@ -3324,13 +3324,13 @@
       saveMessage(message, 'USER').then(function (savedMessage) {
         // Update the message in UI with actual ID
         if (savedMessage && savedMessage.id) {
-          const messagesContainer = getElement('chatflow-messages');
+          const messagesContainer = getElement('laconai-messages');
           if (messagesContainer) {
-            const userMessages = messagesContainer.querySelectorAll('.chatflow-message.user');
+            const userMessages = messagesContainer.querySelectorAll('.laconai-message.user');
             const lastUserMessage = userMessages[userMessages.length - 1];
             if (lastUserMessage && !lastUserMessage.getAttribute('data-message-id')) {
               lastUserMessage.setAttribute('data-message-id', savedMessage.id);
-              console.log('ChatFlow Widget: Updated user message with ID:', savedMessage.id);
+              console.log('LaconAI Widget: Updated user message with ID:', savedMessage.id);
             }
           }
         }
@@ -3338,11 +3338,11 @@
         // Trigger AI response after message is saved
         sendMessageToBackend(message);
       }).catch(function (error) {
-        console.error('ChatFlow Widget: Failed to save user message:', error);
+        console.error('LaconAI Widget: Failed to save user message:', error);
         showError('Failed to send message. Please try again.');
         // Re-enable input
-        const input = getElement('chatflow-input');
-        const sendBtn = getElement('chatflow-send-btn');
+        const input = getElement('laconai-input');
+        const sendBtn = getElement('laconai-send-btn');
         if (input) input.disabled = false;
         if (sendBtn) sendBtn.disabled = false;
       });
@@ -3358,8 +3358,8 @@
 
   // Upload file
   function uploadFile(file, message) {
-    const input = getElement('chatflow-input');
-    const sendBtn = getElement('chatflow-send-btn');
+    const input = getElement('laconai-input');
+    const sendBtn = getElement('laconai-send-btn');
 
     // Create FormData for file upload
     const formData = new FormData();
@@ -3413,7 +3413,7 @@
             const fileUrl = apiUrl + data.url;
 
             // Check if message already exists (from polling)
-            const messagesContainer = getElement('chatflow-messages');
+            const messagesContainer = getElement('laconai-messages');
             if (messagesContainer) {
               const existingMessage = messagesContainer.querySelector('[data-message-id="' + savedMessage.id + '"]');
               if (!existingMessage) {
@@ -3421,14 +3421,14 @@
                 addMessage(message || '', 'user', fileUrl, data.filename, data.type);
 
                 // Set message ID immediately to prevent polling from adding duplicate
-                const userMessages = messagesContainer.querySelectorAll('.chatflow-message.user');
+                const userMessages = messagesContainer.querySelectorAll('.laconai-message.user');
                 const lastUserMessage = userMessages[userMessages.length - 1];
                 if (lastUserMessage && !lastUserMessage.getAttribute('data-message-id')) {
                   lastUserMessage.setAttribute('data-message-id', savedMessage.id);
-                  console.log('ChatFlow Widget: Updated file message with ID:', savedMessage.id);
+                  console.log('LaconAI Widget: Updated file message with ID:', savedMessage.id);
                 }
               } else {
-                console.log('ChatFlow Widget: Message already exists, skipping addMessage');
+                console.log('LaconAI Widget: Message already exists, skipping addMessage');
               }
             }
           }
@@ -3515,25 +3515,25 @@
         if (!response.ok) {
           throw new Error('HTTP error! status: ' + response.status);
         }
-        console.log('ChatFlow Widget: Message saved:', sender);
+        console.log('LaconAI Widget: Message saved:', sender);
         return response.json();
       })
       .then(function (savedMessage) {
         // Update the message in UI with the actual ID from backend
         if (savedMessage && savedMessage.id) {
-          const messagesContainer = getElement('chatflow-messages');
+          const messagesContainer = getElement('laconai-messages');
           if (messagesContainer) {
-            const lastMessage = messagesContainer.querySelector('.chatflow-message:last-child');
+            const lastMessage = messagesContainer.querySelector('.laconai-message:last-child');
             if (lastMessage && !lastMessage.getAttribute('data-message-id')) {
               lastMessage.setAttribute('data-message-id', savedMessage.id);
-              console.log('ChatFlow Widget: Updated message with ID:', savedMessage.id);
+              console.log('LaconAI Widget: Updated message with ID:', savedMessage.id);
             }
           }
         }
         return savedMessage;
       })
       .catch(function (error) {
-        console.error('ChatFlow Widget: Failed to save message:', error);
+        console.error('LaconAI Widget: Failed to save message:', error);
         throw error;
       });
   }
@@ -3555,7 +3555,7 @@
       '❌', '⚠️', '🎉', '🎊', '🎈', '🎁', '🏆', '🥇'
     ];
 
-    const emojiPicker = getElement('chatflow-emoji-picker');
+    const emojiPicker = getElement('laconai-emoji-picker');
     if (!emojiPicker) return;
 
     const grid = emojiPicker.querySelector('div');
@@ -3576,7 +3576,7 @@
   // Toggle emoji picker
   function toggleEmojiPicker(e) {
     e.stopPropagation();
-    const emojiPicker = getElement('chatflow-emoji-picker');
+    const emojiPicker = getElement('laconai-emoji-picker');
     if (!emojiPicker) return;
 
     if (emojiPickerOpen) {
@@ -3589,7 +3589,7 @@
 
   // Close emoji picker
   function closeEmojiPicker() {
-    const emojiPicker = getElement('chatflow-emoji-picker');
+    const emojiPicker = getElement('laconai-emoji-picker');
     if (emojiPicker) {
       emojiPicker.style.display = 'none';
       emojiPickerOpen = false;
@@ -3598,7 +3598,7 @@
 
   // Toggle menu
   function toggleMenu() {
-    const menuDropdown = getElement('chatflow-menu-dropdown');
+    const menuDropdown = getElement('laconai-menu-dropdown');
     if (!menuDropdown) return;
 
     menuOpen = !menuOpen;
@@ -3611,7 +3611,7 @@
 
   // Close menu
   function closeMenu() {
-    const menuDropdown = getElement('chatflow-menu-dropdown');
+    const menuDropdown = getElement('laconai-menu-dropdown');
     if (menuDropdown) {
       menuDropdown.classList.remove('open');
       menuOpen = false;
@@ -3620,9 +3620,9 @@
 
   // Show conversation list view
   function showConversationListView() {
-    const listView = getElement('chatflow-conversations-list');
-    const messagesView = getElement('chatflow-messages');
-    const inputArea = getElement('chatflow-input-area');
+    const listView = getElement('laconai-conversations-list');
+    const messagesView = getElement('laconai-messages');
+    const inputArea = getElement('laconai-input-area');
 
     if (listView) listView.style.display = 'block';
     if (messagesView) messagesView.style.display = 'none';
@@ -3640,9 +3640,9 @@
 
   // Show chat view
   function showChatView() {
-    const listView = getElement('chatflow-conversations-list');
-    const messagesView = getElement('chatflow-messages');
-    const inputArea = getElement('chatflow-input-area');
+    const listView = getElement('laconai-conversations-list');
+    const messagesView = getElement('laconai-messages');
+    const inputArea = getElement('laconai-input-area');
 
     if (listView) listView.style.display = 'none';
     if (messagesView) messagesView.style.display = 'block';
@@ -3660,10 +3660,10 @@
 
   // Update input state based on conversation status
   function updateInputState() {
-    const input = getElement('chatflow-input');
-    const sendBtn = getElement('chatflow-send-btn');
-    const fileBtn = getElement('chatflow-file-btn');
-    const inputArea = getElement('chatflow-input-area');
+    const input = getElement('laconai-input');
+    const sendBtn = getElement('laconai-send-btn');
+    const fileBtn = getElement('laconai-file-btn');
+    const inputArea = getElement('laconai-input-area');
 
     if (!conversationId) return;
 
@@ -3726,26 +3726,26 @@
         }
       })
       .catch(function (error) {
-        console.error('ChatFlow Widget: Failed to check rating:', error);
+        console.error('LaconAI Widget: Failed to check rating:', error);
       });
   }
 
   // Show back button
   function showBackButton() {
-    const backBtn = getElement('chatflow-back-btn');
+    const backBtn = getElement('laconai-back-btn');
     if (backBtn) backBtn.style.display = 'flex';
   }
 
   // Hide back button
   function hideBackButton() {
-    const backBtn = getElement('chatflow-back-btn');
+    const backBtn = getElement('laconai-back-btn');
     if (backBtn) backBtn.style.display = 'none';
   }
 
   // Render conversations list
   function renderConversationsList() {
-    const container = getElement('chatflow-recent-conversations');
-    const noConversations = getElement('chatflow-no-conversations');
+    const container = getElement('laconai-recent-conversations');
+    const noConversations = getElement('laconai-no-conversations');
 
     if (!container) return;
 
@@ -3813,7 +3813,7 @@
     stopMessagePolling();
 
     // Clear messages
-    const messagesContainer = getElement('chatflow-messages');
+    const messagesContainer = getElement('laconai-messages');
     if (messagesContainer) {
       messagesContainer.innerHTML = '';
     }
@@ -3828,7 +3828,7 @@
   // Select a conversation
   function selectConversation(convId) {
     // Clear previous messages
-    const messagesContainer = getElement('chatflow-messages');
+    const messagesContainer = getElement('laconai-messages');
     if (messagesContainer) {
       messagesContainer.innerHTML = '';
     }
@@ -3841,8 +3841,8 @@
 
     // Save conversation ID to localStorage
     if (convId) {
-      localStorage.setItem('chatflow_conversation_' + chatbotId, convId);
-      console.log('ChatFlow Widget: Selected conversation saved to localStorage:', convId);
+      localStorage.setItem('laconai_conversation_' + chatbotId, convId);
+      console.log('LaconAI Widget: Selected conversation saved to localStorage:', convId);
     }
 
     // Find conversation in list to check status
@@ -3853,7 +3853,7 @@
 
     // Load messages after a short delay to ensure DOM is ready
     setTimeout(function () {
-      console.log('ChatFlow Widget: Loading messages for selected conversation:', convId);
+      console.log('LaconAI Widget: Loading messages for selected conversation:', convId);
       loadExistingMessages();
     }, 100);
 
@@ -3874,7 +3874,7 @@
 
   // Load ecommerce quick replies setting from localStorage
   function loadEcommerceQuickRepliesSetting() {
-    const stored = localStorage.getItem('chatflow_ecommerce_quick_replies_' + chatbotId);
+    const stored = localStorage.getItem('laconai_ecommerce_quick_replies_' + chatbotId);
     if (stored !== null) {
       ecommerceQuickRepliesEnabled = stored === 'true';
     } else {
@@ -3886,15 +3886,15 @@
   // Toggle ecommerce quick replies
   function toggleEcommerceQuickReplies() {
     ecommerceQuickRepliesEnabled = !ecommerceQuickRepliesEnabled;
-    localStorage.setItem('chatflow_ecommerce_quick_replies_' + chatbotId, ecommerceQuickRepliesEnabled.toString());
+    localStorage.setItem('laconai_ecommerce_quick_replies_' + chatbotId, ecommerceQuickRepliesEnabled.toString());
     updateEcommerceMenuIcon();
 
     // If enabled and we're in a conversation, show quick replies
     if (ecommerceQuickRepliesEnabled && conversationId) {
-      const messagesContainer = getElement('chatflow-messages');
+      const messagesContainer = getElement('laconai-messages');
       if (messagesContainer) {
         // Check if there's already a bot message, if so add quick replies
-        const botMessages = messagesContainer.querySelectorAll('.chatflow-message.bot');
+        const botMessages = messagesContainer.querySelectorAll('.laconai-message.bot');
         if (botMessages.length > 0) {
           setTimeout(function () {
             addQuickReplies();
@@ -3903,7 +3903,7 @@
       }
     } else {
       // Remove quick replies if disabled
-      const existingQuickReplies = getElement('chatflow-quick-replies');
+      const existingQuickReplies = getElement('laconai-quick-replies');
       if (existingQuickReplies) {
         existingQuickReplies.remove();
       }
@@ -3912,9 +3912,9 @@
 
   // Update ecommerce menu icon and text
   function updateEcommerceMenuIcon() {
-    const iconOn = getElement('chatflow-menu-ecommerce-icon-on');
-    const iconOff = getElement('chatflow-menu-ecommerce-icon-off');
-    const ecommerceText = getElement('chatflow-menu-ecommerce-text');
+    const iconOn = getElement('laconai-menu-ecommerce-icon-on');
+    const iconOff = getElement('laconai-menu-ecommerce-icon-off');
+    const ecommerceText = getElement('laconai-menu-ecommerce-text');
 
     if (iconOn && iconOff && ecommerceText) {
       if (ecommerceQuickRepliesEnabled) {
@@ -3932,15 +3932,15 @@
   // Toggle sound notifications
   function toggleSound() {
     soundEnabled = !soundEnabled;
-    localStorage.setItem('chatflow_sound_' + chatbotId, soundEnabled.toString());
+    localStorage.setItem('laconai_sound_' + chatbotId, soundEnabled.toString());
     updateSoundMenuIcon();
   }
 
   // Update sound menu icon and text
   function updateSoundMenuIcon() {
-    const iconOn = getElement('chatflow-menu-sound-icon-on');
-    const iconOff = getElement('chatflow-menu-sound-icon-off');
-    const soundText = getElement('chatflow-menu-sound-text');
+    const iconOn = getElement('laconai-menu-sound-icon-on');
+    const iconOff = getElement('laconai-menu-sound-icon-off');
+    const soundText = getElement('laconai-menu-sound-text');
 
     if (iconOn && iconOff && soundText) {
       if (soundEnabled) {
@@ -3978,13 +3978,13 @@
       oscillator.start(audioContext.currentTime);
       oscillator.stop(audioContext.currentTime + 0.3);
     } catch (error) {
-      console.log('ChatFlow Widget: Could not play notification sound:', error);
+      console.log('LaconAI Widget: Could not play notification sound:', error);
     }
   }
 
   // Insert emoji into input
   function insertEmoji(emoji) {
-    const input = getElement('chatflow-input');
+    const input = getElement('laconai-input');
     if (!input) return;
 
     const start = input.selectionStart;
@@ -4016,8 +4016,8 @@
 
   // Show file preview
   function showFilePreview(file) {
-    const preview = getElement('chatflow-file-preview');
-    const fileInfo = getElement('chatflow-file-info');
+    const preview = getElement('laconai-file-preview');
+    const fileInfo = getElement('laconai-file-info');
 
     if (!preview || !fileInfo) return;
 
@@ -4032,8 +4032,8 @@
   // Remove selected file
   function removeSelectedFile() {
     selectedFile = null;
-    const preview = getElement('chatflow-file-preview');
-    const fileInput = getElement('chatflow-file-input');
+    const preview = getElement('laconai-file-preview');
+    const fileInput = getElement('laconai-file-input');
 
     if (preview) preview.style.display = 'none';
     if (fileInput) fileInput.value = '';
@@ -4045,8 +4045,8 @@
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      console.log('ChatFlow Widget: Speech recognition not supported in this browser');
-      const micBtn = getElement('chatflow-mic-btn');
+      console.log('LaconAI Widget: Speech recognition not supported in this browser');
+      const micBtn = getElement('laconai-mic-btn');
       if (micBtn) {
         micBtn.style.display = 'none'; // Hide button if not supported
       }
@@ -4059,9 +4059,9 @@
     recognition.lang = 'en-US';
 
     recognition.onstart = function () {
-      console.log('ChatFlow Widget: Speech recognition started');
+      console.log('LaconAI Widget: Speech recognition started');
       isRecording = true;
-      const micBtn = getElement('chatflow-mic-btn');
+      const micBtn = getElement('laconai-mic-btn');
       if (micBtn) {
         micBtn.classList.add('recording');
         micBtn.setAttribute('title', 'Recording... Click to stop');
@@ -4069,7 +4069,7 @@
     };
 
     recognition.onresult = function (event) {
-      const input = getElement('chatflow-input');
+      const input = getElement('laconai-input');
       if (!input) return;
 
       let transcript = '';
@@ -4086,9 +4086,9 @@
     };
 
     recognition.onerror = function (event) {
-      console.error('ChatFlow Widget: Speech recognition error:', event.error);
+      console.error('LaconAI Widget: Speech recognition error:', event.error);
       isRecording = false;
-      const micBtn = getElement('chatflow-mic-btn');
+      const micBtn = getElement('laconai-mic-btn');
       if (micBtn) {
         micBtn.classList.remove('recording');
         micBtn.setAttribute('title', 'Voice input');
@@ -4113,9 +4113,9 @@
     };
 
     recognition.onend = function () {
-      console.log('ChatFlow Widget: Speech recognition ended');
+      console.log('LaconAI Widget: Speech recognition ended');
       isRecording = false;
-      const micBtn = getElement('chatflow-mic-btn');
+      const micBtn = getElement('laconai-mic-btn');
       if (micBtn) {
         micBtn.classList.remove('recording');
         micBtn.setAttribute('title', 'Voice input');
@@ -4130,14 +4130,14 @@
       return;
     }
 
-    const input = getElement('chatflow-input');
+    const input = getElement('laconai-input');
     if (!input) return;
 
     if (isRecording) {
       // Stop recording
       recognition.stop();
       isRecording = false;
-      const micBtn = getElement('chatflow-mic-btn');
+      const micBtn = getElement('laconai-mic-btn');
       if (micBtn) {
         micBtn.classList.remove('recording');
         micBtn.setAttribute('title', 'Voice input');
@@ -4151,7 +4151,7 @@
         }
         recognition.start();
       } catch (error) {
-        console.error('ChatFlow Widget: Error starting speech recognition:', error);
+        console.error('LaconAI Widget: Error starting speech recognition:', error);
         showError('Could not start speech recognition. Please try again.');
       }
     }
@@ -4203,7 +4203,7 @@
 
   // Create product card HTML
   function createProductCard(product) {
-    console.log('[ChatFlow Widget] createProductCard called with product:', JSON.stringify(product, null, 2));
+    console.log('[LaconAI Widget] createProductCard called with product:', JSON.stringify(product, null, 2));
 
     // Handle both old format (from markdown) and new format (from JSON)
     // Old format: { name, image, price, stock, description, link }
@@ -4253,7 +4253,7 @@
     const stockText = stockStatus;
 
     const card = document.createElement('div');
-    card.className = 'chatflow-product-card';
+    card.className = 'laconai-product-card';
 
     // Store variant ID and product link in data attributes for later use
     const variantId = product.variant_id || product.variantId || (product.variants && product.variants.length > 0 ? product.variants[0].id : null);
@@ -4292,18 +4292,18 @@
     }
 
     card.innerHTML = `
-      <div class="chatflow-product-image-wrapper" style="aspect-ratio: 4 / 5; width: 100%; overflow: hidden; background: #f9fafb; border-radius: 14px 14px 0 0;">
-        <img src="${sanitizeUrl(productImage || fallbackImage)}" alt="${escapeHtml(decodedName)}" class="chatflow-product-image" onerror="this.src='${fallbackImage}'" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+      <div class="laconai-product-image-wrapper" style="aspect-ratio: 4 / 5; width: 100%; overflow: hidden; background: #f9fafb; border-radius: 14px 14px 0 0;">
+        <img src="${sanitizeUrl(productImage || fallbackImage)}" alt="${escapeHtml(decodedName)}" class="laconai-product-image" onerror="this.src='${fallbackImage}'" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; display: block;">
       </div>
-      <div class="chatflow-product-info" style="padding: 16px; background: #1A1A1A;">
-        <h3 class="chatflow-product-title" style="font-size: 16px; font-weight: 600; color: #ffffff; margin: 0 0 6px 0; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(displayName)}</h3>
-        ${productCategory ? `<div class="chatflow-product-category" style="font-size: 12px; color: #B0B0B0; margin: 0 0 12px 0; text-transform: lowercase;">${escapeHtml(productCategory)}</div>` : '<div style="margin-bottom: 12px;"></div>'}
+      <div class="laconai-product-info" style="padding: 16px; background: #1A1A1A;">
+        <h3 class="laconai-product-title" style="font-size: 16px; font-weight: 600; color: #ffffff; margin: 0 0 6px 0; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(displayName)}</h3>
+        ${productCategory ? `<div class="laconai-product-category" style="font-size: 12px; color: #B0B0B0; margin: 0 0 12px 0; text-transform: lowercase;">${escapeHtml(productCategory)}</div>` : '<div style="margin-bottom: 12px;"></div>'}
         <div style="margin-bottom: 8px;">
-          <div class="chatflow-product-price" style="font-size: 24px; font-weight: 700; color: #10b981; line-height: 1.2; margin: 0 0 4px 0;">${escapeHtml(decodedPrice)}</div>
-          <div class="chatflow-product-stock" style="font-size: 12px; color: ${isInStock ? '#6ECF80' : '#ef4444'}; margin: 0;">${escapeHtml(stockDisplay)}</div>
+          <div class="laconai-product-price" style="font-size: 24px; font-weight: 700; color: #10b981; line-height: 1.2; margin: 0 0 4px 0;">${escapeHtml(decodedPrice)}</div>
+          <div class="laconai-product-stock" style="font-size: 12px; color: ${isInStock ? '#6ECF80' : '#ef4444'}; margin: 0;">${escapeHtml(stockDisplay)}</div>
         </div>
         <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px;">
-          <button class="chatflow-product-button" onclick="window.open('${sanitizeUrl(productLink)}', '_blank')" aria-label="View Product" style="width: 100%; background: transparent; color: #e5e7eb; border: 1.5px solid #4b5563; padding: 12px 16px; border-radius: 10px; font-weight: 500; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; height: 44px;" onmouseover="this.style.background='rgba(255,255,255,0.1)'; this.style.borderColor='#6b7280'" onmouseout="this.style.background='transparent'; this.style.borderColor='#4b5563'">
+          <button class="laconai-product-button" onclick="window.open('${sanitizeUrl(productLink)}', '_blank')" aria-label="View Product" style="width: 100%; background: transparent; color: #e5e7eb; border: 1.5px solid #4b5563; padding: 12px 16px; border-radius: 10px; font-weight: 500; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; height: 44px;" onmouseover="this.style.background='rgba(255,255,255,0.1)'; this.style.borderColor='#6b7280'" onmouseout="this.style.background='transparent'; this.style.borderColor='#4b5563'">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px;">
               <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>
             </svg>
@@ -4313,7 +4313,7 @@
       </div>
     `;
 
-    console.log('[ChatFlow Widget] ✅ Product card created successfully');
+    console.log('[LaconAI Widget] ✅ Product card created successfully');
     return card;
   }
 
@@ -4321,8 +4321,8 @@
   function parseOrders(text) {
     const orders = [];
 
-    console.log('ChatFlow Widget: parseOrders called with text length:', text?.length || 0);
-    console.log('ChatFlow Widget: Text preview (first 500 chars):', text?.substring(0, 500));
+    console.log('LaconAI Widget: parseOrders called with text length:', text?.length || 0);
+    console.log('LaconAI Widget: Text preview (first 500 chars):', text?.substring(0, 500));
 
     // Check if text contains order information (multiple formats)
     // Format 1: [ORDERSTART] ... [ORDER_END] (new format)
@@ -4333,22 +4333,22 @@
     const orderStartRegex = /\[ORDERSTART\]\s*([\s\S]*?)\s*\[ORDER_END\]/gi;
     let orderStartMatch;
 
-    console.log('ChatFlow Widget: Testing ORDERSTART regex...');
+    console.log('LaconAI Widget: Testing ORDERSTART regex...');
     while ((orderStartMatch = orderStartRegex.exec(text)) !== null) {
       const orderBlock = orderStartMatch[1].trim();
-      console.log('ChatFlow Widget: ✅ Found ORDERSTART block, length:', orderBlock.length);
-      console.log('ChatFlow Widget: Order block preview:', orderBlock.substring(0, 200));
+      console.log('LaconAI Widget: ✅ Found ORDERSTART block, length:', orderBlock.length);
+      console.log('LaconAI Widget: Order block preview:', orderBlock.substring(0, 200));
       const order = extractOrderDetailsFromOrderStart(orderBlock);
       if (order) {
-        console.log('ChatFlow Widget: ✅ Parsed order from ORDERSTART:', order.number);
+        console.log('LaconAI Widget: ✅ Parsed order from ORDERSTART:', order.number);
         orders.push(order);
       } else {
-        console.log('ChatFlow Widget: ❌ Failed to extract order details from ORDERSTART block');
+        console.log('LaconAI Widget: ❌ Failed to extract order details from ORDERSTART block');
       }
     }
 
     if (orders.length === 0) {
-      console.log('ChatFlow Widget: ❌ No ORDERSTART blocks found');
+      console.log('LaconAI Widget: ❌ No ORDERSTART blocks found');
     }
 
     // Try format 2 (structured format)
@@ -4413,13 +4413,13 @@
     const itemsSectionMatch = orderBlock.match(/ITEMS:\s*([\s\S]*?)(?=\n\s*(?:STATUS|DATE|TOTAL|PAYMENT|TRACKING|DELIVERY|ORDERNUMBER|$))/i);
     if (itemsSectionMatch) {
       const itemsText = itemsSectionMatch[1];
-      console.log('ChatFlow Widget: Items text found, length:', itemsText.length);
+      console.log('LaconAI Widget: Items text found, length:', itemsText.length);
       const itemLines = itemsText.split('\n').filter(line => {
         const trimmed = line.trim();
         return trimmed.startsWith('-') || trimmed.match(/^\d+\./) || trimmed.length > 0;
       });
 
-      console.log('ChatFlow Widget: Found', itemLines.length, 'item lines');
+      console.log('LaconAI Widget: Found', itemLines.length, 'item lines');
 
       itemLines.forEach(function (line) {
         const trimmedLine = line.trim();
@@ -4432,7 +4432,7 @@
           const quantity = itemMatch1[2].trim();
           const price = itemMatch1[3].trim();
 
-          console.log('ChatFlow Widget: ✅ Parsed item (format 1):', itemName, 'x', quantity, price);
+          console.log('LaconAI Widget: ✅ Parsed item (format 1):', itemName, 'x', quantity, price);
           items.push({
             name: itemName,
             quantity: quantity,
@@ -4451,7 +4451,7 @@
           const unitPrice = itemMatch2[3].trim();
           const totalPrice = itemMatch2[4].trim();
 
-          console.log('ChatFlow Widget: ✅ Parsed item (format 2):', itemName, 'x', quantity, totalPrice);
+          console.log('LaconAI Widget: ✅ Parsed item (format 2):', itemName, 'x', quantity, totalPrice);
           items.push({
             name: itemName,
             quantity: quantity,
@@ -4468,7 +4468,7 @@
           const itemName = itemMatch3[1].trim();
           const quantity = itemMatch3[2].trim();
 
-          console.log('ChatFlow Widget: ✅ Parsed item (format 3 - no price):', itemName, 'x', quantity);
+          console.log('LaconAI Widget: ✅ Parsed item (format 3 - no price):', itemName, 'x', quantity);
           items.push({
             name: itemName,
             quantity: quantity,
@@ -4483,7 +4483,7 @@
         if (trimmedLine.startsWith('-') && trimmedLine.length > 1) {
           const itemName = trimmedLine.substring(1).trim();
           if (itemName.length > 0) {
-            console.log('ChatFlow Widget: ✅ Parsed item (format 4 - name only):', itemName);
+            console.log('LaconAI Widget: ✅ Parsed item (format 4 - name only):', itemName);
             items.push({
               name: itemName,
               quantity: '1',
@@ -4495,13 +4495,13 @@
           }
         }
 
-        console.log('ChatFlow Widget: ❌ Could not parse item line:', trimmedLine);
+        console.log('LaconAI Widget: ❌ Could not parse item line:', trimmedLine);
       });
     } else {
-      console.log('ChatFlow Widget: ❌ No ITEMS section found in order block');
+      console.log('LaconAI Widget: ❌ No ITEMS section found in order block');
     }
 
-    console.log('ChatFlow Widget: Total items parsed:', items.length);
+    console.log('LaconAI Widget: Total items parsed:', items.length);
 
     // Clean tracking and delivery - set to null if "Not available" or similar
     let tracking = trackingMatch ? trackingMatch[1].trim() : null;
@@ -4686,13 +4686,13 @@
 
   // Create order card HTML
   function createOrderCard(order) {
-    console.log('ChatFlow Widget: createOrderCard called with order:', order);
-    console.log('ChatFlow Widget: order.items:', order.items);
-    console.log('ChatFlow Widget: order.items is array?', Array.isArray(order.items));
-    console.log('ChatFlow Widget: order.items length:', order.items?.length || 0);
+    console.log('LaconAI Widget: createOrderCard called with order:', order);
+    console.log('LaconAI Widget: order.items:', order.items);
+    console.log('LaconAI Widget: order.items is array?', Array.isArray(order.items));
+    console.log('LaconAI Widget: order.items length:', order.items?.length || 0);
 
     const card = document.createElement('div');
-    card.className = 'chatflow-order-card';
+    card.className = 'laconai-order-card';
 
     // Decode HTML entities in order data
     const orderNumber = decodeHtmlEntities(String(order.number || ''));
@@ -4718,14 +4718,14 @@
     const statusColor = statusColors[orderStatus] || statusColors[order.status] || '#6b7280';
 
     let itemsHtml = '';
-    console.log('ChatFlow Widget: Checking order.items:', order.items);
-    console.log('ChatFlow Widget: order.items exists?', !!order.items);
-    console.log('ChatFlow Widget: order.items length:', order.items?.length || 0);
+    console.log('LaconAI Widget: Checking order.items:', order.items);
+    console.log('LaconAI Widget: order.items exists?', !!order.items);
+    console.log('LaconAI Widget: order.items length:', order.items?.length || 0);
 
     if (order.items && order.items.length > 0) {
-      console.log('ChatFlow Widget: ✅ Items found, creating HTML for', order.items.length, 'items');
+      console.log('LaconAI Widget: ✅ Items found, creating HTML for', order.items.length, 'items');
       order.items.forEach(function (item, index) {
-        console.log('ChatFlow Widget: Processing item', index, ':', item);
+        console.log('LaconAI Widget: Processing item', index, ':', item);
         const itemImage = item.image || 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\'%3E%3Crect fill=\'%23f3f4f6\' width=\'120\' height=\'120\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'%239ca3af\' font-size=\'14\'%3ENo Image%3C/text%3E%3C/svg%3E';
 
         // Decode HTML entities in item data
@@ -4769,51 +4769,51 @@
         }
 
         itemsHtml += `
-          <div class="chatflow-order-item" data-item-index="${index}">
-            <div class="chatflow-order-item-image-wrapper">
-              <img src="${sanitizeUrl(itemImage)}" alt="${escapeHtml(itemName)}" class="chatflow-order-item-image" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'120\\' height=\\'120\\'%3E%3Crect fill=\\'%23f3f4f6\\' width=\\'120\\' height=\\'120\\'/%3E%3C/svg%3E'">
-              ${itemQuantity && parseInt(itemQuantity) > 1 ? `<div class="chatflow-order-item-badge">${escapeHtml(itemQuantity)}x</div>` : ''}
+          <div class="laconai-order-item" data-item-index="${index}">
+            <div class="laconai-order-item-image-wrapper">
+              <img src="${sanitizeUrl(itemImage)}" alt="${escapeHtml(itemName)}" class="laconai-order-item-image" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'120\\' height=\\'120\\'%3E%3Crect fill=\\'%23f3f4f6\\' width=\\'120\\' height=\\'120\\'/%3E%3C/svg%3E'">
+              ${itemQuantity && parseInt(itemQuantity) > 1 ? `<div class="laconai-order-item-badge">${escapeHtml(itemQuantity)}x</div>` : ''}
             </div>
-            <div class="chatflow-order-item-info">
-              <div class="chatflow-order-item-header">
-                <div class="chatflow-order-item-name">${escapeHtml(itemName)}</div>
-                <div class="chatflow-order-item-price">${escapeHtml(totalPrice)}</div>
+            <div class="laconai-order-item-info">
+              <div class="laconai-order-item-header">
+                <div class="laconai-order-item-name">${escapeHtml(itemName)}</div>
+                <div class="laconai-order-item-price">${escapeHtml(totalPrice)}</div>
               </div>
               ${itemDescription ? `
-              <div class="chatflow-order-item-description">${escapeHtml(itemDescription.length > 120 ? itemDescription.substring(0, 120) + '...' : itemDescription)}</div>
+              <div class="laconai-order-item-description">${escapeHtml(itemDescription.length > 120 ? itemDescription.substring(0, 120) + '...' : itemDescription)}</div>
               ` : ''}
-              <div class="chatflow-order-item-details">
-                <div class="chatflow-order-item-detail-row">
+              <div class="laconai-order-item-details">
+                <div class="laconai-order-item-detail-row">
                   ${unitPrice ? `
-                  <span class="chatflow-order-item-detail-badge">
-                    <span class="chatflow-order-item-detail-icon">💰</span>
-                    <span class="chatflow-order-item-detail-label">Unit Price:</span>
-                    <span class="chatflow-order-item-detail-value">${escapeHtml(unitPrice)}</span>
+                  <span class="laconai-order-item-detail-badge">
+                    <span class="laconai-order-item-detail-icon">💰</span>
+                    <span class="laconai-order-item-detail-label">Unit Price:</span>
+                    <span class="laconai-order-item-detail-value">${escapeHtml(unitPrice)}</span>
                   </span>
                   ` : ''}
                   ${parseInt(itemQuantity) > 1 ? `
-                  <span class="chatflow-order-item-detail-badge">
-                    <span class="chatflow-order-item-detail-icon">📦</span>
-                    <span class="chatflow-order-item-detail-label">Quantity:</span>
-                    <span class="chatflow-order-item-detail-value">${escapeHtml(itemQuantity)}</span>
+                  <span class="laconai-order-item-detail-badge">
+                    <span class="laconai-order-item-detail-icon">📦</span>
+                    <span class="laconai-order-item-detail-label">Quantity:</span>
+                    <span class="laconai-order-item-detail-value">${escapeHtml(itemQuantity)}</span>
                   </span>
                   ` : ''}
                 </div>
                 ${itemSku ? `
-                <div class="chatflow-order-item-detail-row">
-                  <span class="chatflow-order-item-detail-badge">
-                    <span class="chatflow-order-item-detail-icon">🏷️</span>
-                    <span class="chatflow-order-item-detail-label">SKU:</span>
-                    <span class="chatflow-order-item-detail-value">${escapeHtml(itemSku)}</span>
+                <div class="laconai-order-item-detail-row">
+                  <span class="laconai-order-item-detail-badge">
+                    <span class="laconai-order-item-detail-icon">🏷️</span>
+                    <span class="laconai-order-item-detail-label">SKU:</span>
+                    <span class="laconai-order-item-detail-value">${escapeHtml(itemSku)}</span>
                   </span>
                 </div>
                 ` : ''}
                 ${itemCategory ? `
-                <div class="chatflow-order-item-detail-row">
-                  <span class="chatflow-order-item-detail-badge">
-                    <span class="chatflow-order-item-detail-icon">📂</span>
-                    <span class="chatflow-order-item-detail-label">Category:</span>
-                    <span class="chatflow-order-item-detail-value">${escapeHtml(itemCategory)}</span>
+                <div class="laconai-order-item-detail-row">
+                  <span class="laconai-order-item-detail-badge">
+                    <span class="laconai-order-item-detail-icon">📂</span>
+                    <span class="laconai-order-item-detail-label">Category:</span>
+                    <span class="laconai-order-item-detail-value">${escapeHtml(itemCategory)}</span>
                   </span>
                 </div>
                 ` : ''}
@@ -4822,54 +4822,54 @@
           </div>
         `;
       });
-      console.log('ChatFlow Widget: ✅ Items HTML created, length:', itemsHtml.length);
+      console.log('LaconAI Widget: ✅ Items HTML created, length:', itemsHtml.length);
     } else {
-      console.log('ChatFlow Widget: ❌ No items found in order!');
-      console.log('ChatFlow Widget: order object keys:', Object.keys(order));
+      console.log('LaconAI Widget: ❌ No items found in order!');
+      console.log('LaconAI Widget: order object keys:', Object.keys(order));
     }
 
-    console.log('ChatFlow Widget: Final itemsHtml length:', itemsHtml.length);
-    console.log('ChatFlow Widget: itemsHtml preview:', itemsHtml.substring(0, 200));
+    console.log('LaconAI Widget: Final itemsHtml length:', itemsHtml.length);
+    console.log('LaconAI Widget: itemsHtml preview:', itemsHtml.substring(0, 200));
 
     card.innerHTML = `
-      <div class="chatflow-order-header" style="background: linear-gradient(135deg, ${statusColor} 0%, ${statusColor}dd 100%);">
-        <div class="chatflow-order-number">Order #${escapeHtml(orderNumber)}</div>
-        <div class="chatflow-order-status">${escapeHtml(orderStatus)}</div>
+      <div class="laconai-order-header" style="background: linear-gradient(135deg, ${statusColor} 0%, ${statusColor}dd 100%);">
+        <div class="laconai-order-number">Order #${escapeHtml(orderNumber)}</div>
+        <div class="laconai-order-status">${escapeHtml(orderStatus)}</div>
       </div>
-      <div class="chatflow-order-body">
+      <div class="laconai-order-body">
         ${orderDate ? `
-        <div class="chatflow-order-info-row">
-          <span class="chatflow-order-info-label">📅 Order Date</span>
-          <span class="chatflow-order-info-value">${escapeHtml(orderDate)}</span>
+        <div class="laconai-order-info-row">
+          <span class="laconai-order-info-label">📅 Order Date</span>
+          <span class="laconai-order-info-value">${escapeHtml(orderDate)}</span>
         </div>
         ` : ''}
         ${orderPayment ? `
-        <div class="chatflow-order-info-row">
-          <span class="chatflow-order-info-label">💳 Payment Method</span>
-          <span class="chatflow-order-info-value">${escapeHtml(orderPayment)}</span>
+        <div class="laconai-order-info-row">
+          <span class="laconai-order-info-label">💳 Payment Method</span>
+          <span class="laconai-order-info-value">${escapeHtml(orderPayment)}</span>
         </div>
         ` : ''}
         ${orderTotal ? `
-        <div class="chatflow-order-info-row">
-          <span class="chatflow-order-info-label">💰 Total Amount</span>
-          <span class="chatflow-order-info-value" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 18px; font-weight: 900;">${escapeHtml(orderTotal)}</span>
+        <div class="laconai-order-info-row">
+          <span class="laconai-order-info-label">💰 Total Amount</span>
+          <span class="laconai-order-info-value" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 18px; font-weight: 900;">${escapeHtml(orderTotal)}</span>
         </div>
         ` : ''}
         ${orderDelivery ? `
-        <div class="chatflow-order-info-row">
-          <span class="chatflow-order-info-label">🚚 Estimated Delivery</span>
-          <span class="chatflow-order-info-value">${escapeHtml(orderDelivery)}</span>
+        <div class="laconai-order-info-row">
+          <span class="laconai-order-info-label">🚚 Estimated Delivery</span>
+          <span class="laconai-order-info-value">${escapeHtml(orderDelivery)}</span>
         </div>
         ` : ''}
         ${itemsHtml ? `
-        <div class="chatflow-order-items">
+        <div class="laconai-order-items">
           ${itemsHtml}
         </div>
         ` : ''}
         ${orderTracking ? `
-        <div class="chatflow-order-tracking">
-          <div class="chatflow-order-tracking-label">Tracking Number</div>
-          <div class="chatflow-order-tracking-code">${escapeHtml(orderTracking)}</div>
+        <div class="laconai-order-tracking">
+          <div class="laconai-order-tracking-label">Tracking Number</div>
+          <div class="laconai-order-tracking-code">${escapeHtml(orderTracking)}</div>
         </div>
         ` : ''}
       </div>
@@ -4880,11 +4880,11 @@
 
   // Add message with structured data (products/orders from JSON, not parsed from markdown)
   function addMessageWithStructuredData(text, sender, fileUrl, fileName, fileType, messageId, products, orders) {
-    const messagesContainer = getElement('chatflow-messages');
+    const messagesContainer = getElement('laconai-messages');
     if (!messagesContainer) return;
 
     const messageDiv = document.createElement('div');
-    messageDiv.className = 'chatflow-message ' + sender;
+    messageDiv.className = 'laconai-message ' + sender;
 
     // Add message ID to prevent duplicates
     if (messageId) {
@@ -4892,7 +4892,7 @@
     }
 
     const contentDiv = document.createElement('div');
-    contentDiv.className = 'chatflow-message-content';
+    contentDiv.className = 'laconai-message-content';
 
     // Use provided products and orders (from JSON), don't parse from text
     let displayText = text;
@@ -4911,68 +4911,68 @@
 
     // Add order cards if orders provided
     if (orders && orders.length > 0) {
-      console.log('ChatFlow Widget: Rendering', orders.length, 'order cards');
+      console.log('LaconAI Widget: Rendering', orders.length, 'order cards');
       const ordersContainer = document.createElement('div');
-      ordersContainer.className = 'chatflow-products-container';
+      ordersContainer.className = 'laconai-products-container';
       ordersContainer.style.marginTop = '12px';
 
       orders.forEach(function (order) {
-        console.log('ChatFlow Widget: Creating order card for order:', order.number);
+        console.log('LaconAI Widget: Creating order card for order:', order.number);
         const card = createOrderCard(order);
         if (card) {
           ordersContainer.appendChild(card);
         } else {
-          console.error('ChatFlow Widget: Failed to create order card for order:', order);
+          console.error('LaconAI Widget: Failed to create order card for order:', order);
         }
       });
 
       contentDiv.appendChild(ordersContainer);
-      console.log('ChatFlow Widget: ✅ Order cards added to DOM');
+      console.log('LaconAI Widget: ✅ Order cards added to DOM');
     } else {
-      console.log('ChatFlow Widget: No orders to render, orders:', orders);
+      console.log('LaconAI Widget: No orders to render, orders:', orders);
     }
 
     // Add product cards if products provided
     if (products && products.length > 0) {
       console.log('========================================');
-      console.log('[ChatFlow Widget] 🎨 RENDERING PRODUCT CARDS');
-      console.log('[ChatFlow Widget] Products count:', products.length);
-      console.log('[ChatFlow Widget] Products array:', JSON.stringify(products, null, 2));
+      console.log('[LaconAI Widget] 🎨 RENDERING PRODUCT CARDS');
+      console.log('[LaconAI Widget] Products count:', products.length);
+      console.log('[LaconAI Widget] Products array:', JSON.stringify(products, null, 2));
       console.log('========================================');
 
       // Limit to 5 products max (2-5 range)
       const limitedProducts = products.slice(0, 5);
-      console.log('[ChatFlow Widget] Limited to', limitedProducts.length, 'products for display');
+      console.log('[LaconAI Widget] Limited to', limitedProducts.length, 'products for display');
 
       const productsContainer = document.createElement('div');
-      productsContainer.className = 'chatflow-products-container';
+      productsContainer.className = 'laconai-products-container';
       productsContainer.style.marginTop = '12px';
 
       limitedProducts.forEach(function (product, index) {
-        console.log(`[ChatFlow Widget] Creating product card ${index + 1}/${limitedProducts.length}`);
-        console.log(`[ChatFlow Widget] Product data:`, JSON.stringify(product, null, 2));
+        console.log(`[LaconAI Widget] Creating product card ${index + 1}/${limitedProducts.length}`);
+        console.log(`[LaconAI Widget] Product data:`, JSON.stringify(product, null, 2));
 
         const card = createProductCard(product);
         if (card) {
           productsContainer.appendChild(card);
-          console.log(`[ChatFlow Widget] ✅ Product card ${index + 1} added to DOM`);
+          console.log(`[LaconAI Widget] ✅ Product card ${index + 1} added to DOM`);
         } else {
-          console.error(`[ChatFlow Widget] ❌ Failed to create product card ${index + 1}:`, product);
+          console.error(`[LaconAI Widget] ❌ Failed to create product card ${index + 1}:`, product);
         }
       });
 
       contentDiv.appendChild(productsContainer);
-      console.log('[ChatFlow Widget] ✅ All product cards added to DOM');
+      console.log('[LaconAI Widget] ✅ All product cards added to DOM');
 
       // Scroll to show products
       setTimeout(function () {
-        const messagesContainer = getElement('chatflow-messages');
+        const messagesContainer = getElement('laconai-messages');
         if (messagesContainer) {
           messagesContainer.scrollTop = messagesContainer.scrollHeight;
         }
       }, 100);
     } else {
-      console.log('[ChatFlow Widget] No products to render, products:', products);
+      console.log('[LaconAI Widget] No products to render, products:', products);
     }
 
     // Add file if exists
@@ -4981,7 +4981,7 @@
         // Show image
         const img = document.createElement('img');
         img.src = fileUrl;
-        img.className = 'chatflow-message-image';
+        img.className = 'laconai-message-image';
         img.alt = fileName || 'Image';
         img.onclick = function () {
           window.open(fileUrl, '_blank');
@@ -4990,7 +4990,7 @@
       } else {
         // Show file link
         const fileDiv = document.createElement('div');
-        fileDiv.className = 'chatflow-message-file';
+        fileDiv.className = 'laconai-message-file';
         // Use escapeHtml to prevent XSS attacks
         fileDiv.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="13 2 13 9 20 9"></polyline></svg><span>' + escapeHtml(fileName || 'File') + '</span>';
         fileDiv.style.cursor = 'pointer';
@@ -5015,11 +5015,11 @@
 
   // Add message to UI
   function addMessage(text, sender, fileUrl, fileName, fileType, messageId) {
-    const messagesContainer = getElement('chatflow-messages');
+    const messagesContainer = getElement('laconai-messages');
     if (!messagesContainer) return null;
 
     const messageDiv = document.createElement('div');
-    messageDiv.className = 'chatflow-message ' + sender;
+    messageDiv.className = 'laconai-message ' + sender;
 
     // Add message ID to prevent duplicates
     if (messageId) {
@@ -5027,7 +5027,7 @@
     }
 
     const contentDiv = document.createElement('div');
-    contentDiv.className = 'chatflow-message-content';
+    contentDiv.className = 'laconai-message-content';
 
     // Parse products and orders from bot messages
     let displayText = text;
@@ -5039,7 +5039,7 @@
       if (parsedOrdersFromText.orders && parsedOrdersFromText.orders.length > 0) {
         orders = parsedOrdersFromText.orders;
         displayText = parsedOrdersFromText.cleanedText;
-        console.log('ChatFlow Widget: Parsed orders from ORDERSTART in addMessage:', orders.length);
+        console.log('LaconAI Widget: Parsed orders from ORDERSTART in addMessage:', orders.length);
       }
 
       // Then try to parse JSON format
@@ -5052,11 +5052,11 @@
             const parsed = JSON.parse(jsonText);
             if (parsed.products && Array.isArray(parsed.products)) {
               products = parsed.products;
-              console.log('ChatFlow Widget: Parsed products from JSON in addMessage:', products.length);
+              console.log('LaconAI Widget: Parsed products from JSON in addMessage:', products.length);
             }
             if (parsed.orders && Array.isArray(parsed.orders)) {
               orders = parsed.orders;
-              console.log('ChatFlow Widget: Parsed orders from JSON in addMessage:', orders.length);
+              console.log('LaconAI Widget: Parsed orders from JSON in addMessage:', orders.length);
             }
             // Remove JSON block from text
             displayText = text.replace(/```json\s*[\s\S]*?\s*```/gi, '').replace(/```\s*[\s\S]*?\s*```/gi, '').trim();
@@ -5069,11 +5069,11 @@
               const parsed = JSON.parse(jsonObjectMatch[0]);
               if (parsed.products && Array.isArray(parsed.products)) {
                 products = parsed.products;
-                console.log('ChatFlow Widget: Parsed products from JSON object in addMessage:', products.length);
+                console.log('LaconAI Widget: Parsed products from JSON object in addMessage:', products.length);
               }
               if (parsed.orders && Array.isArray(parsed.orders)) {
                 orders = parsed.orders;
-                console.log('ChatFlow Widget: Parsed orders from JSON object in addMessage:', orders.length);
+                console.log('LaconAI Widget: Parsed orders from JSON object in addMessage:', orders.length);
               }
               // Remove JSON object from text
               displayText = text.replace(/\{\s*"products"\s*:\s*\[[\s\S]*?\]\s*\}/gi, '').trim();
@@ -5081,7 +5081,7 @@
             }
           }
         } catch (parseError) {
-          console.log('ChatFlow Widget: Failed to parse JSON in addMessage, trying markdown format:', parseError);
+          console.log('LaconAI Widget: Failed to parse JSON in addMessage, trying markdown format:', parseError);
         }
       }
 
@@ -5112,7 +5112,7 @@
     // Add order cards if orders found
     if (orders.length > 0) {
       const ordersContainer = document.createElement('div');
-      ordersContainer.className = 'chatflow-products-container';
+      ordersContainer.className = 'laconai-products-container';
       ordersContainer.style.marginTop = '12px';
 
       orders.forEach(function (order) {
@@ -5126,7 +5126,7 @@
     // Add product cards if products found
     if (products.length > 0) {
       const productsContainer = document.createElement('div');
-      productsContainer.className = 'chatflow-products-container';
+      productsContainer.className = 'laconai-products-container';
 
       products.forEach(function (product) {
         const card = createProductCard(product);
@@ -5142,7 +5142,7 @@
         // Show image
         const img = document.createElement('img');
         img.src = fileUrl;
-        img.className = 'chatflow-message-image';
+        img.className = 'laconai-message-image';
         img.alt = fileName || 'Image';
         img.onclick = function () {
           window.open(fileUrl, '_blank');
@@ -5151,7 +5151,7 @@
       } else {
         // Show file link
         const fileDiv = document.createElement('div');
-        fileDiv.className = 'chatflow-message-file';
+        fileDiv.className = 'laconai-message-file';
         // Use escapeHtml to prevent XSS attacks
         fileDiv.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="13 2 13 9 20 9"></polyline></svg><span>' + escapeHtml(fileName || 'File') + '</span>';
         fileDiv.style.cursor = 'pointer';
@@ -5185,26 +5185,26 @@
   function addQuickReplies() {
     // Check if ecommerce quick replies are enabled
     if (!ecommerceQuickRepliesEnabled) {
-      console.log('ChatFlow Widget: Ecommerce quick replies disabled, skipping...');
+      console.log('LaconAI Widget: Ecommerce quick replies disabled, skipping...');
       return;
     }
 
-    console.log('ChatFlow Widget: Adding quick reply buttons...');
-    const messagesContainer = getElement('chatflow-messages');
+    console.log('LaconAI Widget: Adding quick reply buttons...');
+    const messagesContainer = getElement('laconai-messages');
     if (!messagesContainer) {
-      console.error('ChatFlow Widget: Messages container not found for quick replies');
+      console.error('LaconAI Widget: Messages container not found for quick replies');
       return;
     }
 
     // Remove existing quick replies first
-    const existingQuickReplies = getElement('chatflow-quick-replies');
+    const existingQuickReplies = getElement('laconai-quick-replies');
     if (existingQuickReplies) {
       existingQuickReplies.remove();
     }
 
     const quickRepliesDiv = document.createElement('div');
-    quickRepliesDiv.id = 'chatflow-quick-replies';
-    quickRepliesDiv.className = 'chatflow-quick-replies';
+    quickRepliesDiv.id = 'laconai-quick-replies';
+    quickRepliesDiv.className = 'laconai-quick-replies';
 
     const quickReplies = [
       { emoji: '💬', text: 'I have a question' },
@@ -5217,19 +5217,19 @@
 
     quickReplies.forEach(reply => {
       const button = document.createElement('button');
-      button.className = 'chatflow-quick-reply-btn';
+      button.className = 'laconai-quick-reply-btn';
       button.innerHTML = reply.emoji + ' ' + reply.text;
 
       button.onclick = function () {
         // Remove quick reply buttons when one is clicked
-        const existingQuickReplies = getElement('chatflow-quick-replies');
+        const existingQuickReplies = getElement('laconai-quick-replies');
         if (existingQuickReplies) {
           existingQuickReplies.remove();
         }
 
         if (reply.placeholder) {
           // For "I'm looking for:", focus input and add placeholder text
-          const input = getElement('chatflow-input');
+          const input = getElement('laconai-input');
           if (input) {
             input.value = reply.text;
             input.focus();
@@ -5238,7 +5238,7 @@
           }
         } else {
           // Send the message directly
-          const input = getElement('chatflow-input');
+          const input = getElement('laconai-input');
           if (input) {
             input.value = reply.text;
             sendMessage();
@@ -5251,25 +5251,25 @@
 
     messagesContainer.appendChild(quickRepliesDiv);
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
-    console.log('ChatFlow Widget: Quick reply buttons added successfully');
+    console.log('LaconAI Widget: Quick reply buttons added successfully');
   }
 
   // Show typing indicator
   function showTyping() {
-    const messagesContainer = getElement('chatflow-messages');
+    const messagesContainer = getElement('laconai-messages');
     if (!messagesContainer) return;
 
     const typingDiv = document.createElement('div');
-    typingDiv.className = 'chatflow-typing active';
-    typingDiv.id = 'chatflow-typing-indicator';
-    typingDiv.innerHTML = '<div class="chatflow-typing-dots"><div class="chatflow-typing-dot"></div><div class="chatflow-typing-dot"></div><div class="chatflow-typing-dot"></div></div>';
+    typingDiv.className = 'laconai-typing active';
+    typingDiv.id = 'laconai-typing-indicator';
+    typingDiv.innerHTML = '<div class="laconai-typing-dots"><div class="laconai-typing-dot"></div><div class="laconai-typing-dot"></div><div class="laconai-typing-dot"></div></div>';
     messagesContainer.appendChild(typingDiv);
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
   }
 
   // Hide typing indicator
   function hideTyping() {
-    const typingIndicator = getElement('chatflow-typing-indicator');
+    const typingIndicator = getElement('laconai-typing-indicator');
     if (typingIndicator) {
       typingIndicator.remove();
     }
@@ -5277,11 +5277,11 @@
 
   // Show error message
   function showError(message) {
-    const messagesContainer = getElement('chatflow-messages');
+    const messagesContainer = getElement('laconai-messages');
     if (!messagesContainer) return;
 
     const errorDiv = document.createElement('div');
-    errorDiv.className = 'chatflow-error';
+    errorDiv.className = 'laconai-error';
     errorDiv.textContent = message;
     messagesContainer.appendChild(errorDiv);
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
@@ -5289,7 +5289,7 @@
 
   // Initialize rating system
   function initializeRatingSystem() {
-    const ratingStars = getElement('chatflow-rating-stars');
+    const ratingStars = getElement('laconai-rating-stars');
     if (!ratingStars) return;
 
     let selectedRating = 0;
@@ -5322,7 +5322,7 @@
 
   // Highlight stars up to rating
   function highlightStars(rating) {
-    const ratingStars = getElement('chatflow-rating-stars');
+    const ratingStars = getElement('laconai-rating-stars');
     if (!ratingStars) return;
 
     const stars = ratingStars.querySelectorAll('button');
@@ -5341,7 +5341,7 @@
   // Submit rating to API
   function submitRating(rating) {
     if (!conversationId) {
-      console.error('ChatFlow Widget: No conversation ID for rating');
+      console.error('LaconAI Widget: No conversation ID for rating');
       return;
     }
 
@@ -5363,9 +5363,9 @@
         return response.json();
       })
       .then(function (data) {
-        console.log('ChatFlow Widget: Rating submitted:', rating);
+        console.log('LaconAI Widget: Rating submitted:', rating);
         // Disable rating after submission
-        const ratingStars = getElement('chatflow-rating-stars');
+        const ratingStars = getElement('laconai-rating-stars');
         if (ratingStars) {
           const stars = ratingStars.querySelectorAll('button');
           stars.forEach(function (star) {
@@ -5375,37 +5375,37 @@
         }
 
         // Hide rating section and show thank you message
-        const ratingSection = getElement('chatflow-rating-section');
-        const thankYou = getElement('chatflow-thank-you');
+        const ratingSection = getElement('laconai-rating-section');
+        const thankYou = getElement('laconai-thank-you');
         if (ratingSection) ratingSection.style.display = 'none';
         if (thankYou) thankYou.style.display = 'block';
       })
       .catch(function (error) {
-        console.error('ChatFlow Widget: Failed to submit rating:', error);
+        console.error('LaconAI Widget: Failed to submit rating:', error);
       });
   }
 
   // Close conversation
   function closeConversation() {
-    console.log('ChatFlow Widget: closeConversation called');
+    console.log('LaconAI Widget: closeConversation called');
 
     if (!conversationId) {
-      console.error('ChatFlow Widget: No conversation ID to close');
+      console.error('LaconAI Widget: No conversation ID to close');
       alert('Conversation not found. Please refresh the page.');
       return;
     }
 
-    console.log('ChatFlow Widget: Closing conversation:', conversationId);
+    console.log('LaconAI Widget: Closing conversation:', conversationId);
 
     if (!confirm('Are you sure you want to end this conversation?')) {
-      console.log('ChatFlow Widget: User cancelled closing conversation');
+      console.log('LaconAI Widget: User cancelled closing conversation');
       return;
     }
 
     const requestUrl = apiUrl + '/api/conversations/' + conversationId + '/widget';
-    console.log('ChatFlow Widget: Sending close request to:', requestUrl);
-    console.log('ChatFlow Widget: API URL:', apiUrl);
-    console.log('ChatFlow Widget: Conversation ID:', conversationId);
+    console.log('LaconAI Widget: Sending close request to:', requestUrl);
+    console.log('LaconAI Widget: API URL:', apiUrl);
+    console.log('LaconAI Widget: Conversation ID:', conversationId);
 
     fetch(requestUrl, {
       method: 'PATCH',
@@ -5419,8 +5419,8 @@
       }),
     })
       .then(function (response) {
-        console.log('ChatFlow Widget: Close response status:', response.status);
-        console.log('ChatFlow Widget: Close response headers:', response.headers);
+        console.log('LaconAI Widget: Close response status:', response.status);
+        console.log('LaconAI Widget: Close response headers:', response.headers);
 
         if (!response.ok) {
           // Try to get error message from response
@@ -5438,7 +5438,7 @@
         return response.json();
       })
       .then(function (data) {
-        console.log('ChatFlow Widget: Conversation closed successfully:', data);
+        console.log('LaconAI Widget: Conversation closed successfully:', data);
         // Update conversation in list
         if (data.conversation) {
           updateConversationInList({
@@ -5451,7 +5451,7 @@
         // Stop polling
         stopMessagePolling();
         // Hide input area and send button
-        const inputArea = getElement('chatflow-input-area');
+        const inputArea = getElement('laconai-input-area');
         if (inputArea) {
           inputArea.style.display = 'none';
         }
@@ -5468,9 +5468,9 @@
         }
       })
       .catch(function (error) {
-        console.error('ChatFlow Widget: Failed to close conversation:', error);
-        console.error('ChatFlow Widget: Error type:', error.name);
-        console.error('ChatFlow Widget: Error message:', error.message);
+        console.error('LaconAI Widget: Failed to close conversation:', error);
+        console.error('LaconAI Widget: Error type:', error.name);
+        console.error('LaconAI Widget: Error message:', error.message);
 
         let errorMessage = 'Failed to close conversation. ';
 
@@ -5490,8 +5490,8 @@
 
   // Show close button (now send button) when conversation is open
   function showCloseButton() {
-    const sendBtn = getElement('chatflow-send-btn');
-    const userForm = getElement('chatflow-user-form');
+    const sendBtn = getElement('laconai-send-btn');
+    const userForm = getElement('laconai-user-form');
 
     // Enable send button if user form is hidden and conversation is open
     if (sendBtn && (!userForm || userForm.style.display === 'none')) {
@@ -5501,7 +5501,7 @@
 
   // Hide close button (now send button, so always visible but can be disabled)
   function hideCloseButton() {
-    const sendBtn = getElement('chatflow-send-btn');
+    const sendBtn = getElement('laconai-send-btn');
     if (sendBtn) {
       // Keep button visible but disabled when conversation is closed
       sendBtn.disabled = true;
@@ -5510,8 +5510,8 @@
 
   // Show footer (rating) when conversation is closed
   function showRatingFooter() {
-    const footer = getElement('chatflow-footer');
-    const ratingSection = getElement('chatflow-rating-section');
+    const footer = getElement('laconai-footer');
+    const ratingSection = getElement('laconai-rating-section');
 
     if (footer) {
       footer.style.display = 'block';
@@ -5523,9 +5523,9 @@
 
   // Hide rating footer
   function hideRatingFooter() {
-    const footer = getElement('chatflow-footer');
-    const ratingSection = getElement('chatflow-rating-section');
-    const thankYou = getElement('chatflow-thank-you');
+    const footer = getElement('laconai-footer');
+    const ratingSection = getElement('laconai-rating-section');
+    const thankYou = getElement('laconai-thank-you');
 
     if (footer) {
       footer.style.display = 'none';
@@ -5540,7 +5540,7 @@
 
   // Reset rating stars to allow new rating
   function resetRatingStars() {
-    const ratingStars = getElement('chatflow-rating-stars');
+    const ratingStars = getElement('laconai-rating-stars');
     if (!ratingStars) return;
 
     const stars = ratingStars.querySelectorAll('button');
@@ -5552,13 +5552,13 @@
     });
 
     // Show rating section
-    const ratingSection = getElement('chatflow-rating-section');
+    const ratingSection = getElement('laconai-rating-section');
     if (ratingSection) {
       ratingSection.style.display = 'block';
     }
 
     // Hide thank you message
-    const thankYou = getElement('chatflow-thank-you');
+    const thankYou = getElement('laconai-thank-you');
     if (thankYou) {
       thankYou.style.display = 'none';
     }
@@ -5566,9 +5566,9 @@
 
   // Show thank you message (when rating already given)
   function showThankYouMessage() {
-    const footer = getElement('chatflow-footer');
-    const ratingSection = getElement('chatflow-rating-section');
-    const thankYou = getElement('chatflow-thank-you');
+    const footer = getElement('laconai-footer');
+    const ratingSection = getElement('laconai-rating-section');
+    const thankYou = getElement('laconai-thank-you');
 
     if (footer) {
       footer.style.display = 'block';
@@ -5586,7 +5586,7 @@
     if (!conversationId) {
       // No conversation ID, don't create new one automatically
       // User should start a new conversation manually
-      console.log('ChatFlow Widget: No conversation ID, skipping message load');
+      console.log('LaconAI Widget: No conversation ID, skipping message load');
       return;
     }
 
@@ -5601,9 +5601,9 @@
     })
       .then(function (response) {
         if (!response.ok) {
-          console.log('ChatFlow Widget: Failed to check conversation status, creating new conversation');
+          console.log('LaconAI Widget: Failed to check conversation status, creating new conversation');
           // Conversation not found or error, clear and create new
-          localStorage.removeItem('chatflow_conversation_' + chatbotId);
+          localStorage.removeItem('laconai_conversation_' + chatbotId);
           conversationId = null;
           createNewConversation();
           return null; // Return null to prevent next .then from running
@@ -5618,7 +5618,7 @@
 
         if (data.status === 'CLOSED') {
           // Conversation is closed, update in list
-          console.log('ChatFlow Widget: Found closed conversation');
+          console.log('LaconAI Widget: Found closed conversation');
           updateConversationInList({
             id: data.id,
             status: 'CLOSED',
@@ -5629,7 +5629,7 @@
           loadExistingMessages();
 
           // Hide input area
-          const inputArea = getElement('chatflow-input-area');
+          const inputArea = getElement('laconai-input-area');
           if (inputArea) {
             inputArea.style.display = 'none';
           }
@@ -5645,7 +5645,7 @@
           }
         } else {
           // Conversation is open, load messages and start polling
-          console.log('ChatFlow Widget: Conversation is open, loading messages');
+          console.log('LaconAI Widget: Conversation is open, loading messages');
           updateConversationInList({
             id: data.id,
             status: data.status,
@@ -5661,7 +5661,7 @@
         }
       })
       .catch(function (error) {
-        console.error('ChatFlow Widget: Failed to check conversation status:', error);
+        console.error('LaconAI Widget: Failed to check conversation status:', error);
         // On error, don't create new conversation automatically
         // Just show conversation list view
         showConversationListView();
@@ -5672,12 +5672,12 @@
   function createNewConversation() {
     // Prevent duplicate creation
     if (isCreatingConversation) {
-      console.log('ChatFlow Widget: Conversation creation already in progress, skipping...');
+      console.log('LaconAI Widget: Conversation creation already in progress, skipping...');
       return;
     }
 
     isCreatingConversation = true;
-    console.log('ChatFlow Widget: Creating new conversation...');
+    console.log('LaconAI Widget: Creating new conversation...');
 
     fetch(apiUrl + '/api/conversations?chatbotId=' + encodeURIComponent(chatbotId), {
       method: 'POST',
@@ -5694,7 +5694,7 @@
       }),
     })
       .then(function (response) {
-        console.log('ChatFlow Widget: Conversation response status:', response.status);
+        console.log('LaconAI Widget: Conversation response status:', response.status);
         if (!response.ok) {
           return response.json().then(function (data) {
             throw new Error(data.error || 'HTTP error! status: ' + response.status);
@@ -5704,12 +5704,12 @@
       })
       .then(function (data) {
         conversationId = data.id;
-        console.log('ChatFlow Widget: Conversation created:', conversationId);
+        console.log('LaconAI Widget: Conversation created:', conversationId);
 
         // Save conversation ID to localStorage
         if (conversationId) {
-          localStorage.setItem('chatflow_conversation_' + chatbotId, conversationId);
-          console.log('ChatFlow Widget: Conversation ID saved to localStorage:', conversationId);
+          localStorage.setItem('laconai_conversation_' + chatbotId, conversationId);
+          console.log('LaconAI Widget: Conversation ID saved to localStorage:', conversationId);
         }
 
         // Reset flag on success
@@ -5763,7 +5763,7 @@
         }
       })
       .catch(function (error) {
-        console.error('ChatFlow Widget: Failed to create conversation:', error);
+        console.error('LaconAI Widget: Failed to create conversation:', error);
         // Reset flag on error
         isCreatingConversation = false;
         showError('Connection failed. Please try again later.');
@@ -5773,7 +5773,7 @@
   // Handle closed conversation UI
   function handleClosedConversation() {
     // Hide input area
-    const inputArea = getElement('chatflow-input-area');
+    const inputArea = getElement('laconai-input-area');
     if (inputArea) {
       inputArea.style.display = 'none';
     }
@@ -5782,8 +5782,8 @@
     hideCloseButton();
 
     // Disable input
-    const input = getElement('chatflow-input');
-    const sendBtn = getElement('chatflow-send-btn');
+    const input = getElement('laconai-input');
+    const sendBtn = getElement('laconai-send-btn');
     if (input) input.disabled = true;
     if (sendBtn) sendBtn.disabled = true;
 
@@ -5814,7 +5814,7 @@
           }
         })
         .catch(function (error) {
-          console.error('ChatFlow Widget: Failed to check rating:', error);
+          console.error('LaconAI Widget: Failed to check rating:', error);
         });
     }
   }
@@ -5828,5 +5828,5 @@
     createWidget();
   }
 
-  console.log('ChatFlow Widget: Script loaded successfully');
+  console.log('LaconAI Widget: Script loaded successfully');
 })();

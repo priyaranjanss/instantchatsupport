@@ -27,7 +27,7 @@ function ResetPasswordContent() {
   // Use site settings from context (server-side rendered)
   const { settings } = useSiteSettings();
   const siteSettings = {
-    siteName: settings.siteName || "ChatFlow",
+    siteName: settings.siteName || "LaconAI",
     logoUrl: settings.logoUrl || null,
   };
 

@@ -28,7 +28,7 @@ export default function PrivacyPolicyPage() {
               <section className="mb-8">
                 <h2 className="text-2xl font-semibold mb-4">1. Introduction</h2>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Welcome to {siteSettings.siteName || "ChatFlow"} ("we," "our," or "us"). We are committed to protecting your privacy and ensuring you have a positive experience on our website and in using our AI-powered customer support services (the "Service").
+                  Welcome to {siteSettings.siteName || "LaconAI"} ("we," "our," or "us"). We are committed to protecting your privacy and ensuring you have a positive experience on our website and in using our AI-powered customer support services (the "Service").
                 </p>
                 <p className="text-muted-foreground leading-relaxed">
                   This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website, use our SaaS platform, or interact with us. Please read this privacy policy carefully. By accessing or using our Service, you agree to the collection and use of information in accordance with this policy.
@@ -121,7 +121,7 @@ export default function PrivacyPolicyPage() {
                   <li>Export your data in a portable format.</li>
                 </ul>
                 <p className="text-muted-foreground leading-relaxed mt-4">
-                  To exercise these rights, please contact us at {siteSettings.contactEmail || "support@chatflow.ai"}.
+                  To exercise these rights, please contact us at {siteSettings.contactEmail || "support@laconai.ai"}.
                 </p>
               </section>
 

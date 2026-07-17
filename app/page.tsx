@@ -80,7 +80,7 @@ export default function HomePage() {
     }
   }, [isVisible["stats-section"]]);
 
-  const siteName = siteSettings.siteName || "ChatFlow";
+  const siteName = siteSettings.siteName || "LaconAI";
 
   const brandAccents = [
     { chip: "bg-brand-blue/10 text-brand-blue", border: "hover:border-brand-blue/40", icon: "bg-gradient-to-br from-brand-blue to-brand-purple", step: "text-brand-blue/10 group-hover:text-brand-blue/20" },
@@ -637,7 +637,7 @@ export default function HomePage() {
 
                     <div className="space-y-3">
                       <a
-                        href={`mailto:${contactContent?.email || "support@chatflow.ai"}`}
+                        href={`mailto:${contactContent?.email || "support@laconai.ai"}`}
                         className="group flex items-center gap-3 rounded-xl border border-brand-teal/20 bg-white/90 p-4 transition-all hover:border-brand-teal/45 hover:shadow-sm"
                       >
                         <div className="w-11 h-11 rounded-lg bg-brand-teal/10 flex items-center justify-center shrink-0 group-hover:bg-brand-teal/15 transition-colors">
@@ -646,7 +646,7 @@ export default function HomePage() {
                         <div className="min-w-0 flex-1">
                           <div className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Email</div>
                           <div className="text-sm font-semibold text-gray-900 truncate group-hover:text-brand-teal transition-colors">
-                            {contactContent?.email || "support@chatflow.ai"}
+                            {contactContent?.email || "support@laconai.ai"}
                           </div>
                         </div>
                         <ArrowRight className="h-4 w-4 text-gray-300 group-hover:text-brand-teal shrink-0 transition-colors" />
@@ -693,7 +693,7 @@ export default function HomePage() {
                   <Button
                     variant="ghost"
                     className="rounded-full h-12 px-7 font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-green to-brand-teal text-white"
-                    onClick={() => window.location.href = `mailto:${contactContent?.email || "support@chatflow.ai"}`}
+                    onClick={() => window.location.href = `mailto:${contactContent?.email || "support@laconai.ai"}`}
                   >
                     <Mail className="mr-2 h-4 w-4" />
                     Email Support

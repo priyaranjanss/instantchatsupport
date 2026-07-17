@@ -123,7 +123,7 @@ curl -X POST http://localhost:5001/embed \
 If you still see it:
 ```bash
 cd /root/aicustomez
-PGPASSWORD=chatflow_password123 psql -U chatflow_user -h localhost -d chatflow -f scripts/fix-knowledge-base-columns.sql
+PGPASSWORD=laconai_password123 psql -U laconai_user -h localhost -d laconai -f scripts/fix-knowledge-base-columns.sql
 npx prisma generate
 ```
 

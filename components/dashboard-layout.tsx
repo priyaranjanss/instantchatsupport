@@ -176,7 +176,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const isConversationsPage = pathname === "/dashboard/conversations";
   const isLeadsPage = pathname === "/dashboard/leads";
   const isFlushPage = isConversationsPage || isLeadsPage;
-  const siteName = siteSettings.siteName || "ChatFlow";
+  const siteName = siteSettings.siteName || "LaconAI";
 
   const sidebarWidthClass = sidebarCollapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED;
 

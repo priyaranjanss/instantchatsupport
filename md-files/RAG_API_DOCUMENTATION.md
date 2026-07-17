@@ -403,7 +403,7 @@ OPENAI_API_KEY=sk-...          # For OpenAI embeddings
 GEMINI_API_KEY=...             # For Gemini embeddings
 
 # Database (MongoDB with Atlas Vector Search support)
-DATABASE_URL=mongodb+srv://username:password@cluster.mongodb.net/chatflow?retryWrites=true&w=majority
+DATABASE_URL=mongodb+srv://username:password@cluster.mongodb.net/laconai?retryWrites=true&w=majority
 ```
 
 ### Chatbot Settings

@@ -17,7 +17,7 @@ import { useSiteSettings } from "@/components/site-settings-provider";
 export default function Footer() {
   const { settings: siteSettings } = useSiteSettings();
   const socialMedia = siteSettings.socialMedia || {};
-  const siteName = siteSettings.siteName || "ChatFlow";
+  const siteName = siteSettings.siteName || "LaconAI";
   const logoUrl = siteSettings.logoUrl;
 
   return (
@@ -208,7 +208,7 @@ export default function Footer() {
         <div className="border-t border-white/10 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="text-sm text-muted-foreground">
-              <p>{siteSettings.copyright || `© ${new Date().getFullYear()} ${siteSettings.siteName || "ChatFlow"}. All rights reserved.`}</p>
+              <p>{siteSettings.copyright || `© ${new Date().getFullYear()} ${siteSettings.siteName || "LaconAI"}. All rights reserved.`}</p>
             </div>
             <div className="flex flex-wrap gap-4 text-sm">
               <Link href="/privacy-policy" className="text-muted-foreground hover:text-brand-cyan transition-colors">

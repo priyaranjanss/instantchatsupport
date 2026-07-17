@@ -1,5 +1,5 @@
-=== ChatFlow Widget ===
-Contributors: chatflow
+=== LaconAI Widget ===
+Contributors: laconai
 Tags: chatbot, widget, chat, support, customer-service
 Requires at least: 5.0
 Tested up to: 6.4
@@ -8,11 +8,11 @@ Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Easily add ChatFlow chatbot widget to your WordPress site. Just enter your Chatbot ID and the widget will be automatically integrated into your site.
+Easily add LaconAI chatbot widget to your WordPress site. Just enter your Chatbot ID and the widget will be automatically integrated into your site.
 
 == Description ==
 
-The ChatFlow Widget plugin allows you to easily integrate your ChatFlow chatbot into your WordPress site. All you need to do is enter your Chatbot ID - the rest is automatic!
+The LaconAI Widget plugin allows you to easily integrate your LaconAI chatbot into your WordPress site. All you need to do is enter your Chatbot ID - the rest is automatic!
 
 **Features:**
 * Easy setup - just enter Chatbot ID
@@ -25,7 +25,7 @@ The ChatFlow Widget plugin allows you to easily integrate your ChatFlow chatbot 
 
 **Installation:**
 1. Upload the plugin to WordPress
-2. Go to Settings > ChatFlow page
+2. Go to Settings > LaconAI page
 3. Enter your Chatbot ID
 4. Enable the widget
 5. Save - that's it!
@@ -34,15 +34,15 @@ The ChatFlow Widget plugin allows you to easily integrate your ChatFlow chatbot 
 
 1. Log in to WordPress admin panel
 2. Go to Plugins > Add New page
-3. Upload the "ChatFlow Widget" plugin
+3. Upload the "LaconAI Widget" plugin
 4. Activate the plugin
-5. Enter your Chatbot ID from Settings > ChatFlow page
+5. Enter your Chatbot ID from Settings > LaconAI page
 
 == Frequently Asked Questions ==
 
 = Where can I find my Chatbot ID? =
 
-Go to the Chatbots page in your ChatFlow dashboard. The Chatbot ID is visible next to each chatbot.
+Go to the Chatbots page in your LaconAI dashboard. The Chatbot ID is visible next to each chatbot.
 
 = Widget is not showing? =
 

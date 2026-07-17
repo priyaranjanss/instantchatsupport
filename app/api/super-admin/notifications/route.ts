@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/middleware";
 
 // Helper function to replace variables in text
-function replaceVariables(text: string, user: any, siteName: string = "ChatFlow"): string {
+function replaceVariables(text: string, user: any, siteName: string = "LaconAI"): string {
   const now = new Date();
   
   return text
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const siteName = siteSettings?.siteName || "ChatFlow";
+    const siteName = siteSettings?.siteName || "LaconAI";
 
     // Create notifications for selected users with variable replacement
     const notifications = await Promise.all(

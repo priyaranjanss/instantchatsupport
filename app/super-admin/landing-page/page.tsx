@@ -88,8 +88,8 @@ export default function SuperAdminLandingPage() {
             description:
                 "Have a question about pricing, integrations, or getting set up? Our team is on hand to help you find the right fit for your business — reach out and we'll get back to you within a day.",
             tagline: "Get in Touch",
-            email: "support@chatflow.ai",
-            socialLink: "https://twitter.com/chatflow",
+            email: "support@laconai.ai",
+            socialLink: "https://twitter.com/laconai",
             socialLabel: "Follow Updates",
         },
         cta: {

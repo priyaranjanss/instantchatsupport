@@ -13,7 +13,7 @@ export default function PublicHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   
-  const siteName = siteSettings.siteName || "ChatFlow";
+  const siteName = siteSettings.siteName || "LaconAI";
   const logoUrl = siteSettings.logoUrl;
 
   const navItems = [
@@ -45,7 +45,7 @@ export default function PublicHeader() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-brand-blue/10 bg-white/80 backdrop-blur-xl shadow-brand">
-      <div className="container mx-auto px-4 lg:px-8 h-16 flex items-center justify-between">
+      <div className="container mx-auto px-4 lg:px-8 h-16 flex items-center justify-center gap-[200px]">
         <Link href="/" className="flex items-center gap-2 sm:gap-3 group relative z-10">
           {logoUrl ? (
             <>

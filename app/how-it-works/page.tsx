@@ -12,7 +12,7 @@ import { howItWorksPhases } from "@/lib/how-it-works-content";
 
 export default function HowItWorksPage() {
   const { settings: siteSettings } = useSiteSettings();
-  const siteName = siteSettings.siteName || "ChatFlow";
+  const siteName = siteSettings.siteName || "LaconAI";
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
