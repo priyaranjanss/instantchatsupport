@@ -2,20 +2,16 @@
 
 ## 📋 Summary
 
-Your system now has a RAG (Retrieval Augmented Generation) system powered by **pgvector** and **semantic search**!
+Your system now has a RAG (Retrieval Augmented Generation) system powered by **MongoDB** and **semantic search**!
 
 ### ✅ Completed Operations
 
-1. ✅ **pgvector Extension Installation**
-   - pgvector extension installed on PostgreSQL 16
-   - Indexes created for vector similarity search
-   
-2. ✅ **Database Schema Updated**
+1. ✅ **MongoDB Schema Updated**
    - New columns added to the `knowledge_base` table:
-     - `embedding` (vector 1536) - Semantic embeddings
-     - `chunk_index` (integer) - Chunk number for large documents
-     - `source_url` (text) - Source URL
-     - `metadata` (jsonb) - Additional metadata
+     - `embedding` (Float[]) - Semantic embeddings
+     - `chunk_index` (Int?) - Chunk number for large documents
+     - `source_url` (String?) - Source URL
+     - `metadata` (Json?) - Additional metadata
 
 3. ✅ **Embedding Service** (`lib/embeddings.ts`)
    - OpenAI `text-embedding-3-small` support
@@ -24,7 +20,7 @@ Your system now has a RAG (Retrieval Augmented Generation) system powered by **p
    - Text chunking function
 
 4. ✅ **RAG Search Service** (`lib/rag.ts`)
-   - Semantic search (pgvector cosine similarity)
+   - Semantic search (cosine similarity on MongoDB embeddings)
    - Hybrid search (semantic + keyword)
    - Fallback keyword search
    - Knowledge context builder
@@ -75,7 +71,7 @@ The Knowledge Base API now automatically generates embeddings:
 The Chat API now automatically uses RAG. When a user asks a question:
 
 1. **Semantic Search**: Embedding is generated for the question
-2. **Vector Search**: Finds the 5 most relevant knowledge entries with pgvector
+2. **Vector Search**: Finds the 5 most relevant knowledge entries via cosine similarity on stored embeddings
 3. **Context Building**: Retrieved information is given to AI as context
 4. **AI Response**: AI generates a response based on this context
 
@@ -115,16 +111,9 @@ const chunks = chunkText(
 
 ## 📊 Performance
 
-### Vector Index
+### Vector Search
 
-Using IVFFlat index (for fast search):
-
-```sql
-CREATE INDEX knowledge_base_embedding_idx 
-ON knowledge_base 
-USING ivfflat (embedding vector_cosine_ops) 
-WITH (lists = 100);
-```
+Cosine similarity is computed in application code against MongoDB-stored embeddings. MongoDB Atlas Vector Search can be enabled for improved performance at scale.
 
 ### Token Cost
 
@@ -192,11 +181,8 @@ tail -f logs/app.log | grep Embedding
 ### Semantic Search Not Working
 
 ```bash
-# Check if pgvector is installed
-sudo -u postgres psql -d chatflow -c "SELECT * FROM pg_extension WHERE extname='vector';"
-
-# Check if indexes are created
-sudo -u postgres psql -d chatflow -c "SELECT indexname FROM pg_indexes WHERE tablename='knowledge_base';"
+# Check if embeddings exist in the knowledge base
+npx tsx -e "const {prisma}=require('@/lib/prisma');prisma.knowledgeBase.count({where:{embedding:{isEmpty:false}}}).then(console.log).finally(()=>prisma.\$disconnect())"
 ```
 
 ### Falling Back to Fallback
@@ -215,10 +201,10 @@ If keyword search fallback is constantly being used:
 npx tsx scripts/migrate-knowledge-embeddings.ts [--dry-run] [--model openai|gemini]
 ```
 
-### 2. pgvector Installation Script
+### 2. Embedding Migration Script
 
 ```bash
-npx tsx scripts/apply-pgvector.ts
+npx tsx scripts/migrate-knowledge-embeddings.ts --force
 ```
 
 ### 3. Migration Fix Script
@@ -229,7 +215,7 @@ npx tsx scripts/fix-migrations.ts
 
 ## 🔐 Security
 
-- Embeddings are stored encrypted in the database (PostgreSQL encryption)
+- Embeddings are stored in the database securely
 - API keys are stored in environment variables
 - Rate limiting and quota management are important
 

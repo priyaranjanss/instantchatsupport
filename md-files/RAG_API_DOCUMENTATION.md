@@ -376,7 +376,7 @@ The RAG system is automatically integrated into the chat API. No changes needed 
 ### How It Works:
 
 1. **User sends message** → Chat API receives query
-2. **Semantic search** → Creates embedding for query, searches pgvector
+2. **Semantic search** → Creates embedding for query, searches by cosine similarity
 3. **Context building** → Top 5 relevant knowledge entries selected
 4. **AI response** → AI generates response using knowledge context
 5. **Usage tracking** → Records which knowledge was used (for analytics)
@@ -402,8 +402,8 @@ The RAG system is automatically integrated into the chat API. No changes needed 
 OPENAI_API_KEY=sk-...          # For OpenAI embeddings
 GEMINI_API_KEY=...             # For Gemini embeddings
 
-# Database (must have pgvector)
-DATABASE_URL=postgresql://...
+# Database (MongoDB with Atlas Vector Search support)
+DATABASE_URL=mongodb+srv://username:password@cluster.mongodb.net/chatflow?retryWrites=true&w=majority
 ```
 
 ### Chatbot Settings
@@ -428,7 +428,7 @@ The embedding model is automatically chosen based on chatbot's `aiModel`:
 
 | Operation | Latency | Notes |
 |-----------|---------|-------|
-| Semantic search | 200-500ms | Includes embedding + vector search |
+| Semantic search | 200-500ms | Includes embedding + cosine similarity search |
 | Keyword search | 50-100ms | Simple SQL LIKE query |
 | Hybrid search | 250-600ms | Combined approach |
 

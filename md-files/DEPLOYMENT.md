@@ -18,7 +18,7 @@ Vercel is the easiest deployment option for Next.js projects.
 Add these variables in the Vercel dashboard:
 
 ```
-DATABASE_URL=postgresql://...
+DATABASE_URL=mongodb+srv://username:password@cluster.mongodb.net/chatflow?retryWrites=true&w=majority
 JWT_SECRET=your-secret-key
 OPENAI_API_KEY=sk-...
 STRIPE_SECRET_KEY=sk_live_...
@@ -29,19 +29,19 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_...
 
 ## 🗄️ Database Setup
 
-### Supabase (Recommended)
+### MongoDB (Recommended)
 
-1. Go to https://supabase.com
-2. Create a new project
-3. Get the PostgreSQL connection string
-4. Add it to Vercel as DATABASE_URL
+1. Go to https://mongodb.com
+2. Create a new cluster (free tier available)
+3. Go to Database > Connect > Drivers
+4. Copy the MongoDB connection string
+5. Add it to Vercel as DATABASE_URL
 
-### Railway
+Example:
 
-1. Go to https://railway.app
-2. "New Project" > "Provision PostgreSQL"
-3. Copy the connection URL
-4. Add it to Vercel
+```
+DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/chatflow?retryWrites=true&w=majority"
+```
 
 ### Prisma Migrations
 
@@ -78,7 +78,7 @@ web: node server.js
 ```
 NODE_ENV=production
 PORT=3000
-DATABASE_URL=postgresql://...
+DATABASE_URL=mongodb+srv://username:password@cluster.mongodb.net/chatflow?retryWrites=true&w=majority
 JWT_SECRET=your-secret-key
 OPENAI_API_KEY=sk-...
 NEXT_PUBLIC_APP_URL=https://your-app.vercel.app
@@ -235,15 +235,14 @@ module.exports = {
 }
 ```
 
-### Database Connection Pooling
+### Database Connection (MongoDB)
 
-For Prisma connection limit:
+The Prisma schema already uses MongoDB:
 
 ```prisma
 datasource db {
-  provider = "postgresql"
+  provider = "mongodb"
   url      = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
 }
 ```
 

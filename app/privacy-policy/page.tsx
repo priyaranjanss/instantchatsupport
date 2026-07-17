@@ -88,7 +88,7 @@ export default function PrivacyPolicyPage() {
                 </p>
                 <ul className="list-disc pl-6 text-muted-foreground space-y-2">
                   <li><strong>AI Service Providers:</strong> We transmit chat context to providers like OpenAI and Google to generate AI responses. These providers are bound by strict data processing agreements.</li>
-                  <li><strong>Service Providers:</strong> Hosting (Vercel/AWS), database (Supabase/Prisma), and analytics providers who assist our operations.</li>
+                  <li><strong>Service Providers:</strong> Hosting (Vercel/AWS), database (MongoDB/Prisma), and analytics providers who assist our operations.</li>
                   <li><strong>Payment Processors:</strong> Stripe and PayPal for secure payment processing. We do not store full credit card numbers.</li>
                   <li><strong>Legal Compliance:</strong> If required by law, court order, or government regulation.</li>
                 </ul>

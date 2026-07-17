@@ -287,7 +287,7 @@ Reusable UI components built using Radix UI primitives.
 ### Backend
 - **Next.js API Routes** - REST API
 - **Prisma** - ORM
-- **PostgreSQL** - Database
+- **MongoDB** - Database
 - **Socket.io** - WebSocket
 - **JWT** - Authentication
 - **bcrypt** - Password hashing
@@ -335,7 +335,7 @@ Reusable UI components built using Radix UI primitives.
 
 ### Recommended Stack
 - **Frontend/Backend**: Vercel
-- **Database**: Supabase or Railway
+- **Database**: MongoDB Atlas
 - **Socket.io**: Separate Heroku dyno or Railway
 - **Stripe**: Production keys
 - **OpenAI**: Production API key

@@ -27,8 +27,8 @@ The main components of the RAG system are:
 2. Embedding Creation: Vector representations (embeddings) are created for each chunk. Different embedding models such as OpenAI, Gemini, or Sentence Transformers
    can be used. Each model has its own advantages and disadvantages.
 
-3. Vector Database: The generated embeddings are stored in a vector database such as pgvector. This enables fast similarity search.
-   Indexing techniques like IVFFlat or HNSW improve performance.
+3. Vector Database: The generated embeddings are stored in MongoDB. Cosine similarity is computed in application code for semantic search.
+   MongoDB Atlas Vector Search can be enabled for improved performance at scale.
 
 4. Semantic Search: When a user query arrives, the query is also converted to an embedding and the most relevant chunks are found
    in the vector database using cosine similarity.

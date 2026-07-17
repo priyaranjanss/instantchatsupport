@@ -80,32 +80,16 @@ npm run db:push
 
 ## 🛠️ Manual SQL Admin Creation
 
-If the script doesn't work, create admin directly in PostgreSQL:
+If the script doesn't work, you can update the user role directly via Prisma:
 
-```sql
--- First, hash the password (in Node.js):
--- const bcrypt = require('bcryptjs');
--- const hash = await bcrypt.hash('your-password', 10);
--- Then use the hash:
-
-UPDATE users 
-SET role = 'ADMIN' 
-WHERE email = 'your-email@example.com';
-```
-
-Or create a new admin:
-
-```sql
-INSERT INTO users (id, email, password, name, role, "createdAt", "updatedAt")
-VALUES (
-  gen_random_uuid()::text,
-  'admin@example.com',
-  '$2a$10$YourHashedPasswordHere',  -- bcrypt hash required
-  'Admin User',
-  'ADMIN',
-  NOW(),
-  NOW()
-);
+```bash
+npx tsx -e "
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
+prisma.user.update({
+  where: { email: 'your-email@example.com' },
+  data: { role: 'ADMIN' }
+}).then(u => console.log('Updated:', u.email)).finally(() => prisma.\$disconnect());
 ```
 
 ## ❓ Troubleshooting
@@ -123,6 +107,7 @@ VALUES (
 
 ### "Permission denied error"
 - Check database connection
-- Ensure PostgreSQL service is running
-- Verify database user has proper permissions
+- Ensure MongoDB cluster is accessible
+- Verify IP whitelist includes your current IP
+- Check database user credentials
 

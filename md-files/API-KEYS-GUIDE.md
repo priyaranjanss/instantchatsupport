@@ -6,33 +6,25 @@ You need to update these API keys in your .env file:
 
 ---
 
-## 1️⃣ DATABASE_URL (PostgreSQL)
+## 1️⃣ DATABASE_URL (MongoDB)
 
-### PostgreSQL Installation on Windows:
+### MongoDB Atlas (Free Cloud)
 
-1. **Download PostgreSQL:**
-   - https://www.postgresql.org/download/windows/
-   - Run the installer
-   - Set a password (e.g., `postgres`)
+1. **Create an account:**
+   - https://www.mongodb.com/cloud/atlas
 
-2. **Create Database:**
-   ```bash
-   # Open pgAdmin or terminal:
-   psql -U postgres
-   CREATE DATABASE chatflow;
-   ```
+2. **Create a cluster:**
+   - Choose the free (M0) tier
+   - Select a cloud provider and region
 
-3. **Update .env file:**
+3. **Get Connection String:**
+   - Go to Database > Connect > Drivers
+   - Copy the connection string
+
+4. **Update .env file:**
    ```env
-   DATABASE_URL="postgresql://postgres:YourPassword@localhost:5432/chatflow"
+   DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/chatflow?retryWrites=true&w=majority"
    ```
-
-### Alternative: Supabase (Free Cloud)
-
-1. Go to https://supabase.com
-2. Create a new project
-3. Settings > Database > Connection String
-4. Copy the URI and paste it into .env
 
 ---
 
@@ -119,7 +111,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 To test chatbot features only:
 
 ```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/chatflow"
+DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/chatflow?retryWrites=true&w=majority"
 JWT_SECRET="test-secret-key-minimum-32-characters-long"
 OPENAI_API_KEY="sk-your-openai-key-here"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
@@ -165,9 +157,9 @@ You can add Stripe later.
 - Check for extra spaces or quotes
 
 ### "Cannot connect to database"
-- Is PostgreSQL running?
+- Is MongoDB cluster running (whitelist your IP)?
 - Is the password correct?
-- Was the database created?
+- Was the database name specified correctly?
 - Check connection string format
 
 ### "JWT_SECRET must be at least 32 characters"
@@ -218,5 +210,4 @@ Go to http://localhost:3000 and test!
 
 - **OpenAI Documentation**: https://platform.openai.com/docs
 - **Stripe Documentation**: https://stripe.com/docs
-- **PostgreSQL Documentation**: https://www.postgresql.org/docs/
-- **Supabase Documentation**: https://supabase.com/docs
+- **MongoDB Documentation**: https://www.mongodb.com/docs/

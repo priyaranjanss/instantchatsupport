@@ -113,7 +113,7 @@ const results = knowledgeBase.filter(entry =>
 
 ### ✅ **NOW (Full RAG System)**
 ```typescript
-// Semantic search with pgvector
+// Semantic search with cosine similarity
 const results = await semanticSearch(
   chatbotId, query, topK=5, minSimilarity=0.5
 );
@@ -254,7 +254,7 @@ Your RAG system is now **production-ready**!
 
 ### ✅ Completed Features
 
-1. ✅ pgvector + PostgreSQL installation
+1. ✅ Semantic search with MongoDB + cosine similarity
 2. ✅ OpenAI + Gemini embedding support
 3. ✅ Semantic search (RAG)
 4. ✅ Hybrid search (semantic + keyword)
