@@ -164,7 +164,7 @@ export default function LimitsPage() {
       <DashboardLayout>
         <div className="space-y-8">
           <div>
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+            <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
               Usage & Limits
             </h1>
             <p className="text-muted-foreground mt-2 text-lg">

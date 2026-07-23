@@ -214,10 +214,10 @@ export default function ChatbotKnowledgePage() {
                         </Button>
                         <div className="flex items-start justify-between">
                             <div>
-                                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                                <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
                                     {chatbot?.name || "Chatbot"}
                                 </h1>
-                                <p className="text-muted-foreground text-sm sm:text-base mt-1">
+                                <p className="text-size-muted mt-1">
                                     Train your chatbot with custom knowledge and information
                                 </p>
                             </div>

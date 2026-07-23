@@ -1,0 +1,90 @@
+import { prisma } from "@/lib/prisma";
+import { cache } from "react";
+import { getDefaultSiteName, resolveSiteName } from "@/lib/brand";
+import { brand } from "@/tailwind.config";
+import {
+  defaultSiteSettings,
+  type HomepageContent,
+  type SiteSettings,
+} from "@/lib/site-settings";
+import type { SiteSettings as SiteSettingsRecord } from "@prisma/client";
+
+function mapDbSettings(settings: SiteSettingsRecord): SiteSettings {
+  return {
+    siteName: resolveSiteName(settings.siteName),
+    siteDescription: settings.siteDescription || "",
+    keywords: settings.keywords || "",
+    googleAnalyticsId: settings.googleAnalyticsId || null,
+    logoUrl: settings.logoUrl || null,
+    faviconUrl: settings.faviconUrl || null,
+    copyright: settings.copyright || null,
+    contactEmail: settings.contactEmail || null,
+    contactPhone: settings.contactPhone || null,
+    contactAddress: settings.contactAddress || null,
+    contactWebsite: settings.contactWebsite || null,
+    appBaseUrl: settings.appBaseUrl || null,
+    socialMedia: (settings.socialMedia as SiteSettings["socialMedia"]) || null,
+    trialEnabled: settings.trialEnabled ?? true,
+    trialDays: settings.trialDays ?? 14,
+    homepageContent: (settings as SiteSettingsRecord & { homepageContent?: HomepageContent })
+      .homepageContent,
+  };
+}
+
+export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
+  try {
+    const settings = await prisma.siteSettings.findFirst({
+      orderBy: { createdAt: "asc" },
+    });
+    if (!settings) return defaultSiteSettings;
+    return mapDbSettings(settings);
+  } catch (error) {
+    console.error("Error fetching site settings:", error);
+    return defaultSiteSettings;
+  }
+});
+
+const defaultCreateData = {
+  siteName: getDefaultSiteName(),
+  primaryColor: brand.blue,
+  secondaryColor: brand.violet,
+  trialEnabled: true,
+  trialDays: 14,
+  trialReminderDays: 3,
+  trialReminderEnabled: true,
+};
+
+export async function getOrCreateSiteSettings(): Promise<SiteSettingsRecord> {
+  const all = await prisma.siteSettings.findMany({ orderBy: { createdAt: "asc" } });
+
+  if (all.length > 1) {
+    await prisma.siteSettings.deleteMany({
+      where: { id: { in: all.slice(1).map((s) => s.id) } },
+    });
+  }
+
+  const existing = all[0];
+  if (existing) return existing;
+
+  return prisma.siteSettings.create({ data: defaultCreateData });
+}
+
+function trimOrNull(value: unknown): string | null {
+  return typeof value === "string" ? value.trim() || null : null;
+}
+
+export function buildEditableSiteSettingsUpdate(body: Record<string, unknown>) {
+  return {
+    contactEmail: trimOrNull(body.contactEmail),
+    contactPhone: trimOrNull(body.contactPhone),
+    contactAddress: trimOrNull(body.contactAddress),
+    appBaseUrl: trimOrNull(body.appBaseUrl),
+    subscriptionPlans: body.subscriptionPlans ?? undefined,
+    trialEnabled: typeof body.trialEnabled === "boolean" ? body.trialEnabled : undefined,
+    trialDays: typeof body.trialDays === "number" ? body.trialDays : undefined,
+    trialReminderDays:
+      typeof body.trialReminderDays === "number" ? body.trialReminderDays : undefined,
+    trialReminderEnabled:
+      typeof body.trialReminderEnabled === "boolean" ? body.trialReminderEnabled : undefined,
+  };
+}

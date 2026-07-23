@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { getSiteSettings } from "@/lib/site-settings";
+import { getSiteSettings } from "@/lib/site-settings.server";
 import { getDefaultSiteName } from "@/lib/brand";
 import { brand } from "@/tailwind.config";
 

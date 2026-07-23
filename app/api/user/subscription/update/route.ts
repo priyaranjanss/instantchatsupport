@@ -1,10 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
+import {
+  demoWriteForbiddenResponse,
+  isDemoEmail,
+} from "@/lib/demo-credentials";
+import { refreshDemoAccess } from "@/lib/demo-sync";
 
 export async function POST(request: NextRequest) {
   try {
     const user = requireAuth(request);
+
+    if (isDemoEmail(user.email)) {
+      await refreshDemoAccess(user.userId, user.email);
+      return NextResponse.json(demoWriteForbiddenResponse(), { status: 403 });
+    }
+
     const { plan } = await request.json();
 
     if (!plan) {

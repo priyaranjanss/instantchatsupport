@@ -1,6 +1,17 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 
+export async function hashPassword(password: string): Promise<string> {
+  return bcrypt.hash(password, 10);
+}
+
+export async function comparePassword(
+  password: string,
+  hashedPassword: string
+): Promise<boolean> {
+  return bcrypt.compare(password, hashedPassword);
+}
+
 // JWT_SECRET check - required for security
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -38,17 +49,6 @@ export function verifyToken(token: string): JWTPayload | null {
   } catch (error) {
     return null;
   }
-}
-
-export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, 10);
-}
-
-export async function comparePassword(
-  password: string,
-  hashedPassword: string
-): Promise<boolean> {
-  return bcrypt.compare(password, hashedPassword);
 }
 
 

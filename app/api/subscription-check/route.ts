@@ -2,11 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe-client";
+import { isDemoEmail } from "@/lib/demo-credentials";
+import { refreshDemoAccess } from "@/lib/demo-sync";
 
 export async function GET(request: NextRequest) {
   try {
     const stripe = getStripe();
     const user = requireAuth(request);
+    const demoAccount = isDemoEmail(user.email);
+
+    if (demoAccount) {
+      await refreshDemoAccess(user.userId, user.email);
+    }
 
     // Check user's subscription
     let subscription = await prisma.subscription.findUnique({
@@ -22,6 +29,7 @@ export async function GET(request: NextRequest) {
         isExpired: false,
         hasRealPayment: false,
         isTrial: false,
+        isDemoAccount: demoAccount,
         message: "No active subscription found. Please select a plan."
       });
     }
@@ -31,7 +39,13 @@ export async function GET(request: NextRequest) {
       new Date() > new Date(subscription.currentPeriodEnd);
 
     // If expired and has Stripe subscription, check with Stripe
-    if (isExpired && subscription.stripeSubscriptionId && subscription.status === "ACTIVE") {
+    // Skip for demo accounts — their Pro plan is always admin-granted
+    if (
+      !demoAccount &&
+      isExpired &&
+      subscription.stripeSubscriptionId &&
+      subscription.status === "ACTIVE"
+    ) {
       try {
         const stripeSubscription = await stripe.subscriptions.retrieve(subscription.stripeSubscriptionId);
 
@@ -88,9 +102,12 @@ export async function GET(request: NextRequest) {
     // Access control:
     // FREE plan: Access only during trial (TRIALING), upgrade required after
     // Paid plans: Must be active + (Real payment OR admin grant) + Not expired
-    const hasAccess = subscription.plan === "FREE"
-      ? isActive && !finalIsExpired  // Simple check for FREE plan
-      : isActive && (hasRealPayment || isAdminGranted) && !finalIsExpired && isPaidPlan;
+    // Demo accounts: always full Pro access
+    const hasAccess = demoAccount
+      ? true
+      : subscription.plan === "FREE"
+        ? isActive && !finalIsExpired
+        : isActive && (hasRealPayment || isAdminGranted) && !finalIsExpired && isPaidPlan;
 
     return NextResponse.json({
       plan: subscription.plan,
@@ -100,6 +117,7 @@ export async function GET(request: NextRequest) {
       isExpired: finalIsExpired,
       hasRealPayment,
       isTrial: subscription.status === "TRIALING",
+      isDemoAccount: demoAccount,
       // Message for expired FREE trial users
       message: !hasAccess && subscription.plan === "FREE" && (finalIsExpired || subscription.status === "CANCELED")
         ? "Your free trial has ended. Please upgrade to a paid plan to continue using our services."

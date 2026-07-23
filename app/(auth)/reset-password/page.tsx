@@ -12,23 +12,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { MessageSquare, ArrowRight, Lock, CheckCircle2, XCircle } from "lucide-react";
 import { FormError } from "@/components/ui/alert";
 import { requestJson } from "@/lib/api-errors";
-import { useSiteSettings } from "@/components/site-settings-provider";
+import { siteConfig } from "@/lib/site-settings";
 
-function ResetPasswordContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const [token, setToken] = useState<string | null>(null);
+export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   
-  // Use site settings from context (server-side rendered)
-  const { settings } = useSiteSettings();
   const siteSettings = {
-    siteName: settings.siteName || "LaconAI",
-    logoUrl: settings.logoUrl || null,
+    siteName: siteConfig.siteName,
+    logoUrl: siteConfig.logoUrl,
   };
 
   useEffect(() => {
@@ -99,7 +94,7 @@ function ResetPasswordContent() {
               <div className="absolute inset-0 bg-brand-blue/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
           )}
-          <span className="text-3xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">{siteSettings.siteName}</span>
+          <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">{siteSettings.siteName}</span>
         </Link>
 
         <Card className="border-2 shadow-xl">
@@ -121,7 +116,7 @@ function ResetPasswordContent() {
                 )}
               </div>
             </div>
-            <CardTitle className="text-3xl font-bold">
+            <CardTitle className="text-size-page-title">
               {success ? "Password Reset!" : "Reset Your Password"}
             </CardTitle>
             <CardDescription className="text-base">

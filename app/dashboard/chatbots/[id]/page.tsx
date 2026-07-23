@@ -25,7 +25,6 @@ export default function ChatbotSettingsPage() {
   const [editingKnowledge, setEditingKnowledge] = useState<any>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [appBaseUrl, setAppBaseUrl] = useState<string>('');
-  const [isDemoMode, setIsDemoMode] = useState(false);
 
   // Appearance settings
   const [appearance, setAppearance] = useState({ ...DEFAULT_CHATBOT_APPEARANCE });
@@ -34,19 +33,6 @@ export default function ChatbotSettingsPage() {
     fetchChatbot();
     fetchKnowledge();
     fetchAppBaseUrl();
-    // Check if demo mode is enabled
-    const checkDemoMode = async () => {
-      try {
-        const res = await fetch("/api/demo-mode");
-        if (res.ok) {
-          const data = await res.json();
-          setIsDemoMode(data.isDemoMode || false);
-        }
-      } catch (error) {
-        console.error("Demo mode check error:", error);
-      }
-    };
-    checkDemoMode();
   }, []);
 
   const fetchAppBaseUrl = async () => {
@@ -266,7 +252,7 @@ export default function ChatbotSettingsPage() {
       <div className="space-y-6 sm:space-y-8 max-w-5xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex-1 min-w-0">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            <h1 className="text-size-page-title bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
               {chatbot.name}
             </h1>
             <p className="text-muted-foreground mt-1 sm:mt-2 text-sm sm:text-base lg:text-lg">
@@ -820,19 +806,13 @@ export default function ChatbotSettingsPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="model">AI Model</Label>
-                  {isDemoMode && (
-                    <p className="text-xs text-muted-foreground mb-1">
-                      AI Model cannot be changed in demo mode
-                    </p>
-                  )}
                   <select
                     id="model"
                     value={chatbot.aiModel}
                     onChange={(e) =>
                       setChatbot({ ...chatbot, aiModel: e.target.value })
                     }
-                    disabled={isDemoMode}
-                    className="w-full h-10 px-3 rounded-md border border-input bg-background disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full h-10 px-3 rounded-md border border-input bg-background"
                   >
                     <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
                     <option value="gpt-4">GPT-4</option>

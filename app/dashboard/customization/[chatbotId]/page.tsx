@@ -134,10 +134,10 @@ export default function ChatbotCustomizationPage() {
                                 <ArrowLeft className="h-5 w-5" />
                             </Button>
                             <div>
-                                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                                <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
                                     {chatbot?.name} - Widget Customization
                                 </h1>
-                                <p className="text-muted-foreground text-sm sm:text-base mt-1">
+                                <p className="text-size-muted mt-1">
                                     Customize your chatbot widget's appearance and style
                                 </p>
                             </div>

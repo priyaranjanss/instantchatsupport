@@ -64,7 +64,7 @@ export default function CompleteOnboarding() {
         <div className="min-h-screen flex items-center justify-center bg-background bg-brand-mesh p-4">
             <Card className="max-w-md w-full">
                 <CardHeader className="text-center">
-                    <CardTitle className="text-2xl">
+                    <CardTitle className="text-size-page-title">
                         {loading && "Setting up your trial..."}
                         {success && "Welcome aboard! 🎉"}
                         {error && "Setup Failed"}

@@ -16,6 +16,7 @@ export type SubscriptionState = {
   isExpired?: boolean;
   hasRealPayment?: boolean;
   isTrial?: boolean;
+  isDemoAccount?: boolean;
   message?: string;
 };
 

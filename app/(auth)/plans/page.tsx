@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Check, MessageSquare, CreditCard, Lock, ShieldCheck, Zap, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
-import { useSiteSettings } from "@/components/site-settings-provider";
+import { siteConfig } from "@/lib/site-settings";
 import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 
 interface SubscriptionPlan {
@@ -33,7 +33,7 @@ interface PlansData {
 
 function PlansContent() {
   const router = useRouter();
-  const { settings: siteSettings } = useSiteSettings();
+  const siteSettings = siteConfig;
   const [selectedPlan, setSelectedPlan] = useState<string>("STARTER");
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState<any>(null);
@@ -262,12 +262,12 @@ function PlansContent() {
           <div className="flex justify-center mb-6">
             <Link href="/" className="flex items-center space-x-2">
               <MessageSquare className="h-10 w-10 text-primary" />
-              <span className="text-3xl font-bold">{siteSettings.siteName || "LaconAI"}</span>
+              <span className="text-size-brand">{siteSettings.siteName || "LaconAI"}</span>
             </Link>
           </div>
 
           <div className="text-center mb-8">
-            <h1 className="text-3xl md:text-4xl font-bold mb-3 text-foreground">Choose Your Plan</h1>
+            <h1 className="landing-h2 mb-3 text-foreground">Choose Your Plan</h1>
             <p className="text-base text-muted-foreground max-w-2xl mx-auto">
               Select the plan that best fits your needs. Scale as you grow.
             </p>
@@ -377,7 +377,7 @@ function PlansContent() {
                 <Card className={`relative h-full flex flex-col transition-all duration-300 hover:shadow-lg ${selectedPlan === "STARTER" ? "border-primary border-2 shadow-lg scale-105" : "border-2"}`}>
                   <CardHeader className="pb-4">
                     <div className="flex items-center justify-between mb-2">
-                      <CardTitle className="text-xl font-bold">
+                      <CardTitle className="landing-h3">
                         {displayPlans.STARTER.name || "Starter"}
                       </CardTitle>
                       <Badge variant="default" className="bg-primary">Popular</Badge>
@@ -386,7 +386,7 @@ function PlansContent() {
                       <p className="text-sm text-muted-foreground mb-3">{displayPlans.STARTER.description}</p>
                     )}
                     <div className="flex items-baseline gap-1">
-                      <span className="text-4xl font-bold text-foreground">
+                      <span className="text-size-price text-foreground">
                         ${displayPlans.STARTER.price}
                       </span>
                       <span className="text-sm font-normal text-muted-foreground">/mo</span>
@@ -467,7 +467,7 @@ function PlansContent() {
                 <Card className={`relative h-full flex flex-col transition-all duration-300 hover:shadow-lg ${selectedPlan === "PROFESSIONAL" ? "border-primary border-2 shadow-lg scale-105" : "border-2"}`}>
                   <CardHeader className="pb-4">
                     <div className="flex items-center justify-between mb-2">
-                      <CardTitle className="text-xl font-bold">
+                      <CardTitle className="landing-h3">
                         {displayPlans.PROFESSIONAL.name || "Professional"}
                       </CardTitle>
                       <Badge variant="secondary" className="bg-primary/10 text-primary bg-primary/10 text-primary">Best Value</Badge>
@@ -476,7 +476,7 @@ function PlansContent() {
                       <p className="text-sm text-muted-foreground mb-3">{displayPlans.PROFESSIONAL.description}</p>
                     )}
                     <div className="flex items-baseline gap-1">
-                      <span className="text-4xl font-bold text-foreground">
+                      <span className="text-size-price text-foreground">
                         ${displayPlans.PROFESSIONAL.price}
                       </span>
                       <span className="text-sm font-normal text-muted-foreground">/mo</span>
@@ -556,7 +556,7 @@ function PlansContent() {
                 <Card className={`relative h-full flex flex-col transition-all duration-300 hover:shadow-lg ${selectedPlan === "ENTERPRISE" ? "border-primary border-2 shadow-lg scale-105" : "border-2"}`}>
                   <CardHeader className="pb-4">
                     <div className="flex items-center justify-between mb-2">
-                      <CardTitle className="text-xl font-bold">
+                      <CardTitle className="landing-h3">
                         {displayPlans.ENTERPRISE.name || "Enterprise"}
                       </CardTitle>
                     </div>
@@ -564,7 +564,7 @@ function PlansContent() {
                       <p className="text-sm text-muted-foreground mb-3">{displayPlans.ENTERPRISE.description}</p>
                     )}
                     <div className="flex items-baseline gap-1">
-                      <span className="text-4xl font-bold text-foreground">
+                      <span className="text-size-price text-foreground">
                         ${displayPlans.ENTERPRISE.price}
                       </span>
                       <span className="text-sm font-normal text-muted-foreground">/mo</span>

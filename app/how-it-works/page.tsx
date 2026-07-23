@@ -7,12 +7,11 @@ import PublicHeader from "@/components/public-header";
 import Footer from "@/components/footer";
 import SectionAmbientGlow from "@/components/section-ambient-glow";
 import { Button } from "@/components/ui/button";
-import { useSiteSettings } from "@/components/site-settings-provider";
+import { siteConfig } from "@/lib/site-settings";
 import { howItWorksPhases } from "@/lib/how-it-works-content";
 
 export default function HowItWorksPage() {
-  const { settings: siteSettings } = useSiteSettings();
-  const siteName = siteSettings.siteName || "LaconAI";
+  const siteName = siteConfig.siteName;
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -30,16 +29,16 @@ export default function HowItWorksPage() {
           <div
             className={`transition-all duration-700 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}
           >
-            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-brand-violet/50 bg-brand-violet/5 mb-6">
-              <Zap className="h-5 w-5 text-brand-violet" />
-              <span className="text-sm font-semibold tracking-wider uppercase text-brand-violet">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-violet/50 bg-brand-violet/5 mb-6">
+              <Zap className="h-3.5 w-3.5 text-brand-violet" />
+              <span className="text-size-badge text-brand-violet">
                 How It Works
               </span>
             </div>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight mb-5 text-gray-900">
+            <h1 className="text-size-hero-title mb-5">
               Simple Steps. Powerful Results.
             </h1>
-            <p className="text-base sm:text-lg md:text-xl text-gray-500 max-w-5xl mx-auto leading-relaxed">
+            <p className="text-size-sub-desc max-w-5xl mx-auto">
               Five clear phases take you from creating an account to a fully deployed AI chatbot — capturing leads,
               handling support, and improving continuously — without writing a single line of custom AI code.
             </p>
@@ -56,19 +55,19 @@ export default function HowItWorksPage() {
             return (
               <div key={phase.id} id={phase.id} className="scroll-mt-24">
                 {/* Phase header */}
-                <div className="mb-8 space-y-4">
+                <div className="mb-8 space-y-3">
                   <div
-                    className={`inline-flex items-center gap-2.5 px-4 py-2 rounded-full border ${phase.badgeClass}`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border ${phase.badgeClass}`}
                   >
-                    <PhaseIcon className={`h-5 w-5 ${phase.iconColor}`} />
-                    <span className={`text-sm font-semibold tracking-wider uppercase ${phase.accent}`}>
+                    <PhaseIcon className={`h-3.5 w-3.5 ${phase.iconColor}`} />
+                    <span className={`text-size-badge ${phase.accent}`}>
                       {phase.phase}
                     </span>
                   </div>
-                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-gray-900">
+                  <h2 className="text-size-sub-heading text-gray-900">
                     {phase.title}
                   </h2>
-                  <p className="text-lg text-gray-500 leading-relaxed max-w-3xl">{phase.description}</p>
+                  <p className="text-size-sub-desc max-w-3xl">{phase.description}</p>
                 </div>
 
                 {/* Steps grid */}
@@ -77,27 +76,27 @@ export default function HowItWorksPage() {
                     return (
                       <div
                         key={step.number}
-                        className="rounded-2xl border-2 border-gray-300 bg-white p-5 shadow-brand hover:shadow-brand-lg transition-shadow"
+                        className="rounded-2xl border-2 border-gray-300 bg-white p-4 shadow-brand hover:shadow-brand-lg transition-shadow"
                       >
                         {/* Step number + title */}
-                        <div className="flex items-center gap-3 mb-1.5">
+                        <div className="flex items-center gap-2.5 mb-1.5">
                           <div
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${phase.badgeClass} border`}
+                            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${phase.badgeClass} border`}
                           >
-                            <span className={`text-sm font-black ${phase.accent}`}>{step.number}</span>
+                            <span className={`text-xs font-black ${phase.accent}`}>{step.number}</span>
                           </div>
-                          <h3 className="font-semibold text-sm text-gray-900 leading-tight">{step.title}</h3>
+                          <h3 className="text-size-card-title leading-tight">{step.title}</h3>
                         </div>
-                        <p className="text-sm text-gray-500 leading-relaxed mb-4">{step.description}</p>
+                        <p className="text-size-card-body mb-3">{step.description}</p>
 
                         {/* Detail bullets */}
                         <ul className="space-y-1.5">
-                          {step.details.map((detail) => (
-                            <li key={detail} className="flex items-start gap-2">
+                          {step.details.map((detail, detailIndex) => (
+                            <li key={`${step.number}-${detailIndex}`} className="flex items-start gap-2">
                               <CheckCircle2
                                 className={`h-4 w-4 shrink-0 mt-0.5 ${phase.iconColor}`}
                               />
-                              <span className="text-xs text-gray-500 leading-relaxed">{detail}</span>
+                              <span className="text-size-card-list">{detail}</span>
                             </li>
                           ))}
                         </ul>
@@ -128,17 +127,17 @@ export default function HowItWorksPage() {
       >
         <SectionAmbientGlow primary="bg-brand-blue/10" secondary="bg-brand-cyan/10" />
         <div className="container mx-auto px-4 relative z-10 text-center max-w-3xl">
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4 text-gray-900">
+          <h2 className="text-size-sub-heading text-gray-900 mb-4">
             Ready to see it in action?
           </h2>
-          <p className="text-lg text-gray-500 mb-8 leading-relaxed">
+          <p className="text-size-sub-desc mb-8">
             Start your free trial and go from zero to live AI support in under 10 minutes — no credit card required.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link href="/register" className="inline-block">
               <Button
                 variant="ghost"
-                className="rounded-full h-12 px-7 font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue text-white"
+                className="rounded-full h-11 px-7 text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue text-white"
               >
                 Start Free Trial
                 <ArrowRight className="ml-2 h-4 w-4" />
@@ -147,7 +146,7 @@ export default function HowItWorksPage() {
             <Link href="/features" className="inline-block">
               <Button
                 variant="ghost"
-                className="rounded-full h-12 px-7 font-semibold bg-white text-brand-blue border-2 border-brand-blue/30 transition-all hover:bg-brand-blue/10 hover:border-brand-blue/70"
+                className="rounded-full h-11 px-7 text-sm font-semibold bg-white text-brand-blue border-2 border-brand-blue/30 transition-all hover:bg-brand-blue/10 hover:border-brand-blue/70"
               >
                 Explore Features
               </Button>

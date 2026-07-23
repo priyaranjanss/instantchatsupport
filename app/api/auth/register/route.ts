@@ -5,6 +5,7 @@ import { sendVerificationEmail } from "@/lib/email";
 import { ROLES, normalizeEmail, assertSignupRoleMatch } from "@/lib/roles";
 import { apiErrorResponse } from "@/lib/api-errors";
 import { findUserByEmail } from "@/lib/user-lookup";
+import { isDemoEmail } from "@/lib/demo-credentials";
 import crypto from "crypto";
 
 export async function POST(request: NextRequest) {
@@ -15,6 +16,16 @@ export async function POST(request: NextRequest) {
     if (!normalizedEmail || !password) {
       return NextResponse.json(
         { error: "Email and password are required" },
+        { status: 400 }
+      );
+    }
+
+    if (isDemoEmail(normalizedEmail)) {
+      return NextResponse.json(
+        {
+          error:
+            "This email is reserved for the public demo. Please use a different email, or sign in with the demo account.",
+        },
         { status: 400 }
       );
     }

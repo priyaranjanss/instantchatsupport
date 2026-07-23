@@ -1,17 +1,23 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, AlertDescription, FormError } from "@/components/ui/alert";
-import { MessageSquare, ArrowRight, CheckCircle2, Sparkles, TrendingUp, AlertCircle } from "lucide-react";
-import { useSiteSettings } from "@/components/site-settings-provider";
-import { DemoCredentialsInfo } from "@/components/demo-credentials-info";
+import { FormError } from "@/components/ui/alert";
+import {
+  MessageSquare,
+  ArrowRight,
+  Sparkles,
+  Mail,
+  Rocket,
+  Clock,
+  TrendingUp,
+} from "lucide-react";
+import { siteConfig } from "@/lib/site-settings";
 import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
 import { requestJson } from "@/lib/api-errors";
 
@@ -25,39 +31,13 @@ export default function RegisterPage() {
   const [success, setSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [verificationUrl, setVerificationUrl] = useState("");
-  const [isDemoMode, setIsDemoMode] = useState(false);
-  
-  // Use site settings from context (server-side rendered)
-  const { settings } = useSiteSettings();
-  const siteSettings = {
-    siteName: settings.siteName || "LaconAI",
-    logoUrl: settings.logoUrl || null,
-  };
 
-  useEffect(() => {
-    const checkDemoMode = async () => {
-      try {
-        const res = await fetch("/api/demo-mode");
-        if (res.ok) {
-          const data = await res.json();
-          setIsDemoMode(data.isDemoMode || false);
-        }
-      } catch (error) {
-        console.error("Demo mode check error:", error);
-      }
-    };
-    checkDemoMode();
-  }, []);
+  const siteName = siteConfig.siteName;
+  const logoUrl = siteConfig.logoUrl;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Block registration in demo mode
-    if (isDemoMode) {
-      setError("Registration is disabled in demo mode. Please use the provided demo accounts.");
-      return;
-    }
-    
+
     setError("");
     setSuccess(false);
     setVerificationUrl("");
@@ -92,252 +72,264 @@ export default function RegisterPage() {
     setLoading(false);
   };
 
+  const resetForm = () => {
+    setSuccess(false);
+    setName("");
+    setEmail("");
+    setPassword("");
+    setVerificationUrl("");
+  };
+
   return (
-    <div className="min-h-screen grid lg:grid-cols-2">
-      {/* Left Side - Info/Image */}
-      <div className="hidden lg:flex items-center justify-center p-12 bg-brand-hero relative overflow-hidden">
-        <div className="absolute inset-0 bg-grid-white/10 [mask-image:radial-gradient(white,transparent_70%)]" />
-        
-        <div className="relative z-10 max-w-lg text-white">
-          <h2 className="text-4xl font-bold mb-6">
-            Start Today, Grow Tomorrow
-          </h2>
-          <p className="text-lg mb-8 text-white/90">
-            Thousands of businesses have automated their customer support with {siteSettings.siteName} and grown.
-          </p>
-          
-          <div className="space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-semibold mb-1">Start Free</h3>
-                <p className="text-sm text-white/80">No credit card required, start immediately</p>
-              </div>
-            </div>
-            
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-semibold mb-1">Ready in 5 Minutes</h3>
-                <p className="text-sm text-white/80">Quick setup, ready to use instantly</p>
-              </div>
-            </div>
-            
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center shrink-0">
-                <TrendingUp className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-semibold mb-1">40% More Conversion</h3>
-                <p className="text-sm text-white/80">Average user conversion increase</p>
-              </div>
-            </div>
-          </div>
-        </div>
+    <div className="h-dvh max-h-dvh flex flex-col bg-white overflow-hidden relative">
+      <div className="absolute inset-0 pointer-events-none section-zone-violet" aria-hidden>
+        <div className="absolute top-[8%] right-[6%] w-[18rem] h-[18rem] bg-brand-violet/14 rounded-full blur-[90px]" />
+        <div className="absolute top-[18%] left-[8%] w-[20rem] h-[20rem] bg-brand-blue/12 rounded-full blur-[100px]" />
+        <div className="absolute bottom-[8%] right-[30%] w-[16rem] h-[16rem] bg-brand-cyan/10 rounded-full blur-[80px]" />
       </div>
 
-      {/* Right Side - Form */}
-      <div className="flex items-center justify-center px-4 py-12 bg-background bg-brand-mesh">
-        <div className="w-full max-w-md">
-          <Link href="/" className="flex items-center justify-center space-x-2 mb-8 group">
-            {siteSettings.logoUrl ? (
-              <>
-                <div className="relative h-10 w-auto">
-                  <Image 
-                    src={siteSettings.logoUrl} 
-                    alt={siteSettings.siteName}
-                    width={120}
-                    height={40}
-                    className="h-10 w-auto object-contain"
-                  />
-                </div>
-                <span className="text-3xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
-                  {siteSettings.siteName}
-                </span>
-              </>
-            ) : (
-              <>
-                <div className="relative">
-                  <MessageSquare className="h-10 w-10 text-brand-blue transition-transform group-hover:scale-110" />
-                  <div className="absolute inset-0 bg-brand-blue/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-                <span className="text-3xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
-                  {siteSettings.siteName}
-                </span>
-              </>
-            )}
-          </Link>
+      <div className="relative z-10 flex-1 grid lg:grid-cols-2 min-h-0 w-full max-w-6xl xl:max-w-7xl mx-auto px-6 sm:px-10 lg:px-12">
+        {/* Form panel — left */}
+        <div className="flex items-center justify-center px-2 py-8 sm:px-4 min-h-0 overflow-y-auto">
+          <div className="w-full max-w-md my-auto">
+            <div className="rounded-2xl border-2 border-gray-200 bg-white p-5 sm:p-7 shadow-brand">
+              <Link href="/" className="flex items-center justify-center gap-2.5 mb-5 group">
+                {logoUrl ? (
+                  <>
+                    <div className="relative h-8 w-auto flex-shrink-0">
+                      <Image
+                        src={logoUrl}
+                        alt={siteName}
+                        width={120}
+                        height={32}
+                        className="h-8 w-auto object-contain"
+                      />
+                    </div>
+                    <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                      {siteName}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <MessageSquare className="h-8 w-8 text-brand-blue transition-transform group-hover:scale-110" />
+                    <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                      {siteName}
+                    </span>
+                  </>
+                )}
+              </Link>
 
-          <Card className="border-2 shadow-xl">
-            <CardHeader className="space-y-1 text-center">
-              <CardTitle className="text-3xl font-bold">Create Account</CardTitle>
-              <CardDescription className="text-base">
-                Start with a free trial, no credit card required
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+              <div className="mb-5 text-center space-y-1">
+                <h2 className="text-size-page-title text-gray-900">Create account</h2>
+                <p className="text-size-muted">
+                  Start your free trial — no credit card required.
+                </p>
+              </div>
 
-              {isDemoMode && (
-                <div className="mb-5 space-y-3">
-                  <Alert variant="warning">
-                    <AlertCircle />
-                    <AlertDescription>
-                      <strong>Demo Mode Active:</strong> Registration is disabled.
-                    </AlertDescription>
-                  </Alert>
-                  <DemoCredentialsInfo showLoginLink />
-                </div>
-              )}
               {success ? (
                 <div className="space-y-5">
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
-                    <div className="flex justify-center mb-4">
-                      <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center">
-                        <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                        </svg>
-                      </div>
+                  <div className="rounded-2xl border border-brand-emerald/30 bg-gradient-to-br from-brand-emerald/5 to-white p-5 text-center">
+                    <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-emerald/15 text-brand-emerald">
+                      <Mail className="h-7 w-7" />
                     </div>
-                    <h3 className="text-lg font-semibold text-green-900 mb-2">Check Your Email!</h3>
-                    <p className="text-sm text-green-800 mb-4">{successMessage}</p>
-                    <p className="text-xs text-green-700">
-                      We've sent a verification link to <strong>{email}</strong>
-                    </p>
-                    <p className="text-xs text-green-700 mt-2">
-                      Click the link in the email to verify your account and complete registration.
+                    <h3 className="text-size-card-title mb-1.5">Check your email</h3>
+                    <p className="text-size-card-body mb-3">{successMessage}</p>
+                    <p className="text-xs text-gray-500">
+                      We sent a verification link to{" "}
+                      <span className="font-semibold text-gray-800">{email}</span>
                     </p>
                     {verificationUrl && (
-                      <div className="mt-4 p-3 bg-white border border-green-200 rounded-lg text-left">
-                        <p className="text-xs font-semibold text-green-900 mb-2">
+                      <div className="mt-4 rounded-xl border border-brand-emerald/20 bg-white p-3 text-left">
+                        <p className="text-xs font-semibold text-gray-900 mb-2">
                           Email not delivered? Verify directly:
                         </p>
                         <a
                           href={verificationUrl}
-                          className="text-xs text-primary break-all hover:underline"
+                          className="text-xs text-brand-blue break-all hover:underline"
                         >
                           {verificationUrl}
                         </a>
-                        <Button asChild className="w-full mt-3" size="sm">
+                        <Button
+                          asChild
+                          variant="ghost"
+                          size="sm"
+                          className="w-full mt-3 h-9 rounded-full text-sm font-semibold bg-gradient-to-r from-brand-green to-brand-teal text-white hover:bg-transparent hover:opacity-95"
+                        >
                           <a href={verificationUrl}>Verify Email Now</a>
                         </Button>
                       </div>
                     )}
                   </div>
-                  <div className="text-center space-y-2">
-                    <p className="text-sm text-muted-foreground">
-                      Didn't receive the email? Check your spam folder or
-                    </p>
+
+                  <div className="space-y-2">
                     <Button
                       variant="outline"
-                      onClick={() => {
-                        setSuccess(false);
-                        setName("");
-                        setEmail("");
-                        setPassword("");
-                        setVerificationUrl("");
-                      }}
-                      className="w-full"
+                      onClick={resetForm}
+                      className="w-full h-10 rounded-full border-gray-200"
                     >
-                      Try Again
+                      Try again
                     </Button>
-                    <Link href="/login">
-                      <Button variant="ghost" className="w-full">
-                        Go to Login
+                    <Link href="/login" className="block">
+                      <Button
+                        variant="ghost"
+                        className="w-full h-10 rounded-full text-brand-blue hover:bg-brand-blue/5 hover:text-brand-blue"
+                      >
+                        Go to login
                       </Button>
                     </Link>
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-5">
+                <form onSubmit={handleSubmit} className="space-y-3.5">
                   {error && <FormError>{error}</FormError>}
 
-                <div className="space-y-2">
-                  <Label htmlFor="name" className="text-sm font-semibold">Full Name</Label>
-                  <Input
-                    id="name"
-                    type="text"
-                    placeholder="Your full name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                    className="h-11"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="email" className="text-sm font-semibold">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="example@email.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    className="h-11"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="password" className="text-sm font-semibold">Password</Label>
-                  <PasswordInput
-                    id="password"
-                    placeholder="At least 6 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    minLength={6}
-                    className="h-11"
-                  />
-                </div>
-
-                <Button 
-                  type="submit" 
-                  className="w-full h-11 text-base font-semibold shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all group" 
-                  disabled={loading || isDemoMode}
-                >
-                  {loading
-                    ? "Creating account..."
-                    : isDemoMode
-                      ? "Registration Disabled"
-                      : "Create Admin Account"}
-                  {!loading && !isDemoMode && <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />}
-                </Button>
-
-                <p className="text-xs text-center text-muted-foreground">
-                  By signing up, you agree to our{" "}
-                  <Link href="/terms-of-service" className="text-primary hover:underline">
-                    Terms of Service
-                  </Link>
-                  {" "}and{" "}
-                  <Link href="/privacy-policy" className="text-primary hover:underline">
-                    Privacy Policy
-                  </Link>
-                  .
-                </p>
-
-                <div className="relative my-6">
-                  <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t"></div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="name" className="text-sm font-semibold text-gray-900">
+                      Full name
+                    </Label>
+                    <Input
+                      id="name"
+                      type="text"
+                      placeholder="Your full name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                      autoComplete="name"
+                      className="h-11 rounded-xl border-gray-200 focus-visible:ring-brand-blue"
+                    />
                   </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">or</span>
-                  </div>
-                </div>
 
-                <div className="text-center text-sm">
-                  Already have an account?{" "}
-                  <Link href="/login" className="text-primary hover:underline font-semibold">
-                    Sign In
-                  </Link>
-                </div>
-              </form>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="email" className="text-sm font-semibold text-gray-900">
+                      Email
+                    </Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="example@email.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      autoComplete="email"
+                      className="h-11 rounded-xl border-gray-200 focus-visible:ring-brand-blue"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="password" className="text-sm font-semibold text-gray-900">
+                      Password
+                    </Label>
+                    <PasswordInput
+                      id="password"
+                      placeholder="At least 6 characters"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      minLength={6}
+                      autoComplete="new-password"
+                      className="h-11 rounded-xl border-gray-200 focus-visible:ring-brand-blue"
+                    />
+                  </div>
+
+                  <Button
+                    type="submit"
+                    variant="ghost"
+                    disabled={loading}
+                    className="w-full h-11 rounded-full text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-violet to-brand-blue text-white shadow-brand-glow group"
+                  >
+                    {loading ? "Creating account..." : "Create account"}
+                    {!loading && (
+                      <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+                    )}
+                  </Button>
+
+                  <p className="text-xs text-center text-gray-500 leading-relaxed">
+                    By signing up, you agree to our{" "}
+                    <Link
+                      href="/terms-of-service"
+                      className="font-medium text-brand-blue hover:underline"
+                    >
+                      Terms of Service
+                    </Link>{" "}
+                    and{" "}
+                    <Link
+                      href="/privacy-policy"
+                      className="font-medium text-brand-blue hover:underline"
+                    >
+                      Privacy Policy
+                    </Link>
+                    .
+                  </p>
+                </form>
               )}
-            </CardContent>
-          </Card>
+
+              {!success && (
+                <p className="mt-5 text-center text-sm text-gray-500">
+                  Already have an account?{" "}
+                  <Link
+                    href="/login"
+                    className="font-semibold text-brand-blue hover:text-brand-blue-dark transition-colors"
+                  >
+                    Sign in
+                  </Link>
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Visual panel — right */}
+        <div className="hidden lg:flex flex-col justify-center items-start px-2 sm:px-4 py-12 relative overflow-hidden min-h-0">
+          <div className="w-full max-w-lg space-y-7">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-violet/40 bg-brand-violet/5">
+              <Rocket className="h-3.5 w-3.5 text-brand-violet" />
+              <span className="text-size-badge text-brand-violet">Start free</span>
+            </div>
+
+            <div className="space-y-3">
+              <h1 className="text-size-sub-heading text-gray-900 md:text-[1.75rem] lg:text-[2rem]">
+                Launch AI support that{" "}
+                <span className="bg-gradient-to-r from-brand-violet to-brand-blue bg-clip-text text-transparent">
+                  feels on-brand
+                </span>
+              </h1>
+            </div>
+
+            <div className="space-y-4 max-w-md">
+              <p className="text-sm font-semibold text-gray-900 tracking-tight">
+                Why teams choose {siteName}
+              </p>
+              <ul className="space-y-3.5">
+                {[
+                  {
+                    icon: Clock,
+                    title: "Go live in minutes",
+                    body: "Free trial with no credit card — create a bot, add knowledge, and embed the widget.",
+                  },
+                  {
+                    icon: Sparkles,
+                    title: "Production-ready AI",
+                    body: "GPT and Gemini assistants with instructions, brand voice, and knowledge-base modes.",
+                  },
+                  {
+                    icon: TrendingUp,
+                    title: "Built to scale with you",
+                    body: "Handle growing chat volume while keeping response quality and team workflows intact.",
+                  },
+                ].map(({ icon: Icon, title, body }) => (
+                  <li key={title} className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-brand-violet/10 text-brand-violet shrink-0">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-sm font-semibold text-gray-900">{title}</p>
+                      <p className="text-size-card-body">{body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
       </div>
     </div>

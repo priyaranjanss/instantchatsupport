@@ -2,11 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe-client";
+import { demoWriteForbiddenResponse, isDemoEmail } from "@/lib/demo-credentials";
 
 export async function POST(request: NextRequest) {
   try {
     const stripe = getStripe();
     const user = requireAuth(request);
+
+    if (isDemoEmail(user.email)) {
+      return NextResponse.json(demoWriteForbiddenResponse(), { status: 403 });
+    }
+
     const { priceId, planName } = await request.json();
 
     if (!priceId) {

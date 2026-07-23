@@ -102,10 +102,10 @@ export default function SelectPlan() {
             <div className="max-w-6xl mx-auto">
                 {/* Header */}
                 <div className="text-center mb-12">
-                    <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent mb-4">
+                    <h1 className="landing-h2 bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent mb-4">
                         Choose Your Plan
                     </h1>
-                    <p className="text-lg text-muted-foreground">
+                    <p className="text-size-muted">
                         {trialSettings.enabled
                             ? `Start with a ${trialSettings.days}-day free trial. No charges until trial ends.`
                             : "Select a plan to get started immediately."}
@@ -137,9 +137,9 @@ export default function SelectPlan() {
                                     <div className={`inline-flex p-3 rounded-full bg-gradient-to-r ${plan.gradient} mx-auto mb-4`}>
                                         <Icon className="h-8 w-8 text-white" />
                                     </div>
-                                    <CardTitle className="text-2xl">{plan.displayName}</CardTitle>
+                                    <CardTitle className="landing-h3">{plan.displayName}</CardTitle>
                                     <div className="mt-4">
-                                        <span className="text-4xl font-bold">${plan.price}</span>
+                                        <span className="text-size-price">${plan.price}</span>
                                         <span className="text-muted-foreground">/month</span>
                                     </div>
                                     <p className="text-sm text-primary font-semibold mt-2">
@@ -181,7 +181,7 @@ export default function SelectPlan() {
                         onClick={handleContinue}
                         disabled={!selectedPlan || loading}
                         size="lg"
-                        className="bg-gradient-to-r from-primary to-accent hover:opacity-90 text-white px-12 py-6 text-lg"
+                        className="bg-gradient-to-r from-primary to-accent hover:opacity-90 text-white px-12 py-6 text-sm"
                     >
                         {loading ? "Loading..." : "Continue to Payment"}
                     </Button>

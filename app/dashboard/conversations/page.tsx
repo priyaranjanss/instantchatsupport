@@ -521,7 +521,7 @@ export default function ConversationsPage() {
           {/* Compact Header */}
           <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0 flex-wrap sm:flex-nowrap px-3 sm:px-4 lg:px-5">
             <div className="flex-1 min-w-0">
-              <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+              <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
                 Conversations
               </h1>
           </div>

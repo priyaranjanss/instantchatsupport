@@ -83,7 +83,7 @@ export default function NotFound() {
           <span className="text-xs font-semibold tracking-wider uppercase text-brand-pink">Oops! Page Not Found</span>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 mb-3">
+        <h1 className="landing-h2 mb-3">
           Looks like this page wandered off
         </h1>
         <p className="text-gray-500 leading-relaxed mb-8 text-sm sm:text-base">

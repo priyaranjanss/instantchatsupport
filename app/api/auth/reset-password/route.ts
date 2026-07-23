@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth";
 import { apiErrorResponse } from "@/lib/api-errors";
 import { findUserByPasswordResetToken } from "@/lib/user-lookup";
+import { demoWriteForbiddenResponse, isDemoEmail } from "@/lib/demo-credentials";
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,6 +31,10 @@ export async function POST(request: NextRequest) {
         { error: "Invalid or expired reset token" },
         { status: 400 }
       );
+    }
+
+    if (isDemoEmail(user.email)) {
+      return NextResponse.json(demoWriteForbiddenResponse(), { status: 403 });
     }
 
     // Check if token is expired
@@ -69,9 +74,3 @@ export async function POST(request: NextRequest) {
     return apiErrorResponse(error, "Password reset failed");
   }
 }
-
-
-
-
-
-

@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { MessageSquare, ArrowRight, Mail, CheckCircle2 } from "lucide-react";
 import { FormError } from "@/components/ui/alert";
 import { requestJson } from "@/lib/api-errors";
-import { useSiteSettings } from "@/components/site-settings-provider";
+import { siteConfig } from "@/lib/site-settings";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -18,11 +18,9 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   
-  // Use site settings from context (server-side rendered)
-  const { settings } = useSiteSettings();
   const siteSettings = {
-    siteName: settings.siteName || "LaconAI",
-    logoUrl: settings.logoUrl || null,
+    siteName: siteConfig.siteName,
+    logoUrl: siteConfig.logoUrl,
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -67,7 +65,7 @@ export default function ForgotPasswordPage() {
               <div className="absolute inset-0 bg-brand-blue/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
           )}
-          <span className="text-3xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">{siteSettings.siteName}</span>
+          <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">{siteSettings.siteName}</span>
         </Link>
 
         <Card className="border-2 shadow-xl">
@@ -77,8 +75,8 @@ export default function ForgotPasswordPage() {
                 <Mail className="w-full h-full text-white" />
               </div>
             </div>
-            <CardTitle className="text-3xl font-bold">Forgot Password?</CardTitle>
-            <CardDescription className="text-base">
+            <CardTitle className="text-size-page-title">Forgot Password?</CardTitle>
+            <CardDescription className="text-sm">
               {success 
                 ? "Check your email for reset instructions"
                 : "Enter your email address and we'll send you a link to reset your password"
@@ -92,7 +90,7 @@ export default function ForgotPasswordPage() {
                   <div className="flex justify-center mb-4">
                     <CheckCircle2 className="w-12 h-12 text-green-600" />
                   </div>
-                  <h3 className="text-lg font-semibold text-green-900 mb-2">Email Sent!</h3>
+                  <h3 className="text-size-section-title text-green-900 mb-2">Email Sent!</h3>
                   <p className="text-sm text-green-800 mb-4">
                     We've sent a password reset link to <strong>{email}</strong>
                   </p>
@@ -143,7 +141,7 @@ export default function ForgotPasswordPage() {
 
                 <Button 
                   type="submit" 
-                  className="w-full h-11 text-base font-semibold shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all group" 
+                  className="w-full h-11 text-sm font-semibold shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all group" 
                   disabled={loading}
                 >
                   {loading ? "Sending..." : "Send Reset Link"}

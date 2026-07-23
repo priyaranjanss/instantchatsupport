@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import { getSiteSettings } from "@/lib/site-settings";
+import { getSiteSettings } from "@/lib/site-settings.server";
 import { getDefaultSiteName } from "@/lib/brand";
 import Script from "next/script";
 import { SiteSettingsProvider } from "@/components/site-settings-provider";

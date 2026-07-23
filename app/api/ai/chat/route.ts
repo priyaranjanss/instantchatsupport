@@ -1634,7 +1634,7 @@ LEAD CAPTURE DETECTION:
                 await sendReturnTicketEmail(customerEmail, customerName, ticket.id, productName, returnReason, chatbotId);
               } catch (e) { console.error('Email send failed', e); }
 
-              const { getSiteSettings } = await import('@/lib/site-settings');
+              const { getSiteSettings } = await import('@/lib/site-settings.server');
               const siteSettings = await getSiteSettings();
               const appUrl = siteSettings.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
               const queryParams = new URLSearchParams({
@@ -1783,7 +1783,7 @@ LEAD CAPTURE DETECTION:
                   console.error('Email send failed', e);
                 }
 
-                const { getSiteSettings } = await import('@/lib/site-settings');
+                const { getSiteSettings } = await import('@/lib/site-settings.server');
                 const siteSettings = await getSiteSettings();
                 const appUrl = siteSettings.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
                 const queryParams = new URLSearchParams({

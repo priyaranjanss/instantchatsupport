@@ -156,157 +156,111 @@ export default function SuperAdminDashboardPage() {
 
   return (
     <SuperAdminLayout>
-      <div className="space-y-6 sm:space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex-1 min-w-0">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
-              Super Admin Dashboard
-            </h1>
-            <p className="text-muted-foreground mt-1 sm:mt-2 text-sm sm:text-base lg:text-lg">
-              View and manage platform admins, subscriptions, and settings
-            </p>
-          </div>
-          <div className="flex gap-2 sm:gap-3">
-            <Button variant="outline" className="font-medium text-xs sm:text-sm">
-              Download Report
-            </Button>
-          </div>
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900 sm:text-[1.65rem]">Dashboard</h1>
+          <p className="mt-1 text-sm text-gray-500">Platform overview — admins, subscriptions, and revenue.</p>
         </div>
 
-        <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
-          {statCards.map((stat, index) => {
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {statCards.map((stat) => {
             const Icon = stat.icon;
             return (
-              <Card key={stat.title} className="relative overflow-hidden border-2 hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-                <div className={`absolute inset-0 bg-gradient-to-br ${stat.gradient} opacity-5`} />
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-semibold text-muted-foreground">
-                    {stat.title}
-                  </CardTitle>
-                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${stat.gradient} p-2.5 shadow-lg`}>
-                    <Icon className="w-full h-full text-white" />
+              <div key={stat.title} className="rounded-xl border border-gray-200/80 bg-white p-5 shadow-sm">
+                <div className="flex items-start justify-between">
+                  <p className="text-sm font-medium text-gray-500">{stat.title}</p>
+                  <div className={`flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br ${stat.gradient}`}>
+                    <Icon className="h-[18px] w-[18px] text-white" />
                   </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-bold mb-1">{stat.value}</div>
-                  <p className="text-xs text-green-600 font-medium">
-                    {stat.change} from last month
-                  </p>
-                  {stat.description && (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {stat.description}
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
+                </div>
+                <p className="mt-3 text-3xl font-semibold tracking-tight text-gray-900">{stat.value}</p>
+                <p className="mt-1 text-xs text-gray-400">{stat.description}</p>
+              </div>
             );
           })}
         </div>
 
-        <Card className="border-2">
-          <CardHeader>
-            <CardTitle className="text-xl sm:text-2xl">Quick Access</CardTitle>
+        <Card className="border-gray-200/80 bg-white shadow-sm">
+          <CardHeader className="border-b border-gray-100 pb-4">
+            <CardTitle className="text-base font-semibold text-gray-900">Quick access</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
-              {[
-                { title: "Manage Admins", desc: "View and edit all platform admins", gradient: "from-blue-500 to-cyan-500", href: "/super-admin/admins" },
-                { title: "Manage Subscriptions", desc: "Control admin subscriptions", gradient: "from-primary to-accent", href: "/super-admin/subscriptions" },
-                { title: "Page Editor", desc: "Edit homepage and legal content", gradient: "from-green-500 to-emerald-500", href: "/super-admin/landing-page" },
-                { title: "Support Tickets", desc: "Manage admin support requests", gradient: "from-yellow-500 to-orange-500", href: "/super-admin/tickets" },
-              ].map((item, i) => (
-                <Link
-                  key={i}
-                  href={item.href}
-                  className="group relative p-6 border-2 rounded-xl hover:border-primary transition-all text-left overflow-hidden hover:shadow-lg hover:-translate-y-1 block"
-                >
-                  <div className={`absolute inset-0 bg-gradient-to-br ${item.gradient} opacity-0 group-hover:opacity-5 transition-opacity`} />
-                  <h3 className="font-bold mb-2 text-lg">{item.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {item.desc}
-                  </p>
-                </Link>
-              ))}
-            </div>
+          <CardContent className="grid gap-2 pt-4 sm:grid-cols-2">
+            {[
+              { title: "Manage Admins", href: "/super-admin/admins" },
+              { title: "Subscriptions", href: "/super-admin/subscriptions" },
+              { title: "Page Editor", href: "/super-admin/landing-page" },
+              { title: "Support Tickets", href: "/super-admin/tickets" },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="rounded-lg border border-gray-100 px-4 py-3 text-sm font-medium text-gray-700 transition-colors hover:border-brand-blue/20 hover:bg-brand-blue/5 hover:text-brand-blue"
+              >
+                {item.title}
+              </Link>
+            ))}
           </CardContent>
         </Card>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-          <Card className="border-2">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-lg sm:text-xl">Recent Admins</CardTitle>
-              <Link href="/super-admin/admins">
-                <Button variant="ghost" size="sm">View All</Button>
-              </Link>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card className="border-gray-200/80 bg-white shadow-sm">
+            <CardHeader className="flex flex-row items-center justify-between border-b border-gray-100 pb-4">
+              <CardTitle className="text-base font-semibold text-gray-900">Recent admins</CardTitle>
+              <Link href="/super-admin/admins"><Button variant="ghost" size="sm" className="text-brand-blue">View all</Button></Link>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
+            <CardContent className="pt-4">
+              <div className="space-y-2">
                 {recentUsers.length > 0 ? (
                   recentUsers.map((user) => {
                     const daysAgo = Math.floor((Date.now() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24));
-                    const initials = user.name ? user.name.substring(0, 2).toUpperCase() : user.email.substring(0, 2).toUpperCase();
                     return (
-                      <div key={user.id} className="flex items-center gap-4 p-3 rounded-lg hover:bg-muted/50 transition-colors">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-semibold shrink-0 text-xs">
-                          {initials}
+                      <div key={user.id} className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-gray-50">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-xs font-semibold text-brand-blue">
+                          {(user.name || user.email).substring(0, 2).toUpperCase()}
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-semibold truncate">{user.email}</p>
-                          <p className="text-sm text-muted-foreground">{user.plan} Plan</p>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-gray-900">{user.email}</p>
+                          <p className="text-xs text-gray-500">{user.plan} plan</p>
                         </div>
-                        <span className="text-xs text-muted-foreground whitespace-nowrap">
-                          {daysAgo === 0 ? 'Today' : daysAgo === 1 ? '1 day ago' : `${daysAgo} days ago`}
-                        </span>
+                        <span className="text-xs text-gray-400">{daysAgo === 0 ? "Today" : `${daysAgo}d ago`}</span>
                       </div>
                     );
                   })
                 ) : (
-                  <p className="text-sm text-muted-foreground text-center py-4">No recent users</p>
+                  <p className="py-6 text-center text-sm text-gray-500">No recent users</p>
                 )}
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-2">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-lg sm:text-xl">Recent Transactions</CardTitle>
-              <Link href="/super-admin/subscriptions">
-                <Button variant="ghost" size="sm">View All</Button>
-              </Link>
+          <Card className="border-gray-200/80 bg-white shadow-sm">
+            <CardHeader className="flex flex-row items-center justify-between border-b border-gray-100 pb-4">
+              <CardTitle className="text-base font-semibold text-gray-900">Recent transactions</CardTitle>
+              <Link href="/super-admin/subscriptions"><Button variant="ghost" size="sm" className="text-brand-blue">View all</Button></Link>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
+            <CardContent className="pt-4">
+              <div className="space-y-2">
                 {recentTransactions.length > 0 ? (
                   recentTransactions.map((transaction) => {
-                    const planNames: Record<string, string> = {
-                      FREE: 'Free Plan',
-                      STARTER: 'Starter Plan',
-                      PROFESSIONAL: 'Professional Plan',
-                      ENTERPRISE: 'Enterprise Plan',
-                    };
                     const daysAgo = Math.floor((Date.now() - new Date(transaction.createdAt).getTime()) / (1000 * 60 * 60 * 24));
                     return (
-                      <div key={transaction.id} className="flex items-center gap-4 p-3 rounded-lg hover:bg-muted/50 transition-colors">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center shrink-0">
-                          <DollarSign className="w-5 h-5 text-white" />
+                      <div key={transaction.id} className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-gray-50">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50">
+                          <DollarSign className="h-4 w-4 text-emerald-600" />
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-semibold">{planNames[transaction.plan] || transaction.plan}</p>
-                          <p className="text-sm text-muted-foreground truncate">{transaction.userEmail}</p>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-gray-900">{transaction.plan}</p>
+                          <p className="truncate text-xs text-gray-500">{transaction.userEmail}</p>
                         </div>
                         <div className="text-right">
-                          <span className="font-bold text-green-600 block">
-                            ${transaction.price}
-                          </span>
-                          <span className="text-xs text-muted-foreground whitespace-nowrap">
-                            {daysAgo === 0 ? 'Today' : daysAgo === 1 ? '1 day ago' : `${daysAgo} days ago`}
-                          </span>
+                          <p className="text-sm font-semibold text-emerald-600">${transaction.price}</p>
+                          <p className="text-xs text-gray-400">{daysAgo === 0 ? "Today" : `${daysAgo}d ago`}</p>
                         </div>
                       </div>
                     );
                   })
                 ) : (
-                  <p className="text-sm text-muted-foreground text-center py-4">No recent transactions</p>
+                  <p className="py-6 text-center text-sm text-gray-500">No recent transactions</p>
                 )}
               </div>
             </CardContent>

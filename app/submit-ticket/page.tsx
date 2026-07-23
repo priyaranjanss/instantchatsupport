@@ -101,7 +101,7 @@ export default function SubmitTicketPage() {
                                 <CheckCircle className="h-10 w-10" />
                             </div>
                         </div>
-                        <h2 className="text-3xl font-bold mb-3 bg-gradient-to-r from-green-600 to-green-800 bg-clip-text text-transparent">
+                        <h2 className="text-size-page-title mb-3 bg-gradient-to-r from-green-600 to-green-800 bg-clip-text text-transparent">
                             Ticket Submitted Successfully!
                         </h2>
                         <p className="text-muted-foreground mb-2 text-lg">
@@ -136,7 +136,7 @@ export default function SubmitTicketPage() {
                     <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-primary to-accent mb-4 shadow-lg">
                         <Ticket className="h-8 w-8 text-white" />
                     </div>
-                    <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                    <h1 className="text-size-page-title mb-2 bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
                         Submit a Support Ticket
                     </h1>
                     <p className="text-muted-foreground text-lg">
@@ -264,7 +264,15 @@ export default function SubmitTicketPage() {
                 {/* Footer */}
                 <div className="text-center mt-8">
                     <p className="text-sm text-muted-foreground">
-                        Need immediate assistance? Check our FAQ or contact us directly.
+                        Need immediate assistance?{" "}
+                        <a href="/#faq" className="text-brand-blue hover:underline">
+                            Check our FAQ
+                        </a>{" "}
+                        or{" "}
+                        <a href="/contact" className="text-brand-blue hover:underline">
+                            contact us
+                        </a>{" "}
+                        directly.
                     </p>
                 </div>
             </div>

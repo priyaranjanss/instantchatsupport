@@ -63,3 +63,4 @@ aicustomez-standalone.tar.gz
 tmp/
 temp/
 *.tmp
+.blackboxrules

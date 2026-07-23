@@ -14,9 +14,11 @@ if (!globalForPrisma.prisma) {
   globalForPrisma.prisma = prisma;
 }
 
-void import("@/lib/legacy-user-roles").then(({ scheduleLegacyRoleMigration }) => {
-  scheduleLegacyRoleMigration();
-});
+if (typeof window === "undefined") {
+  void import("@/lib/legacy-user-roles").then(({ scheduleLegacyRoleMigration }) => {
+    scheduleLegacyRoleMigration();
+  });
+}
 
 export async function ensurePrismaConnection() {
   try {

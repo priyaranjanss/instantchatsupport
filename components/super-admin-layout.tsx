@@ -3,22 +3,24 @@
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { isSuperAdmin } from "@/lib/roles";
 import {
   LayoutDashboard,
   Users,
   CreditCard,
   LogOut,
-  Shield,
+  MessageSquare,
   Settings,
   Ticket,
   Bell,
-  PanelLeftClose,
-  PanelLeftOpen,
   PencilLine,
   Menu,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { useSiteSettings } from "@/components/site-settings-provider";
 import NotificationDropdown from "@/components/notification-dropdown";
 
@@ -26,50 +28,70 @@ interface SuperAdminLayoutProps {
   children: React.ReactNode;
 }
 
+const navSections = [
+  {
+    label: "Main",
+    items: [{ href: "/super-admin", label: "Dashboard", icon: LayoutDashboard }],
+  },
+  {
+    label: "Platform",
+    items: [
+      { href: "/super-admin/admins", label: "Admins", icon: Users },
+      { href: "/super-admin/subscriptions", label: "Subscriptions", icon: CreditCard },
+    ],
+  },
+  {
+    label: "Content",
+    items: [
+      { href: "/super-admin/landing-page", label: "Page Editor", icon: PencilLine },
+      { href: "/super-admin/notifications", label: "Notifications", icon: Bell },
+    ],
+  },
+  {
+    label: "Account",
+    items: [
+      { href: "/super-admin/tickets", label: "Support Tickets", icon: Ticket },
+      { href: "/super-admin/settings", label: "Settings", icon: Settings },
+    ],
+  },
+];
+
 export default function SuperAdminLayout({ children }: SuperAdminLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(true);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-  let siteSettings;
+  let siteSettings = { siteName: "LaconAI", logoUrl: null as string | null };
   try {
-    const contextSettings = useSiteSettings();
+    const ctx = useSiteSettings();
     siteSettings = {
-      siteName: contextSettings.settings.siteName || "LaconAI",
-      logoUrl: contextSettings.settings.logoUrl || null,
+      siteName: ctx.settings.siteName || "LaconAI",
+      logoUrl: ctx.settings.logoUrl || null,
     };
-  } catch (error) {
-    console.warn("SiteSettingsProvider not available in SuperAdminLayout, using defaults");
-    siteSettings = {
-      siteName: "LaconAI",
-      logoUrl: null,
-    };
+  } catch {
+    /* defaults */
   }
+
+  const siteName = siteSettings.siteName;
 
   useEffect(() => {
     const mobile = window.innerWidth < 768;
     setIsMobile(mobile);
-    setSidebarOpen(!mobile);
-    const saved = localStorage.getItem("superAdminSidebarCollapsed");
-    if (saved !== null) setSidebarCollapsed(saved === "true");
+    setMobileSidebarOpen(!mobile);
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("superAdminSidebarCollapsed", sidebarCollapsed.toString());
-  }, [sidebarCollapsed]);
-
-  useEffect(() => {
-    const handleResize = () => {
+    const onResize = () => {
       const mobile = window.innerWidth < 768;
       setIsMobile(mobile);
-      setSidebarOpen(!mobile);
+      setMobileSidebarOpen(!mobile);
     };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, []);
 
   useEffect(() => {
@@ -78,15 +100,14 @@ export default function SuperAdminLayout({ children }: SuperAdminLayoutProps) {
       router.push("/login");
       return;
     }
-
     try {
       const payload = JSON.parse(atob(token.split(".")[1]));
       if (!isSuperAdmin(payload.role)) {
         router.push("/login");
         return;
       }
-      setUser({ email: payload.email, role: payload.role });
-    } catch (error) {
+      setUser({ email: payload.email, role: payload.role, name: payload.name });
+    } catch {
       router.push("/login");
     } finally {
       setLoading(false);
@@ -98,145 +119,174 @@ export default function SuperAdminLayout({ children }: SuperAdminLayoutProps) {
     router.push("/login");
   };
 
-  const superAdminNavItems = [
-    { href: "/super-admin", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/super-admin/admins", label: "Admins", icon: Users },
-    { href: "/super-admin/subscriptions", label: "Subscriptions", icon: CreditCard },
-    { href: "/super-admin/tickets", label: "Support Tickets", icon: Ticket },
-    { href: "/super-admin/landing-page", label: "Page Editor", icon: PencilLine },
-    { href: "/super-admin/notifications", label: "Notifications", icon: Bell },
-    { href: "/super-admin/settings", label: "Settings", icon: Settings },
-  ];
-
-  const sidebarWidthClass = sidebarCollapsed ? "md:w-[4.75rem]" : "md:w-64";
+  const isActive = (href: string) =>
+    pathname === href || (href !== "/super-admin" && pathname.startsWith(`${href}/`));
 
   if (loading || !user) {
     return (
-      <div className="flex h-screen items-center justify-center bg-background bg-brand-mesh">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-brand-blue border-t-transparent" />
+      <div className="flex h-screen items-center justify-center bg-[#f4f7fb]">
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-brand-blue border-t-transparent" />
       </div>
     );
   }
 
+  const sidebarContent = (
+    <>
+      <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 space-y-5">
+        {navSections.map((section) => (
+          <div key={section.label}>
+            <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+              {section.label}
+            </p>
+            <div className="space-y-0.5">
+              {section.items.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => isMobile && setMobileSidebarOpen(false)}
+                    className={`group flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors ${
+                      active
+                        ? "bg-brand-blue/10 text-brand-blue"
+                        : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                    }`}
+                  >
+                    <Icon
+                      className={`h-[18px] w-[18px] shrink-0 ${
+                        active ? "text-brand-blue" : "text-gray-400 group-hover:text-gray-600"
+                      }`}
+                    />
+                    <span className="flex-1 truncate">{item.label}</span>
+                    {!active && section.label !== "Main" && (
+                      <ChevronRight className="h-3.5 w-3.5 text-gray-300 opacity-0 group-hover:opacity-100" />
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className="shrink-0 border-t border-gray-100 p-3">
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setUserMenuOpen((o) => !o)}
+            className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-gray-50"
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-blue/10 text-sm font-bold text-brand-blue">
+              {user.email?.[0]?.toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-gray-900">
+                {user.name || user.email?.split("@")[0]}
+              </p>
+              <p className="truncate text-xs text-gray-500">{user.email}</p>
+            </div>
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${
+                userMenuOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+          {userMenuOpen && (
+            <div className="absolute bottom-full left-0 right-0 z-50 mb-1 rounded-xl border border-gray-200 bg-white p-1 shadow-lg">
+              <button
+                type="button"
+                onClick={() => {
+                  setUserMenuOpen(false);
+                  router.push("/super-admin/settings");
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                <Settings className="h-4 w-4" />
+                Settings
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+              >
+                <LogOut className="h-4 w-4" />
+                Sign out
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-background bg-brand-mesh">
-      <header className="relative z-50 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-brand-blue/10 bg-white/95 px-4 backdrop-blur-md sm:px-6">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+    <div className="flex h-screen flex-col overflow-hidden bg-[#f4f7fb]">
+      <header className="relative z-[60] flex h-14 shrink-0 border-b border-gray-300/80 bg-white">
+        <div className="flex min-w-0 flex-1 items-center gap-2 px-4 sm:gap-2.5 md:w-[260px] md:flex-none md:border-r md:border-gray-300/80 md:px-5">
           <Button
             variant="ghost"
             size="icon"
             className="h-9 w-9 shrink-0 rounded-lg md:hidden"
-            onClick={() => setSidebarOpen((o) => !o)}
+            onClick={() => setMobileSidebarOpen((open) => !open)}
             aria-label="Toggle menu"
           >
             <Menu className="h-5 w-5" />
           </Button>
-          <div className="min-w-0 md:hidden">
-            <p className="truncate text-base font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">{siteSettings.siteName}</p>
-            <p className="text-xs text-muted-foreground">Super Admin</p>
-          </div>
-          <Link href="/super-admin" className="hidden min-w-0 items-center gap-2.5 md:flex">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-blue to-brand-purple">
-              <Shield className="h-5 w-5 text-white" />
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">{siteSettings.siteName}</p>
-              <p className="text-xs text-muted-foreground">Super Admin Panel</p>
-            </div>
+          <Link href="/super-admin" className="flex min-w-0 items-center gap-2.5">
+            {siteSettings.logoUrl ? (
+              <Image
+                src={siteSettings.logoUrl}
+                alt={siteName}
+                width={120}
+                height={32}
+                className="h-7 w-auto max-w-[120px] object-contain sm:h-8 sm:max-w-[140px]"
+              />
+            ) : (
+              <MessageSquare className="h-6 w-6 shrink-0 text-brand-blue sm:h-7 sm:w-7" />
+            )}
+            <span className="truncate text-base font-semibold tracking-tight bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent sm:text-lg">
+              {siteName}
+            </span>
           </Link>
+          <Badge
+            variant="outline"
+            className="shrink-0 border-brand-blue/25 bg-brand-blue/5 text-[10px] font-semibold uppercase tracking-wide text-brand-blue"
+          >
+            Super Admin
+          </Badge>
         </div>
-        <NotificationDropdown />
+
+        <div className="flex flex-1 items-center justify-end gap-2 px-4 sm:px-6">
+          <NotificationDropdown />
+        </div>
       </header>
 
       <div className="relative flex min-h-0 flex-1">
-        {isMobile && sidebarOpen && (
+        {isMobile && mobileSidebarOpen && (
           <button
             type="button"
-            className="fixed inset-0 top-14 z-30 bg-black/40 md:hidden"
+            className="absolute inset-0 z-40 bg-black/30 md:hidden"
             aria-label="Close sidebar"
-            onClick={() => setSidebarOpen(false)}
+            onClick={() => setMobileSidebarOpen(false)}
           />
         )}
 
         <aside
           className={[
-            "flex flex-col border-r border-brand-blue/10 bg-white/95 shadow-brand backdrop-blur-md transition-[width,transform] duration-300",
-            "fixed bottom-0 left-0 top-14 z-40 w-[17.5rem]",
-            sidebarOpen ? "translate-x-0" : "-translate-x-full",
-            "md:relative md:top-0 md:translate-x-0 md:shrink-0",
-            sidebarWidthClass,
+            "relative z-50 flex w-[260px] flex-col border-r border-gray-300/80 bg-white transition-transform duration-300 ease-in-out",
+            "fixed bottom-0 left-0 top-14 md:static md:translate-x-0 md:shrink-0",
+            mobileSidebarOpen ? "translate-x-0" : "-translate-x-full",
           ].join(" ")}
         >
-          <div
-            className={`hidden h-16 shrink-0 items-center border-b border-brand-blue/10 md:flex ${sidebarCollapsed ? "justify-center px-2" : "justify-end px-4"
-              }`}
-          >
-            {!sidebarCollapsed ? (
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSidebarCollapsed(true)}>
-                <PanelLeftClose className="h-4 w-4 text-muted-foreground" />
-              </Button>
-            ) : (
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setSidebarCollapsed(false)}>
-                <PanelLeftOpen className="h-4 w-4 text-muted-foreground" />
-              </Button>
-            )}
-          </div>
-
-          <nav className={`min-h-0 flex-1 overflow-y-auto ${sidebarCollapsed ? "space-y-1 p-2" : "space-y-1 p-3"}`}>
-            {superAdminNavItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => isMobile && setSidebarOpen(false)}
-                  className={`flex items-center rounded-xl text-sm font-medium transition-all ${sidebarCollapsed ? "justify-center px-2 py-2.5" : "gap-3 px-3 py-2.5"
-                    } ${isActive ? "bg-gradient-to-r from-brand-blue to-brand-purple text-white shadow-brand-glow" : "text-muted-foreground hover:bg-brand-blue/8 hover:text-brand-blue"}`}
-                  title={sidebarCollapsed ? item.label : undefined}
-                >
-                  <Icon className="h-5 w-5 shrink-0" />
-                  {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className={`shrink-0 border-t border-brand-blue/10 ${sidebarCollapsed ? "p-2" : "p-3"}`}>
-            {sidebarCollapsed ? (
-              <div className="flex flex-col items-center gap-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand-blue to-brand-purple text-sm font-bold text-white">
-                  {user.email?.[0]?.toUpperCase()}
-                </div>
-                <Button variant="ghost" size="icon" className="h-8 w-8 hover:text-destructive" onClick={handleLogout}>
-                  <LogOut className="h-4 w-4" />
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-3 rounded-xl border border-brand-blue/10 p-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-blue to-brand-purple font-bold text-white">
-                    {user.email?.[0]?.toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{user.email}</p>
-                    <p className="text-xs text-muted-foreground">Super Admin</p>
-                  </div>
-                </div>
-                <Button variant="outline" className="w-full hover:text-destructive" onClick={handleLogout}>
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Sign out
-                </Button>
-              </div>
-            )}
-          </div>
+          {sidebarContent}
         </aside>
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <main className="flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain p-4 sm:p-5 lg:p-6 xl:p-8">
-            <div className="mx-auto flex w-full min-h-0 flex-1 flex-col max-w-[1600px]">{children}</div>
-          </main>
-        </div>
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto flex w-full min-h-0 flex-1 flex-col max-w-[1400px]">
+            {children}
+          </div>
+        </main>
       </div>
     </div>
   );

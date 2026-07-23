@@ -1,6 +1,8 @@
-import { prisma } from "@/lib/prisma";
-import { cache } from "react";
-import { getDefaultSiteName, resolveSiteName } from "@/lib/brand";
+import { getDefaultSiteName } from "@/lib/brand";
+import {
+  mergeSubscriptionPlans,
+  type SubscriptionPlansConfig,
+} from "@/lib/subscription-plan-defaults";
 
 export interface SiteSettings {
   siteName: string;
@@ -31,7 +33,7 @@ export interface SiteSettings {
 export interface CTA {
   text: string;
   url: string;
-  variant?: 'primary' | 'outline' | 'ghost';
+  variant?: "primary" | "outline" | "ghost";
   openInNewTab?: boolean;
 }
 
@@ -75,65 +77,81 @@ export interface HomepageContent {
   };
 }
 
-// Default settings fallback
-const defaultSettings: SiteSettings = {
+export type EditableSiteSettings = {
+  contactEmail: string | null;
+  contactPhone: string | null;
+  contactAddress: string | null;
+  appBaseUrl: string | null;
+  subscriptionPlans: SubscriptionPlansConfig;
+  trialEnabled: boolean;
+  trialDays: number;
+  trialReminderDays: number;
+  trialReminderEnabled: boolean;
+};
+
+export const defaultSiteSettings: SiteSettings = {
   siteName: getDefaultSiteName(),
-  siteDescription: "AI-powered customer support platform",
+  siteDescription: "AI-powered customer support platform that helps businesses grow and succeed.",
   keywords: "",
   googleAnalyticsId: null,
   logoUrl: null,
   faviconUrl: null,
   copyright: null,
-  contactEmail: null,
-  contactPhone: null,
-  contactAddress: null,
+  contactEmail: "support@laconai.com",
+  contactPhone: "+1 (555) 123-4567",
+  contactAddress: "123 Innovation Drive, Suite 100\nSan Francisco, CA 94105",
   contactWebsite: null,
   appBaseUrl: null,
-  socialMedia: null,
+  socialMedia: {
+    facebook: "https://facebook.com/laconai",
+    twitter: "https://twitter.com/laconai",
+    instagram: "https://instagram.com/laconai",
+    linkedin: "https://linkedin.com/company/laconai",
+  },
   trialEnabled: true,
   trialDays: 14,
 };
 
-// Fetch server-side site settings - returns from cache if called again within the same request via cache()
-export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
-  try {
-    // Get the first/oldest settings record (singleton pattern)
-    const settings = await prisma.siteSettings.findFirst({
-      orderBy: { createdAt: 'asc' }
-    });
+/** Static client-side fallback when DB settings are unavailable. */
+export const siteConfig = {
+  siteName: defaultSiteSettings.siteName,
+  siteDescription: defaultSiteSettings.siteDescription,
+  logoUrl: defaultSiteSettings.logoUrl,
+  contactEmail: defaultSiteSettings.contactEmail,
+  contactPhone: defaultSiteSettings.contactPhone,
+  contactAddress: defaultSiteSettings.contactAddress,
+  copyright: defaultSiteSettings.copyright,
+  socialMedia: defaultSiteSettings.socialMedia,
+  homepageContent: null as HomepageContent | null,
+  trialEnabled: defaultSiteSettings.trialEnabled,
+  trialDays: defaultSiteSettings.trialDays,
+};
 
-    if (!settings) {
-      return defaultSettings;
-    }
+export function mapEditableSiteSettings(data: unknown): EditableSiteSettings {
+  const source = (data ?? {}) as Partial<EditableSiteSettings>;
+  return {
+    contactEmail: source.contactEmail ?? null,
+    contactPhone: source.contactPhone ?? null,
+    contactAddress: source.contactAddress ?? null,
+    appBaseUrl: source.appBaseUrl ?? null,
+    subscriptionPlans: mergeSubscriptionPlans(source.subscriptionPlans),
+    trialEnabled: source.trialEnabled ?? true,
+    trialDays: source.trialDays ?? 14,
+    trialReminderDays: source.trialReminderDays ?? 3,
+    trialReminderEnabled: source.trialReminderEnabled ?? true,
+  };
+}
 
-    return {
-      siteName: resolveSiteName(settings.siteName),
-      siteDescription: settings.siteDescription || "",
-      keywords: settings.keywords || "",
-      googleAnalyticsId: ((settings as any).googleAnalyticsId as string | null) || null,
-      logoUrl: settings.logoUrl || null,
-      faviconUrl: settings.faviconUrl || null,
-      copyright: settings.copyright || null,
-      contactEmail: settings.contactEmail || null,
-      contactPhone: settings.contactPhone || null,
-      contactAddress: settings.contactAddress || null,
-      contactWebsite: settings.contactWebsite || null,
-      appBaseUrl: settings.appBaseUrl || null,
-      socialMedia: (settings.socialMedia as {
-        facebook?: string;
-        twitter?: string;
-        instagram?: string;
-        linkedin?: string;
-        youtube?: string;
-        github?: string;
-      } | null) || null,
-      trialEnabled: settings.trialEnabled ?? true,
-      trialDays: settings.trialDays ?? 14,
-      homepageContent: (settings as any).homepageContent || undefined,
-    };
-  } catch (error) {
-    console.error("Error fetching site settings:", error);
-    // Return default settings on error to prevent app crash
-    return defaultSettings;
-  }
-});
+export function serializeEditableSiteSettings(settings: EditableSiteSettings) {
+  return {
+    contactEmail: settings.contactEmail?.trim() || null,
+    contactPhone: settings.contactPhone?.trim() || null,
+    contactAddress: settings.contactAddress?.trim() || null,
+    appBaseUrl: settings.appBaseUrl?.trim() || null,
+    subscriptionPlans: settings.subscriptionPlans,
+    trialEnabled: settings.trialEnabled,
+    trialDays: settings.trialDays,
+    trialReminderDays: settings.trialReminderDays,
+    trialReminderEnabled: settings.trialReminderEnabled,
+  };
+}

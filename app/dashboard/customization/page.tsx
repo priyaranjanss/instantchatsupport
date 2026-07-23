@@ -40,10 +40,10 @@ export default function CustomizationPage() {
             <DashboardLayout>
                 <div className="space-y-6">
                     <div>
-                        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                        <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
                             Widget Customization
                         </h1>
-                        <p className="text-muted-foreground text-sm sm:text-base mt-1">
+                        <p className="text-size-muted mt-1">
                             Customize the appearance and style of your chatbot widgets
                         </p>
                     </div>

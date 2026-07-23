@@ -100,7 +100,7 @@ export default function OnboardingPayment() {
                             <CreditCard className="h-8 w-8 text-primary" />
                         </div>
                     </div>
-                    <CardTitle className="text-3xl">Complete Your Signup</CardTitle>
+                    <CardTitle className="text-size-page-title">Complete Your Signup</CardTitle>
                     <CardDescription className="text-base">
                         {trialSettings.enabled
                             ? `Add payment method to start your ${trialSettings.days}-day free trial`
@@ -110,10 +110,10 @@ export default function OnboardingPayment() {
                 <CardContent className="space-y-6">
                     {/* Selected Plan */}
                     <div className="bg-gradient-to-r from-secondary/60 to-background border-2 border-primary/20 rounded-lg p-6 text-center">
-                        <h3 className="text-2xl font-bold text-foreground mb-2">
+                        <h3 className="text-size-page-title text-foreground mb-2">
                             {planDetails.name} Plan
                         </h3>
-                        <div className="text-4xl font-bold text-primary mb-2">
+                        <div className="text-size-price text-primary mb-2">
                             ${planDetails.price}
                             <span className="text-base font-normal text-muted-foreground">/month</span>
                         </div>

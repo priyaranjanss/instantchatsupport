@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { sendPasswordResetEmail } from "@/lib/email";
 import { apiErrorResponse } from "@/lib/api-errors";
 import { findUserByEmail } from "@/lib/user-lookup";
+import { isDemoEmail } from "@/lib/demo-credentials";
 import crypto from "crypto";
 
 export async function POST(request: NextRequest) {
@@ -22,6 +23,13 @@ export async function POST(request: NextRequest) {
     // Always return success to prevent email enumeration
     // Don't reveal if email exists or not
     if (!user) {
+      return NextResponse.json({
+        message: "If an account with that email exists, we've sent a password reset link.",
+      });
+    }
+
+    // Demo credentials stay fixed for public try-outs
+    if (isDemoEmail(user.email)) {
       return NextResponse.json({
         message: "If an account with that email exists, we've sent a password reset link.",
       });

@@ -203,7 +203,7 @@ export default function SuperAdminLandingPage() {
                 return (
                     <div className="space-y-8">
                         <div>
-                            <h2 className="text-2xl font-bold tracking-tight">Hero Section</h2>
+                            <h2 className="text-size-page-title">Hero Section</h2>
                             <p className="text-muted-foreground">Customize the main hero banner: title, description, buttons, and trust indicators.</p>
                         </div>
 
@@ -352,7 +352,7 @@ export default function SuperAdminLandingPage() {
                 return (
                     <div className="space-y-8">
                         <div>
-                            <h2 className="text-2xl font-bold tracking-tight">Features Section</h2>
+                            <h2 className="text-size-page-title">Features Section</h2>
                             <p className="text-muted-foreground">Highlight the key features and benefits of your product.</p>
                         </div>
 
@@ -446,7 +446,7 @@ export default function SuperAdminLandingPage() {
                 return (
                     <div className="space-y-8">
                         <div>
-                            <h2 className="text-2xl font-bold tracking-tight">Stats Section</h2>
+                            <h2 className="text-size-page-title">Stats Section</h2>
                             <p className="text-muted-foreground">Showcase numbers that matter.</p>
                         </div>
 
@@ -526,7 +526,7 @@ export default function SuperAdminLandingPage() {
                 return (
                     <div className="space-y-8">
                         <div>
-                            <h2 className="text-2xl font-bold tracking-tight">Testimonials Section</h2>
+                            <h2 className="text-size-page-title">Testimonials Section</h2>
                             <p className="text-muted-foreground">Managing social proof and customer feedback.</p>
                         </div>
 
@@ -614,7 +614,7 @@ export default function SuperAdminLandingPage() {
                 return (
                     <div className="space-y-8">
                         <div>
-                            <h2 className="text-2xl font-bold tracking-tight">How It Works Section</h2>
+                            <h2 className="text-size-page-title">How It Works Section</h2>
                             <p className="text-muted-foreground">Explain the process in simple steps.</p>
                         </div>
 
@@ -696,7 +696,7 @@ export default function SuperAdminLandingPage() {
                 return (
                     <div className="space-y-8">
                         <div>
-                            <h2 className="text-2xl font-bold tracking-tight">Use Cases Section</h2>
+                            <h2 className="text-size-page-title">Use Cases Section</h2>
                             <p className="text-muted-foreground">Showcase different industries or scenarios.</p>
                         </div>
 
@@ -779,7 +779,7 @@ export default function SuperAdminLandingPage() {
                 return (
                     <div className="space-y-8">
                         <div>
-                            <h2 className="text-2xl font-bold tracking-tight">Homepage Contact Section</h2>
+                            <h2 className="text-size-page-title">Homepage Contact Section</h2>
                             <p className="text-muted-foreground">
                                 Edit the contact block on the homepage. The dedicated /contact page is managed separately in code.
                             </p>
@@ -859,7 +859,7 @@ export default function SuperAdminLandingPage() {
                 return (
                     <div className="space-y-8">
                         <div>
-                            <h2 className="text-2xl font-bold tracking-tight">Legal Pages Editor</h2>
+                            <h2 className="text-size-page-title">Legal Pages Editor</h2>
                             <p className="text-muted-foreground">Manage your Privacy Policy and Terms of Service using a rich text editor.</p>
                         </div>
 

@@ -445,7 +445,7 @@ export default function AdminNotificationsPage() {
     <SuperAdminLayout>
       <div className="space-y-4 sm:space-y-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+          <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
             Notifications
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground mt-1">
@@ -728,7 +728,7 @@ export default function AdminNotificationsPage() {
           <TabsContent value="templates" className="space-y-4 sm:space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-xl sm:text-2xl font-bold">Notification Templates</h2>
+                <h2 className="text-size-page-title">Notification Templates</h2>
                 <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
                   Create and manage notification templates
                 </p>
@@ -840,7 +840,7 @@ export default function AdminNotificationsPage() {
       <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
         <DialogContent className="w-[95vw] max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-lg sm:text-xl">Create Notification Template</DialogTitle>
+            <DialogTitle className="text-size-section-title">Create Notification Template</DialogTitle>
             <DialogDescription className="text-xs sm:text-sm">
               Save this notification as a reusable template
             </DialogDescription>
@@ -911,7 +911,7 @@ export default function AdminNotificationsPage() {
       <Dialog open={isEditTemplateOpen} onOpenChange={setIsEditTemplateOpen}>
         <DialogContent className="w-[95vw] max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-lg sm:text-xl">Edit Template</DialogTitle>
+            <DialogTitle className="text-size-section-title">Edit Template</DialogTitle>
             <DialogDescription className="text-xs sm:text-sm">
               Update notification template
             </DialogDescription>

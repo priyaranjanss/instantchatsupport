@@ -6,15 +6,20 @@ import DashboardLayout from "@/components/dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Bot, MessageCircle, Users, TrendingUp, UserCheck } from "lucide-react";
+import {
+  Bot,
+  MessageCircle,
+  Users,
+  TrendingUp,
+  UserCheck,
+  ArrowUpRight,
+  Plus,
+} from "lucide-react";
 import { PremiumProtection } from "@/components/route-protection";
-import { useSiteSettings } from "@/components/site-settings-provider";
-import { MiniSparkline } from "@/components/ui/mini-sparkline";
 import { brand } from "@/tailwind.config";
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { settings: siteSettings } = useSiteSettings();
   const [stats, setStats] = useState({
     totalChatbots: 0,
     totalConversations: 0,
@@ -34,22 +39,15 @@ export default function DashboardPage() {
     try {
       const token = localStorage.getItem("token");
       const [chatbotsRes, conversationsRes, leadsRes] = await Promise.all([
-        fetch("/api/chatbots", {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
-        fetch("/api/conversations", {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
-        fetch("/api/leads", {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
+        fetch("/api/chatbots", { headers: { Authorization: `Bearer ${token}` } }),
+        fetch("/api/conversations", { headers: { Authorization: `Bearer ${token}` } }),
+        fetch("/api/leads", { headers: { Authorization: `Bearer ${token}` } }),
       ]);
 
       const chatbots = await chatbotsRes.json();
       const conversations = await conversationsRes.json();
       const leads = await leadsRes.json();
 
-      // Ensure we have arrays to work with
       const conversationsArray = Array.isArray(conversations) ? conversations : [];
       const chatbotsArray = Array.isArray(chatbots) ? chatbots : [];
 
@@ -58,14 +56,10 @@ export default function DashboardPage() {
         0
       );
 
-      const activeConversations = conversationsArray.filter(
-        (conv: any) => !conv.isResolved
-      ).length;
-
       setStats({
         totalChatbots: chatbotsArray.length,
         totalConversations: conversationsArray.length,
-        activeConversations,
+        activeConversations: conversationsArray.filter((c: any) => !c.isResolved).length,
         totalMessages,
         totalLeads: Array.isArray(leads) ? leads.length : 0,
       });
@@ -83,40 +77,24 @@ export default function DashboardPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
-
-      // Get 5 most recent conversations
       const list = Array.isArray(data) ? data : (data?.conversations ?? data?.data ?? []);
-      const sorted = list
-        .sort((a: any, b: any) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-        .slice(0, 5);
-
-      setRecentConversations(sorted);
+      setRecentConversations(
+        list
+          .sort((a: any, b: any) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+          .slice(0, 5)
+      );
     } catch (error) {
       console.error("Recent conversations fetch error:", error);
     }
   };
 
   const formatRelativeTime = (date: string) => {
-    const now = new Date();
-    const then = new Date(date);
-    const diffMs = now.getTime() - then.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-
-    if (diffMins < 1) return 'Just now';
+    const diffMins = Math.floor((Date.now() - new Date(date).getTime()) / 60000);
+    if (diffMins < 1) return "Just now";
     if (diffMins < 60) return `${diffMins}m ago`;
-
     const diffHours = Math.floor(diffMins / 60);
     if (diffHours < 24) return `${diffHours}h ago`;
-
-    const diffDays = Math.floor(diffHours / 24);
-    return `${diffDays}d ago`;
-  };
-
-  // Mock sparkline data (last 7 days) - in production, fetch from API
-  const generateMockTrend = (baseValue: number, variance: number = 0.3) => {
-    return Array.from({ length: 7 }, () =>
-      Math.max(0, baseValue + (Math.random() - 0.5) * variance * baseValue)
-    );
+    return `${Math.floor(diffHours / 24)}d ago`;
   };
 
   const statCards = [
@@ -125,261 +103,207 @@ export default function DashboardPage() {
       value: stats.totalChatbots,
       icon: Bot,
       color: brand.blue,
-      trend: generateMockTrend(stats.totalChatbots, 0.1),
-      change: stats.totalChatbots > 0 ? Math.floor(Math.random() * 10) : 0,
+      href: "/dashboard/chatbots",
     },
     {
-      title: "Total Conversations",
+      title: "Conversations",
       value: stats.totalConversations,
       icon: MessageCircle,
       color: brand.emerald,
-      trend: generateMockTrend(stats.totalConversations, 0.4),
-      change: Math.floor(Math.random() * 20) - 5,
+      href: "/dashboard/conversations",
     },
     {
-      title: "Active Conversations",
+      title: "Active Chats",
       value: stats.activeConversations,
       icon: Users,
       color: brand.orange,
-      trend: generateMockTrend(stats.activeConversations, 0.5),
-      change: Math.floor(Math.random() * 15) + 5,
+      href: "/dashboard/conversations",
     },
     {
       title: "Total Leads",
       value: stats.totalLeads,
       icon: UserCheck,
       color: brand.pink,
-      trend: generateMockTrend(stats.totalLeads, 0.6),
-      change: Math.floor(Math.random() * 10) - 3,
-    },
-    {
-      title: "Total Messages",
-      value: stats.totalMessages,
-      icon: TrendingUp,
-      color: brand.blue,
-      trend: generateMockTrend(stats.totalMessages, 0.3),
-      change: Math.floor(Math.random() * 15) + 3,
+      href: "/dashboard/leads",
     },
   ];
 
   return (
     <PremiumProtection>
       <DashboardLayout>
-        <div className="space-y-6 sm:space-y-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-6">
+          {/* Page header */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-primary bg-clip-text text-transparent">
-                Overview
+              <h1 className="text-2xl font-semibold tracking-tight text-gray-900 sm:text-[1.65rem]">
+                Dashboard
               </h1>
-              <p className="text-muted-foreground text-sm sm:text-base mt-1">
-                View your chatbot performance and statistics
+              <p className="mt-1 text-sm text-gray-500">
+                Your AI support workspace — chatbots, conversations, and leads at a glance.
               </p>
             </div>
-
-            <div className="flex items-center gap-3">
-              <Button
-                onClick={() => router.push('/dashboard/settings')}
-                variant="outline"
-                size="sm"
-                className="hidden sm:flex border-accent/20 text-accent hover:bg-accent/5 hover:border-accent hover:text-accent transition-colors"
-              >
-                <UserCheck className="h-4 w-4 mr-2" />
-                Upgrade Plan
-              </Button>
-
-              <Button
-                onClick={() => router.push('/dashboard/chatbots/new')}
-                className="bg-primary hover:opacity-90 text-white shadow-md hover:shadow-lg transition-all"
-              >
-                <Bot className="h-4 w-4 mr-2" />
-                Create Chatbot
-              </Button>
-            </div>
+            <Button
+              onClick={() => router.push("/dashboard/chatbots")}
+              className="h-10 rounded-lg bg-gradient-to-r from-brand-cyan-dark to-brand-blue text-white shadow-sm hover:opacity-95"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              New chatbot
+            </Button>
           </div>
 
-
-
+          {/* Metric cards */}
           {loading ? (
-            <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              {[...Array(5)].map((_, i) => (
-                <Card key={i} className="bg-white border-gray-200">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
-                      Loading...
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">-</div>
-                  </CardContent>
-                </Card>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="h-28 animate-pulse rounded-xl bg-white border border-gray-100" />
               ))}
             </div>
           ) : (
-            <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {statCards.map((stat) => {
                 const Icon = stat.icon;
-                const isPositive = stat.change >= 0;
-
                 return (
-                  <Card
+                  <button
                     key={stat.title}
-                    className="relative overflow-hidden bg-white border-gray-200 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 group"
+                    type="button"
+                    onClick={() => router.push(stat.href)}
+                    className="group rounded-xl border border-gray-200/80 bg-white p-5 text-left shadow-sm transition-all hover:border-brand-blue/20 hover:shadow-md"
                   >
-                    {/* Gradient Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-white/50 to-gray-50/30 opacity-0 group-hover:opacity-100 transition-opacity" />
-
-                    <CardHeader className="relative flex flex-row items-center justify-between space-y-0 pb-2">
-                      <CardTitle className="text-xs sm:text-sm font-medium text-muted-foreground">
-                        {stat.title}
-                      </CardTitle>
-
-                      {/* Icon with colored background */}
+                    <div className="flex items-start justify-between">
+                      <p className="text-sm font-medium text-gray-500">{stat.title}</p>
                       <div
-                        className="p-2 rounded-xl"
-                        style={{
-                          backgroundColor: `${stat.color}15`,
-                        }}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg"
+                        style={{ backgroundColor: `${stat.color}14` }}
                       >
-                        <Icon
-                          className="h-4 w-4 sm:h-5 sm:w-5"
-                          style={{ color: stat.color }}
-                        />
+                        <Icon className="h-[18px] w-[18px]" style={{ color: stat.color }} />
                       </div>
-                    </CardHeader>
-
-                    <CardContent className="relative">
-                      <div className="flex items-baseline justify-between mb-2">
-                        <div className="text-xl sm:text-2xl font-bold">{stat.value}</div>
-
-                        {/* Trend Indicator - Bold and Colorful */}
-                        <div className={`flex items-center gap-1 text-xs font-bold ${isPositive ? 'text-green-600' : 'text-red-600'
-                          }`}>
-                          <TrendingUp className={`h-3 w-3 ${!isPositive && 'rotate-180'}`} />
-                          <span>{isPositive ? '+' : ''}{stat.change}%</span>
-                        </div>
-                      </div>
-
-                      {/* Real Sparkline */}
-                      <MiniSparkline
-                        data={stat.trend}
-                        color={stat.color}
-                        className="h-8 -mb-2"
-                      />
-                    </CardContent>
-                  </Card>
+                    </div>
+                    <p className="mt-3 text-3xl font-semibold tracking-tight text-gray-900">
+                      {stat.value}
+                    </p>
+                    <p className="mt-2 flex items-center gap-1 text-xs font-medium text-brand-blue opacity-0 transition-opacity group-hover:opacity-100">
+                      View details
+                      <ArrowUpRight className="h-3 w-3" />
+                    </p>
+                  </button>
                 );
               })}
             </div>
           )}
 
-          {/* Recent Conversations Table - Action-Oriented */}
-          <Card className="bg-white border-gray-200">
-            <CardHeader className="border-b bg-gradient-to-r from-secondary/50 to-white">
-              <div className="flex items-center justify-between">
+          {/* Secondary row */}
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Card className="border-gray-200/80 bg-white shadow-sm lg:col-span-2">
+              <CardHeader className="flex flex-row items-center justify-between border-b border-gray-100 pb-4">
                 <div>
-                  <CardTitle className="text-lg sm:text-xl">Recent Conversations</CardTitle>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Monitor and engage with your latest customer interactions
+                  <CardTitle className="text-base font-semibold text-gray-900">
+                    Recent conversations
+                  </CardTitle>
+                  <p className="mt-0.5 text-sm text-gray-500">
+                    Latest customer interactions across your chatbots
                   </p>
                 </div>
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
-                  onClick={() => router.push('/dashboard/conversations')}
-                  className="hover:bg-[hsl(var(--primary))] hover:text-white hover:border-[hsl(var(--primary))]"
+                  className="text-brand-blue hover:text-brand-blue hover:bg-brand-blue/5"
+                  onClick={() => router.push("/dashboard/conversations")}
                 >
-                  View All
+                  View all
                 </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              {recentConversations.length === 0 ? (
-                <div className="py-12 text-center text-muted-foreground">
-                  <MessageCircle className="h-12 w-12 mx-auto mb-3 opacity-30" />
-                  <p>No recent conversations</p>
-                  <p className="text-xs mt-1">Start chatting with your customers!</p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-gray-50 border-b">
-                      <tr>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                          User
-                        </th>
-                        <th className="hidden md:table-cell px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                          Last Message
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                          Status
-                        </th>
-                        <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                          Time
-                        </th>
-                        <th className="px-6 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                          Action
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {recentConversations.map((conv) => (
-                        <tr key={conv.id} className="hover:bg-gray-50 transition-colors">
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-3">
-                              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[hsl(var(--primary))] to-pink-500 flex items-center justify-center text-white font-semibold text-sm shadow-md">
-                                {conv.visitorName?.[0]?.toUpperCase() || conv.visitorEmail?.[0]?.toUpperCase() || '?'}
-                              </div>
-                              <div className="min-w-0">
-                                <div className="font-medium text-sm truncate">
-                                  {conv.visitorName || conv.visitorEmail || 'Anonymous'}
-                                </div>
-                                {conv.visitorEmail && (
-                                  <div className="text-xs text-muted-foreground truncate">
-                                    {conv.visitorEmail}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </td>
-                          <td className="hidden md:table-cell px-6 py-4 max-w-md">
-                            <p className="text-sm text-gray-700 truncate">
-                              {conv.messages?.[conv.messages.length - 1]?.content || 'No messages yet'}
-                            </p>
-                          </td>
-                          <td className="px-6 py-4">
-                            <Badge
-                              variant={conv.isResolved ? "outline" : "default"}
-                              className={conv.isResolved
-                                ? "bg-gray-100 text-gray-700 border-gray-300"
-                                : "bg-green-100 text-green-700 border-green-200"}
-                            >
-                              {conv.isResolved ? 'Resolved' : 'Active'}
-                            </Badge>
-                          </td>
-                          <td className="hidden sm:table-cell px-6 py-4 text-sm text-muted-foreground whitespace-nowrap">
+              </CardHeader>
+              <CardContent className="p-0">
+                {recentConversations.length === 0 ? (
+                  <div className="py-14 text-center">
+                    <MessageCircle className="mx-auto mb-3 h-10 w-10 text-gray-200" />
+                    <p className="text-sm text-gray-500">No conversations yet</p>
+                    <p className="mt-1 text-xs text-gray-400">
+                      Embed a chatbot to start receiving messages
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-gray-100">
+                    {recentConversations.map((conv) => (
+                      <li
+                        key={conv.id}
+                        className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-gray-50/80"
+                      >
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-sm font-semibold text-brand-blue">
+                          {conv.visitorName?.[0]?.toUpperCase() ||
+                            conv.visitorEmail?.[0]?.toUpperCase() ||
+                            "?"}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-gray-900">
+                            {conv.visitorName || conv.visitorEmail || "Anonymous"}
+                          </p>
+                          <p className="truncate text-xs text-gray-500">
+                            {conv.messages?.[conv.messages.length - 1]?.content ||
+                              "No messages yet"}
+                          </p>
+                        </div>
+                        <div className="hidden shrink-0 items-center gap-3 sm:flex">
+                          <Badge
+                            variant="outline"
+                            className={
+                              conv.isResolved
+                                ? "border-gray-200 bg-gray-50 text-gray-600"
+                                : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                            }
+                          >
+                            {conv.isResolved ? "Resolved" : "Active"}
+                          </Badge>
+                          <span className="text-xs text-gray-400 whitespace-nowrap">
                             {formatRelativeTime(conv.updatedAt)}
-                          </td>
-                          <td className="px-6 py-4 text-right">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="hover:bg-[hsl(var(--primary))] hover:text-white hover:border-[hsl(var(--primary))] transition-all"
-                              onClick={() => router.push(`/dashboard/conversations?id=${conv.id}`)}
-                            >
-                              Reply
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                          </span>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="shrink-0 h-8 rounded-lg border-gray-200 text-xs"
+                          onClick={() =>
+                            router.push(`/dashboard/conversations?id=${conv.id}`)
+                          }
+                        >
+                          Open
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="border-gray-200/80 bg-white shadow-sm">
+              <CardHeader className="border-b border-gray-100 pb-4">
+                <CardTitle className="text-base font-semibold text-gray-900">
+                  Quick actions
+                </CardTitle>
+                <p className="mt-0.5 text-sm text-gray-500">Common tasks to get started</p>
+              </CardHeader>
+              <CardContent className="space-y-2 pt-4">
+                {[
+                  { label: "Manage chatbots", href: "/dashboard/chatbots", icon: Bot },
+                  { label: "Train knowledge base", href: "/dashboard/training", icon: TrendingUp },
+                  { label: "Customize widget", href: "/dashboard/customization", icon: MessageCircle },
+                  { label: "View analytics", href: "/dashboard/analytics", icon: TrendingUp },
+                ].map(({ label, href, icon: Icon }) => (
+                  <button
+                    key={href}
+                    type="button"
+                    onClick={() => router.push(href)}
+                    className="flex w-full items-center gap-3 rounded-lg border border-gray-100 px-3 py-2.5 text-left text-sm font-medium text-gray-700 transition-colors hover:border-brand-blue/20 hover:bg-brand-blue/5 hover:text-brand-blue"
+                  >
+                    <Icon className="h-4 w-4 text-gray-400" />
+                    {label}
+                    <ArrowUpRight className="ml-auto h-3.5 w-3.5 text-gray-300" />
+                  </button>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </DashboardLayout>
     </PremiumProtection>
   );
 }
-

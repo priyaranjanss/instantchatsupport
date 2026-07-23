@@ -4,17 +4,16 @@ import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, ArrowRight, Menu, X } from "lucide-react";
-import { useSiteSettings } from "@/components/site-settings-provider";
+import { siteConfig } from "@/lib/site-settings";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 
 export default function PublicHeader() {
-  const { settings: siteSettings } = useSiteSettings();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   
-  const siteName = siteSettings.siteName || "LaconAI";
-  const logoUrl = siteSettings.logoUrl;
+  const siteName = siteConfig.siteName;
+  const logoUrl = siteConfig.logoUrl;
 
   const navItems = [
     { href: "/features", label: "Features" },
@@ -58,7 +57,7 @@ export default function PublicHeader() {
                   className="h-6 sm:h-8 w-auto object-contain"
                 />
               </div>
-              <span className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent bg-[length:200%_200%] animate-gradient whitespace-nowrap">
+              <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent bg-[length:200%_200%] animate-gradient whitespace-nowrap">
                 {siteName}
               </span>
             </>
@@ -68,7 +67,7 @@ export default function PublicHeader() {
                 <MessageSquare className="h-6 sm:h-8 w-6 sm:w-8 text-brand-blue transition-all duration-300 group-hover:scale-110 group-hover:rotate-12" />
                 <div className="absolute inset-0 bg-brand-cyan/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 animate-pulse-glow" />
               </div>
-              <span className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent bg-[length:200%_200%] animate-gradient whitespace-nowrap">
+              <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent bg-[length:200%_200%] animate-gradient whitespace-nowrap">
                 {siteName}
               </span>
             </>

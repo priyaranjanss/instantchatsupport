@@ -26,24 +26,10 @@ export default function ChatbotsPage() {
   const [previewSettings, setPreviewSettings] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [limitInfo, setLimitInfo] = useState<any>(null);
-  const [isDemoMode, setIsDemoMode] = useState(false);
   const { guardAction } = useRequireSubscription();
 
   useEffect(() => {
     fetchChatbots();
-    // Check if demo mode is enabled
-    const checkDemoMode = async () => {
-      try {
-        const res = await fetch("/api/demo-mode");
-        if (res.ok) {
-          const data = await res.json();
-          setIsDemoMode(data.isDemoMode || false);
-        }
-      } catch (error) {
-        console.error("Demo mode check error:", error);
-      }
-    };
-    checkDemoMode();
   }, []);
 
   const fetchChatbots = async () => {
@@ -73,13 +59,6 @@ export default function ChatbotsPage() {
     e.preventDefault();
 
     await guardAction(async () => {
-    // Check if demo mode is enabled
-    if (isDemoMode) {
-      alert("Please use the test chatbot in demo mode.");
-      setOpen(false);
-      return;
-    }
-    
     if (!newChatbotName.trim()) return;
 
     setCreating(true);
@@ -163,7 +142,7 @@ export default function ChatbotsPage() {
       <div className="space-y-6 sm:space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+            <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
               My Chatbots
             </h1>
             <p className="text-muted-foreground mt-1 sm:mt-2 text-sm sm:text-base lg:text-lg">
@@ -171,19 +150,6 @@ export default function ChatbotsPage() {
             </p>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            {isDemoMode && (
-              <Button
-                variant="outline"
-                className="font-semibold text-xs sm:text-sm"
-                onClick={() => {
-                  window.open("http://212.64.201.82:3000/demo-chat.html", "_blank");
-                }}
-              >
-                <Bot className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5" />
-                <span className="hidden sm:inline">Test Chatbot</span>
-                <span className="sm:hidden">Test</span>
-              </Button>
-            )}
             <Dialog 
             open={open} 
             onOpenChange={(isOpen) => {
@@ -200,12 +166,6 @@ export default function ChatbotsPage() {
             <DialogTrigger asChild>
               <Button 
                 className="font-semibold shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all relative z-10 text-xs sm:text-sm"
-                onClick={(e) => {
-                  if (isDemoMode) {
-                    e.preventDefault();
-                    alert("Please use the test chatbot in demo mode.");
-                  }
-                }}
               >
                 <Plus className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5" />
                 <span className="hidden sm:inline">New Chatbot</span>
@@ -219,19 +179,6 @@ export default function ChatbotsPage() {
                   Create a new chatbot and add it to your website
                 </DialogDescription>
               </DialogHeader>
-              {isDemoMode && (
-                <Alert variant="warning">
-                  <AlertCircle />
-                  <div>
-                    <p className="font-semibold text-yellow-800 dark:text-yellow-200">
-                      Demo Mode Active
-                    </p>
-                    <p className="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
-                      Please use the test chatbot in demo mode.
-                    </p>
-                  </div>
-                </Alert>
-              )}
               <form onSubmit={handleCreate} className="space-y-5">
                 <div className="space-y-2">
                   <Label htmlFor="name" className="text-sm font-semibold">Chatbot Name</Label>

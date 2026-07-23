@@ -318,13 +318,20 @@ function SettingsContent() {
           <div className="space-y-6 max-w-6xl">
             {/* Header */}
             <div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+              <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
                 Settings
               </h1>
-              <p className="text-muted-foreground text-sm sm:text-base mt-1">
+              <p className="text-size-muted mt-1">
                 Manage your account, subscription, and preferences
               </p>
             </div>
+
+            {subscription.isDemoAccount && (
+              <div className="rounded-xl border border-brand-blue/20 bg-gradient-to-r from-brand-blue/5 to-brand-cyan/5 px-4 py-3 text-sm text-gray-700">
+                <span className="font-semibold text-brand-blue">Demo account.</span>{" "}
+                You have full Pro access to explore the product. Email, password, and billing cannot be changed so this demo stays available for everyone.
+              </div>
+            )}
 
             {/* Tabs */}
             <Tabs defaultValue="account" className="space-y-6">
@@ -373,8 +380,14 @@ function SettingsContent() {
                           type="email"
                           value={user.email}
                           onChange={(e) => setUser({ ...user, email: e.target.value })}
-                          className="border-primary/20 focus:border-primary"
+                          disabled={!!subscription.isDemoAccount}
+                          className="border-primary/20 focus:border-primary disabled:opacity-70"
                         />
+                        {subscription.isDemoAccount && (
+                          <p className="text-xs text-muted-foreground">
+                            Demo email cannot be changed.
+                          </p>
+                        )}
                       </div>
                     </div>
                     <Button
@@ -539,7 +552,7 @@ function SettingsContent() {
                             <p className="text-sm text-muted-foreground mb-3">{displayPlans.STARTER.description}</p>
                           )}
                           <div className="flex items-baseline gap-1">
-                            <span className="text-4xl font-bold text-foreground">
+                            <span className="text-size-price text-foreground">
                               ${displayPlans.STARTER.price}
                             </span>
                             <span className="text-sm font-normal text-muted-foreground">/mo</span>
@@ -691,7 +704,7 @@ function SettingsContent() {
                             <p className="text-sm text-muted-foreground mb-3">{displayPlans.PROFESSIONAL.description}</p>
                           )}
                           <div className="flex items-baseline gap-1">
-                            <span className="text-4xl font-bold text-foreground">
+                            <span className="text-size-price text-foreground">
                               ${displayPlans.PROFESSIONAL.price}
                             </span>
                             <span className="text-sm font-normal text-muted-foreground">/mo</span>
@@ -841,7 +854,7 @@ function SettingsContent() {
                             <p className="text-sm text-muted-foreground mb-3">{displayPlans.ENTERPRISE.description}</p>
                           )}
                           <div className="flex items-baseline gap-1">
-                            <span className="text-4xl font-bold text-foreground">
+                            <span className="text-size-price text-foreground">
                               ${displayPlans.ENTERPRISE.price}
                             </span>
                             <span className="text-sm font-normal text-muted-foreground">/mo</span>
@@ -930,7 +943,16 @@ function SettingsContent() {
                 </div>
 
                 {/* Cancel Subscription */}
-                {subscription.plan !== "FREE" && (subscription.status === "ACTIVE" || subscription.status === "TRIALING") && (
+                {subscription.isDemoAccount ? (
+                  <Card className="border-brand-blue/20 bg-brand-blue/5">
+                    <CardContent className="pt-6">
+                      <p className="text-sm text-gray-700">
+                        Demo accounts keep Enterprise Pro access permanently. Billing and plan changes are disabled.
+                      </p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                subscription.plan !== "FREE" && (subscription.status === "ACTIVE" || subscription.status === "TRIALING") && (
                   <Card className="border-red-200 bg-red-50/50">
                     <CardContent className="pt-6">
                       <div className="flex items-start gap-3">
@@ -947,6 +969,7 @@ function SettingsContent() {
                       </div>
                     </CardContent>
                   </Card>
+                )
                 )}
               </TabsContent>
 
@@ -959,10 +982,18 @@ function SettingsContent() {
                       Change Password
                     </CardTitle>
                     <CardDescription>
-                      Update your password regularly to keep your account secure
+                      {subscription.isDemoAccount
+                        ? "Demo account passwords are fixed so visitors can always sign in."
+                        : "Update your password regularly to keep your account secure"}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4 pt-6">
+                    {subscription.isDemoAccount ? (
+                      <p className="text-sm text-muted-foreground">
+                        Password changes are disabled on demo accounts.
+                      </p>
+                    ) : (
+                      <>
                     <div className="space-y-2">
                       <Label htmlFor="current">Current Password</Label>
                       <PasswordInput
@@ -988,6 +1019,8 @@ function SettingsContent() {
                       <Lock className="mr-2 h-4 w-4" />
                       Update Password
                     </Button>
+                      </>
+                    )}
                   </CardContent>
                 </Card>
 

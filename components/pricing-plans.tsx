@@ -142,6 +142,42 @@ export default function PricingPlans({
     });
   }, [pricingPlans]);
 
+  const billingSwitch = (
+    <div className="flex flex-col items-end gap-2 shrink-0 relative z-10">
+      <div className="inline-flex items-center rounded-full border-2 border-gray-200 bg-white p-1 shadow-brand">
+        <button
+          type="button"
+          onClick={() => setBillingCycle("monthly")}
+          className={cn(
+            "rounded-full px-6 py-2.5 text-sm font-semibold transition-all",
+            billingCycle === "monthly"
+              ? "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_2px_8px_rgba(245,158,11,0.25)]"
+              : "text-gray-600 hover:text-brand-orange"
+          )}
+        >
+          Monthly
+        </button>
+        <button
+          type="button"
+          onClick={() => setBillingCycle("yearly")}
+          className={cn(
+            "rounded-full px-6 py-2.5 text-sm font-semibold transition-all flex items-center gap-2",
+            billingCycle === "yearly"
+              ? "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_2px_8px_rgba(245,158,11,0.25)]"
+              : "text-gray-600 hover:text-brand-orange"
+          )}
+        >
+          Yearly
+          <span
+            className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-brand-emerald/10 text-brand-emerald"
+          >
+            Save {YEARLY_DISCOUNT_PERCENT}%
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <section
       id={id}
@@ -156,73 +192,35 @@ export default function PricingPlans({
         <SectionAmbientGlow primary="bg-brand-orange/10" secondary="bg-brand-amber/10" />
       )}
       <div className="container mx-auto px-4 relative z-10 w-full">
-        {showSectionHeader && (
-          <div className="w-full text-center mb-10 md:mb-12 space-y-5 max-w-4xl mx-auto">
-            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-brand-orange/50 bg-brand-orange/5">
-              <CreditCard className="h-5 w-5 text-brand-orange" />
-              <span className="text-sm font-semibold tracking-wider uppercase text-brand-amber-dark">
-                Pricing
-              </span>
+        {showSectionHeader ? (
+          <div className="w-full mb-8 md:mb-10 max-w-7xl mx-auto">
+            <div className="mb-5">
+              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-brand-orange/50 bg-brand-orange/5">
+                <CreditCard className="h-5 w-5 text-brand-orange" />
+                <span className="text-sm font-semibold tracking-wider uppercase text-brand-amber-dark">
+                  Pricing
+                </span>
+              </div>
             </div>
-            <h2
-              className={cn(
-                "font-bold tracking-tight leading-tight text-gray-900",
-                compact ? "text-3xl sm:text-4xl" : "text-3xl sm:text-4xl md:text-5xl"
-              )}
-            >
-              Choose the best plan for your business
-            </h2>
-            <p className="text-lg text-gray-500 leading-relaxed">
-              Flexible plans with transparent limits. Switch between monthly and yearly billing —
-              save {YEARLY_DISCOUNT_PERCENT}% when you pay annually.
-            </p>
+            <div className="flex flex-nowrap items-center justify-between gap-4">
+              <h2
+                className={cn(
+                  "font-bold tracking-tight leading-tight text-left text-gray-900 whitespace-nowrap shrink min-w-0",
+                  "text-[clamp(0.95rem,2.4vw,2.625rem)]"
+                )}
+              >
+                Choose the best plan for your business
+              </h2>
+              {billingSwitch}
+            </div>
+          </div>
+        ) : (
+          <div className="flex justify-end mb-8 md:mb-10 max-w-7xl mx-auto">
+            {billingSwitch}
           </div>
         )}
 
-        {/* Monthly / Yearly switch */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10 md:mb-12 relative z-10">
-          <div className="inline-flex items-center rounded-full border-2 border-gray-200 bg-white p-1 shadow-brand">
-            <button
-              type="button"
-              onClick={() => setBillingCycle("monthly")}
-              className={cn(
-                "rounded-full px-6 py-2.5 text-sm font-semibold transition-all",
-                billingCycle === "monthly"
-                  ? "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_2px_8px_rgba(245,158,11,0.25)]"
-                  : "text-gray-600 hover:text-brand-orange"
-              )}
-            >
-              Monthly
-            </button>
-            <button
-              type="button"
-              onClick={() => setBillingCycle("yearly")}
-              className={cn(
-                "rounded-full px-6 py-2.5 text-sm font-semibold transition-all flex items-center gap-2",
-                billingCycle === "yearly"
-                  ? "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_2px_8px_rgba(245,158,11,0.25)]"
-                  : "text-gray-600 hover:text-brand-orange"
-              )}
-            >
-              Yearly
-              <span
-                className={cn(
-                  "text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full",
-                  billingCycle === "yearly"
-                    ? "bg-white/20 text-white"
-                    : "bg-brand-emerald/10 text-brand-emerald"
-                )}
-              >
-                Save {YEARLY_DISCOUNT_PERCENT}%
-              </span>
-            </button>
-          </div>
-          {billingCycle === "yearly" && (
-            <p className="text-sm text-brand-emerald font-medium">
-              Billed annually · {YEARLY_DISCOUNT_PERCENT}% off vs monthly
-            </p>
-          )}
-        </div>
+
 
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5 lg:gap-6 max-w-7xl mx-auto w-full">
           {plans.map((plan) => {
@@ -248,21 +246,21 @@ export default function PricingPlans({
                   </div>
                 )}
 
-                <div className="p-6 sm:p-7 flex flex-col flex-1">
-                  <div className="mb-5 pt-1">
-                    <h3 className="text-xl font-bold text-gray-900 mb-4">{plan.name}</h3>
+                <div className="p-5 sm:p-6 flex flex-col flex-1">
+                  <div className="mb-4 pt-1">
+                    <h3 className="text-sm font-bold text-gray-900 mb-3">{plan.name}</h3>
 
                     <div className="mb-1">
                       {plan.isCustom ? (
-                        <span className="text-4xl sm:text-5xl font-bold text-gray-900">Custom</span>
+                        <span className="text-size-price text-gray-900">Custom</span>
                       ) : (
                         <div className="flex items-end gap-2 flex-wrap">
                           {original !== null && (
-                            <span className="text-lg text-gray-400 line-through pb-1">
+                            <span className="text-xs text-gray-400 line-through pb-1">
                               ${formatPrice(original)}
                             </span>
                           )}
-                          <span className="text-4xl sm:text-5xl font-bold text-gray-900">
+                          <span className="text-size-price text-gray-900">
                             ${formatPrice(price)}
                           </span>
                         </div>
@@ -270,23 +268,23 @@ export default function PricingPlans({
                     </div>
 
                     {!plan.isCustom && (
-                      <p className="text-sm text-gray-500">
+                      <p className="text-xs text-gray-500">
                         per month
                         {billingCycle === "yearly" ? ", billed annually" : ""}
                       </p>
                     )}
 
                     {plan.description && (
-                      <p className="mt-4 text-sm text-gray-500 leading-relaxed">{plan.description}</p>
+                      <p className="mt-3 text-xs text-gray-500 leading-relaxed">{plan.description}</p>
                     )}
                   </div>
 
-                  <div className="space-y-2.5 mb-6">
+                  <div className="space-y-2 mb-5">
                     <Link href={plan.primaryHref} className="block">
                       <Button
                         variant="ghost"
                         className={cn(
-                          "w-full h-11 rounded-full font-semibold text-sm transition-all hover:bg-transparent hover:opacity-95",
+                          "w-full h-10 rounded-full font-semibold text-sm transition-all hover:bg-transparent hover:opacity-95",
                           plan.isCustom
                             ? "bg-white text-brand-orange border-2 border-brand-orange hover:bg-brand-orange/5"
                             : "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_4px_14px_rgba(245,158,11,0.2)]"
@@ -298,21 +296,21 @@ export default function PricingPlans({
                     {plan.secondaryCta && plan.secondaryHref && (
                       <Link
                         href={plan.secondaryHref}
-                        className="block text-center text-sm font-semibold text-brand-orange hover:text-brand-amber-dark transition-colors py-1"
+                        className="block text-center text-xs font-semibold text-brand-orange hover:text-brand-amber-dark transition-colors py-1"
                       >
                         {plan.secondaryCta}
                       </Link>
                     )}
                   </div>
 
-                  <div className="border-t border-gray-200 pt-5 flex-1">
-                    <ul className="space-y-3">
+                  <div className="border-t border-gray-200 pt-4 flex-1">
+                    <ul className="space-y-2">
                       {features.map((feature) => (
-                        <li key={feature} className="flex items-start gap-2.5">
-                          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-amber/15">
-                            <Check className="h-3 w-3 text-brand-amber-dark stroke-[3]" />
+                        <li key={feature} className="flex items-start gap-2">
+                          <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-amber/15">
+                            <Check className="h-2.5 w-2.5 text-brand-amber-dark stroke-[3]" />
                           </span>
-                          <span className="text-sm text-gray-600 leading-snug">{feature}</span>
+                          <span className="text-xs text-gray-600 leading-snug">{feature}</span>
                         </li>
                       ))}
                     </ul>
@@ -324,7 +322,7 @@ export default function PricingPlans({
         </div>
 
         {trialSettings.enabled && (
-          <p className="text-center text-sm text-gray-500 mt-8 max-w-2xl mx-auto">
+          <p className="text-center text-xs text-gray-500 mt-8 max-w-2xl mx-auto">
             All plans include a {trialSettings.days}-day free trial. No credit card required to get
             started.
           </p>

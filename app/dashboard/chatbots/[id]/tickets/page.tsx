@@ -77,7 +77,7 @@ export default function ChatbotTicketsPage() {
                         <ArrowLeft className="h-4 w-4" />
                     </Button>
                     <div>
-                        <h1 className="text-3xl font-bold">Support Tickets</h1>
+                        <h1 className="text-size-page-title">Support Tickets</h1>
                         <p className="text-muted-foreground">Manage tickets submitted to this chatbot</p>
                     </div>
                 </div>

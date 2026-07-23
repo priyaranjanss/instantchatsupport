@@ -105,8 +105,8 @@ export default function AnalyticsPage() {
       <DashboardLayout>
         <div className="space-y-6 sm:space-y-8">
           <div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold">Analytics & Reports</h1>
-            <p className="text-muted-foreground text-sm sm:text-base mt-1">
+            <h1 className="text-size-page-title">Analytics & Reports</h1>
+            <p className="text-size-muted mt-1">
               View your chatbot performance and metrics
             </p>
           </div>
@@ -134,7 +134,7 @@ export default function AnalyticsPage() {
                   <MessageCircle className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{stats.totalMessages.toLocaleString()}</div>
+                  <div className="text-size-stat">{stats.totalMessages.toLocaleString()}</div>
                   <p className="text-xs text-muted-foreground mt-1">
                     {(() => {
                       const change = calculateChange(
@@ -163,7 +163,7 @@ export default function AnalyticsPage() {
                   <Clock className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">
+                  <div className="text-size-stat">
                     {formatResponseTime(stats.avgResponseTime)}
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
@@ -195,7 +195,7 @@ export default function AnalyticsPage() {
                   <TrendingUp className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">
+                  <div className="text-size-stat">
                     {stats.satisfactionRate.toFixed(1)}%
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
@@ -224,7 +224,7 @@ export default function AnalyticsPage() {
                   <BarChart3 className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{stats.activeChats}</div>
+                  <div className="text-size-stat">{stats.activeChats}</div>
                   <p className="text-xs text-muted-foreground mt-1">
                     Currently ongoing
                   </p>
@@ -235,7 +235,7 @@ export default function AnalyticsPage() {
 
           {/* Lead Management Stats */}
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4">Lead Management</h2>
+            <h2 className="text-size-page-title mb-3 sm:mb-4">Lead Management</h2>
             <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -243,7 +243,7 @@ export default function AnalyticsPage() {
                   <UserCheck className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{leadStats.totalLeads}</div>
+                  <div className="text-size-stat">{leadStats.totalLeads}</div>
                   <p className="text-xs text-muted-foreground mt-1">
                     Captured by AI
                   </p>
@@ -256,7 +256,7 @@ export default function AnalyticsPage() {
                   <Target className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{leadStats.convertedLeads}</div>
+                  <div className="text-size-stat">{leadStats.convertedLeads}</div>
                   <p className="text-xs text-muted-foreground mt-1">
                     {leadStats.totalLeads > 0
                       ? `${((leadStats.convertedLeads / leadStats.totalLeads) * 100).toFixed(1)}% conversion rate`
@@ -271,7 +271,7 @@ export default function AnalyticsPage() {
                   <DollarSign className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">
+                  <div className="text-size-stat">
                     ${(leadStats.estimatedValue || 0).toLocaleString()}
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
@@ -286,7 +286,7 @@ export default function AnalyticsPage() {
                   <Sparkles className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{leadStats.avgConfidence || 0}%</div>
+                  <div className="text-size-stat">{leadStats.avgConfidence || 0}%</div>
                   <p className="text-xs text-muted-foreground mt-1">
                     Average confidence score
                   </p>

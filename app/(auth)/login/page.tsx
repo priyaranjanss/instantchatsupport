@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -8,14 +8,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { MessageSquare, ArrowRight, Sparkles, Shield, Zap } from "lucide-react";
-import { useSiteSettings } from "@/components/site-settings-provider";
+import {
+  MessageSquare,
+  ArrowRight,
+  CheckCircle2,
+  Sparkles,
+  Shield,
+  Zap,
+} from "lucide-react";
+import { siteConfig } from "@/lib/site-settings";
 import { DemoCredentialsInfo } from "@/components/demo-credentials-info";
 import { getPostLoginPath } from "@/lib/roles";
 import { requestJson } from "@/lib/api-errors";
 import { FormError } from "@/components/ui/alert";
 import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
+import type { DemoAccount } from "@/lib/demo-credentials";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -24,30 +31,15 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [isDemoMode, setIsDemoMode] = useState(false);
 
-  // Use site settings from context (server-side rendered)
-  const { settings } = useSiteSettings();
-  const siteSettings = {
-    siteName: settings.siteName || "LaconAI",
-    logoUrl: settings.logoUrl || null,
+  const siteName = siteConfig.siteName;
+  const logoUrl = siteConfig.logoUrl;
+
+  const handleUseDemoAccount = (account: DemoAccount) => {
+    setEmail(account.email);
+    setPassword(account.password);
+    setError("");
   };
-
-  useEffect(() => {
-    // Check if demo mode is enabled
-    const checkDemoMode = async () => {
-      try {
-        const res = await fetch("/api/demo-mode");
-        if (res.ok) {
-          const data = await res.json();
-          setIsDemoMode(data.isDemoMode || false);
-        }
-      } catch (error) {
-        console.error("Demo mode check error:", error);
-      }
-    };
-    checkDemoMode();
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,53 +78,118 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2">
-      {/* Left Side - Form */}
-      <div className="flex items-center justify-center px-4 py-12 bg-background bg-brand-mesh">
-        <div className="w-full max-w-md">
-          <Link href="/" className="flex items-center justify-center gap-3 mb-8 group">
-            {siteSettings.logoUrl ? (
-              <>
-                <div className="relative h-10 w-auto flex-shrink-0">
-                  <Image
-                    src={siteSettings.logoUrl}
-                    alt={siteSettings.siteName}
-                    width={120}
-                    height={40}
-                    className="h-10 w-auto object-contain"
-                  />
-                </div>
-                <span className="text-3xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent whitespace-nowrap">
-                  {siteSettings.siteName}
-                </span>
-              </>
-            ) : (
-              <>
-                <div className="relative flex-shrink-0">
-                  <MessageSquare className="h-10 w-10 text-brand-blue transition-transform group-hover:scale-110" />
-                  <div className="absolute inset-0 bg-brand-blue/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-                <span className="text-3xl font-bold bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent whitespace-nowrap">
-                  {siteSettings.siteName}
-                </span>
-              </>
-            )}
-          </Link>
+    <div className="h-dvh max-h-dvh flex flex-col bg-white overflow-hidden relative">
+      <div className="absolute inset-0 pointer-events-none section-zone-blue" aria-hidden>
+        <div className="absolute top-[8%] left-[5%] w-[18rem] h-[18rem] bg-brand-blue/15 rounded-full blur-[90px]" />
+        <div className="absolute top-[12%] right-[8%] w-[20rem] h-[20rem] bg-brand-cyan/12 rounded-full blur-[100px]" />
+        <div className="absolute bottom-[10%] left-[35%] w-[16rem] h-[16rem] bg-brand-purple/10 rounded-full blur-[80px]" />
+      </div>
 
-          <Card className="border-2 shadow-xl">
-            <CardHeader className="space-y-1 text-center">
-              <CardTitle className="text-3xl font-bold">Welcome Back</CardTitle>
-              <CardDescription className="text-base">
-                Sign in to your account to get started
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isDemoMode && <DemoCredentialsInfo className="mb-5" />}
-              <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="relative z-10 flex-1 grid lg:grid-cols-2 min-h-0 w-full max-w-6xl xl:max-w-7xl mx-auto px-6 sm:px-10 lg:px-12">
+        {/* Visual panel — left */}
+        <div className="hidden lg:flex flex-col justify-center items-end px-2 sm:px-4 py-12 relative overflow-hidden min-h-0">
+          <div className="w-full max-w-lg space-y-7">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-blue/40 bg-brand-blue/5">
+              <Sparkles className="h-3.5 w-3.5 text-brand-blue" />
+              <span className="text-size-badge text-brand-blue">Welcome back</span>
+            </div>
+
+            <div className="space-y-3">
+              <h1 className="text-size-sub-heading text-gray-900 md:text-[1.75rem] lg:text-[2rem]">
+                Pick up where your{" "}
+                <span className="bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                  AI support
+                </span>{" "}
+                left off
+              </h1>
+            </div>
+
+            <div className="space-y-4 max-w-md">
+              <p className="text-sm font-semibold text-gray-900 tracking-tight">
+                Everything in your workspace
+              </p>
+              <ul className="space-y-3.5">
+                {[
+                  {
+                    icon: Zap,
+                    title: "AI chatbots & knowledge base",
+                    body: "Train assistants on your content and keep brand voice consistent across every reply.",
+                  },
+                  {
+                    icon: Shield,
+                    title: "Secure by default",
+                    body: "Encrypted storage and access controls so customer conversations stay protected.",
+                  },
+                  {
+                    icon: CheckCircle2,
+                    title: "Inbox, tickets & analytics",
+                    body: "Resolve conversations faster with a unified view of leads, tickets, and performance.",
+                  },
+                ].map(({ icon: Icon, title, body }) => (
+                  <li key={title} className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-brand-blue/10 text-brand-blue shrink-0">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-sm font-semibold text-gray-900">{title}</p>
+                      <p className="text-size-card-body">{body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* Form panel — right */}
+        <div className="flex items-center justify-center px-2 py-8 sm:px-4 min-h-0 overflow-y-auto">
+          <div className="w-full max-w-md my-auto">
+            <div className="rounded-2xl border-2 border-gray-200 bg-white p-5 sm:p-7 shadow-brand">
+              <Link href="/" className="flex items-center justify-center gap-2.5 mb-5 group">
+                {logoUrl ? (
+                  <>
+                    <div className="relative h-8 w-auto flex-shrink-0">
+                      <Image
+                        src={logoUrl}
+                        alt={siteName}
+                        width={120}
+                        height={32}
+                        className="h-8 w-auto object-contain"
+                      />
+                    </div>
+                    <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                      {siteName}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <MessageSquare className="h-8 w-8 text-brand-blue transition-transform group-hover:scale-110" />
+                    <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                      {siteName}
+                    </span>
+                  </>
+                )}
+              </Link>
+
+              <div className="mb-5 text-center space-y-1">
+                <h2 className="text-size-page-title text-gray-900">Sign in</h2>
+                <p className="text-size-muted">
+                  Access your dashboard and continue building support that scales.
+                </p>
+              </div>
+
+              <DemoCredentialsInfo
+                className="mb-4"
+                onUseAccount={handleUseDemoAccount}
+              />
+
+              <form onSubmit={handleSubmit} className="space-y-3.5">
                 {error && <FormError>{error}</FormError>}
 
-                <div className="space-y-2">
-                  <Label htmlFor="email" className="text-sm font-semibold">Email</Label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="email" className="text-sm font-semibold text-gray-900">
+                    Email
+                  </Label>
                   <Input
                     id="email"
                     type="email"
@@ -140,97 +197,55 @@ export default function LoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="h-11"
+                    autoComplete="email"
+                    className="h-11 rounded-xl border-gray-200 focus-visible:ring-brand-blue"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="password" className="text-sm font-semibold">Password</Label>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="password" className="text-sm font-semibold text-gray-900">
+                      Password
+                    </Label>
+                    <Link
+                      href="/forgot-password"
+                      className="text-xs font-medium text-brand-blue hover:text-brand-blue-dark transition-colors"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
                   <PasswordInput
                     id="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="h-11"
+                    autoComplete="current-password"
+                    className="h-11 rounded-xl border-gray-200 focus-visible:ring-brand-blue"
                   />
-                  <div className="flex justify-end">
-                    <Link href="/forgot-password" className="text-xs text-primary hover:underline">
-                      Forgot password?
-                    </Link>
-                  </div>
                 </div>
 
                 <Button
                   type="submit"
-                  className="w-full h-11 text-base font-semibold shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all group"
+                  variant="ghost"
                   disabled={loading}
+                  className="w-full h-11 rounded-full text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue text-white shadow-brand-glow group"
                 >
                   {loading ? "Signing in..." : "Sign In"}
-                  {!loading && <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />}
+                  {!loading && (
+                    <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+                  )}
                 </Button>
-
-                <div className="relative my-6">
-                  <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t"></div>
-                  </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">or</span>
-                  </div>
-                </div>
-
-                <div className="text-center text-sm">
-                  Don't have an account?{" "}
-                  <Link href="/register" className="text-primary hover:underline font-semibold">
-                    Sign Up
-                  </Link>
-                </div>
               </form>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
 
-      {/* Right Side - Info/Image */}
-      <div className="hidden lg:flex items-center justify-center p-12 bg-brand-hero relative overflow-hidden">
-        <div className="absolute inset-0 bg-grid-white/10 [mask-image:radial-gradient(white,transparent_70%)]" />
-
-        <div className="relative z-10 max-w-lg text-white">
-          <h2 className="text-4xl font-bold mb-6">
-            Take Your Customer Support to the Next Level
-          </h2>
-          <p className="text-lg mb-8 text-white/90">
-            Provide 24/7 customer support with our AI-powered chatbot platform and grow your business.
-          </p>
-
-          <div className="space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-semibold mb-1">AI-Powered</h3>
-                <p className="text-sm text-white/80">Smart responses powered by OpenAI GPT</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center shrink-0">
-                <Zap className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-semibold mb-1">Quick Setup</h3>
-                <p className="text-sm text-white/80">Integrate into your website in 5 minutes</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center shrink-0">
-                <Shield className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-semibold mb-1">Secure & Private</h3>
-                <p className="text-sm text-white/80">GDPR compliant, encrypted data storage</p>
-              </div>
+              <p className="mt-5 text-center text-sm text-gray-500">
+                Don&apos;t have an account?{" "}
+                <Link
+                  href="/register"
+                  className="font-semibold text-brand-blue hover:text-brand-blue-dark transition-colors"
+                >
+                  Sign up
+                </Link>
+              </p>
             </div>
           </div>
         </div>
@@ -238,3 +253,4 @@ export default function LoginPage() {
     </div>
   );
 }
+

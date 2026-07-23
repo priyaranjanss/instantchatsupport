@@ -4,6 +4,7 @@ import { generateToken, hashPassword } from "@/lib/auth";
 import { ROLES, normalizeEmail, assertSignupRoleMatch } from "@/lib/roles";
 import { apiErrorResponse } from "@/lib/api-errors";
 import { findUserByEmail } from "@/lib/user-lookup";
+import { isDemoEmail } from "@/lib/demo-credentials";
 
 /** Whether the first super-admin can be created without a setup secret */
 async function getSuperAdminSignupStatus() {
@@ -29,24 +30,22 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const isDemoMode =
-      process.env.DEMO === "true" ||
-      process.env.DEMO === "1" ||
-      process.env.DEMO === "yes";
-
-    if (isDemoMode) {
-      return NextResponse.json(
-        { error: "Super-admin registration is disabled in demo mode." },
-        { status: 403 }
-      );
-    }
-
     const { name, email, password, setupSecret } = await request.json();
     const normalizedEmail = normalizeEmail(email || "");
 
     if (!normalizedEmail || !password) {
       return NextResponse.json(
         { error: "Email and password are required" },
+        { status: 400 }
+      );
+    }
+
+    if (isDemoEmail(normalizedEmail)) {
+      return NextResponse.json(
+        {
+          error:
+            "This email is reserved for the public demo. Please use a different email.",
+        },
         { status: 400 }
       );
     }
