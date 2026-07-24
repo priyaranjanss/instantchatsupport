@@ -9,7 +9,7 @@ import { refreshDemoAccess } from "@/lib/demo-sync";
 
 export async function POST(request: NextRequest) {
   try {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
 
     if (isDemoEmail(user.email)) {
       await refreshDemoAccess(user.userId, user.email);

@@ -7,12 +7,23 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Organization {
+  id        String   @id @default(cuid()) @map("_id")
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  members   User[]
+
+  @@map("organizations")
+}
+
 model User {
   id                       String         @id @default(cuid()) @map("_id")
   email                    String         @unique // one email → one account → one role (SUPER_ADMIN or ADMIN)
   password                 String
   name                     String?
   role                     UserRole       @default(ADMIN) // fixed at signup; never SUPER_ADMIN and ADMIN together
+  organizationId           String?
   createdAt                DateTime       @default(now())
   updatedAt                DateTime       @updatedAt
   isSuspended              Boolean        @default(false)
@@ -33,6 +44,7 @@ model User {
   assignedTickets          Ticket[]       @relation("AssignedTickets")
   tickets                  Ticket[]
   workflows                Workflow[]
+  organization             Organization?  @relation(fields: [organizationId], references: [id])
 
   @@map("users")
 }
@@ -42,17 +54,22 @@ model Subscription {
   userId               String             @unique
   plan                 SubscriptionPlan   @default(FREE)
   status               SubscriptionStatus @default(TRIALING)
-  stripeCustomerId     String?            @unique
-  stripeSubscriptionId String?            @unique
+  // Optional payment IDs must NOT be @unique on MongoDB — null collides across rows.
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
   stripePriceId        String?
   currentPeriodStart   DateTime?
   currentPeriodEnd     DateTime?
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
-  paypalSubscriptionId String?            @unique
-  paypalCustomerId     String?            @unique
+  paypalSubscriptionId String?
+  paypalCustomerId     String?
   user                 User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([stripeCustomerId])
+  @@index([stripeSubscriptionId])
+  @@index([paypalSubscriptionId])
+  @@index([paypalCustomerId])
   @@map("subscriptions")
 }
 

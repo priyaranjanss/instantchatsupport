@@ -9,7 +9,7 @@ export async function PATCH(
 ) {
   try {
     const { id: templateId } = await params;
-    requireSuperAdmin(request);
+    await requireSuperAdmin(request);
     const body = await request.json();
 
     // Ensure prisma is properly initialized
@@ -62,7 +62,7 @@ export async function DELETE(
 ) {
   try {
     const { id: templateId } = await params;
-    requireSuperAdmin(request);
+    await requireSuperAdmin(request);
 
     // Ensure prisma is properly initialized
     if (!prisma || !prisma.notificationTemplate) {

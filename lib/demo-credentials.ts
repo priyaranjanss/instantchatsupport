@@ -1,28 +1,17 @@
-/** Fixed demo accounts — edit here to change credentials, roles, or plans. */
+/** Public demo — admin dashboard only (not super-admin). */
 export type DemoAccount = {
   label: string;
   email: string;
   password: string;
-  role: "ADMIN" | "SUPER_ADMIN";
   plan: "PROFESSIONAL" | "ENTERPRISE";
 };
 
-export const DEMO_ACCOUNTS: DemoAccount[] = [
-  {
-    label: "Admin Demo",
-    email: "admin@demo.com",
-    password: "admin123",
-    role: "ADMIN",
-    plan: "ENTERPRISE",
-  },
-  {
-    label: "Super Admin Demo",
-    email: "superadmin@demo.com",
-    password: "superadmin123",
-    role: "SUPER_ADMIN",
-    plan: "ENTERPRISE",
-  },
-];
+export const DEMO_ACCOUNT: DemoAccount = {
+  label: "Admin Demo",
+  email: "admin@demo.com",
+  password: "admin123",
+  plan: "ENTERPRISE",
+};
 
 export const DEMO_WRITE_RESTRICTION_MESSAGE =
   "Demo accounts have full Pro access to explore the product, but account credentials and billing cannot be changed.";
@@ -33,8 +22,7 @@ function normalize(email: string) {
 
 export function getDemoAccount(email: string | null | undefined): DemoAccount | undefined {
   if (!email) return undefined;
-  const key = normalize(email);
-  return DEMO_ACCOUNTS.find((a) => normalize(a.email) === key);
+  return normalize(email) === normalize(DEMO_ACCOUNT.email) ? DEMO_ACCOUNT : undefined;
 }
 
 export function isDemoEmail(email: string | null | undefined): boolean {

@@ -13,7 +13,7 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
 
     // Check chatbot ownership
     const chatbot = await prisma.chatbot.findFirst({

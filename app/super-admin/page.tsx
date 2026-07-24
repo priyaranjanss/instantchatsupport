@@ -1,10 +1,10 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isSuperAdmin } from "@/lib/roles";
 import Link from "next/link";
-import SuperAdminLayout from "@/components/super-admin-layout";
+import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -155,13 +155,11 @@ export default function SuperAdminDashboardPage() {
   ];
 
   return (
-    <SuperAdminLayout>
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-gray-900 sm:text-[1.65rem]">Dashboard</h1>
-          <p className="mt-1 text-sm text-gray-500">Platform overview — admins, subscriptions, and revenue.</p>
-        </div>
-
+    <SuperAdminLayout
+      title="Dashboard"
+      description="Platform overview â€” admins, subscriptions, and revenue."
+    >
+      <SuperAdminPageBody className="space-y-6">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {statCards.map((stat) => {
             const Icon = stat.icon;
@@ -186,9 +184,8 @@ export default function SuperAdminDashboardPage() {
           </CardHeader>
           <CardContent className="grid gap-2 pt-4 sm:grid-cols-2">
             {[
+              { title: "Super Admins", href: "/super-admin/owners" },
               { title: "Manage Admins", href: "/super-admin/admins" },
-              { title: "Subscriptions", href: "/super-admin/subscriptions" },
-              { title: "Page Editor", href: "/super-admin/landing-page" },
               { title: "Support Tickets", href: "/super-admin/tickets" },
             ].map((item) => (
               <Link
@@ -236,7 +233,7 @@ export default function SuperAdminDashboardPage() {
           <Card className="border-gray-200/80 bg-white shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between border-b border-gray-100 pb-4">
               <CardTitle className="text-base font-semibold text-gray-900">Recent transactions</CardTitle>
-              <Link href="/super-admin/subscriptions"><Button variant="ghost" size="sm" className="text-brand-blue">View all</Button></Link>
+              <Link href="/super-admin/admins"><Button variant="ghost" size="sm" className="text-brand-blue">View all</Button></Link>
             </CardHeader>
             <CardContent className="pt-4">
               <div className="space-y-2">
@@ -266,7 +263,7 @@ export default function SuperAdminDashboardPage() {
             </CardContent>
           </Card>
         </div>
-      </div>
+      </SuperAdminPageBody>
     </SuperAdminLayout>
   );
 }

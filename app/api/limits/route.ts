@@ -11,7 +11,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function GET(request: NextRequest) {
   try {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
 
     // Check all limits
     const [chatbotLimit, conversationLimit, aiResponseLimit, leadLimit] = await Promise.all([

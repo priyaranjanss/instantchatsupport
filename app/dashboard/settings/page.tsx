@@ -698,7 +698,7 @@ function SettingsContent() {
                             <CardTitle className="text-xl font-bold">
                               {displayPlans.PROFESSIONAL.name || "Professional"}
                             </CardTitle>
-                            <Badge variant="secondary" className="bg-primary/10 text-primary bg-primary/10 text-primary">Best Value</Badge>
+                            <Badge variant="secondary" className="text-primary bg-primary/10">Best Value</Badge>
                           </div>
                           {displayPlans.PROFESSIONAL.description && (
                             <p className="text-sm text-muted-foreground mb-3">{displayPlans.PROFESSIONAL.description}</p>

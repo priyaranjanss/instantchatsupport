@@ -6,7 +6,7 @@ import { client } from "@/lib/paypal";
 
 export async function POST(request: NextRequest) {
     try {
-        const user = requireAuth(request);
+        const user = await requireAuth(request);
         const { planName, price } = await request.json();
 
         if (!planName) {

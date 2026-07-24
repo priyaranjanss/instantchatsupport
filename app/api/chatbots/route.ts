@@ -61,7 +61,7 @@ function mergeDomains(websiteUrl: string | null | undefined, existingDomains: st
 // Get all chatbots for user
 export async function GET(request: NextRequest) {
   try {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
 
     const chatbots = await prisma.chatbot.findMany({
       where: { userId: user.userId },
@@ -85,7 +85,7 @@ export async function GET(request: NextRequest) {
 // Create new chatbot
 export async function POST(request: NextRequest) {
   try {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const data = await request.json();
 
     // Check chatbot limit

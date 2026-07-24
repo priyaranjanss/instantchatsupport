@@ -12,7 +12,7 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const { searchParams } = new URL(request.url);
     const days = parseInt(searchParams.get("days") || "30");
 

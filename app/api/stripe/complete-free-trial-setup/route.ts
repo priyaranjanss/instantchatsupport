@@ -12,7 +12,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
  */
 export async function POST(request: NextRequest) {
     try {
-        const user = requireAuth(request);
+        const user = await requireAuth(request);
         const { sessionId } = await request.json();
 
         if (!sessionId) {

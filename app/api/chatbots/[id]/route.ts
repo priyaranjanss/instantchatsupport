@@ -78,7 +78,7 @@ export async function GET(
     // If Authorization header exists, check user (for dashboard)
     if (token) {
       try {
-        const user = requireAuth(request);
+        const user = await requireAuth(request);
 
         // Check if user owns this chatbot
         const chatbot = await prisma.chatbot.findFirst({
@@ -195,7 +195,7 @@ export async function PUT(
 ) {
   try {
     const { id } = await params;
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const data = await request.json();
 
     const chatbot = await prisma.chatbot.findFirst({
@@ -287,7 +287,7 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
 
     const chatbot = await prisma.chatbot.findFirst({
       where: {

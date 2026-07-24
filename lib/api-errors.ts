@@ -3,6 +3,25 @@ import { NextResponse } from "next/server";
 const DEV_NOISE =
   /__TURBOPACK__|invocation in|\.next[\\/]|Invalid `prisma\.|prisma\.\w+\.\w+/i;
 
+/** Map known Prisma / DB errors to short user-facing text. */
+function mapKnownError(raw: string, error: unknown): string | null {
+  const code =
+    error && typeof error === "object" && "code" in error
+      ? String((error as { code?: unknown }).code)
+      : "";
+
+  if (code === "P2002" || /unique constraint failed/i.test(raw)) {
+    return "This account could not be set up because of a data conflict. Please try again or contact support.";
+  }
+  if (code === "P2025" || /record to (update|delete) does not exist/i.test(raw)) {
+    return "The requested record was not found.";
+  }
+  if (/userrole/i.test(raw)) {
+    return "Account setup issue. Please try again or contact support.";
+  }
+  return null;
+}
+
 /** Convert any error into a short, user-safe message. */
 export function toUserMessage(error: unknown, fallback: string): string {
   const raw =
@@ -13,10 +32,11 @@ export function toUserMessage(error: unknown, fallback: string): string {
         : "";
 
   if (!raw) return fallback;
+
+  const known = mapKnownError(raw, error);
+  if (known) return known;
+
   if (raw.length > 200 || DEV_NOISE.test(raw)) {
-    if (/userrole/i.test(raw)) {
-      return "Account setup issue. Please try again or contact support.";
-    }
     return fallback;
   }
   return raw;
@@ -62,7 +82,10 @@ export async function parseApiResponse<T = Record<string, unknown>>(
   const data = (await response.json().catch(() => null)) as T | null;
 
   if (!response.ok) {
-    return { data, error: getApiErrorMessage(data, fallback) };
+    return {
+      data,
+      error: getApiErrorMessage(data as ApiErrorBody | null, fallback),
+    };
   }
 
   return { data, error: null };
@@ -74,10 +97,13 @@ export async function requestJson<T = Record<string, unknown>>(
   fallback: string
 ): Promise<{ data: T | null; error: string | null }> {
   try {
-    const response = await fetch(url, init);
+    const response = await fetch(url, {
+      ...init,
+      credentials: init.credentials ?? "include",
+    });
     return parseApiResponse<T>(response, fallback);
   } catch {
-    return { data: null, error: fallback };
+    return { data: null, error: "Network error. Please check your connection and try again." };
   }
 }
 

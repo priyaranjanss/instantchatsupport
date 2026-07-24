@@ -7,7 +7,7 @@ import { normalizeRole } from "@/lib/roles";
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = requireAuth(request);
+    const auth = await requireAuth(request);
     const user = await prisma.user.findUnique({
       where: { id: auth.userId },
       select: { id: true, email: true, name: true, role: true },
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = requireAuth(request);
+    const auth = await requireAuth(request);
     const body = await request.json();
     const demoAccount = isDemoEmail(auth.email);
     if (demoAccount) {

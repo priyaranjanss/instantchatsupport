@@ -10,7 +10,7 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
 
     const chatbot = await prisma.chatbot.findFirst({
       where: {
@@ -47,7 +47,7 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const data = await request.json();
 
     const chatbot = await prisma.chatbot.findFirst({
@@ -162,7 +162,7 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const { searchParams } = new URL(request.url);
     const entryId = searchParams.get("entryId");
     const data = await request.json();
@@ -292,7 +292,7 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const { searchParams } = new URL(request.url);
     const entryId = searchParams.get("entryId");
 

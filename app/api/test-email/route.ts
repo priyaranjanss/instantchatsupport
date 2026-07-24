@@ -4,7 +4,7 @@ import { requireSuperAdmin } from "@/lib/middleware";
 
 export async function GET(request: NextRequest) {
   try {
-    requireSuperAdmin(request);
+    await requireSuperAdmin(request);
 
     // Disable open email-sending endpoint outside development
     if (process.env.NODE_ENV === "production") {

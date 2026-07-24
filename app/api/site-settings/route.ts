@@ -95,7 +95,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    requireSuperAdmin(request);
+    await requireSuperAdmin(request);
 
     const body = await request.json();
 

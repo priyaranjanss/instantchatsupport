@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth";
+import { ROLES } from "@/lib/roles";
 import { getDemoAccount, type DemoAccount } from "@/lib/demo-credentials";
 
-/** Create or update a demo user from lib/demo-credentials.ts definitions. */
+/** Create or update the public admin demo user. */
 export async function syncDemoUserFromCode(demo: DemoAccount) {
   const hashedPassword = await hashPassword(demo.password);
 
@@ -12,13 +13,13 @@ export async function syncDemoUserFromCode(demo: DemoAccount) {
       email: demo.email,
       password: hashedPassword,
       name: demo.label,
-      role: demo.role,
+      role: ROLES.ADMIN,
       emailVerified: true,
     },
     update: {
       password: hashedPassword,
       name: demo.label,
-      role: demo.role,
+      role: ROLES.ADMIN,
       emailVerified: true,
       isSuspended: false,
       lockedUntil: null,
@@ -27,8 +28,15 @@ export async function syncDemoUserFromCode(demo: DemoAccount) {
     },
   });
 
-  if (demo.role === "ADMIN") {
-    await ensureDemoProSubscription(user.id, demo.plan);
+  try {
+    await prisma.subscription.upsert({
+      where: { userId: user.id },
+      create: { userId: user.id, plan: demo.plan, status: "ACTIVE" },
+      update: { plan: demo.plan, status: "ACTIVE", currentPeriodEnd: null },
+    });
+  } catch (error) {
+    // Login should still succeed even if subscription sync fails.
+    console.error("Demo subscription sync failed:", error);
   }
 
   return user;
@@ -37,21 +45,16 @@ export async function syncDemoUserFromCode(demo: DemoAccount) {
 /** Called on login / subscription-check for existing demo sessions. */
 export async function refreshDemoAccess(userId: string, email: string) {
   const demo = getDemoAccount(email);
-  if (!demo || demo.role !== "ADMIN") return null;
-  return ensureDemoProSubscription(userId, demo.plan);
-}
+  if (!demo) return null;
 
-async function ensureDemoProSubscription(userId: string, plan: DemoAccount["plan"]) {
-  const existing = await prisma.subscription.findUnique({ where: { userId } });
-
-  if (existing) {
-    return prisma.subscription.update({
+  try {
+    return await prisma.subscription.upsert({
       where: { userId },
-      data: { plan, status: "ACTIVE", currentPeriodEnd: null },
+      create: { userId, plan: demo.plan, status: "ACTIVE" },
+      update: { plan: demo.plan, status: "ACTIVE", currentPeriodEnd: null },
     });
+  } catch (error) {
+    console.error("Demo subscription refresh failed:", error);
+    return null;
   }
-
-  return prisma.subscription.create({
-    data: { userId, plan, status: "ACTIVE" },
-  });
 }

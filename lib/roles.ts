@@ -72,7 +72,7 @@ export function assertSignupRoleMatch(
     return "This email is already registered as an admin. Use the Admin tab to sign in, or choose a different email for super-admin.";
   }
   if (signupAs === "admin" && normalized === ROLES.SUPER_ADMIN) {
-    return "This email is already registered as a super-admin. Use the Super Admin tab to sign in, or choose a different email for admin.";
+    return "This email is already registered as a super-admin. Sign in with that account or use a different email for admin.";
   }
   return getDuplicateEmailError(existingRole);
 }

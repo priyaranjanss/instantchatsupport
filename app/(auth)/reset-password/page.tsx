@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,13 +13,16 @@ import { FormError } from "@/components/ui/alert";
 import { requestJson } from "@/lib/api-errors";
 import { siteConfig } from "@/lib/site-settings";
 
-export default function ResetPasswordPage() {
+function ResetPasswordContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
-  
+
   const siteSettings = {
     siteName: siteConfig.siteName,
     logoUrl: siteConfig.logoUrl,
@@ -101,8 +103,8 @@ export default function ResetPasswordPage() {
           <CardHeader className="space-y-1 text-center">
             <div className="flex justify-center mb-4">
               <div className={`w-16 h-16 rounded-full p-4 ${
-                success 
-                  ? "bg-green-100" 
+                success
+                  ? "bg-green-100"
                   : error && !token
                   ? "bg-destructive/10"
                   : "bg-gradient-to-br from-brand-blue to-brand-purple"
@@ -120,7 +122,7 @@ export default function ResetPasswordPage() {
               {success ? "Password Reset!" : "Reset Your Password"}
             </CardTitle>
             <CardDescription className="text-base">
-              {success 
+              {success
                 ? "Your password has been successfully reset"
                 : "Enter your new password below"
               }
@@ -195,9 +197,9 @@ export default function ResetPasswordPage() {
                       />
                     </div>
 
-                    <Button 
-                      type="submit" 
-                      className="w-full h-11 text-base font-semibold shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all group" 
+                    <Button
+                      type="submit"
+                      className="w-full h-11 text-base font-semibold shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all group"
                       disabled={loading}
                     >
                       {loading ? "Resetting..." : "Reset Password"}
@@ -228,9 +230,3 @@ export default function ResetPasswordPage() {
     </Suspense>
   );
 }
-
-
-
-
-
-

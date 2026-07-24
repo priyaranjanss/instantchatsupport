@@ -13,7 +13,7 @@
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
-    "create-admin": "node scripts/create-admin.js",
+    "seed:super-admin": "node scripts/seed-super-admin.js",
     "package": "npm run build:standalone && tar -czf aicustomez-standalone.tar.gz .next/standalone .next/static public prisma node_modules/.prisma node_modules/@prisma package.json .env.example README.md"
   },
   "dependencies": {

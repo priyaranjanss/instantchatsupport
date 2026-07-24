@@ -1,31 +1,37 @@
 import { NextRequest } from "next/server";
 import { verifyToken } from "./auth";
+import { getTokenFromRequest } from "./auth-cookie";
 import { isSuperAdmin } from "./roles";
+import { prisma } from "./prisma";
 
 export function getAuthUser(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
-
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return null;
-  }
-
-  const token = authHeader.substring(7);
+  const token = getTokenFromRequest(request);
+  if (!token) return null;
   return verifyToken(token);
 }
 
-export function requireAuth(request: NextRequest) {
+export async function requireAuth(request: NextRequest) {
   const user = getAuthUser(request);
 
   if (!user) {
     throw new Error("Unauthorized");
   }
 
+  const dbUser = await prisma.user.findUnique({
+    where: { id: user.userId },
+    select: { isSuspended: true },
+  });
+
+  if (dbUser?.isSuspended) {
+    throw new Error("Account suspended");
+  }
+
   return user;
 }
 
 /** Requires super-admin (platform operator) access */
-export function requireSuperAdmin(request: NextRequest) {
-  const user = requireAuth(request);
+export async function requireSuperAdmin(request: NextRequest) {
+  const user = await requireAuth(request);
 
   if (!isSuperAdmin(user.role)) {
     throw new Error("Forbidden");

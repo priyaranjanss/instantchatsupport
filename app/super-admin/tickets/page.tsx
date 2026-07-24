@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import SuperAdminLayout from "@/components/super-admin-layout";
+import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
 import { ROLES, isSuperAdmin } from "@/lib/roles";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -364,31 +364,28 @@ export default function AdminTicketsPage() {
 
   if (loading) {
     return (
-      <SuperAdminLayout>
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary mb-4"></div>
-            <p className="text-muted-foreground">Loading...</p>
+      <SuperAdminLayout
+        title="Support Tickets"
+        description="Manage all user support tickets"
+      >
+        <SuperAdminPageBody>
+          <div className="flex items-center justify-center h-64">
+            <div className="text-center">
+              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary mb-4"></div>
+              <p className="text-muted-foreground">Loading...</p>
+            </div>
           </div>
-        </div>
+        </SuperAdminPageBody>
       </SuperAdminLayout>
     );
   }
 
   return (
-    <SuperAdminLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
-              Support Tickets
-            </h1>
-            <p className="text-muted-foreground mt-1">
-              Manage all user support tickets
-            </p>
-          </div>
-        </div>
-
+    <SuperAdminLayout
+      title="Support Tickets"
+      description="Manage all user support tickets"
+    >
+      <SuperAdminPageBody className="space-y-6">
         {/* Stats */}
         {stats && (
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
@@ -596,7 +593,7 @@ export default function AdminTicketsPage() {
             ))
           )}
         </div>
-      </div>
+      </SuperAdminPageBody>
 
       {/* Ticket Detail Dialog */}
       <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
@@ -708,7 +705,7 @@ export default function AdminTicketsPage() {
                           rel="noopener noreferrer"
                           className="text-xs underline mt-2 block"
                         >
-                          📎 {message.fileName}
+                          ðŸ“Ž {message.fileName}
                         </a>
                       )}
                     </div>

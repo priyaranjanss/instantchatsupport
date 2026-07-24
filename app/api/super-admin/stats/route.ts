@@ -5,7 +5,7 @@ import { ROLES } from "@/lib/roles";
 
 export async function GET(request: NextRequest) {
   try {
-    requireSuperAdmin(request);
+    await requireSuperAdmin(request);
 
     // Get all statistics
     const [
@@ -23,11 +23,16 @@ export async function GET(request: NextRequest) {
       prisma.conversation.count(),
       prisma.user.count({ where: { role: ROLES.ADMIN } }),
       prisma.user.count({ where: { role: ROLES.SUPER_ADMIN } }),
+      // Active Admin subscriptions only — Super Admins never take a plan
       prisma.subscription.findMany({
-        where: { status: "ACTIVE" },
+        where: {
+          status: "ACTIVE",
+          user: { role: ROLES.ADMIN },
+        },
       }),
-      // Get recent users (last 5)
+      // Get recent Admin customers (last 5)
       prisma.user.findMany({
+        where: { role: ROLES.ADMIN },
         take: 5,
         orderBy: { createdAt: 'desc' },
         select: {
@@ -43,10 +48,13 @@ export async function GET(request: NextRequest) {
           },
         },
       }),
-      // Get recent transactions (active subscriptions, last 5)
+      // Recent Admin subscription activity (last 5)
       prisma.subscription.findMany({
         take: 5,
-        where: { status: "ACTIVE" },
+        where: {
+          status: "ACTIVE",
+          user: { role: ROLES.ADMIN },
+        },
         orderBy: { createdAt: 'desc' },
         include: {
           user: {

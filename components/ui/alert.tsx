@@ -63,9 +63,11 @@ const FormError = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, children, ...props }, ref) => (
-  <Alert ref={ref} variant="destructive" className={className} {...props}>
-    <AlertCircle aria-hidden />
-    <AlertDescription className="font-medium break-words">{children}</AlertDescription>
+  <Alert ref={ref} variant="destructive" className={cn("items-start", className)} {...props}>
+    <AlertCircle aria-hidden className="mt-0.5" />
+    <AlertDescription className="min-w-0 font-medium leading-snug break-words text-destructive">
+      {children}
+    </AlertDescription>
   </Alert>
 ))
 FormError.displayName = "FormError"

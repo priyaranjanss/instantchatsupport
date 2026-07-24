@@ -31,12 +31,21 @@ import { useSiteSettings } from "@/components/site-settings-provider";
 import PlanLimitsBanner from "@/components/plan-limits-banner";
 import { SubscriptionProvider } from "@/components/subscription-context";
 import { SubscriptionDisclaimerCard } from "@/components/subscription-disclaimer-card";
+import { isDemoEmail } from "@/lib/demo-credentials";
 
 interface DashboardLayoutProps {
   children: ReactNode;
+  title?: string;
+  description?: string;
+  actions?: ReactNode;
 }
 
-export default function DashboardLayout({ children }: DashboardLayoutProps) {
+export default function DashboardLayout({
+  children,
+  title,
+  description,
+  actions,
+}: DashboardLayoutProps) {
   const router = useRouter();
   const { settings: siteSettings } = useSiteSettings();
   const pathname = usePathname();
@@ -90,6 +99,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     }
   }, [router]);
 
+  useEffect(() => {
+    if (window.innerWidth < 768) setMobileSidebarOpen(false);
+    else setMobileSidebarOpen(true);
+  }, [pathname]);
+
   const fetchSubscription = async () => {
     try {
       const token = localStorage.getItem("token");
@@ -106,8 +120,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     localStorage.removeItem("token");
+    await fetch("/api/auth/logout", { method: "POST" });
     router.push("/login");
   };
 
@@ -158,7 +173,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     fetch("/api/plugins/check")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => data && setPlugins(data))
-      .catch(() => { });
+      .catch(() => {});
   }, []);
 
   const premiumPages = [
@@ -195,191 +210,209 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     );
   }
 
-  const sidebarContent = (
-    <>
-      {/* Nav */}
-      <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 space-y-5">
-        {navSections.map((section) => {
-          const items = section.items.filter(
-            (item) => !("plugin" in item) || plugins[item.plugin as keyof typeof plugins]
-          );
-          if (items.length === 0) return null;
-
-          return (
-            <div key={section.label}>
-              <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                {section.label}
-              </p>
-              <div className="space-y-0.5">
-                {items.map((item) => {
-                  const Icon = item.icon;
-                  const active = isActive(item.href);
-                  const isPremiumPage = premiumPages.some(
-                    (page) => item.href === page || item.href.startsWith(`${page}/`)
-                  );
-
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => isMobile && setMobileSidebarOpen(false)}
-                      className={`group flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors ${active
-                        ? "bg-brand-blue/10 text-brand-blue"
-                        : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                        }`}
-                    >
-                      <Icon
-                        className={`h-[18px] w-[18px] shrink-0 ${active ? "text-brand-blue" : "text-gray-400 group-hover:text-gray-600"
-                          }`}
-                      />
-                      <span className="flex-1 truncate">{item.label}</span>
-                      {isPremiumPage && !subscription.hasAccess && (
-                        <span className="text-[10px] font-semibold text-brand-orange">Pro</span>
-                      )}
-                      {!active && section.label !== "Main" && (
-                        <ChevronRight className="h-3.5 w-3.5 text-gray-300 opacity-0 group-hover:opacity-100" />
-                      )}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </nav>
-
-      {/* User footer */}
-      <div className="shrink-0 border-t border-gray-100 p-3">
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setUserMenuOpen((o) => !o)}
-            className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-gray-50"
-          >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-blue/10 text-sm font-bold text-brand-blue">
-              {user.email?.[0]?.toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-gray-900">
-                {user.name || user.email?.split("@")[0]}
-              </p>
-              <p className="truncate text-xs text-gray-500">{user.email}</p>
-            </div>
-            <ChevronDown
-              className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${userMenuOpen ? "rotate-180" : ""
-                }`}
-            />
-          </button>
-          {userMenuOpen && (
-            <div className="absolute bottom-full left-0 right-0 z-50 mb-1 rounded-xl border border-gray-200 bg-white p-1 shadow-lg">
-              <button
-                type="button"
-                onClick={() => {
-                  setUserMenuOpen(false);
-                  router.push("/dashboard/settings");
-                }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-              >
-                <Settings className="h-4 w-4" />
-                Settings
-              </button>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50"
-              >
-                <LogOut className="h-4 w-4" />
-                Sign out
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </>
-  );
-
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#f4f7fb]">
-      {/* Top bar — brand + actions */}
-      <header className="relative z-[60] flex h-14 shrink-0 border-b border-gray-300/80 bg-white">
-        <div className="flex min-w-0 flex-1 items-center gap-2 px-4 sm:gap-2.5 md:w-[260px] md:flex-none md:border-r md:border-gray-300/80 md:px-5">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-9 w-9 shrink-0 rounded-lg md:hidden"
-            onClick={() => setMobileSidebarOpen((open) => !open)}
-            aria-label="Toggle menu"
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
-          <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
+    <div className="relative flex h-screen overflow-hidden bg-[#f4f7fb]">
+      {isMobile && mobileSidebarOpen && (
+        <button
+          type="button"
+          className="absolute inset-0 z-40 bg-black/30 md:hidden"
+          aria-label="Close sidebar"
+          onClick={() => setMobileSidebarOpen(false)}
+        />
+      )}
+
+      <aside
+        className={[
+          "z-50 flex w-[260px] flex-col border-r border-gray-200 bg-white transition-transform duration-300 ease-in-out",
+          "fixed inset-y-0 left-0 md:static md:translate-x-0 md:shrink-0",
+          mobileSidebarOpen ? "translate-x-0" : "-translate-x-full",
+        ].join(" ")}
+      >
+        {/* Brand row — same height as top bar (h-14) */}
+        <div className="flex h-14 shrink-0 items-center gap-2 border-b border-gray-200 px-4">
+          <Link href="/dashboard" className="flex min-w-0 items-center gap-2">
             {siteSettings.logoUrl ? (
               <Image
                 src={siteSettings.logoUrl}
                 alt={siteName}
                 width={120}
-                height={32}
-                className="h-7 w-auto max-w-[120px] object-contain sm:h-8 sm:max-w-[140px]"
+                height={28}
+                className="h-7 w-auto max-w-[88px] object-contain"
               />
             ) : (
-              <MessageSquare className="h-6 w-6 shrink-0 text-brand-blue sm:h-7 sm:w-7" />
+              <MessageSquare className="h-6 w-6 shrink-0 text-brand-blue" />
             )}
-            <span className="truncate text-base font-semibold tracking-tight bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent sm:text-lg">
+            <span className="truncate text-sm font-semibold tracking-tight text-brand-blue">
               {siteName}
             </span>
           </Link>
           <Badge
             variant="outline"
-            className="shrink-0 border-brand-blue/25 bg-brand-blue/5 text-[10px] font-semibold uppercase tracking-wide text-brand-blue"
+            className="ml-auto shrink-0 border-brand-blue/25 bg-brand-blue/5 px-1.5 py-0 text-[9px] font-semibold uppercase tracking-wide text-brand-blue"
           >
             {planLabel}
           </Badge>
         </div>
 
-        <div className="flex flex-1 items-center justify-end gap-2 px-4 sm:px-6">
-          {!subscription.hasAccess && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-9 border-brand-blue/30 text-brand-blue hover:bg-brand-blue/5"
-              onClick={() => router.push("/dashboard/settings")}
+        <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 space-y-5">
+          {navSections.map((section) => {
+            const items = section.items.filter(
+              (item) => !("plugin" in item) || plugins[item.plugin as keyof typeof plugins]
+            );
+            if (items.length === 0) return null;
+
+            return (
+              <div key={section.label}>
+                <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                  {section.label}
+                </p>
+                <div className="space-y-0.5">
+                  {items.map((item) => {
+                    const Icon = item.icon;
+                    const active = isActive(item.href);
+                    const isPremiumPage = premiumPages.some(
+                      (page) => item.href === page || item.href.startsWith(`${page}/`)
+                    );
+
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => isMobile && setMobileSidebarOpen(false)}
+                        className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${
+                          active
+                            ? "bg-brand-blue/10 text-brand-blue"
+                            : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                        }`}
+                      >
+                        <Icon
+                          className={`h-[18px] w-[18px] shrink-0 ${
+                            active ? "text-brand-blue" : "text-gray-400 group-hover:text-gray-600"
+                          }`}
+                        />
+                        <span className="flex-1 truncate">{item.label}</span>
+                        {isPremiumPage && !subscription.hasAccess && (
+                          <span className="text-[10px] font-semibold text-brand-orange">Pro</span>
+                        )}
+                        {!active && section.label !== "Main" && (
+                          <ChevronRight className="h-3.5 w-3.5 text-gray-300 opacity-0 group-hover:opacity-100" />
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </nav>
+
+        <div className="shrink-0 border-t border-gray-100 p-3">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setUserMenuOpen((o) => !o)}
+              className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-gray-50"
             >
-              <CreditCard className="mr-1.5 h-4 w-4" />
-              <span className="hidden sm:inline">Upgrade</span>
-            </Button>
-          )}
-          <NotificationDropdown />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-blue/10 text-sm font-bold text-brand-blue">
+                {user.email?.[0]?.toUpperCase()}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-gray-900">
+                  {user.name || user.email?.split("@")[0]}
+                </p>
+                <p className="truncate text-xs text-gray-500">{user.email}</p>
+              </div>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${
+                  userMenuOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            {userMenuOpen && (
+              <div className="absolute bottom-full left-0 right-0 z-50 mb-1 rounded-xl border border-gray-200 bg-white p-1 shadow-lg">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    router.push("/dashboard/settings");
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                >
+                  <Settings className="h-4 w-4" />
+                  Settings
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Sign out
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-      </header>
+      </aside>
 
-      <div className="relative flex min-h-0 flex-1">
-        {isMobile && mobileSidebarOpen && (
-          <button
-            type="button"
-            className="absolute inset-0 z-40 bg-black/30 md:hidden"
-            aria-label="Close sidebar"
-            onClick={() => setMobileSidebarOpen(false)}
-          />
-        )}
-
-        <aside
-          className={[
-            "relative z-50 flex w-[260px] flex-col border-r border-gray-300/80 bg-white transition-transform duration-300 ease-in-out",
-            "fixed bottom-0 left-0 top-14 md:static md:translate-x-0 md:shrink-0",
-            mobileSidebarOpen ? "translate-x-0" : "-translate-x-full",
-          ].join(" ")}
-        >
-          {sidebarContent}
-        </aside>
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="relative z-[60] flex h-14 shrink-0 items-center justify-between gap-3 border-b border-gray-300/70 bg-[#e8eaee] px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-9 w-9 shrink-0 rounded-lg"
+              onClick={() => setMobileSidebarOpen((open) => !open)}
+              aria-label="Toggle menu"
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+            <div className="min-w-0 leading-tight">
+              {title ? (
+                <h1 className="truncate text-sm font-semibold tracking-tight text-gray-900">
+                  {title}
+                </h1>
+              ) : null}
+              {description ? (
+                <p className="truncate text-xs text-gray-500">{description}</p>
+              ) : null}
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {actions}
+            {!subscription.hasAccess && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 border-brand-blue/30 text-brand-blue hover:bg-brand-blue/5"
+                onClick={() => router.push("/dashboard/settings")}
+              >
+                <CreditCard className="mr-1.5 h-4 w-4" />
+                <span className="hidden sm:inline">Upgrade</span>
+              </Button>
+            )}
+            {isDemoEmail(user?.email) && (
+              <Badge
+                variant="outline"
+                className="shrink-0 border-amber-500/40 bg-amber-50 text-sm font-semibold uppercase tracking-wide text-amber-700"
+              >
+                Demo
+              </Badge>
+            )}
+            <NotificationDropdown />
+          </div>
+        </header>
 
         <main
-          className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain ${isFlushPage ? "p-0" : "p-4 sm:p-6 lg:p-8"
-            }`}
+          className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain ${
+            isFlushPage ? "p-0" : "p-4 sm:p-6 lg:p-8"
+          }`}
         >
           <SubscriptionProvider subscription={subscription} loading={loading}>
             <div
-              className={`mx-auto flex w-full min-h-0 flex-1 flex-col ${isFlushPage ? "max-w-none" : "max-w-[1400px]"
-                }`}
+              className={`mx-auto flex w-full min-h-0 flex-1 flex-col ${
+                isFlushPage ? "max-w-none" : "max-w-[1400px]"
+              }`}
             >
               {!isFlushPage && (
                 <SubscriptionDisclaimerCard

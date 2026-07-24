@@ -2,19 +2,29 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/middleware";
 import { ensureLegacyRolesMigrated } from "@/lib/legacy-user-roles";
+import { ROLES } from "@/lib/roles";
 
 export async function GET(request: NextRequest) {
   try {
-    requireSuperAdmin(request);
+    await requireSuperAdmin(request);
     await ensureLegacyRolesMigrated();
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get("page") || "1");
-    const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 100); // Max 100
+    const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 100);
     const skip = (page - 1) * limit;
     const search = searchParams.get("search") || "";
+    const roleParam = (searchParams.get("role") || "ADMIN").toUpperCase();
 
-    // Build where clause for search
-    const where: any = {};
+    const where: Record<string, unknown> = {};
+
+    if (roleParam === "SUPER_ADMIN") {
+      where.role = ROLES.SUPER_ADMIN;
+    } else if (roleParam === "ALL") {
+      // no role filter
+    } else {
+      where.role = ROLES.ADMIN;
+    }
+
     if (search) {
       where.OR = [
         { email: { contains: search } },
@@ -22,7 +32,6 @@ export async function GET(request: NextRequest) {
       ];
     }
 
-    // Get total count and users in parallel
     const [total, users] = await Promise.all([
       prisma.user.count({ where }),
       prisma.user.findMany({
@@ -32,9 +41,12 @@ export async function GET(request: NextRequest) {
           email: true,
           name: true,
           role: true,
+          isSuspended: true,
+          suspendedAt: true,
           createdAt: true,
           subscription: {
             select: {
+              id: true,
               plan: true,
               status: true,
               currentPeriodStart: true,
@@ -50,9 +62,7 @@ export async function GET(request: NextRequest) {
             },
           },
         },
-        orderBy: {
-          createdAt: "desc",
-        },
+        orderBy: { createdAt: "desc" },
         skip,
         take: limit,
       }),
@@ -83,4 +93,3 @@ export async function GET(request: NextRequest) {
     );
   }
 }
-

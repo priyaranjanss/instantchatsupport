@@ -19,6 +19,8 @@ function mapRawUser(doc: RawUserDoc): User {
     password: String(doc.password ?? ""),
     name: doc.name != null ? String(doc.name) : null,
     role: normalizeStoredRole(storedRole) as User["role"],
+    organizationId:
+      doc.organizationId != null ? String(doc.organizationId) : null,
     createdAt: doc.createdAt ? new Date(doc.createdAt as string | Date) : new Date(),
     updatedAt: doc.updatedAt ? new Date(doc.updatedAt as string | Date) : new Date(),
     isSuspended: Boolean(doc.isSuspended),
@@ -41,9 +43,9 @@ function mapRawUser(doc: RawUserDoc): User {
 
 async function findRawUser(filter: Record<string, unknown>): Promise<User | null> {
   const rows = (await prisma.user.findRaw({
-    filter,
+    filter: filter as object,
     options: { limit: 1 },
-  })) as RawUserDoc[] | null;
+  })) as unknown as RawUserDoc[] | null;
 
   if (!rows?.length) return null;
 

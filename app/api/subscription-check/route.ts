@@ -8,7 +8,7 @@ import { refreshDemoAccess } from "@/lib/demo-sync";
 export async function GET(request: NextRequest) {
   try {
     const stripe = getStripe();
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const demoAccount = isDemoEmail(user.email);
 
     if (demoAccount) {

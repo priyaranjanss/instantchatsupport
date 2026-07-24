@@ -13,7 +13,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
  */
 export async function POST(request: NextRequest) {
     try {
-        const user = requireAuth(request);
+        const user = await requireAuth(request);
 
         // Check if trial is enabled
         const settings = await prisma.siteSettings.findFirst({

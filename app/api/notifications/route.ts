@@ -5,7 +5,7 @@ import { requireAuth } from "@/lib/middleware";
 // Get notifications for user
 export async function GET(request: NextRequest) {
   try {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const { searchParams } = new URL(request.url);
     const unreadOnly = searchParams.get("unreadOnly") === "true";
 
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
 // Mark notification as read
 export async function PATCH(request: NextRequest) {
   try {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const { notificationId, markAllAsRead } = await request.json();
 
     if (markAllAsRead) {
@@ -96,7 +96,7 @@ export async function PATCH(request: NextRequest) {
 // Delete notification
 export async function DELETE(request: NextRequest) {
   try {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const { searchParams } = new URL(request.url);
     const notificationId = searchParams.get("id");
 

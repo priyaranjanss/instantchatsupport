@@ -130,27 +130,20 @@ export default function DashboardPage() {
 
   return (
     <PremiumProtection>
-      <DashboardLayout>
+      <DashboardLayout
+        title="Dashboard"
+        description="Your AI support workspace — chatbots, conversations, and leads at a glance."
+        actions={
+          <Button
+            onClick={() => router.push("/dashboard/chatbots")}
+            className="h-8 rounded-lg bg-brand-blue px-3 text-xs text-white hover:bg-brand-blue-dark"
+          >
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            New chatbot
+          </Button>
+        }
+      >
         <div className="space-y-6">
-          {/* Page header */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-gray-900 sm:text-[1.65rem]">
-                Dashboard
-              </h1>
-              <p className="mt-1 text-sm text-gray-500">
-                Your AI support workspace — chatbots, conversations, and leads at a glance.
-              </p>
-            </div>
-            <Button
-              onClick={() => router.push("/dashboard/chatbots")}
-              className="h-10 rounded-lg bg-gradient-to-r from-brand-cyan-dark to-brand-blue text-white shadow-sm hover:opacity-95"
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              New chatbot
-            </Button>
-          </div>
-
           {/* Metric cards */}
           {loading ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

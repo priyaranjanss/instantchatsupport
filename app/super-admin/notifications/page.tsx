@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import SuperAdminLayout from "@/components/super-admin-layout";
+import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
 import { ROLES } from "@/lib/roles";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -430,29 +430,28 @@ export default function AdminNotificationsPage() {
 
   if (loading) {
     return (
-      <SuperAdminLayout>
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary mb-4"></div>
-            <p className="text-muted-foreground">Loading...</p>
+      <SuperAdminLayout
+        title="Notifications"
+        description="Manage templates and send notifications to users"
+      >
+        <SuperAdminPageBody>
+          <div className="flex items-center justify-center h-64">
+            <div className="text-center">
+              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary mb-4"></div>
+              <p className="text-muted-foreground">Loading...</p>
+            </div>
           </div>
-        </div>
+        </SuperAdminPageBody>
       </SuperAdminLayout>
     );
   }
 
   return (
-    <SuperAdminLayout>
-      <div className="space-y-4 sm:space-y-6">
-        <div>
-          <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
-            Notifications
-          </h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Manage templates and send notifications to users
-          </p>
-        </div>
-
+    <SuperAdminLayout
+      title="Notifications"
+      description="Manage templates and send notifications to users"
+    >
+      <SuperAdminPageBody className="space-y-4 sm:space-y-6">
         <Tabs defaultValue="send" className="space-y-4 sm:space-y-6">
           <TabsList className="w-full grid grid-cols-2">
             <TabsTrigger value="send" className="text-xs sm:text-sm">
@@ -834,7 +833,7 @@ export default function AdminNotificationsPage() {
             </div>
           </TabsContent>
         </Tabs>
-      </div>
+      </SuperAdminPageBody>
 
       {/* Create Template Dialog */}
       <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>

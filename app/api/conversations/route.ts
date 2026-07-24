@@ -34,7 +34,7 @@ export async function OPTIONS(request: NextRequest) {
 // Get conversations for user's chatbots
 export async function GET(request: NextRequest) {
   try {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const { searchParams } = new URL(request.url);
     const chatbotId = searchParams.get("chatbotId");
 

@@ -5,7 +5,7 @@ import { requireSuperAdmin } from "@/lib/middleware";
 // Get all tickets (admin only)
 export async function GET(request: NextRequest) {
   try {
-    requireSuperAdmin(request);
+    await requireSuperAdmin(request);
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     const category = searchParams.get("category");

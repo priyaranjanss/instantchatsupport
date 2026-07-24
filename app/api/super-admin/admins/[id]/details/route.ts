@@ -8,7 +8,7 @@ export async function GET(
 ) {
   try {
     const { id: userId } = await params;
-    requireSuperAdmin(request);
+    await requireSuperAdmin(request);
 
     const user = await prisma.user.findUnique({
       where: { id: userId },

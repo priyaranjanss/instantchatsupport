@@ -11,7 +11,7 @@ import {
  * Chatbot creation limit check
  */
 export async function requireChatbotLimit(request: NextRequest) {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const check = await checkChatbotLimit(user.userId);
 
     if (!check.canCreate) {
@@ -34,7 +34,7 @@ export async function requireChatbotLimit(request: NextRequest) {
  * Monthly conversation limit check
  */
 export async function requireConversationLimit(request: NextRequest) {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const check = await checkConversationLimit(user.userId);
 
     if (!check.canCreate) {
@@ -58,7 +58,7 @@ export async function requireConversationLimit(request: NextRequest) {
  * AI response limit check
  */
 export async function requireAiResponseLimit(request: NextRequest) {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const check = await checkAiResponseLimit(user.userId);
 
     if (!check.canSend) {
@@ -82,7 +82,7 @@ export async function requireAiResponseLimit(request: NextRequest) {
  * Lead creation limit check
  */
 export async function requireLeadLimit(request: NextRequest) {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     const check = await checkLeadLimit(user.userId);
 
     if (!check.canCreate) {

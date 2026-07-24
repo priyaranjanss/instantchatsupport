@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -21,16 +21,20 @@ import { DemoCredentialsInfo } from "@/components/demo-credentials-info";
 import { getPostLoginPath } from "@/lib/roles";
 import { requestJson } from "@/lib/api-errors";
 import { FormError } from "@/components/ui/alert";
-import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
-import type { DemoAccount } from "@/lib/demo-credentials";
+import { DEMO_ACCOUNT, type DemoAccount } from "@/lib/demo-credentials";
 
 export default function LoginPage() {
-  const router = useRouter();
-  useRedirectIfAuthenticated();
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get("error") === "suspended") {
+      setError("Your account has been suspended. Contact platform support for help.");
+    }
+  }, [searchParams]);
 
   const siteName = siteConfig.siteName;
   const logoUrl = siteConfig.logoUrl;
@@ -46,35 +50,43 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
 
-    const { data, error: apiError } = await requestJson<{
-      token?: string;
-      user?: { role: string };
-    }>(
-      "/api/auth/login",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      },
-      "Login failed"
-    );
+    try {
+      const { data, error: apiError } = await requestJson<{
+        token?: string;
+        user?: { role: string };
+      }>(
+        "/api/auth/login",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.trim(), password }),
+        },
+        "Login failed"
+      );
 
-    if (apiError) {
-      setError(apiError);
+      if (apiError) {
+        setError(apiError);
+        return;
+      }
+
+      if (!data?.token || !data.user?.role) {
+        setError("Could not start your session. Please try again.");
+        return;
+      }
+
+      localStorage.setItem("token", data.token);
+      sessionStorage.removeItem("subscription_disclaimer_dismissed");
+
+      // Demo admin → /dashboard; Super Admin → /super-admin; Admin → /dashboard
+      const isDemo =
+        email.trim().toLowerCase() === DEMO_ACCOUNT.email &&
+        password === DEMO_ACCOUNT.password;
+      window.location.href = isDemo ? "/dashboard" : getPostLoginPath(data.user.role);
+    } catch {
+      setError("Login failed. Please try again.");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    if (!data?.token || !data.user?.role) {
-      setError("Login failed");
-      setLoading(false);
-      return;
-    }
-
-    localStorage.setItem("token", data.token);
-    sessionStorage.removeItem("subscription_disclaimer_dismissed");
-    router.replace(getPostLoginPath(data.user.role));
-    setLoading(false);
   };
 
   return (
@@ -86,7 +98,6 @@ export default function LoginPage() {
       </div>
 
       <div className="relative z-10 flex-1 grid lg:grid-cols-2 min-h-0 w-full max-w-6xl xl:max-w-7xl mx-auto px-6 sm:px-10 lg:px-12">
-        {/* Visual panel — left */}
         <div className="hidden lg:flex flex-col justify-center items-end px-2 sm:px-4 py-12 relative overflow-hidden min-h-0">
           <div className="w-full max-w-lg space-y-7">
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-blue/40 bg-brand-blue/5">
@@ -141,7 +152,6 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Form panel — right */}
         <div className="flex items-center justify-center px-2 py-8 sm:px-4 min-h-0 overflow-y-auto">
           <div className="w-full max-w-md my-auto">
             <div className="rounded-2xl border-2 border-gray-200 bg-white p-5 sm:p-7 shadow-brand">
@@ -253,4 +263,3 @@ export default function LoginPage() {
     </div>
   );
 }
-

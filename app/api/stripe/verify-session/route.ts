@@ -7,7 +7,7 @@ export async function GET(request: NextRequest) {
   try {
     const stripe = getStripe();
     // User authentication
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
 
     // Get session_id from URL parameter
     const url = new URL(request.url);

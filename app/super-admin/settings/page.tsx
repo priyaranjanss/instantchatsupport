@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import { useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import SuperAdminLayout from "@/components/super-admin-layout";
+import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
 import SubscriptionPlansEditor from "@/components/super-admin/subscription-plans-editor";
 import { authHeaders, getClientAuthPayload } from "@/lib/client-auth";
 import { isSuperAdmin } from "@/lib/roles";
@@ -156,36 +156,35 @@ export default function SuperAdminSettingsPage() {
 
   if (loading || !siteSettings) {
     return (
-      <SuperAdminLayout>
-        <div className="flex h-64 items-center justify-center text-muted-foreground">Loading...</div>
+      <SuperAdminLayout
+        title="Super Admin Settings"
+        description="Manage your profile, site contact details, and subscription plans"
+      >
+        <SuperAdminPageBody>
+          <div className="flex h-64 items-center justify-center text-muted-foreground">Loading...</div>
+        </SuperAdminPageBody>
       </SuperAdminLayout>
     );
   }
 
   return (
-    <SuperAdminLayout>
-      <div className="space-y-4 sm:space-y-6">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
-              Super Admin Settings
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground sm:mt-2 sm:text-base">
-              Manage your profile, site contact details, and subscription plans
-            </p>
-          </div>
-          {activeTab !== "general" && (
+    <SuperAdminLayout
+      title="Super Admin Settings"
+      description="Manage your profile, site contact details, and subscription plans"
+      actions={
+        activeTab !== "general" ? (
           <Button
-              onClick={handleSaveSiteSettings}
-              disabled={savingSite}
-              className="self-start whitespace-nowrap font-medium sm:self-auto"
+            onClick={handleSaveSiteSettings}
+            disabled={savingSite}
+            className="whitespace-nowrap font-medium"
           >
             <Save className="mr-2 h-4 w-4" />
-              {savingSite ? "Saving..." : "Save Changes"}
+            {savingSite ? "Saving..." : "Save Changes"}
           </Button>
-          )}
-        </div>
-
+        ) : undefined
+      }
+    >
+      <SuperAdminPageBody className="space-y-4 sm:space-y-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="general">
@@ -219,7 +218,7 @@ export default function SuperAdminSettingsPage() {
                   </div>
                   {profile.isDemoAccount && (
                     <span className="inline-flex w-fit items-center rounded-md border border-brand-blue/20 bg-brand-blue/5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-brand-blue">
-                      Demo · Read only
+                      Demo Â· Read only
                     </span>
                   )}
                 </div>
@@ -278,7 +277,7 @@ export default function SuperAdminSettingsPage() {
                       disabled={profile.isDemoAccount}
                       onChange={(e) => setPasswords({ ...passwords, current: e.target.value })}
                       className="h-11"
-                      placeholder={profile.isDemoAccount ? "••••••••" : "Enter current password"}
+                      placeholder={profile.isDemoAccount ? "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" : "Enter current password"}
                     />
                   </div>
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -290,7 +289,7 @@ export default function SuperAdminSettingsPage() {
                         disabled={profile.isDemoAccount}
                         onChange={(e) => setPasswords({ ...passwords, new: e.target.value })}
                         className="h-11"
-                        placeholder={profile.isDemoAccount ? "••••••••" : "At least 8 characters"}
+                        placeholder={profile.isDemoAccount ? "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" : "At least 8 characters"}
                       />
                     </div>
                 <div className="space-y-2">
@@ -301,7 +300,7 @@ export default function SuperAdminSettingsPage() {
                         disabled={profile.isDemoAccount}
                         onChange={(e) => setPasswords({ ...passwords, confirm: e.target.value })}
                         className="h-11"
-                        placeholder={profile.isDemoAccount ? "••••••••" : "Repeat new password"}
+                        placeholder={profile.isDemoAccount ? "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" : "Repeat new password"}
                       />
                     </div>
                 </div>
@@ -398,7 +397,7 @@ export default function SuperAdminSettingsPage() {
             </Card>
           </TabsContent>
         </Tabs>
-      </div>
+      </SuperAdminPageBody>
     </SuperAdminLayout>
   );
 }

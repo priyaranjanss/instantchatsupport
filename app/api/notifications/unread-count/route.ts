@@ -5,7 +5,7 @@ import { requireAuth } from "@/lib/middleware";
 // Get unread notification count
 export async function GET(request: NextRequest) {
   try {
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
 
     const count = await prisma.notification.count({
       where: {

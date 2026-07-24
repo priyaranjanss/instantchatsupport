@@ -18,7 +18,7 @@ function authErrorResponse(error: Error) {
 
 export async function GET(request: NextRequest) {
   try {
-    requireSuperAdmin(request);
+    await requireSuperAdmin(request);
     const settings = await getOrCreateSiteSettings();
     return NextResponse.json(settings);
   } catch (error: any) {
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
-    requireSuperAdmin(request);
+    await requireSuperAdmin(request);
     const body = await request.json();
     const settings = await getOrCreateSiteSettings();
     const updateData = buildEditableSiteSettingsUpdate(body);

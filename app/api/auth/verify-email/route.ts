@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { generateToken } from "@/lib/auth";
 import { apiErrorResponse } from "@/lib/api-errors";
 import { findUserByEmailVerificationToken } from "@/lib/user-lookup";
+import { jsonWithAuthCookie } from "@/lib/auth-cookie";
 
 export async function GET(request: NextRequest) {
   try {
@@ -16,7 +17,6 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Find user with this token
     const user = await findUserByEmailVerificationToken(token);
 
     if (!user) {
@@ -26,19 +26,16 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Return email in response for resend functionality
     const userEmail = user.email;
 
-    // Check if already verified - if yes, return success with token
     if (user.emailVerified) {
-      // Generate JWT token for automatic login
       const jwtToken = generateToken({
         userId: user.id,
         email: user.email,
         role: user.role,
       });
 
-      return NextResponse.json({
+      return jsonWithAuthCookie({
         success: true,
         message: "Email is already verified. You can proceed to login.",
         token: jwtToken,
@@ -46,10 +43,9 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Check if token is expired
     if (user.emailVerificationExpires && user.emailVerificationExpires < new Date()) {
       return NextResponse.json(
-        { 
+        {
           error: "Verification token has expired. Please request a new one.",
           email: userEmail,
         },
@@ -57,7 +53,6 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Verify email
     await prisma.user.update({
       where: { id: user.id },
       data: {
@@ -67,14 +62,13 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    // Generate JWT token for automatic login
     const jwtToken = generateToken({
       userId: user.id,
       email: user.email,
       role: user.role,
     });
 
-    return NextResponse.json({
+    return jsonWithAuthCookie({
       success: true,
       message: "Email verified successfully!",
       token: jwtToken,
@@ -84,8 +78,3 @@ export async function GET(request: NextRequest) {
     return apiErrorResponse(error, "Email verification failed");
   }
 }
-
-
-
-
-

@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
     // Check authentication first
     let user;
     try {
-      user = requireSuperAdmin(request);
+      user = await requireSuperAdmin(request);
     } catch (authError: any) {
       console.error("Auth error:", authError);
       return NextResponse.json(
@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     // Check authentication first
     let user;
     try {
-      user = requireSuperAdmin(request);
+      user = await requireSuperAdmin(request);
     } catch (authError: any) {
       console.error("Auth error:", authError);
       return NextResponse.json(

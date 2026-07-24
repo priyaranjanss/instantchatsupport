@@ -9,7 +9,7 @@ export async function requireSubscription(
 ) {
   try {
     // First authenticate user
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
     
     // Check user's subscription
     const subscription = await prisma.subscription.findUnique({

@@ -7,7 +7,7 @@ import { demoWriteForbiddenResponse, isDemoEmail } from "@/lib/demo-credentials"
 export async function POST(request: NextRequest) {
   try {
     const stripe = getStripe();
-    const user = requireAuth(request);
+    const user = await requireAuth(request);
 
     if (isDemoEmail(user.email)) {
       return NextResponse.json(demoWriteForbiddenResponse(), { status: 403 });
