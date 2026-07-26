@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import {
   MessageSquare,
   LayoutDashboard,
@@ -199,8 +200,15 @@ export default function DashboardLayout({
   );
 
   const shouldShowDisclaimer = !subscription.hasAccess;
-  const isFlushPage =
-    pathname === "/dashboard/conversations" || pathname === "/dashboard/leads";
+  // Home keeps padded overview width; all pages share the same body padding.
+  const isHomePage = pathname === "/dashboard";
+  const isWorkspacePage =
+    pathname === "/dashboard/conversations" ||
+    pathname === "/dashboard/leads" ||
+    /^\/dashboard\/chatbots\/[^/]+\/tickets\/[^/]+$/.test(pathname);
+  // Home keeps multi-card overview on the gray canvas.
+  // Every other dashboard page uses one white body card.
+  const useBodyCard = !isHomePage;
   const siteName = siteSettings.siteName || "LaconAI";
   const planLabel = subscription.hasAccess ? subscription.plan : "Free";
 
@@ -216,7 +224,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="relative flex h-screen overflow-hidden bg-[#f4f7fb]">
+    <div className="app-console relative flex h-screen overflow-hidden bg-[#f4f7fb]">
       {isMobile && mobileSidebarOpen && (
         <button
           type="button"
@@ -286,8 +294,8 @@ export default function DashboardLayout({
                         onClick={() => isMobile && setMobileSidebarOpen(false)}
                         className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${
                           active
-                            ? "bg-brand-blue/10 text-brand-blue"
-                            : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                            ? "bg-brand-blue/10 text-brand-blue-dark"
+                            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
                         }`}
                       >
                         <Icon
@@ -316,7 +324,7 @@ export default function DashboardLayout({
             <button
               type="button"
               onClick={() => setUserMenuOpen((o) => !o)}
-              className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-gray-50"
+              className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-gray-100"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-blue/10 text-sm font-bold text-brand-blue">
                 {user.email?.[0]?.toUpperCase()}
@@ -341,7 +349,7 @@ export default function DashboardLayout({
                     setUserMenuOpen(false);
                     router.push("/dashboard/settings");
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
                 >
                   <Settings className="h-4 w-4" />
                   Settings
@@ -409,34 +417,54 @@ export default function DashboardLayout({
         </header>
 
         <main
-          className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain ${
-            isFlushPage ? "p-0" : "p-4 sm:p-6 lg:p-8"
-          }`}
+          className={
+            isWorkspacePage
+              ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+              : "flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain"
+          }
         >
           <SubscriptionProvider subscription={subscription} loading={loading}>
+            {/*
+              flex-1 fills the main viewport; body cards grow to remaining height
+              after banners while keeping page padding.
+            */}
             <div
-              className={`mx-auto flex w-full min-h-0 flex-1 flex-col ${
-                isFlushPage ? "max-w-none" : "max-w-[1400px]"
-              }`}
+              className={[
+                "mx-auto flex w-full flex-1 flex-col space-y-3 p-3 sm:p-4",
+                isHomePage ? "max-w-[1400px]" : "max-w-none",
+                isWorkspacePage ? "min-h-0 overflow-hidden" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
             >
-              {!isFlushPage && (
-                <SubscriptionDisclaimerCard
-                  visible={shouldShowDisclaimer}
-                  message={subscription.message}
-                />
-              )}
-              {isFlushPage && (
-                <div className="shrink-0 px-3 pt-3 sm:px-4 sm:pt-4">
-                  <SubscriptionDisclaimerCard
-                    visible={shouldShowDisclaimer}
-                    message={subscription.message}
-                  />
-                </div>
-              )}
+              <SubscriptionDisclaimerCard
+                visible={shouldShowDisclaimer}
+                message={subscription.message}
+              />
               {currentPageRequiresPremium &&
                 subscription.hasAccess &&
                 !pathname.startsWith("/dashboard/chatbots") && <PlanLimitsBanner />}
-              {children}
+              {useBodyCard ? (
+                <Card
+                  className={[
+                    "flex flex-1 flex-col bg-white",
+                    isWorkspacePage ? "min-h-0 overflow-hidden" : "",
+                    pathname === "/dashboard/leads" ? "p-0" : "p-3 sm:p-4",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                >
+                  {isWorkspacePage ? (
+                    <div className="flex min-h-0 flex-1 flex-col">
+                      {children}
+                    </div>
+                  ) : (
+                    children
+                  )}
+                </Card>
+              ) : (
+                children
+              )}
             </div>
           </SubscriptionProvider>
         </main>

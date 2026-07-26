@@ -3,12 +3,11 @@
 import { useEffect, useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard-layout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Save, ArrowLeft, FileText, Plus, Search, Filter, X, Sparkles, BarChart } from "lucide-react";
+import { Save, ArrowLeft, FileText, Plus, Search, Filter, X, Sparkles } from "lucide-react";
 import { PremiumProtection } from "@/components/route-protection";
 import { useRequireSubscription } from "@/components/subscription-context";
 
@@ -200,7 +199,7 @@ export default function ChatbotKnowledgePage() {
     return (
         <PremiumProtection>
             <DashboardLayout>
-                <div className="space-y-6">
+                <div className="space-y-4">
                     {/* Header */}
                     <div>
                         <Button
@@ -233,26 +232,26 @@ export default function ChatbotKnowledgePage() {
 
                     {/* Add New Knowledge Form - Collapsible */}
                     {showAddForm && (
-                        <Card className="border-primary/30 shadow-lg">
-                            <CardHeader className="bg-primary/5">
-                                <div className="flex items-center justify-between">
-                                    <CardTitle className="flex items-center gap-2">
+                        <section className="space-y-4 border-b border-gray-200 pb-6">
+                            <div className="flex items-start justify-between gap-4">
+                                <div>
+                                    <h2 className="text-lg font-semibold flex items-center gap-2">
                                         <Plus className="h-5 w-5 text-primary" />
                                         Add New Knowledge Entry
-                                    </CardTitle>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => setShowAddForm(false)}
-                                    >
-                                        <X className="h-4 w-4" />
-                                    </Button>
+                                    </h2>
+                                    <p className="text-sm text-muted-foreground">
+                                        Provide information that your chatbot can use to answer questions
+                                    </p>
                                 </div>
-                                <CardDescription>
-                                    Provide information that your chatbot can use to answer questions
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4 pt-6">
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setShowAddForm(false)}
+                                >
+                                    <X className="h-4 w-4" />
+                                </Button>
+                            </div>
+                            <div className="space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-2">
                                         <Label htmlFor="kb-title">Entry Title *</Label>
@@ -295,86 +294,80 @@ export default function ChatbotKnowledgePage() {
                                     <Plus className="h-4 w-4 mr-2" />
                                     Add Knowledge Entry
                                 </Button>
-                            </CardContent>
-                        </Card>
+                            </div>
+                        </section>
                     )}
 
                     {/* Search and Filter Bar */}
-                    <Card className="border-gray-200">
-                        <CardContent className="pt-6">
-                            <div className="flex flex-col sm:flex-row gap-4">
-                                <div className="flex-1 relative">
-                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                    <Input
-                                        placeholder="Search knowledge entries..."
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        className="pl-10 border-gray-300 focus:border-primary"
-                                    />
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <Filter className="h-4 w-4 text-muted-foreground" />
-                                    <select
-                                        value={selectedCategory}
-                                        onChange={(e) => setSelectedCategory(e.target.value)}
-                                        className="px-3 py-2 rounded-md border border-gray-300 bg-background focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                                    >
-                                        {categories.map(cat => (
-                                            <option key={cat} value={cat}>
-                                                {cat === 'all' ? 'All Categories' : cat}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {(searchQuery || selectedCategory !== 'all') && (
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => {
-                                                setSearchQuery('');
-                                                setSelectedCategory('all');
-                                            }}
-                                        >
-                                            <X className="h-4 w-4 mr-1" />
-                                            Clear
-                                        </Button>
-                                    )}
-                                </div>
+                    <section className="space-y-3 border-b border-gray-200 pb-6">
+                        <div className="flex flex-col sm:flex-row gap-4">
+                            <div className="flex-1 relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                    placeholder="Search knowledge entries..."
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    className="pl-10 border-gray-300 focus:border-primary"
+                                />
                             </div>
-                            {filteredEntries.length !== knowledgeEntries.length && (
-                                <p className="text-sm text-muted-foreground mt-3">
-                                    Showing {filteredEntries.length} of {knowledgeEntries.length} entries
-                                </p>
-                            )}
-                        </CardContent>
-                    </Card>
+                            <div className="flex items-center gap-2">
+                                <Filter className="h-4 w-4 text-muted-foreground" />
+                                <select
+                                    value={selectedCategory}
+                                    onChange={(e) => setSelectedCategory(e.target.value)}
+                                    className="px-3 py-2 rounded-md border border-gray-300 bg-background focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                >
+                                    {categories.map(cat => (
+                                        <option key={cat} value={cat}>
+                                            {cat === 'all' ? 'All Categories' : cat}
+                                        </option>
+                                    ))}
+                                </select>
+                                {(searchQuery || selectedCategory !== 'all') && (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => {
+                                            setSearchQuery('');
+                                            setSelectedCategory('all');
+                                        }}
+                                    >
+                                        <X className="h-4 w-4 mr-1" />
+                                        Clear
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
+                        {filteredEntries.length !== knowledgeEntries.length && (
+                            <p className="text-sm text-muted-foreground">
+                                Showing {filteredEntries.length} of {knowledgeEntries.length} entries
+                            </p>
+                        )}
+                    </section>
 
                     {/* Knowledge Entries Grid */}
                     {filteredEntries.length === 0 ? (
-                        <Card className="border-dashed border-2">
-                            <CardContent className="flex flex-col items-center justify-center py-12">
-                                <FileText className="h-16 w-16 text-muted-foreground/50 mb-4" />
-                                <h3 className="text-lg font-semibold mb-2">
-                                    {knowledgeEntries.length === 0 ? 'No knowledge entries yet' : 'No matching entries'}
-                                </h3>
-                                <p className="text-sm text-muted-foreground text-center max-w-md">
-                                    {knowledgeEntries.length === 0
-                                        ? 'Add your first knowledge entry to start training your chatbot'
-                                        : 'Try adjusting your search or filter criteria'
-                                    }
-                                </p>
-                            </CardContent>
-                        </Card>
+                        <section className="flex flex-col items-center justify-center py-12 border-b border-gray-200 pb-6">
+                            <FileText className="h-16 w-16 text-muted-foreground/50 mb-4" />
+                            <h3 className="text-lg font-semibold mb-2">
+                                {knowledgeEntries.length === 0 ? 'No knowledge entries yet' : 'No matching entries'}
+                            </h3>
+                            <p className="text-sm text-muted-foreground text-center max-w-md">
+                                {knowledgeEntries.length === 0
+                                    ? 'Add your first knowledge entry to start training your chatbot'
+                                    : 'Try adjusting your search or filter criteria'
+                                }
+                            </p>
+                        </section>
                     ) : (
                         <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
                             {filteredEntries.map((entry) => (
                                 <div key={entry.id}>
                                     {editingKnowledge?.id === entry.id ? (
                                         /* Edit Mode */
-                                        <Card className="border-2 border-primary shadow-lg">
-                                            <CardHeader className="bg-primary/5">
-                                                <CardTitle className="text-lg">Edit Entry</CardTitle>
-                                            </CardHeader>
-                                            <CardContent className="space-y-4 pt-6">
+                                        <section className="space-y-4 border-b border-gray-200 pb-6">
+                                            <h3 className="text-lg font-semibold">Edit Entry</h3>
+                                            <div className="space-y-4">
                                                 <div>
                                                     <Label htmlFor="edit-title">Title</Label>
                                                     <Input
@@ -419,53 +412,49 @@ export default function ChatbotKnowledgePage() {
                                                         Delete
                                                     </Button>
                                                 </div>
-                                            </CardContent>
-                                        </Card>
+                                            </div>
+                                        </section>
                                     ) : (
-                                        /* View Mode - Modern Card */
-                                        <Card
-                                            className="group cursor-pointer hover:shadow-lg hover:border-primary/50 transition-all duration-200 h-full"
+                                        /* View Mode */
+                                        <div
+                                            className="group cursor-pointer space-y-3 border-b border-gray-200 pb-6 h-full transition-colors hover:border-primary/40"
                                             onClick={() => handleEditKnowledge(entry)}
                                         >
-                                            <CardHeader>
-                                                <div className="flex items-start justify-between">
-                                                    <div className="flex-1">
-                                                        <CardTitle className="text-lg group-hover:text-primary transition-colors line-clamp-1">
-                                                            {entry.title}
-                                                        </CardTitle>
-                                                        {entry.category && (
-                                                            <Badge className="mt-2 bg-primary/10 text-primary hover:bg-primary/20 border-primary/20">
-                                                                {entry.category}
-                                                            </Badge>
-                                                        )}
-                                                    </div>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            handleDeleteKnowledge(entry.id);
-                                                        }}
-                                                        className="text-red-600 hover:text-red-700 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity"
-                                                    >
-                                                        <X className="h-4 w-4" />
-                                                    </Button>
+                                            <div className="flex items-start justify-between">
+                                                <div className="flex-1">
+                                                    <h3 className="text-lg font-semibold group-hover:text-primary transition-colors line-clamp-1">
+                                                        {entry.title}
+                                                    </h3>
+                                                    {entry.category && (
+                                                        <Badge className="mt-2 bg-primary/10 text-primary hover:bg-primary/20 border-primary/20">
+                                                            {entry.category}
+                                                        </Badge>
+                                                    )}
                                                 </div>
-                                            </CardHeader>
-                                            <CardContent>
-                                                <p className="text-sm text-muted-foreground line-clamp-3">
-                                                    {entry.content}
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleDeleteKnowledge(entry.id);
+                                                    }}
+                                                    className="text-red-600 hover:text-red-700 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                >
+                                                    <X className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                            <p className="text-sm text-muted-foreground line-clamp-3">
+                                                {entry.content}
+                                            </p>
+                                            <div className="flex items-center justify-between pt-3 border-t border-gray-200">
+                                                <p className="text-xs text-muted-foreground">
+                                                    {entry.content.split(/\s+/).filter(Boolean).length} words
                                                 </p>
-                                                <div className="flex items-center justify-between mt-4 pt-4 border-t">
-                                                    <p className="text-xs text-muted-foreground">
-                                                        {entry.content.split(/\s+/).filter(Boolean).length} words
-                                                    </p>
-                                                    <p className="text-xs text-primary opacity-0 group-hover:opacity-100 transition-opacity">
-                                                        Click to edit →
-                                                    </p>
-                                                </div>
-                                            </CardContent>
-                                        </Card>
+                                                <p className="text-xs text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+                                                    Click to edit →
+                                                </p>
+                                            </div>
+                                        </div>
                                     )}
                                 </div>
                             ))}
@@ -473,24 +462,22 @@ export default function ChatbotKnowledgePage() {
                     )}
 
                     {/* Tips */}
-                    <Card className="border-primary/15">
-                        <CardContent className="pt-6">
-                            <div className="flex gap-3">
-                                <Sparkles className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                                <div>
-                                    <p className="text-sm font-medium text-blue-900 mb-1">
-                                        💡 Pro Tips for Better Knowledge Base
-                                    </p>
-                                    <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
-                                        <li>Use clear, descriptive titles for easy searching</li>
-                                        <li>Organize entries with categories for better filtering</li>
-                                        <li>Include common questions and detailed answers</li>
-                                        <li>Keep content specific and well-structured</li>
-                                    </ul>
-                                </div>
+                    <section className="space-y-4 border-b border-gray-200 pb-6">
+                        <div className="flex gap-3">
+                            <Sparkles className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                            <div>
+                                <p className="text-sm font-medium text-blue-900 mb-1">
+                                    💡 Pro Tips for Better Knowledge Base
+                                </p>
+                                <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
+                                    <li>Use clear, descriptive titles for easy searching</li>
+                                    <li>Organize entries with categories for better filtering</li>
+                                    <li>Include common questions and detailed answers</li>
+                                    <li>Keep content specific and well-structured</li>
+                                </ul>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </div>
+                    </section>
                 </div>
             </DashboardLayout>
         </PremiumProtection>

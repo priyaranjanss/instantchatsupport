@@ -485,6 +485,87 @@ html {
   }
 
   /*
+   * Logged-in console density (dashboard / super-admin only).
+   * Marketing + auth pages keep the larger type and radii above.
+   */
+  .app-console .text-size-page-title {
+    @apply text-lg sm:text-xl md:text-[1.375rem] font-semibold tracking-tight leading-tight;
+  }
+
+  .app-console .text-size-section-title {
+    @apply text-sm sm:text-base font-semibold tracking-tight;
+  }
+
+  .app-console .text-size-stat {
+    @apply text-xl sm:text-2xl font-semibold tracking-tight;
+  }
+
+  .app-console .text-size-muted {
+    @apply text-xs sm:text-sm text-muted-foreground;
+  }
+
+  .app-console .text-size-body {
+    @apply text-xs sm:text-sm leading-relaxed;
+  }
+
+  /*
+   * One radius for the whole console (cards, inputs, buttons, panels).
+   * Circles (avatars, switches, progress) keep rounded-full.
+   */
+  .app-console {
+    --console-radius: 0.5rem; /* 8px — same as Tailwind lg */
+    /* Shared line color for dividers + cards (between gray-200 and gray-300) */
+    --console-line: #dde1e6;
+    --border: 215 14% 86%;
+  }
+
+  /* List/table separation lines */
+  .app-console .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+  .app-console .divide-gray-200 > :not([hidden]) ~ :not([hidden]),
+  .app-console .divide-y > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--console-line);
+  }
+
+  .app-console .border-b.border-gray-100,
+  .app-console .border-b.border-gray-200,
+  .app-console .border-t.border-gray-100,
+  .app-console .border-t.border-gray-200,
+  .app-console .border-l.border-gray-200,
+  .app-console .border-r.border-gray-200 {
+    border-color: var(--console-line);
+  }
+
+  /*
+   * Neutral cards share the same border as separators.
+   * Skip semantic/selected borders (primary, red, etc.).
+   */
+  .app-console .bg-card:not([class*="border-primary"]):not([class*="border-red"]):not([class*="border-destructive"]):not([class*="border-emerald"]):not([class*="border-amber"]),
+  .app-console .bg-white.border-gray-200\/80,
+  .app-console .bg-white.shadow-sm:not([class*="border-primary"]):not([class*="border-red"]),
+  .app-console .border-brand-blue\/10 {
+    border-color: var(--console-line);
+  }
+
+  .app-console .rounded-sm,
+  .app-console .rounded,
+  .app-console .rounded-md,
+  .app-console .rounded-lg,
+  .app-console .rounded-xl,
+  .app-console .rounded-2xl,
+  .app-console .rounded-3xl {
+    border-radius: var(--console-radius) !important;
+  }
+
+  .app-console input:not([class*="rounded-full"]),
+  .app-console textarea:not([class*="rounded-full"]),
+  .app-console select:not([class*="rounded-full"]),
+  .app-console button:not([class*="rounded-full"]),
+  .app-console [role="button"]:not([class*="rounded-full"]),
+  .app-console [role="combobox"]:not([class*="rounded-full"]) {
+    border-radius: var(--console-radius) !important;
+  }
+
+  /*
    * Subpages only (features / how-it-works / use-cases / pricing / contact)
    * — not used on home "/"
    */

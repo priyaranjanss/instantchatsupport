@@ -159,7 +159,7 @@ export default function PlanLimitsBanner() {
   ].filter(item => !item.canUse || item.percentage >= 80);
 
   return (
-    <Card className="border-2 border-yellow-500/50 bg-yellow-50/50 dark:bg-yellow-900/10 mb-6">
+    <Card className="border-2 border-yellow-500/50 bg-yellow-50/50 dark:bg-yellow-900/10 mb-4">
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
           <AlertCircle className="h-5 w-5 text-yellow-600 dark:text-yellow-400 mt-0.5 shrink-0" />

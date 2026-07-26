@@ -1,10 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
 import { ROLES, isSuperAdmin } from "@/lib/roles";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -385,211 +384,189 @@ export default function AdminTicketsPage() {
       title="Support Tickets"
       description="Manage all user support tickets"
     >
-      <SuperAdminPageBody className="space-y-6">
+      <SuperAdminPageBody>
         {/* Stats */}
         {stats && (
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
-            <Card>
-              <CardContent className="p-4">
-                <div className="text-size-stat">{stats.total}</div>
-                <div className="text-sm text-muted-foreground">Total</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4">
-                <div className="text-size-stat text-blue-600">{stats.open}</div>
-                <div className="text-sm text-muted-foreground">Open</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4">
-                <div className="text-size-stat text-yellow-600">{stats.inProgress}</div>
-                <div className="text-sm text-muted-foreground">In Progress</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4">
-                <div className="text-size-stat text-orange-600">{stats.waitingResponse}</div>
-                <div className="text-sm text-muted-foreground">Waiting Response</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4">
-                <div className="text-size-stat text-green-600">{stats.resolved}</div>
-                <div className="text-sm text-muted-foreground">Resolved</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4">
-                <div className="text-size-stat text-gray-600">{stats.closed}</div>
-                <div className="text-sm text-muted-foreground">Closed</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="p-4">
-                <div className="text-size-stat text-red-600">{stats.unassigned}</div>
-                <div className="text-sm text-muted-foreground">Unassigned</div>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 border-b border-gray-200 pb-4">
+            <div>
+              <div className="text-size-stat">{stats.total}</div>
+              <div className="text-sm text-muted-foreground">Total</div>
+            </div>
+            <div>
+              <div className="text-size-stat text-blue-600">{stats.open}</div>
+              <div className="text-sm text-muted-foreground">Open</div>
+            </div>
+            <div>
+              <div className="text-size-stat text-yellow-600">{stats.inProgress}</div>
+              <div className="text-sm text-muted-foreground">In Progress</div>
+            </div>
+            <div>
+              <div className="text-size-stat text-orange-600">{stats.waitingResponse}</div>
+              <div className="text-sm text-muted-foreground">Waiting Response</div>
+            </div>
+            <div>
+              <div className="text-size-stat text-green-600">{stats.resolved}</div>
+              <div className="text-sm text-muted-foreground">Resolved</div>
+            </div>
+            <div>
+              <div className="text-size-stat text-gray-600">{stats.closed}</div>
+              <div className="text-sm text-muted-foreground">Closed</div>
+            </div>
+            <div>
+              <div className="text-size-stat text-red-600">{stats.unassigned}</div>
+              <div className="text-sm text-muted-foreground">Unassigned</div>
+            </div>
           </div>
         )}
 
         {/* Filters */}
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex flex-wrap gap-4">
-              <div className="flex-1 min-w-[200px]">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search tickets..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        fetchTickets();
-                      }
-                    }}
-                    className="pl-10"
-                  />
-                </div>
-              </div>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[150px]">
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Statuses</SelectItem>
-                  <SelectItem value="OPEN">Open</SelectItem>
-                  <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                  <SelectItem value="WAITING_RESPONSE">Waiting Response</SelectItem>
-                  <SelectItem value="RESOLVED">Resolved</SelectItem>
-                  <SelectItem value="CLOSED">Closed</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-                <SelectTrigger className="w-[150px]">
-                  <SelectValue placeholder="Priority" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Priorities</SelectItem>
-                  <SelectItem value="LOW">Low</SelectItem>
-                  <SelectItem value="MEDIUM">Medium</SelectItem>
-                  <SelectItem value="HIGH">High</SelectItem>
-                  <SelectItem value="URGENT">Urgent</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger className="w-[150px]">
-                  <SelectValue placeholder="Category" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
-                  <SelectItem value="TECHNICAL">Technical</SelectItem>
-                  <SelectItem value="BILLING">Billing</SelectItem>
-                  <SelectItem value="FEATURE_REQUEST">Feature Request</SelectItem>
-                  <SelectItem value="BUG_REPORT">Bug Report</SelectItem>
-                  <SelectItem value="GENERAL">General</SelectItem>
-                  <SelectItem value="OTHER">Other</SelectItem>
-                </SelectContent>
-              </Select>
+        <div className="flex flex-wrap gap-4">
+          <div className="flex-1 min-w-[200px]">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search tickets..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    fetchTickets();
+                  }
+                }}
+                className="pl-10"
+              />
             </div>
-          </CardContent>
-        </Card>
+          </div>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-[150px]">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="OPEN">Open</SelectItem>
+              <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
+              <SelectItem value="WAITING_RESPONSE">Waiting Response</SelectItem>
+              <SelectItem value="RESOLVED">Resolved</SelectItem>
+              <SelectItem value="CLOSED">Closed</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+            <SelectTrigger className="w-[150px]">
+              <SelectValue placeholder="Priority" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Priorities</SelectItem>
+              <SelectItem value="LOW">Low</SelectItem>
+              <SelectItem value="MEDIUM">Medium</SelectItem>
+              <SelectItem value="HIGH">High</SelectItem>
+              <SelectItem value="URGENT">Urgent</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger className="w-[150px]">
+              <SelectValue placeholder="Category" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Categories</SelectItem>
+              <SelectItem value="TECHNICAL">Technical</SelectItem>
+              <SelectItem value="BILLING">Billing</SelectItem>
+              <SelectItem value="FEATURE_REQUEST">Feature Request</SelectItem>
+              <SelectItem value="BUG_REPORT">Bug Report</SelectItem>
+              <SelectItem value="GENERAL">General</SelectItem>
+              <SelectItem value="OTHER">Other</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
 
         {/* Tickets List */}
-        <div className="space-y-4">
+        <div className="divide-y border-t border-gray-200">
           {tickets.length === 0 ? (
-            <Card>
-              <CardContent className="p-12 text-center">
-                <Ticket className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                <p className="text-muted-foreground">No tickets yet</p>
-              </CardContent>
-            </Card>
+            <div className="py-12 text-center">
+              <Ticket className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+              <p className="text-muted-foreground">No tickets yet</p>
+            </div>
           ) : (
             tickets.map((ticket) => (
-              <Card
+              <div
                 key={ticket.id}
-                className="hover:shadow-lg transition-shadow cursor-pointer"
+                className="py-5 cursor-pointer hover:bg-muted/40 transition-colors -mx-1 px-1"
                 onClick={() => openTicketDetail(ticket)}
               >
-                <CardContent className="p-6">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
-                        <h3 className="font-semibold text-lg">{ticket.title}</h3>
-                        <Badge className={getStatusColor(ticket.status)}>
-                          {ticket.status}
-                        </Badge>
-                        <Badge variant="outline" className={getPriorityColor(ticket.priority)}>
-                          {ticket.priority}
-                        </Badge>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="font-semibold text-lg">{ticket.title}</h3>
+                      <Badge className={getStatusColor(ticket.status)}>
+                        {ticket.status}
+                      </Badge>
+                      <Badge variant="outline" className={getPriorityColor(ticket.priority)}>
+                        {ticket.priority}
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
+                      {ticket.description}
+                    </p>
+                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                      <div className="flex items-center gap-1">
+                        <User className="h-4 w-4" />
+                        {ticket.user.name || ticket.user.email}
                       </div>
-                      <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
-                        {ticket.description}
-                      </p>
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                      {ticket.assignedTo && (
                         <div className="flex items-center gap-1">
-                          <User className="h-4 w-4" />
-                          {ticket.user.name || ticket.user.email}
+                          <UserPlus className="h-4 w-4" />
+                          {ticket.assignedTo.name || ticket.assignedTo.email}
                         </div>
-                        {ticket.assignedTo && (
-                          <div className="flex items-center gap-1">
-                            <UserPlus className="h-4 w-4" />
-                            {ticket.assignedTo.name || ticket.assignedTo.email}
-                          </div>
-                        )}
-                        <div className="flex items-center gap-1">
-                          <MessageSquare className="h-4 w-4" />
-                          {ticket._count.messages} message{ticket._count.messages !== 1 ? 's' : ''}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Clock className="h-4 w-4" />
-                          {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
-                        </div>
+                      )}
+                      <div className="flex items-center gap-1">
+                        <MessageSquare className="h-4 w-4" />
+                        {ticket._count.messages} message{ticket._count.messages !== 1 ? 's' : ''}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Clock className="h-4 w-4" />
+                        {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
                       </div>
                     </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                        <Button variant="ghost" size="icon">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={(e) => {
-                          e.stopPropagation();
-                          openTicketDetail(ticket);
-                        }}>
-                          <Eye className="mr-2 h-4 w-4" />
-                          View Details
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={(e) => {
-                          e.stopPropagation();
-                          setIsAssignOpen(true);
-                          setSelectedTicket(ticket);
-                        }}>
-                          <UserPlus className="mr-2 h-4 w-4" />
-                          Assign
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={(e) => {
-                          e.stopPropagation();
-                          handleStatusChange(ticket.id, "RESOLVED");
-                        }}>
-                          <CheckCircle className="mr-2 h-4 w-4" />
-                          Mark as Resolved
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={(e) => {
-                          e.stopPropagation();
-                          handleStatusChange(ticket.id, "CLOSED");
-                        }}>
-                          <XCircle className="mr-2 h-4 w-4" />
-                          Close
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
                   </div>
-                </CardContent>
-              </Card>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                      <Button variant="ghost" size="icon">
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={(e) => {
+                        e.stopPropagation();
+                        openTicketDetail(ticket);
+                      }}>
+                        <Eye className="mr-2 h-4 w-4" />
+                        View Details
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={(e) => {
+                        e.stopPropagation();
+                        setIsAssignOpen(true);
+                        setSelectedTicket(ticket);
+                      }}>
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        Assign
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={(e) => {
+                        e.stopPropagation();
+                        handleStatusChange(ticket.id, "RESOLVED");
+                      }}>
+                        <CheckCircle className="mr-2 h-4 w-4" />
+                        Mark as Resolved
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={(e) => {
+                        e.stopPropagation();
+                        handleStatusChange(ticket.id, "CLOSED");
+                      }}>
+                        <XCircle className="mr-2 h-4 w-4" />
+                        Close
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </div>
             ))
           )}
         </div>
@@ -705,7 +682,7 @@ export default function AdminTicketsPage() {
                           rel="noopener noreferrer"
                           className="text-xs underline mt-2 block"
                         >
-                          ðŸ“Ž {message.fileName}
+                          📎 {message.fileName}
                         </a>
                       )}
                     </div>

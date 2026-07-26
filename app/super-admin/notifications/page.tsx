@@ -1,10 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
 import { ROLES } from "@/lib/roles";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -451,8 +450,8 @@ export default function AdminNotificationsPage() {
       title="Notifications"
       description="Manage templates and send notifications to users"
     >
-      <SuperAdminPageBody className="space-y-4 sm:space-y-6">
-        <Tabs defaultValue="send" className="space-y-4 sm:space-y-6">
+      <SuperAdminPageBody>
+        <Tabs defaultValue="send" className="space-y-4">
           <TabsList className="w-full grid grid-cols-2">
             <TabsTrigger value="send" className="text-xs sm:text-sm">
               <Send className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
@@ -465,266 +464,268 @@ export default function AdminNotificationsPage() {
           </TabsList>
 
           {/* Send Notification Tab */}
-          <TabsContent value="send" className="space-y-4 sm:space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+          <TabsContent value="send" className="space-y-4">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {/* Template Selection (Optional) */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <section className="space-y-3 sm:space-y-4">
+                <div>
+                  <h2 className="flex items-center gap-2 text-lg font-semibold">
                     <FileText className="h-4 w-4 sm:h-5 sm:w-5" />
                     <span className="hidden sm:inline">Select Template (Optional)</span>
                     <span className="sm:hidden">Templates</span>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3 sm:space-y-4">
-                  <Select value={templateCategoryFilter} onValueChange={setTemplateCategoryFilter}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Filter by category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Categories</SelectItem>
-                      {categories.map((cat) => (
-                        <SelectItem key={cat} value={cat || ""}>
-                          {cat}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  </h2>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    Pick a template to prefill the form
+                  </p>
+                </div>
+                <Select value={templateCategoryFilter} onValueChange={setTemplateCategoryFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Filter by category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Categories</SelectItem>
+                    {categories.map((cat) => (
+                      <SelectItem key={cat} value={cat || ""}>
+                        {cat}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
 
-                  <div className="max-h-[300px] sm:max-h-[500px] overflow-y-auto space-y-2">
-                    {templates.length === 0 ? (
-                      <p className="text-xs sm:text-sm text-muted-foreground text-center py-6 sm:py-8">
-                        No templates available
-                      </p>
-                    ) : (
-                      templates.map((template) => (
-                        <div
-                          key={template.id}
-                          className={`p-2.5 sm:p-3 border rounded-lg cursor-pointer transition-all ${
-                            selectedTemplate === template.id
-                              ? "bg-primary text-primary-foreground border-primary"
-                              : "hover:bg-muted"
-                          }`}
-                          onClick={() => applyTemplate(template)}
-                        >
-                          <h4 className="font-semibold text-xs sm:text-sm">{template.name}</h4>
-                          {template.category && (
-                            <Badge variant="outline" className="mt-1 text-[10px] sm:text-xs">
-                              {template.category}
-                            </Badge>
-                          )}
-                          <p className="text-[10px] sm:text-xs opacity-70 line-clamp-2 mt-1">{template.title}</p>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+                <div className="max-h-[300px] sm:max-h-[500px] overflow-y-auto divide-y border-t border-gray-200">
+                  {templates.length === 0 ? (
+                    <p className="text-xs sm:text-sm text-muted-foreground text-center py-6 sm:py-8">
+                      No templates available
+                    </p>
+                  ) : (
+                    templates.map((template) => (
+                      <div
+                        key={template.id}
+                        className={`p-2.5 sm:p-3 cursor-pointer transition-colors ${
+                          selectedTemplate === template.id
+                            ? "bg-primary/10"
+                            : "hover:bg-muted/50"
+                        }`}
+                        onClick={() => applyTemplate(template)}
+                      >
+                        <h4 className="font-semibold text-xs sm:text-sm">{template.name}</h4>
+                        {template.category && (
+                          <Badge variant="outline" className="mt-1 text-[10px] sm:text-xs">
+                            {template.category}
+                          </Badge>
+                        )}
+                        <p className="text-[10px] sm:text-xs text-muted-foreground line-clamp-2 mt-1">{template.title}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </section>
 
               {/* Notification Form */}
-              <Card className="lg:col-span-2">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <section className="lg:col-span-2 space-y-3 sm:space-y-4">
+                <div>
+                  <h2 className="flex items-center gap-2 text-lg font-semibold">
                     <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
                     Notification Details
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3 sm:space-y-4">
-                  <div>
-                    <Label htmlFor="title" className="text-sm">Title *</Label>
-                    <Input
-                      id="title"
-                      value={notification.title}
-                      onChange={(e) =>
-                        setNotification({ ...notification, title: e.target.value })
-                      }
-                      placeholder="Notification title"
-                      className="h-10 text-sm sm:text-base"
+                  </h2>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    Compose and send a notification
+                  </p>
+                </div>
+                <div>
+                  <Label htmlFor="title" className="text-sm">Title *</Label>
+                  <Input
+                    id="title"
+                    value={notification.title}
+                    onChange={(e) =>
+                      setNotification({ ...notification, title: e.target.value })
+                    }
+                    placeholder="Notification title"
+                    className="h-10 text-sm sm:text-base"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
+                    <Label htmlFor="message" className="text-sm">Message *</Label>
+                    <div className="flex gap-1 flex-wrap">
+                      {AVAILABLE_VARIABLES.map((variable) => (
+                        <Button
+                          key={variable.key}
+                          variant="outline"
+                          size="sm"
+                          className="text-[10px] sm:text-xs h-6 sm:h-7 px-2"
+                          onClick={() => insertVariable(variable.key)}
+                          title={variable.description}
+                        >
+                          <Sparkles className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5 sm:mr-1" />
+                          <span className="hidden sm:inline">{variable.label}</span>
+                          <span className="sm:hidden">{variable.label.replace('User ', '').replace('Current ', '').replace('Site ', '')}</span>
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  <Textarea
+                    id="message"
+                    value={notification.message}
+                    onChange={(e) =>
+                      setNotification({ ...notification, message: e.target.value })
+                    }
+                    placeholder="Notification message. Use variables like {{userName}}, {{userEmail}}, {{date}}, {{time}}, {{siteName}}"
+                    rows={6}
+                    className="text-sm sm:text-base"
+                  />
+                  <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">
+                    Click variable buttons above to insert them into your message
+                  </p>
+                </div>
+
+                <div className="space-y-3 sm:space-y-4">
+                  <div className="flex items-center gap-2 py-2">
+                    <input
+                      type="checkbox"
+                      id="sendToAll"
+                      checked={sendToAll}
+                      onChange={(e) => {
+                        setSendToAll(e.target.checked);
+                        if (e.target.checked) {
+                          setSelectedUserIds([]);
+                          setSelectedUsers([]);
+                          setUserSearchQuery("");
+                        }
+                      }}
+                      className="rounded"
                     />
+                    <Label htmlFor="sendToAll" className="cursor-pointer flex-1 text-sm">
+                      Send to all users
+                    </Label>
                   </div>
 
-                  <div>
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
-                      <Label htmlFor="message" className="text-sm">Message *</Label>
-                      <div className="flex gap-1 flex-wrap">
-                        {AVAILABLE_VARIABLES.map((variable) => (
-                          <Button
-                            key={variable.key}
-                            variant="outline"
-                            size="sm"
-                            className="text-[10px] sm:text-xs h-6 sm:h-7 px-2"
-                            onClick={() => insertVariable(variable.key)}
-                            title={variable.description}
-                          >
-                            <Sparkles className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5 sm:mr-1" />
-                            <span className="hidden sm:inline">{variable.label}</span>
-                            <span className="sm:hidden">{variable.label.replace('User ', '').replace('Current ', '').replace('Site ', '')}</span>
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                    <Textarea
-                      id="message"
-                      value={notification.message}
-                      onChange={(e) =>
-                        setNotification({ ...notification, message: e.target.value })
-                      }
-                      placeholder="Notification message. Use variables like {{userName}}, {{userEmail}}, {{date}}, {{time}}, {{siteName}}"
-                      rows={6}
-                      className="text-sm sm:text-base"
-                    />
-                    <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">
-                      Click variable buttons above to insert them into your message
-                    </p>
-                  </div>
-
-                  <div className="space-y-3 sm:space-y-4">
-                    <div className="flex items-center gap-2 p-3 sm:p-4 border rounded-lg bg-muted/50">
-                      <input
-                        type="checkbox"
-                        id="sendToAll"
-                        checked={sendToAll}
-                        onChange={(e) => {
-                          setSendToAll(e.target.checked);
-                          if (e.target.checked) {
-                            setSelectedUserIds([]);
-                            setSelectedUsers([]);
-                            setUserSearchQuery("");
-                          }
-                        }}
-                        className="rounded"
-                      />
-                      <Label htmlFor="sendToAll" className="cursor-pointer flex-1 text-sm">
-                        Send to all users
-                      </Label>
-                    </div>
-
-                    {!sendToAll && (
-                      <div className="space-y-3 sm:space-y-4">
-                        {/* User Search and Selection */}
-                        <div>
-                          <Label htmlFor="userSearch" className="text-sm">Search and Select Users</Label>
-                          <div className="relative">
-                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
-                            <Input
-                              id="userSearch"
-                              value={userSearchQuery}
-                              onChange={(e) => setUserSearchQuery(e.target.value)}
-                              placeholder="Search users..."
-                              className="pl-9 sm:pl-10 h-10 text-sm sm:text-base"
-                            />
-                          </div>
-                          
-                          {/* User Search Results */}
-                          {userSearchQuery.trim().length > 0 && (
-                            <div className="mt-2 border rounded-lg max-h-60 overflow-y-auto bg-background">
-                              {loadingUsers ? (
-                                <div className="p-4 text-center text-sm text-muted-foreground">
-                                  Searching...
-                                </div>
-                              ) : availableUsers.length === 0 ? (
-                                <div className="p-4 text-center text-sm text-muted-foreground">
-                                  No users found
-                                </div>
-                              ) : (
-                                <div className="divide-y">
-                                  {availableUsers.map((user) => {
-                                    const isSelected = selectedUserIds.includes(user.id);
-                                    return (
-                                      <div
-                                        key={user.id}
-                                        className={`p-3 cursor-pointer hover:bg-muted transition-colors ${
-                                          isSelected ? "bg-primary/10" : ""
-                                        }`}
-                                        onClick={() => {
-                                          if (isSelected) {
-                                            setSelectedUserIds(selectedUserIds.filter(id => id !== user.id));
-                                            setSelectedUsers(selectedUsers.filter(u => u.id !== user.id));
-                                          } else {
-                                            setSelectedUserIds([...selectedUserIds, user.id]);
-                                            setSelectedUsers([...selectedUsers, user]);
-                                          }
-                                        }}
-                                      >
-                                        <div className="flex items-center justify-between">
-                                          <div className="flex-1">
-                                            <p className="font-medium text-sm">{user.name || "No name"}</p>
-                                            <p className="text-xs text-muted-foreground">{user.email}</p>
-                                          </div>
-                                          {isSelected && (
-                                            <CheckCircle className="h-5 w-5 text-primary" />
-                                          )}
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          )}
-
-                          {/* Selected Users */}
-                          {selectedUsers.length > 0 && (
-                            <div className="mt-2">
-                              <p className="text-sm font-medium mb-2">
-                                Selected Users ({selectedUsers.length})
-                              </p>
-                              <div className="flex flex-wrap gap-2">
-                                {selectedUsers.map((user) => (
-                                  <Badge
-                                    key={user.id}
-                                    variant="secondary"
-                                    className="flex items-center gap-1 pr-1"
-                                  >
-                                    {user.name || user.email}
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setSelectedUserIds(selectedUserIds.filter(id => id !== user.id));
-                                        setSelectedUsers(selectedUsers.filter(u => u.id !== user.id));
-                                      }}
-                                      className="ml-1 hover:bg-destructive/20 rounded-full p-0.5"
-                                    >
-                                      <X className="h-3 w-3" />
-                                    </button>
-                                  </Badge>
-                                ))}
-                              </div>
-                            </div>
-                          )}
+                  {!sendToAll && (
+                    <div className="space-y-3 sm:space-y-4">
+                      {/* User Search and Selection */}
+                      <div>
+                        <Label htmlFor="userSearch" className="text-sm">Search and Select Users</Label>
+                        <div className="relative">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
+                          <Input
+                            id="userSearch"
+                            value={userSearchQuery}
+                            onChange={(e) => setUserSearchQuery(e.target.value)}
+                            placeholder="Search users..."
+                            className="pl-9 sm:pl-10 h-10 text-sm sm:text-base"
+                          />
                         </div>
+                        
+                        {/* User Search Results */}
+                        {userSearchQuery.trim().length > 0 && (
+                          <div className="mt-2 border-t border-gray-200 max-h-60 overflow-y-auto">
+                            {loadingUsers ? (
+                              <div className="p-4 text-center text-sm text-muted-foreground">
+                                Searching...
+                              </div>
+                            ) : availableUsers.length === 0 ? (
+                              <div className="p-4 text-center text-sm text-muted-foreground">
+                                No users found
+                              </div>
+                            ) : (
+                              <div className="divide-y">
+                                {availableUsers.map((user) => {
+                                  const isSelected = selectedUserIds.includes(user.id);
+                                  return (
+                                    <div
+                                      key={user.id}
+                                      className={`p-3 cursor-pointer hover:bg-muted transition-colors ${
+                                        isSelected ? "bg-primary/10" : ""
+                                      }`}
+                                      onClick={() => {
+                                        if (isSelected) {
+                                          setSelectedUserIds(selectedUserIds.filter(id => id !== user.id));
+                                          setSelectedUsers(selectedUsers.filter(u => u.id !== user.id));
+                                        } else {
+                                          setSelectedUserIds([...selectedUserIds, user.id]);
+                                          setSelectedUsers([...selectedUsers, user]);
+                                        }
+                                      }}
+                                    >
+                                      <div className="flex items-center justify-between">
+                                        <div className="flex-1">
+                                          <p className="font-medium text-sm">{user.name || "No name"}</p>
+                                          <p className="text-xs text-muted-foreground">{user.email}</p>
+                                        </div>
+                                        {isSelected && (
+                                          <CheckCircle className="h-5 w-5 text-primary" />
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        )}
 
+                        {/* Selected Users */}
+                        {selectedUsers.length > 0 && (
+                          <div className="mt-2">
+                            <p className="text-sm font-medium mb-2">
+                              Selected Users ({selectedUsers.length})
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {selectedUsers.map((user) => (
+                                <Badge
+                                  key={user.id}
+                                  variant="secondary"
+                                  className="flex items-center gap-1 pr-1"
+                                >
+                                  {user.name || user.email}
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedUserIds(selectedUserIds.filter(id => id !== user.id));
+                                      setSelectedUsers(selectedUsers.filter(u => u.id !== user.id));
+                                    }}
+                                    className="ml-1 hover:bg-destructive/20 rounded-full p-0.5"
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </button>
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
 
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <Button
-                      variant="outline"
-                      onClick={saveCurrentAsTemplate}
-                      disabled={!notification.title.trim() || !notification.message.trim()}
-                      className="flex-1 h-10 text-sm"
-                    >
-                      <Save className="mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                      <span className="hidden sm:inline">Save as Template</span>
-                      <span className="sm:hidden">Save Template</span>
-                    </Button>
-                    <Button
-                      onClick={sendNotification}
-                      disabled={sending || !notification.title.trim() || !notification.message.trim()}
-                      className="flex-1 h-10 text-sm"
-                    >
-                      <Send className="mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                      {sending ? "Sending..." : "Send Notification"}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={saveCurrentAsTemplate}
+                    disabled={!notification.title.trim() || !notification.message.trim()}
+                    className="flex-1 h-10 text-sm"
+                  >
+                    <Save className="mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    <span className="hidden sm:inline">Save as Template</span>
+                    <span className="sm:hidden">Save Template</span>
+                  </Button>
+                  <Button
+                    onClick={sendNotification}
+                    disabled={sending || !notification.title.trim() || !notification.message.trim()}
+                    className="flex-1 h-10 text-sm"
+                  >
+                    <Send className="mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    {sending ? "Sending..." : "Send Notification"}
+                  </Button>
+                </div>
+              </section>
             </div>
           </TabsContent>
 
           {/* Manage Templates Tab */}
-          <TabsContent value="templates" className="space-y-4 sm:space-y-6">
+          <TabsContent value="templates" className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-size-page-title">Notification Templates</h2>
@@ -754,80 +755,74 @@ export default function AdminNotificationsPage() {
               </Select>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            <div className="divide-y border-t border-gray-200">
               {templates.length === 0 ? (
-                <Card className="col-span-full">
-                  <CardContent className="p-8 sm:p-12 text-center">
-                    <FileText className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-3 sm:mb-4 text-muted-foreground" />
-                    <p className="text-sm sm:text-base text-muted-foreground mb-3 sm:mb-4">No templates yet</p>
-                    <Button onClick={() => setIsTemplateDialogOpen(true)}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Create Your First Template
-                    </Button>
-                  </CardContent>
-                </Card>
+                <div className="py-8 sm:py-12 text-center">
+                  <FileText className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-3 sm:mb-4 text-muted-foreground" />
+                  <p className="text-sm sm:text-base text-muted-foreground mb-3 sm:mb-4">No templates yet</p>
+                  <Button onClick={() => setIsTemplateDialogOpen(true)}>
+                    <Plus className="mr-2 h-4 w-4" />
+                    Create Your First Template
+                  </Button>
+                </div>
               ) : (
                 templates.map((template) => (
-                  <Card key={template.id} className="hover:shadow-lg transition-shadow">
-                    <CardHeader>
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          <CardTitle className="text-base sm:text-lg truncate">{template.name}</CardTitle>
-                          {template.category && (
-                            <Badge variant="outline" className="mt-1.5 sm:mt-2 text-xs">
-                              {template.category}
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="flex gap-0.5 sm:gap-1 flex-shrink-0">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 sm:h-8 sm:w-8"
-                            onClick={() => {
-                              setEditingTemplate(template);
-                              setIsEditTemplateOpen(true);
-                            }}
-                          >
-                            <Edit className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 sm:h-8 sm:w-8"
-                            onClick={() => deleteTemplate(template.id)}
-                          >
-                            <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                          </Button>
-                        </div>
+                  <div key={template.id} className="py-4 sm:py-5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-base sm:text-lg font-semibold truncate">{template.name}</h3>
+                        {template.category && (
+                          <Badge variant="outline" className="mt-1.5 sm:mt-2 text-xs">
+                            {template.category}
+                          </Badge>
+                        )}
                       </div>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-xs sm:text-sm font-medium mb-1">{template.title}</p>
-                      <p className="text-[10px] sm:text-xs text-muted-foreground line-clamp-3 mb-2 sm:mb-3">
-                        {template.message}
-                      </p>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] sm:text-xs text-muted-foreground">
-                          Used {template.usageCount} time{template.usageCount !== 1 ? "s" : ""}
-                        </span>
+                      <div className="flex gap-0.5 sm:gap-1 flex-shrink-0">
                         <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-xs"
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 sm:h-8 sm:w-8"
                           onClick={() => {
-                            setSelectedTemplate(template.id);
-                            applyTemplate(template);
-                            // Switch to send tab
-                            const sendTab = document.querySelector('[value="send"]') as HTMLElement;
-                            if (sendTab) sendTab.click();
+                            setEditingTemplate(template);
+                            setIsEditTemplateOpen(true);
                           }}
                         >
-                          Use
+                          <Edit className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 sm:h-8 sm:w-8"
+                          onClick={() => deleteTemplate(template.id)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         </Button>
                       </div>
-                    </CardContent>
-                  </Card>
+                    </div>
+                    <p className="text-xs sm:text-sm font-medium mb-1 mt-2">{template.title}</p>
+                    <p className="text-[10px] sm:text-xs text-muted-foreground line-clamp-3 mb-2 sm:mb-3">
+                      {template.message}
+                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] sm:text-xs text-muted-foreground">
+                        Used {template.usageCount} time{template.usageCount !== 1 ? "s" : ""}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs"
+                        onClick={() => {
+                          setSelectedTemplate(template.id);
+                          applyTemplate(template);
+                          // Switch to send tab
+                          const sendTab = document.querySelector('[value="send"]') as HTMLElement;
+                          if (sendTab) sendTab.click();
+                        }}
+                      >
+                        Use
+                      </Button>
+                    </div>
+                  </div>
                 ))
               )}
             </div>

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -103,72 +103,31 @@ export default function SuperAdminDashboardPage() {
     }
   };
 
-  const statCards = [
-    {
-      title: "Total Admins",
-      value: stats.totalAdmins,
-      change: "+12.5%",
-      icon: Users,
-      gradient: "bg-blue-500",
-      description: "Paying customers on the platform"
-    },
-    {
-      title: "Total Chatbots",
-      value: stats.totalChatbots,
-      change: "+18.2%",
-      icon: Bot,
-      gradient: "bg-green-500",
-      description: "Active chatbots"
-    },
-    {
-      title: "Total Conversations",
-      value: stats.totalConversations,
-      change: "+23.1%",
-      icon: MessageCircle,
-      gradient: "bg-orange-500",
-      description: "All conversations"
-    },
-    {
-      title: "Revenue",
-      value: `$${stats.revenue.toLocaleString()}`,
-      change: "+15.3%",
-      icon: DollarSign,
-      gradient: "bg-primary",
-      description: "Total revenue"
-    },
-    {
-      title: "Active Subscriptions",
-      value: stats.activeSubscriptions || 0,
-      change: "+8.2%",
-      icon: Activity,
-      gradient: "bg-primary",
-      description: "Active plans"
-    },
-    {
-      title: "Super Admins",
-      value: stats.superAdmins || 0,
-      change: "0%",
-      icon: Shield,
-      gradient: "bg-red-500",
-      description: "Platform operators"
-    },
-  ];
-
   return (
     <SuperAdminLayout
       title="Dashboard"
-      description="Platform overview â€” admins, subscriptions, and revenue."
+      description="Platform overview — admins, subscriptions, and revenue."
     >
-      <SuperAdminPageBody className="space-y-6">
+      <SuperAdminPageBody>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {statCards.map((stat) => {
+          {[
+            { title: "Total Admins", value: stats.totalAdmins, icon: Users, color: "#436CF4", description: "Paying customers on the platform" },
+            { title: "Total Chatbots", value: stats.totalChatbots, icon: Bot, color: "#10B981", description: "Active chatbots" },
+            { title: "Total Conversations", value: stats.totalConversations, icon: MessageCircle, color: "#F59E0B", description: "All conversations" },
+            { title: "Revenue", value: `$${stats.revenue.toLocaleString()}`, icon: DollarSign, color: "#436CF4", description: "Total revenue" },
+            { title: "Active Subscriptions", value: stats.activeSubscriptions || 0, icon: Activity, color: "#8B5CF6", description: "Active plans" },
+            { title: "Super Admins", value: stats.superAdmins || 0, icon: Shield, color: "#EF4444", description: "Platform operators" },
+          ].map((stat) => {
             const Icon = stat.icon;
             return (
-              <div key={stat.title} className="rounded-xl border border-gray-200/80 bg-white p-5 shadow-sm">
+              <div key={stat.title} className="rounded-lg border border-gray-200/80 bg-white p-4 shadow-sm">
                 <div className="flex items-start justify-between">
                   <p className="text-sm font-medium text-gray-500">{stat.title}</p>
-                  <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${stat.gradient}`}>
-                    <Icon className="h-[18px] w-[18px] text-white" />
+                  <div
+                    className="flex h-9 w-9 items-center justify-center rounded-lg"
+                    style={{ backgroundColor: `${stat.color}30` }}
+                  >
+                    <Icon className="h-[18px] w-[18px]" style={{ color: stat.color }} />
                   </div>
                 </div>
                 <p className="mt-3 text-3xl font-semibold tracking-tight text-gray-900">{stat.value}</p>

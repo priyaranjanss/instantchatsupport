@@ -4,7 +4,6 @@ import { useEffect, useState, useRef } from "react";
 import DashboardLayout from "@/components/dashboard-layout";
 import { PremiumProtection } from "@/components/route-protection";
 import { useRequireSubscription } from "@/components/subscription-context";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -521,7 +520,7 @@ export default function ConversationsPage() {
       >
         <div className="flex flex-col gap-2 sm:gap-3 flex-1 min-h-0">
           {/* Compact Header */}
-          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0 flex-wrap sm:flex-nowrap px-3 sm:px-4 lg:px-5">
+          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0 flex-wrap sm:flex-nowrap">
             
             {/* Search */}
             <div className="relative w-full sm:w-48 md:w-64 order-last sm:order-none">
@@ -553,8 +552,7 @@ export default function ConversationsPage() {
 
           {/* Filters */}
                   {showFilters && (
-            <div className="flex-shrink-0 px-3 sm:px-4 lg:px-5">
-            <Card className="p-3 flex-shrink-0">
+            <div className="flex-shrink-0 border-b border-gray-200 pb-3">
               <div className="flex gap-2">
                         <select
                           value={websiteFilter}
@@ -609,12 +607,11 @@ export default function ConversationsPage() {
                   Clear
                         </Button>
                       </div>
-            </Card>
             </div>
           )}
 
           {/* Main Layout - Responsive Master-Detail */}
-          <div className="flex min-h-0 flex-1 gap-3 border-t border-brand-blue/10 px-3 py-3 sm:px-4 sm:py-4 lg:px-5">
+          <div className="flex min-h-0 flex-1 gap-3 border-t border-brand-blue/10 pt-4">
             {/* Conversations Sidebar with Tabs - Hide on mobile if conversation is selected */}
             <div className={`${selectedConversation ? 'hidden md:flex' : 'flex'} w-full md:w-72 flex-col`}>
               <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "live" | "history")} className="h-full flex flex-col">
@@ -631,25 +628,25 @@ export default function ConversationsPage() {
                   </TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="live" className="flex-1 space-y-2 overflow-y-auto mt-2 pr-1">
+                <TabsContent value="live" className="flex-1 overflow-y-auto mt-2 divide-y divide-gray-200 border-t border-gray-200">
                   {filteredConversations.length === 0 ? (
-                    <Card className="p-8 text-center border-dashed">
+                    <div className="py-10 text-center">
                       <Inbox className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
                       <p className="text-sm text-muted-foreground font-medium">No active conversations</p>
                       <p className="text-xs text-muted-foreground mt-1">New customer messages will appear here</p>
-                </Card>
+                </div>
               ) : (
                     filteredConversations.map((conv) => {
                       const online = isUserOnline(conv);
                       const willAutoClose = shouldAutoCloseInactive(conv);
                       
                       return (
-                  <Card
+                  <div
                     key={conv.id}
-                        className={`p-3 cursor-pointer hover:shadow-md transition-all relative ${
+                        className={`py-3 cursor-pointer transition-colors relative ${
                       selectedConversation?.id === conv.id
-                            ? "border-primary border-2 shadow-md"
-                            : "hover:border-primary/50"
+                            ? "bg-primary/5"
+                            : "hover:bg-muted/40"
                     }`}
                     onClick={() => setSelectedConversation(conv)}
                   >
@@ -750,27 +747,27 @@ export default function ConversationsPage() {
                           )}
                           </div>
                         </div>
-                      </Card>
+                      </div>
                     );
                   })
                   )}
                 </TabsContent>
 
-                <TabsContent value="history" className="flex-1 space-y-2 overflow-y-auto mt-2 pr-1">
+                <TabsContent value="history" className="flex-1 overflow-y-auto mt-2 divide-y divide-gray-200 border-t border-gray-200">
                   {filteredConversations.length === 0 ? (
-                    <Card className="p-8 text-center border-dashed">
+                    <div className="py-10 text-center">
                       <Archive className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
                       <p className="text-sm text-muted-foreground font-medium">No history conversations</p>
                       <p className="text-xs text-muted-foreground mt-1">Closed conversations will appear here</p>
-                    </Card>
+                    </div>
                   ) : (
                     filteredConversations.map((conv) => (
-                      <Card
+                      <div
                         key={conv.id}
-                        className={`p-3 cursor-pointer hover:shadow-md transition-all opacity-80 hover:opacity-100 ${
+                        className={`py-3 cursor-pointer transition-colors opacity-80 hover:opacity-100 ${
                           selectedConversation?.id === conv.id
-                            ? "border-primary border-2 shadow-md opacity-100"
-                            : "hover:border-primary/50"
+                            ? "bg-primary/5 opacity-100"
+                            : "hover:bg-muted/40"
                         }`}
                         onClick={() => setSelectedConversation(conv)}
                       >
@@ -819,7 +816,7 @@ export default function ConversationsPage() {
                       </div>
                     </div>
                         </div>
-                  </Card>
+                  </div>
                 ))
               )}
                 </TabsContent>
@@ -827,11 +824,11 @@ export default function ConversationsPage() {
             </div>
 
             {/* Messages Area - Full width on mobile, flex on desktop */}
-            <div className={`${!selectedConversation ? 'hidden md:flex' : 'flex'} flex-1 flex-col min-w-0`}>
+            <div className={`${!selectedConversation ? 'hidden md:flex' : 'flex'} flex-1 flex-col min-w-0 border-l border-gray-200`}>
               {selectedConversation ? (
-                <Card className="h-full flex flex-col">
+                <div className="h-full flex flex-col">
                   {/* Compact Header with Back Button */}
-                  <div className="flex items-center justify-between p-2 sm:p-3 border-b bg-muted/30 gap-2">
+                  <div className="flex items-center justify-between p-2 sm:p-3 border-b border-gray-200 gap-2">
                     {/* Back button - Visible on mobile */}
                     <Button
                       variant="ghost"
@@ -975,7 +972,7 @@ export default function ConversationsPage() {
                   {(selectedConversation.status === 'OPEN' || 
                     selectedConversation.status === 'IN_PROGRESS' || 
                     selectedConversation.status === 'WAITING_CUSTOMER') ? (
-                    <div className="border-t p-3 space-y-2">
+                    <div className="border-t border-gray-200 p-3 space-y-2">
                       {/* Quick Templates */}
                       <div className="flex gap-1 overflow-x-auto">
                       <Button
@@ -1077,26 +1074,26 @@ export default function ConversationsPage() {
                       </div>
                     </div>
                   ) : (
-                    <div className="border-t p-3 text-center bg-muted/30">
+                    <div className="border-t border-gray-200 p-3 text-center">
                       <Archive className="h-6 w-6 mx-auto mb-1.5 text-muted-foreground" />
                       <p className="text-xs text-muted-foreground font-medium">Conversation closed</p>
                       <p className="text-xs text-muted-foreground opacity-70">This conversation is now in history</p>
                   </div>
                   )}
-                </Card>
+                </div>
               ) : (
-                <Card className="h-full flex items-center justify-center border-dashed">
+                <div className="h-full flex items-center justify-center">
                   <div className="text-center">
                     <MessageCircle className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-50" />
                     <p className="text-muted-foreground">Select a conversation</p>
                   </div>
-                </Card>
+                </div>
               )}
             </div>
 
             {/* Right Panel */}
             {showRightPanel && selectedConversation && (
-              <Card className="w-72 p-3 space-y-3 overflow-y-auto">
+              <div className="w-72 space-y-3 overflow-y-auto border-l border-gray-200 pl-3">
                 <div className="flex items-center justify-between">
                   <h3 className="font-semibold">Details</h3>
                   <Button variant="ghost" size="sm" onClick={() => setShowRightPanel(false)}>
@@ -1220,7 +1217,7 @@ export default function ConversationsPage() {
                     </div>
                   )}
                 </div>
-              </Card>
+              </div>
             )}
           </div>
       </div>

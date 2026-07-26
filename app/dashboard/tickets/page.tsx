@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import DashboardLayout from "@/components/dashboard-layout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -322,103 +321,95 @@ export default function TicketsPage() {
         </Button>
       }
     >
-      <div className="space-y-6">
+      <div className="space-y-4">
 
         {/* Filters */}
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex flex-wrap gap-4">
-              <div className="flex-1 min-w-[200px]">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search tickets..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        fetchTickets();
-                      }
-                    }}
-                    className="pl-10"
-                  />
-                </div>
-              </div>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Statuses</SelectItem>
-                  <SelectItem value="OPEN">Open</SelectItem>
-                  <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                  <SelectItem value="WAITING_RESPONSE">Waiting Response</SelectItem>
-                  <SelectItem value="RESOLVED">Resolved</SelectItem>
-                  <SelectItem value="CLOSED">Closed</SelectItem>
-                </SelectContent>
-              </Select>
+        <div className="flex flex-wrap gap-4">
+          <div className="flex-1 min-w-[200px]">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search tickets..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    fetchTickets();
+                  }
+                }}
+                className="pl-10"
+              />
             </div>
-          </CardContent>
-        </Card>
+          </div>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="OPEN">Open</SelectItem>
+              <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
+              <SelectItem value="WAITING_RESPONSE">Waiting Response</SelectItem>
+              <SelectItem value="RESOLVED">Resolved</SelectItem>
+              <SelectItem value="CLOSED">Closed</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
 
         {/* Tickets List */}
-        <div className="space-y-4">
+        <div className="divide-y border-t border-gray-200">
           {tickets.length === 0 ? (
-            <Card>
-              <CardContent className="p-12 text-center">
-                <Ticket className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                <p className="text-muted-foreground mb-4">No tickets yet</p>
-                <Button onClick={() => setIsCreateOpen(true)}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Create Your First Ticket
-                </Button>
-              </CardContent>
-            </Card>
+            <div className="py-12 text-center">
+              <Ticket className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+              <p className="text-muted-foreground mb-4">No tickets yet</p>
+              <Button onClick={() => setIsCreateOpen(true)}>
+                <Plus className="mr-2 h-4 w-4" />
+                Create Your First Ticket
+              </Button>
+            </div>
           ) : (
             tickets.map((ticket) => (
-              <Card
+              <div
                 key={ticket.id}
-                className="hover:shadow-lg transition-shadow cursor-pointer"
+                className="py-5 cursor-pointer hover:bg-muted/40 transition-colors -mx-1 px-1"
                 onClick={() => openTicketDetail(ticket)}
               >
-                <CardContent className="p-6">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
-                        <h3 className="font-semibold text-lg">{ticket.title}</h3>
-                        <Badge className={getStatusColor(ticket.status)}>
-                          {getStatusLabel(ticket.status)}
-                        </Badge>
-                        <Badge variant="outline">
-                          {getCategoryLabel(ticket.category)}
-                        </Badge>
-                        <Badge variant="outline" className={getPriorityColor(ticket.priority)}>
-                          {getPriorityLabel(ticket.priority)}
-                        </Badge>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="font-semibold text-lg">{ticket.title}</h3>
+                      <Badge className={getStatusColor(ticket.status)}>
+                        {getStatusLabel(ticket.status)}
+                      </Badge>
+                      <Badge variant="outline">
+                        {getCategoryLabel(ticket.category)}
+                      </Badge>
+                      <Badge variant="outline" className={getPriorityColor(ticket.priority)}>
+                        {getPriorityLabel(ticket.priority)}
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
+                      {ticket.description}
+                    </p>
+                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                      {ticket.assignedTo && (
+                        <div className="flex items-center gap-1">
+                          <User className="h-4 w-4" />
+                          {ticket.assignedTo.name || ticket.assignedTo.email}
+                        </div>
+                      )}
+                      <div className="flex items-center gap-1">
+                        <MessageSquare className="h-4 w-4" />
+                        {ticket._count.messages} message{ticket._count.messages !== 1 ? 's' : ''}
                       </div>
-                      <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
-                        {ticket.description}
-                      </p>
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                        {ticket.assignedTo && (
-                          <div className="flex items-center gap-1">
-                            <User className="h-4 w-4" />
-                            {ticket.assignedTo.name || ticket.assignedTo.email}
-                          </div>
-                        )}
-                        <div className="flex items-center gap-1">
-                          <MessageSquare className="h-4 w-4" />
-                          {ticket._count.messages} message{ticket._count.messages !== 1 ? 's' : ''}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Clock className="h-4 w-4" />
-                          {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
-                        </div>
+                      <div className="flex items-center gap-1">
+                        <Clock className="h-4 w-4" />
+                        {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
                       </div>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             ))
           )}
         </div>

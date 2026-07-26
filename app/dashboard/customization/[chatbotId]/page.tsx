@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -122,7 +121,7 @@ export default function ChatbotCustomizationPage() {
     return (
         <PremiumProtection>
             <DashboardLayout>
-                <div className="space-y-6 pb-20">
+                <div className="space-y-4 pb-20">
                     {/* Header */}
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
@@ -161,113 +160,109 @@ export default function ChatbotCustomizationPage() {
                         </div>
                     </div>
 
-                    {/* Customization Cards */}
-                    <div className="grid gap-6">
+                    {/* Customization sections */}
+                    <div className="grid gap-4">
                         {/* Primary Colors */}
-                        <Card className="border-primary/20">
-                            <CardHeader className="bg-primary/5">
-                                <CardTitle className="flex items-center gap-2">
+                        <section className="space-y-4 border-b border-gray-200 pb-6">
+                            <div>
+                                <h2 className="text-lg font-semibold flex items-center gap-2">
                                     <Palette className="h-5 w-5 text-primary" />
                                     Primary Colors
-                                </CardTitle>
-                                <CardDescription>Main colors for your widget theme</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4 pt-6">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label>Primary Color</Label>
-                                        <div className="flex gap-2">
-                                            <Input
-                                                type="color"
-                                                value={appearance.primaryColor}
-                                                onChange={(e) => setAppearance({ ...appearance, primaryColor: e.target.value })}
-                                                className="w-20 h-10"
-                                            />
-                                            <Input
-                                                type="text"
-                                                value={appearance.primaryColor}
-                                                onChange={(e) => setAppearance({ ...appearance, primaryColor: e.target.value })}
-                                                className="flex-1"
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Secondary Color</Label>
-                                        <div className="flex gap-2">
-                                            <Input
-                                                type="color"
-                                                value={appearance.secondaryColor}
-                                                onChange={(e) => setAppearance({ ...appearance, secondaryColor: e.target.value })}
-                                                className="w-20 h-10"
-                                            />
-                                            <Input
-                                                type="text"
-                                                value={appearance.secondaryColor}
-                                                onChange={(e) => setAppearance({ ...appearance, secondaryColor: e.target.value })}
-                                                className="flex-1"
-                                            />
-                                        </div>
+                                </h2>
+                                <p className="text-sm text-muted-foreground">Main colors for your widget theme</p>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label>Primary Color</Label>
+                                    <div className="flex gap-2">
+                                        <Input
+                                            type="color"
+                                            value={appearance.primaryColor}
+                                            onChange={(e) => setAppearance({ ...appearance, primaryColor: e.target.value })}
+                                            className="w-20 h-10"
+                                        />
+                                        <Input
+                                            type="text"
+                                            value={appearance.primaryColor}
+                                            onChange={(e) => setAppearance({ ...appearance, primaryColor: e.target.value })}
+                                            className="flex-1"
+                                        />
                                     </div>
                                 </div>
-                            </CardContent>
-                        </Card>
+                                <div className="space-y-2">
+                                    <Label>Secondary Color</Label>
+                                    <div className="flex gap-2">
+                                        <Input
+                                            type="color"
+                                            value={appearance.secondaryColor}
+                                            onChange={(e) => setAppearance({ ...appearance, secondaryColor: e.target.value })}
+                                            className="w-20 h-10"
+                                        />
+                                        <Input
+                                            type="text"
+                                            value={appearance.secondaryColor}
+                                            onChange={(e) => setAppearance({ ...appearance, secondaryColor: e.target.value })}
+                                            className="flex-1"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
 
                         {/* Header Colors */}
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Header Colors</CardTitle>
-                                <CardDescription>Customize the widget header appearance</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label>Header Background</Label>
-                                        <div className="flex gap-2">
-                                            <Input
-                                                type="color"
-                                                value={appearance.headerColor}
-                                                onChange={(e) => setAppearance({ ...appearance, headerColor: e.target.value })}
-                                                className="w-20 h-10"
-                                            />
-                                            <Input
-                                                type="text"
-                                                value={appearance.headerColor}
-                                                onChange={(e) => setAppearance({ ...appearance, headerColor: e.target.value })}
-                                                className="flex-1"
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Header Text</Label>
-                                        <div className="flex gap-2">
-                                            <Input
-                                                type="color"
-                                                value={appearance.headerTextColor}
-                                                onChange={(e) => setAppearance({ ...appearance, headerTextColor: e.target.value })}
-                                                className="w-20 h-10"
-                                            />
-                                            <Input
-                                                type="text"
-                                                value={appearance.headerTextColor}
-                                                onChange={(e) => setAppearance({ ...appearance, headerTextColor: e.target.value })}
-                                                className="flex-1"
-                                            />
-                                        </div>
+                        <section className="space-y-4 border-b border-gray-200 pb-6">
+                            <div>
+                                <h2 className="text-lg font-semibold">Header Colors</h2>
+                                <p className="text-sm text-muted-foreground">Customize the widget header appearance</p>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label>Header Background</Label>
+                                    <div className="flex gap-2">
+                                        <Input
+                                            type="color"
+                                            value={appearance.headerColor}
+                                            onChange={(e) => setAppearance({ ...appearance, headerColor: e.target.value })}
+                                            className="w-20 h-10"
+                                        />
+                                        <Input
+                                            type="text"
+                                            value={appearance.headerColor}
+                                            onChange={(e) => setAppearance({ ...appearance, headerColor: e.target.value })}
+                                            className="flex-1"
+                                        />
                                     </div>
                                 </div>
-                            </CardContent>
-                        </Card>
+                                <div className="space-y-2">
+                                    <Label>Header Text</Label>
+                                    <div className="flex gap-2">
+                                        <Input
+                                            type="color"
+                                            value={appearance.headerTextColor}
+                                            onChange={(e) => setAppearance({ ...appearance, headerTextColor: e.target.value })}
+                                            className="w-20 h-10"
+                                        />
+                                        <Input
+                                            type="text"
+                                            value={appearance.headerTextColor}
+                                            onChange={(e) => setAppearance({ ...appearance, headerTextColor: e.target.value })}
+                                            className="flex-1"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
 
                         {/* Message Colors */}
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
+                        <section className="space-y-4 border-b border-gray-200 pb-6">
+                            <div>
+                                <h2 className="text-lg font-semibold flex items-center gap-2">
                                     <MessageSquare className="h-5 w-5" />
                                     Message Colors
-                                </CardTitle>
-                                <CardDescription>Customize message bubble colors</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
+                                </h2>
+                                <p className="text-sm text-muted-foreground">Customize message bubble colors</p>
+                            </div>
+                            <div className="space-y-4">
                                 <div>
                                     <Label className="mb-3 block font-semibold">User Messages</Label>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -346,179 +341,173 @@ export default function ChatbotCustomizationPage() {
                                         </div>
                                     </div>
                                 </div>
-                            </CardContent>
-                        </Card>
+                            </div>
+                        </section>
 
                         {/* Input Area */}
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Input Area</CardTitle>
-                                <CardDescription>Customize the message input field</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label>Background</Label>
-                                        <div className="flex gap-2">
-                                            <Input
-                                                type="color"
-                                                value={appearance.inputBg}
-                                                onChange={(e) => setAppearance({ ...appearance, inputBg: e.target.value })}
-                                                className="w-20 h-10"
-                                            />
-                                            <Input
-                                                type="text"
-                                                value={appearance.inputBg}
-                                                onChange={(e) => setAppearance({ ...appearance, inputBg: e.target.value })}
-                                                className="flex-1"
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Border Color</Label>
-                                        <div className="flex gap-2">
-                                            <Input
-                                                type="color"
-                                                value={appearance.inputBorder}
-                                                onChange={(e) => setAppearance({ ...appearance, inputBorder: e.target.value })}
-                                                className="w-20 h-10"
-                                            />
-                                            <Input
-                                                type="text"
-                                                value={appearance.inputBorder}
-                                                onChange={(e) => setAppearance({ ...appearance, inputBorder: e.target.value })}
-                                                className="flex-1"
-                                            />
-                                        </div>
+                        <section className="space-y-4 border-b border-gray-200 pb-6">
+                            <div>
+                                <h2 className="text-lg font-semibold">Input Area</h2>
+                                <p className="text-sm text-muted-foreground">Customize the message input field</p>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label>Background</Label>
+                                    <div className="flex gap-2">
+                                        <Input
+                                            type="color"
+                                            value={appearance.inputBg}
+                                            onChange={(e) => setAppearance({ ...appearance, inputBg: e.target.value })}
+                                            className="w-20 h-10"
+                                        />
+                                        <Input
+                                            type="text"
+                                            value={appearance.inputBg}
+                                            onChange={(e) => setAppearance({ ...appearance, inputBg: e.target.value })}
+                                            className="flex-1"
+                                        />
                                     </div>
                                 </div>
-                            </CardContent>
-                        </Card>
+                                <div className="space-y-2">
+                                    <Label>Border Color</Label>
+                                    <div className="flex gap-2">
+                                        <Input
+                                            type="color"
+                                            value={appearance.inputBorder}
+                                            onChange={(e) => setAppearance({ ...appearance, inputBorder: e.target.value })}
+                                            className="w-20 h-10"
+                                        />
+                                        <Input
+                                            type="text"
+                                            value={appearance.inputBorder}
+                                            onChange={(e) => setAppearance({ ...appearance, inputBorder: e.target.value })}
+                                            className="flex-1"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
 
                         {/* Typography & Styling */}
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
+                        <section className="space-y-4 border-b border-gray-200 pb-6">
+                            <div>
+                                <h2 className="text-lg font-semibold flex items-center gap-2">
                                     <Type className="h-5 w-5" />
                                     Typography & Styling
-                                </CardTitle>
-                                <CardDescription>Font and border radius settings</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label>Font Family</Label>
-                                        <select
-                                            value={appearance.fontFamily}
-                                            onChange={(e) => setAppearance({ ...appearance, fontFamily: e.target.value })}
-                                            className="w-full h-10 px-3 rounded-md border border-input bg-background"
-                                        >
-                                            <option value="Inter">Inter</option>
-                                            <option value="Roboto">Roboto</option>
-                                            <option value="Open Sans">Open Sans</option>
-                                            <option value="Poppins">Poppins</option>
-                                            <option value="Montserrat">Montserrat</option>
-                                            <option value="Lato">Lato</option>
-                                        </select>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Font Size: {appearance.fontSize}px</Label>
-                                        <input
-                                            type="range"
-                                            min="12"
-                                            max="18"
-                                            value={appearance.fontSize}
-                                            onChange={(e) => setAppearance({ ...appearance, fontSize: parseInt(e.target.value) })}
-                                            className="w-full"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Button Radius: {appearance.buttonRadius}px</Label>
-                                        <input
-                                            type="range"
-                                            min="0"
-                                            max="30"
-                                            value={appearance.buttonRadius}
-                                            onChange={(e) => setAppearance({ ...appearance, buttonRadius: parseInt(e.target.value) })}
-                                            className="w-full"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Message Radius: {appearance.messageRadius}px</Label>
-                                        <input
-                                            type="range"
-                                            min="0"
-                                            max="30"
-                                            value={appearance.messageRadius}
-                                            onChange={(e) => setAppearance({ ...appearance, messageRadius: parseInt(e.target.value) })}
-                                            className="w-full"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Widget Radius: {appearance.widgetRadius}px</Label>
-                                        <input
-                                            type="range"
-                                            min="0"
-                                            max="30"
-                                            value={appearance.widgetRadius}
-                                            onChange={(e) => setAppearance({ ...appearance, widgetRadius: parseInt(e.target.value) })}
-                                            className="w-full"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Shadow Intensity: {Math.round(appearance.shadowIntensity * 100)}%</Label>
-                                        <input
-                                            type="range"
-                                            min="0"
-                                            max="50"
-                                            value={appearance.shadowIntensity * 100}
-                                            onChange={(e) => setAppearance({ ...appearance, shadowIntensity: parseInt(e.target.value) / 100 })}
-                                            className="w-full"
-                                        />
-                                    </div>
+                                </h2>
+                                <p className="text-sm text-muted-foreground">Font and border radius settings</p>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label>Font Family</Label>
+                                    <select
+                                        value={appearance.fontFamily}
+                                        onChange={(e) => setAppearance({ ...appearance, fontFamily: e.target.value })}
+                                        className="w-full h-10 px-3 rounded-md border border-input bg-background"
+                                    >
+                                        <option value="Inter">Inter</option>
+                                        <option value="Roboto">Roboto</option>
+                                        <option value="Open Sans">Open Sans</option>
+                                        <option value="Poppins">Poppins</option>
+                                        <option value="Montserrat">Montserrat</option>
+                                        <option value="Lato">Lato</option>
+                                    </select>
                                 </div>
-                            </CardContent>
-                        </Card>
+                                <div className="space-y-2">
+                                    <Label>Font Size: {appearance.fontSize}px</Label>
+                                    <input
+                                        type="range"
+                                        min="12"
+                                        max="18"
+                                        value={appearance.fontSize}
+                                        onChange={(e) => setAppearance({ ...appearance, fontSize: parseInt(e.target.value) })}
+                                        className="w-full"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Button Radius: {appearance.buttonRadius}px</Label>
+                                    <input
+                                        type="range"
+                                        min="0"
+                                        max="30"
+                                        value={appearance.buttonRadius}
+                                        onChange={(e) => setAppearance({ ...appearance, buttonRadius: parseInt(e.target.value) })}
+                                        className="w-full"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Message Radius: {appearance.messageRadius}px</Label>
+                                    <input
+                                        type="range"
+                                        min="0"
+                                        max="30"
+                                        value={appearance.messageRadius}
+                                        onChange={(e) => setAppearance({ ...appearance, messageRadius: parseInt(e.target.value) })}
+                                        className="w-full"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Widget Radius: {appearance.widgetRadius}px</Label>
+                                    <input
+                                        type="range"
+                                        min="0"
+                                        max="30"
+                                        value={appearance.widgetRadius}
+                                        onChange={(e) => setAppearance({ ...appearance, widgetRadius: parseInt(e.target.value) })}
+                                        className="w-full"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Shadow Intensity: {Math.round(appearance.shadowIntensity * 100)}%</Label>
+                                    <input
+                                        type="range"
+                                        min="0"
+                                        max="50"
+                                        value={appearance.shadowIntensity * 100}
+                                        onChange={(e) => setAppearance({ ...appearance, shadowIntensity: parseInt(e.target.value) / 100 })}
+                                        className="w-full"
+                                    />
+                                </div>
+                            </div>
+                        </section>
 
                         {/* Position & Behavior */}
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
+                        <section className="space-y-4 border-b border-gray-200 pb-6">
+                            <div>
+                                <h2 className="text-lg font-semibold flex items-center gap-2">
                                     <Sparkles className="h-5 w-5" />
                                     Position & Behavior
-                                </CardTitle>
-                                <CardDescription>Widget placement and button style</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label>Widget Position</Label>
-                                        <select
-                                            value={appearance.position}
-                                            onChange={(e) => setAppearance({ ...appearance, position: e.target.value })}
-                                            className="w-full h-10 px-3 rounded-md border border-input bg-background"
-                                        >
-                                            <option value="bottom-right">Bottom Right</option>
-                                            <option value="bottom-left">Bottom Left</option>
-                                            <option value="top-right">Top Right</option>
-                                            <option value="top-left">Top Left</option>
-                                        </select>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Button Style</Label>
-                                        <select
-                                            value={appearance.buttonStyle}
-                                            onChange={(e) => setAppearance({ ...appearance, buttonStyle: e.target.value })}
-                                            className="w-full h-10 px-3 rounded-md border border-input bg-background"
-                                        >
-                                            <option value="gradient">Gradient</option>
-                                            <option value="solid">Solid</option>
-                                            <option value="outline">Outline</option>
-                                        </select>
-                                    </div>
+                                </h2>
+                                <p className="text-sm text-muted-foreground">Widget placement and button style</p>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label>Widget Position</Label>
+                                    <select
+                                        value={appearance.position}
+                                        onChange={(e) => setAppearance({ ...appearance, position: e.target.value })}
+                                        className="w-full h-10 px-3 rounded-md border border-input bg-background"
+                                    >
+                                        <option value="bottom-right">Bottom Right</option>
+                                        <option value="bottom-left">Bottom Left</option>
+                                        <option value="top-right">Top Right</option>
+                                        <option value="top-left">Top Left</option>
+                                    </select>
                                 </div>
-                            </CardContent>
-                        </Card>
+                                <div className="space-y-2">
+                                    <Label>Button Style</Label>
+                                    <select
+                                        value={appearance.buttonStyle}
+                                        onChange={(e) => setAppearance({ ...appearance, buttonStyle: e.target.value })}
+                                        className="w-full h-10 px-3 rounded-md border border-input bg-background"
+                                    >
+                                        <option value="gradient">Gradient</option>
+                                        <option value="solid">Solid</option>
+                                        <option value="outline">Outline</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </section>
                     </div>
                 </div>
 

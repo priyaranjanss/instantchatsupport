@@ -2,156 +2,248 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import DashboardLayout from "@/components/dashboard-layout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Bot, BookOpen, FileText, ArrowRight } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Bot, BookOpen } from "lucide-react";
 import { PremiumProtection } from "@/components/route-protection";
+import { DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib/chatbot-defaults";
 
 export default function TrainingPage() {
-    const router = useRouter();
-    const [chatbots, setChatbots] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [knowledgeCounts, setKnowledgeCounts] = useState<Record<string, number>>({});
+  const router = useRouter();
+  const [chatbots, setChatbots] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [knowledgeCounts, setKnowledgeCounts] = useState<Record<string, number>>(
+    {}
+  );
 
-    useEffect(() => {
-        fetchChatbots();
-    }, []);
+  useEffect(() => {
+    fetchChatbots();
+  }, []);
 
-    const fetchChatbots = async () => {
-        try {
-            const token = localStorage.getItem("token");
-            const res = await fetch("/api/chatbots", {
-                headers: { Authorization: `Bearer ${token}` },
-            });
+  const fetchChatbots = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch("/api/chatbots", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-            if (res.ok) {
-                const data = await res.json();
-                setChatbots(data);
+      if (res.ok) {
+        const data = await res.json();
+        setChatbots(data);
+        data.forEach((chatbot: any) => {
+          fetchKnowledgeCount(chatbot.id);
+        });
+      }
+    } catch (error) {
+      console.error("Error fetching chatbots:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-                // Fetch knowledge counts for each chatbot
-                data.forEach((chatbot: any) => {
-                    fetchKnowledgeCount(chatbot.id);
-                });
-            }
-        } catch (error) {
-            console.error("Error fetching chatbots:", error);
-        } finally {
-            setLoading(false);
-        }
-    };
+  const fetchKnowledgeCount = async (chatbotId: string) => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(`/api/chatbots/${chatbotId}/knowledge`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-    const fetchKnowledgeCount = async (chatbotId: string) => {
-        try {
-            const token = localStorage.getItem("token");
-            const res = await fetch(`/api/chatbots/${chatbotId}/knowledge`, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
+      if (res.ok) {
+        const data = await res.json();
+        setKnowledgeCounts((prev) => ({ ...prev, [chatbotId]: data.length }));
+      }
+    } catch (error) {
+      console.error(`Error fetching knowledge for ${chatbotId}:`, error);
+    }
+  };
 
-            if (res.ok) {
-                const data = await res.json();
-                setKnowledgeCounts(prev => ({ ...prev, [chatbotId]: data.length }));
-            }
-        } catch (error) {
-            console.error(`Error fetching knowledge for ${chatbotId}:`, error);
-        }
-    };
+  const websiteHost = (url?: string | null) => {
+    if (!url) return "—";
+    try {
+      return new URL(url).hostname;
+    } catch {
+      return url;
+    }
+  };
 
-    return (
-        <PremiumProtection>
-            <DashboardLayout
-                title="Knowledge Base"
-                description="Manage training data and knowledge for your chatbots"
-            >
-                <div className="space-y-6">
+  return (
+    <PremiumProtection>
+      <DashboardLayout
+        title="Knowledge Base"
+        description="Manage training data and knowledge for your chatbots"
+      >
+        <div className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="text-lg font-semibold tracking-tight">
+              Knowledge Bases ({chatbots.length})
+            </h2>
+          </div>
 
-                    {loading ? (
-                        <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-                            {[...Array(3)].map((_, i) => (
-                                <Card key={i} className="animate-pulse">
-                                    <CardHeader>
-                                        <div className="h-6 bg-gray-200 rounded w-3/4"></div>
-                                        <div className="h-4 bg-gray-200 rounded w-1/2 mt-2"></div>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <div className="h-10 bg-gray-200 rounded"></div>
-                                    </CardContent>
-                                </Card>
-                            ))}
-                        </div>
-                    ) : chatbots.length === 0 ? (
-                        <Card className="border-dashed">
-                            <CardContent className="flex flex-col items-center justify-center py-12">
-                                <Bot className="h-12 w-12 text-muted-foreground mb-4" />
-                                <h3 className="text-lg font-semibold mb-2">No Chatbots Yet</h3>
-                                <p className="text-sm text-muted-foreground mb-4 text-center max-w-md">
-                                    Create your first chatbot to start adding knowledge and training data
-                                </p>
-                                <Button
-                                    onClick={() => router.push("/dashboard/chatbots/new")}
-                                    className="bg-primary hover:opacity-90"
-                                >
-                                    <Bot className="h-4 w-4 mr-2" />
-                                    Create Chatbot
-                                </Button>
-                            </CardContent>
-                        </Card>
-                    ) : (
-                        <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-                            {chatbots.map((chatbot) => (
-                                <Card
-                                    key={chatbot.id}
-                                    className="group hover:shadow-lg hover:border-primary/50 transition-all duration-200 cursor-pointer"
-                                    onClick={() => router.push(`/dashboard/training/${chatbot.id}`)}
-                                >
-                                    <CardHeader>
-                                        <div className="flex items-start justify-between">
-                                            <div className="flex items-center gap-3">
-                                                <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center text-white shadow-md">
-                                                    <Bot className="h-5 w-5" />
-                                                </div>
-                                                <div>
-                                                    <CardTitle className="text-lg group-hover:text-primary transition-colors">
-                                                        {chatbot.name}
-                                                    </CardTitle>
-                                                    <CardDescription className="text-xs mt-1">
-                                                        {chatbot.websiteUrl || "No website"}
-                                                    </CardDescription>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <div className="space-y-3">
-                                            <div className="flex items-center justify-between text-sm">
-                                                <div className="flex items-center gap-2 text-muted-foreground">
-                                                    <FileText className="h-4 w-4" />
-                                                    <span>Knowledge Entries</span>
-                                                </div>
-                                                <span className="font-semibold text-primary">
-                                                    {knowledgeCounts[chatbot.id] ?? 0}
-                                                </span>
-                                            </div>
-
-                                            <Button
-                                                className="w-full bg-primary hover:opacity-90 group-hover:shadow-md transition-all"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    router.push(`/dashboard/training/${chatbot.id}`);
-                                                }}
-                                            >
-                                                <BookOpen className="h-4 w-4 mr-2" />
-                                                Manage Knowledge
-                                                <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                                            </Button>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            ))}
-                        </div>
-                    )}
+          {loading ? (
+            <div className="flex items-center justify-center py-20">
+              <div className="space-y-3 text-center">
+                <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                <p className="text-sm text-muted-foreground">Loading...</p>
+              </div>
+            </div>
+          ) : chatbots.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12">
+              <Bot className="mb-4 h-12 w-12 text-muted-foreground" />
+              <h3 className="mb-2 text-lg font-semibold">No Chatbots Yet</h3>
+              <p className="mb-4 max-w-md text-center text-sm text-muted-foreground">
+                Create your first chatbot to start adding knowledge and training
+                data
+              </p>
+              <Button
+                onClick={() => router.push("/dashboard/chatbots")}
+                className="bg-primary hover:opacity-90"
+              >
+                <Bot className="mr-2 h-4 w-4" />
+                Create Chatbot
+              </Button>
+            </div>
+          ) : (
+            <>
+              {/* Desktop table */}
+              <div className="hidden lg:block">
+                <div className="grid grid-cols-6 border-b">
+                  {["Icon", "Name", "Website", "Status", "Entries", "Actions"].map(
+                    (label) => (
+                      <div
+                        key={label}
+                        className="min-w-0 p-3 text-left text-sm font-semibold text-muted-foreground"
+                      >
+                        {label}
+                      </div>
+                    )
+                  )}
                 </div>
-            </DashboardLayout>
-        </PremiumProtection>
-    );
+
+                {chatbots.map((chatbot) => (
+                  <div
+                    key={chatbot.id}
+                    className="grid grid-cols-6 items-center border-b transition-colors hover:bg-muted/50"
+                  >
+                    <div className="min-w-0 p-3">
+                      <div
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-white"
+                        style={{
+                          backgroundColor:
+                            chatbot.primaryColor ||
+                            DEFAULT_CHATBOT_PRIMARY_COLOR,
+                        }}
+                      >
+                        <Bot className="h-4 w-4" />
+                      </div>
+                    </div>
+                    <div className="min-w-0 p-3">
+                      <p className="truncate text-sm font-semibold">
+                        {chatbot.name}
+                      </p>
+                    </div>
+                    <div className="min-w-0 p-3">
+                      <span className="block truncate text-sm text-muted-foreground">
+                        {websiteHost(chatbot.websiteUrl)}
+                      </span>
+                    </div>
+                    <div className="min-w-0 p-3">
+                      <Badge
+                        variant={chatbot.isActive ? "default" : "secondary"}
+                        className={
+                          chatbot.isActive
+                            ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100"
+                            : ""
+                        }
+                      >
+                        {chatbot.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                    </div>
+                    <div className="min-w-0 p-3">
+                      <span className="text-sm font-semibold">
+                        {knowledgeCounts[chatbot.id] ?? 0}
+                      </span>
+                    </div>
+                    <div className="min-w-0 p-3">
+                      <Button
+                        asChild
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 gap-1.5 px-2 hover:bg-gray-200/80 hover:text-foreground"
+                      >
+                        <Link href={`/dashboard/training/${chatbot.id}`}>
+                          <BookOpen className="h-4 w-4" />
+                          Manage
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Mobile list */}
+              <div className="divide-y divide-gray-200 border-t border-gray-200 lg:hidden">
+                {chatbots.map((chatbot) => (
+                  <div key={chatbot.id} className="space-y-3 py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white"
+                          style={{
+                            backgroundColor:
+                              chatbot.primaryColor ||
+                              DEFAULT_CHATBOT_PRIMARY_COLOR,
+                          }}
+                        >
+                          <Bot className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold">
+                            {chatbot.name}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {websiteHost(chatbot.websiteUrl)}
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        asChild
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 gap-1.5 px-2 hover:bg-gray-200/80 hover:text-foreground"
+                      >
+                        <Link href={`/dashboard/training/${chatbot.id}`}>
+                          <BookOpen className="h-4 w-4" />
+                          Manage
+                        </Link>
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 pt-2 text-xs">
+                      <Badge
+                        variant={chatbot.isActive ? "default" : "secondary"}
+                        className={
+                          chatbot.isActive
+                            ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100"
+                            : ""
+                        }
+                      >
+                        {chatbot.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                      <div>
+                        <span className="text-muted-foreground">Entries: </span>
+                        <span className="font-semibold">
+                          {knowledgeCounts[chatbot.id] ?? 0}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </DashboardLayout>
+    </PremiumProtection>
+  );
 }

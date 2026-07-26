@@ -134,16 +134,16 @@ export default function DashboardPage() {
         description="Your AI support workspace — chatbots, conversations, and leads at a glance."
 
       >
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* Metric cards */}
           {loading ? (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {[...Array(4)].map((_, i) => (
                 <div key={i} className="h-28 animate-pulse rounded-xl bg-white border border-gray-100" />
               ))}
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {statCards.map((stat) => {
                 const Icon = stat.icon;
                 return (
@@ -151,18 +151,18 @@ export default function DashboardPage() {
                     key={stat.title}
                     type="button"
                     onClick={() => router.push(stat.href)}
-                    className="group rounded-xl border border-gray-200/80 bg-white p-5 text-left shadow-sm transition-all hover:border-brand-blue/20 hover:shadow-md"
+                    className="group rounded-lg border border-gray-200/80 bg-white p-4 text-left shadow-sm transition-all hover:border-brand-blue/20 hover:shadow-md"
                   >
                     <div className="flex items-start justify-between">
                       <p className="text-sm font-medium text-gray-500">{stat.title}</p>
                       <div
                         className="flex h-9 w-9 items-center justify-center rounded-lg"
-                        style={{ backgroundColor: `${stat.color}14` }}
+                        style={{ backgroundColor: `${stat.color}30` }}
                       >
                         <Icon className="h-[18px] w-[18px]" style={{ color: stat.color }} />
                       </div>
                     </div>
-                    <p className="mt-3 text-3xl font-semibold tracking-tight text-gray-900">
+                    <p className="mt-2 text-2xl font-semibold tracking-tight text-gray-900">
                       {stat.value}
                     </p>
                     <p className="mt-2 flex items-center gap-1 text-xs font-medium text-brand-blue opacity-0 transition-opacity group-hover:opacity-100">
@@ -176,7 +176,7 @@ export default function DashboardPage() {
           )}
 
           {/* Secondary row */}
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-3 lg:grid-cols-3">
             <Card className="border-gray-200/80 bg-white shadow-sm lg:col-span-2">
               <CardHeader className="flex flex-row items-center justify-between border-b border-gray-100 pb-4">
                 <div>

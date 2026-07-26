@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import DashboardLayout from "@/components/dashboard-layout";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -325,12 +324,12 @@ export default function LeadsPage() {
         title="Lead Management"
         description="AI-powered lead insights"
       >
-        <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 sm:px-4 sm:pb-4 lg:px-5 lg:pb-5">
-        <div className="flex min-h-0 flex-1 flex-col md:flex-row overflow-hidden rounded-xl border border-brand-blue/10 bg-white/90 shadow-brand">
+        <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
           {/* Left Sidebar - Responsive Width */}
-          <div className={`${selectedLead ? 'hidden md:flex' : 'flex'} w-full md:w-[320px] lg:w-[360px] bg-white border-r md:border-r flex-col`}>
+          <div className={`${selectedLead ? 'hidden md:flex' : 'flex'} w-full md:w-[320px] lg:w-[360px] border-r md:border-r border-gray-200 flex-col`}>
             {/* Header */}
-            <div className="p-3 sm:p-4 border-b bg-white">
+            <div className="p-3 sm:p-4 border-b border-gray-200">
               <div className="flex items-start justify-between mb-2 sm:mb-3">
                 <div>
                   <h2 className="text-base sm:text-lg font-bold text-gray-900">Lead Management</h2>
@@ -460,7 +459,7 @@ export default function LeadsPage() {
           </div>
 
           {/* Right Content - Scrollable */}
-          <div className={`${!selectedLead ? 'hidden md:flex' : 'flex'} flex-1 overflow-y-auto bg-white`}>
+          <div className={`${!selectedLead ? 'hidden md:flex' : 'flex'} flex-1 overflow-y-auto`}>
             {selectedLead ? (
               <div className="p-3 sm:p-4 lg:p-5 w-full">
                 {/* Back button mobilde */}

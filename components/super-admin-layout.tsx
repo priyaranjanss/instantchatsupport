@@ -20,11 +20,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { useSiteSettings } from "@/components/site-settings-provider";
 import NotificationDropdown from "@/components/notification-dropdown";
 import { cn } from "@/lib/utils";
 
-/** Padded main content area under the shared top bar */
+/** Shared body spacing with dashboard (`p-3 sm:p-4`, `space-y-3`). */
 export function SuperAdminPageBody({
   children,
   className,
@@ -32,14 +33,25 @@ export function SuperAdminPageBody({
   children: ReactNode;
   className?: string;
 }) {
+  const pathname = usePathname();
+  const isHomePage = pathname === "/super-admin";
+
   return (
     <div
       className={cn(
-        "mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 lg:p-8",
+        // Fill the main viewport height; body card grows with flex-1.
+        "mx-auto flex w-full flex-1 flex-col space-y-3 p-3 sm:p-4",
+        isHomePage ? "max-w-[1400px]" : "max-w-none",
         className
       )}
     >
-      {children}
+      {isHomePage ? (
+        children
+      ) : (
+        <Card className="flex flex-1 flex-col bg-white p-3 sm:p-4">
+          {children}
+        </Card>
+      )}
     </div>
   );
 }
@@ -166,7 +178,7 @@ export default function SuperAdminLayout({
   }
 
   return (
-    <div className="relative flex h-screen overflow-hidden bg-[#f4f7fb]">
+    <div className="app-console relative flex h-screen overflow-hidden bg-[#f4f7fb]">
       {isMobile && mobileSidebarOpen && (
         <button
           type="button"
@@ -226,8 +238,8 @@ export default function SuperAdminLayout({
                       onClick={() => isMobile && setMobileSidebarOpen(false)}
                       className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${
                         active
-                          ? "bg-brand-blue/10 text-brand-blue"
-                          : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                          ? "bg-brand-blue/10 text-brand-blue-dark"
+                          : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
                       }`}
                     >
                       <Icon
@@ -252,7 +264,7 @@ export default function SuperAdminLayout({
             <button
               type="button"
               onClick={() => setUserMenuOpen((o) => !o)}
-              className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-gray-50"
+              className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-gray-100"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-blue/10 text-sm font-bold text-brand-blue">
                 {user.email?.[0]?.toUpperCase()}
@@ -277,7 +289,7 @@ export default function SuperAdminLayout({
                     setUserMenuOpen(false);
                     router.push("/super-admin/settings");
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
                 >
                   <Settings className="h-4 w-4" />
                   Settings

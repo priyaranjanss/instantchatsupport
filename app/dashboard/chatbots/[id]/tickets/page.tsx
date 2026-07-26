@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -13,8 +12,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { Ticket, Search, Filter, MessageSquare, Clock, User, ArrowLeft } from "lucide-react";
+import { Ticket, Search, MessageSquare, Clock, User, ArrowLeft } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import DashboardLayout from "@/components/dashboard-layout";
+import { PremiumProtection } from "@/components/route-protection";
 
 export default function ChatbotTicketsPage() {
     const params = useParams();
@@ -70,24 +71,27 @@ export default function ChatbotTicketsPage() {
     };
 
     return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                    <Button variant="ghost" size="icon" onClick={() => router.back()}>
-                        <ArrowLeft className="h-4 w-4" />
-                    </Button>
-                    <div>
-                        <h1 className="text-size-page-title">Support Tickets</h1>
-                        <p className="text-muted-foreground">Manage tickets submitted to this chatbot</p>
+        <PremiumProtection>
+            <DashboardLayout
+                title="Support Tickets"
+                description="Manage tickets submitted to this chatbot"
+            >
+                <div className="space-y-4">
+                    <div className="flex items-center gap-4">
+                        <Button variant="ghost" size="icon" onClick={() => router.back()}>
+                            <ArrowLeft className="h-4 w-4" />
+                        </Button>
+                        <div>
+                            <h2 className="text-lg font-semibold tracking-tight">Tickets</h2>
+                            <p className="text-sm text-muted-foreground">
+                                Submitted through this chatbot
+                            </p>
+                        </div>
                     </div>
-                </div>
-            </div>
 
-            <Card>
-                <CardContent className="p-4">
-                    <div className="flex gap-4">
-                        <div className="flex-1 relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <div className="flex flex-wrap gap-4">
+                        <div className="relative min-w-[200px] flex-1">
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 placeholder="Search tickets..."
                                 className="pl-10"
@@ -107,60 +111,59 @@ export default function ChatbotTicketsPage() {
                             </SelectContent>
                         </Select>
                     </div>
-                </CardContent>
-            </Card>
 
-            <div className="space-y-4">
-                {loading ? (
-                    <div className="text-center py-12">Loading...</div>
-                ) : filteredTickets.length === 0 ? (
-                    <Card>
-                        <CardContent className="p-12 text-center text-muted-foreground">
-                            <Ticket className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                            <p>No tickets found</p>
-                        </CardContent>
-                    </Card>
-                ) : (
-                    filteredTickets.map((ticket) => (
-                        <Card
-                            key={ticket.id}
-                            className="hover:shadow-md transition-shadow cursor-pointer"
-                            onClick={() => router.push(`/dashboard/chatbots/${chatbotId}/tickets/${ticket.id}`)}
-                        >
-                            <CardContent className="p-6">
-                                <div className="flex justify-between items-start">
-                                    <div>
-                                        <div className="flex items-center gap-2 mb-2">
-                                            <h3 className="font-semibold text-lg">{ticket.subject}</h3>
-                                            <Badge className={getStatusColor(ticket.status)}>
-                                                {ticket.status}
-                                            </Badge>
-                                            <Badge variant="outline">{ticket.priority}</Badge>
+                    <div className="divide-y divide-gray-200 border-t border-gray-200">
+                        {loading ? (
+                            <div className="py-12 text-center">Loading...</div>
+                        ) : filteredTickets.length === 0 ? (
+                            <div className="py-12 text-center text-muted-foreground">
+                                <Ticket className="mx-auto mb-4 h-12 w-12 opacity-50" />
+                                <p>No tickets found</p>
+                            </div>
+                        ) : (
+                            filteredTickets.map((ticket) => (
+                                <button
+                                    key={ticket.id}
+                                    type="button"
+                                    className="flex w-full flex-col gap-2 py-4 text-left transition-colors hover:bg-black/[0.02]"
+                                    onClick={() =>
+                                        router.push(
+                                            `/dashboard/chatbots/${chatbotId}/tickets/${ticket.id}`
+                                        )
+                                    }
+                                >
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <h3 className="text-lg font-semibold">{ticket.subject}</h3>
+                                        <Badge className={getStatusColor(ticket.status)}>
+                                            {ticket.status}
+                                        </Badge>
+                                        <Badge variant="outline">{ticket.priority}</Badge>
+                                    </div>
+                                    <p className="line-clamp-2 text-muted-foreground">
+                                        {ticket.description}
+                                    </p>
+                                    <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                                        <div className="flex items-center gap-1">
+                                            <User className="h-4 w-4" />
+                                            {ticket.name} ({ticket.email})
                                         </div>
-                                        <p className="text-muted-foreground line-clamp-2 mb-4">
-                                            {ticket.description}
-                                        </p>
-                                        <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                                            <div className="flex items-center gap-1">
-                                                <User className="h-4 w-4" />
-                                                {ticket.name} ({ticket.email})
-                                            </div>
-                                            <div className="flex items-center gap-1">
-                                                <MessageSquare className="h-4 w-4" />
-                                                {ticket._count.messages} messages
-                                            </div>
-                                            <div className="flex items-center gap-1">
-                                                <Clock className="h-4 w-4" />
-                                                {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
-                                            </div>
+                                        <div className="flex items-center gap-1">
+                                            <MessageSquare className="h-4 w-4" />
+                                            {ticket._count.messages} messages
+                                        </div>
+                                        <div className="flex items-center gap-1">
+                                            <Clock className="h-4 w-4" />
+                                            {formatDistanceToNow(new Date(ticket.createdAt), {
+                                                addSuffix: true,
+                                            })}
                                         </div>
                                     </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))
-                )}
-            </div>
-        </div>
+                                </button>
+                            ))
+                        )}
+                    </div>
+                </div>
+            </DashboardLayout>
+        </PremiumProtection>
     );
 }

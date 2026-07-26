@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -10,9 +10,6 @@ import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
 import { 
   Users, 
@@ -23,7 +20,6 @@ import {
   Bot,
   MessageCircle,
   UserCheck,
-  CreditCard,
   Eye,
   ChevronRight,
   User,
@@ -330,7 +326,7 @@ export default function AdminsManagerPage() {
     return (
       <SuperAdminLayout
         title="Admins Manager"
-        description="Customer accounts â€” plans, status, and chatbots"
+        description="Customer accounts — plans, status, and chatbots"
       >
         <SuperAdminPageBody>
           <div className="flex items-center justify-center h-64">
@@ -344,28 +340,27 @@ export default function AdminsManagerPage() {
   return (
     <SuperAdminLayout
       title="Admins Manager"
-      description="Customer accounts â€” plans, status, and chatbots"
+      description="Customer accounts — plans, status, and chatbots"
     >
-      <SuperAdminPageBody className="space-y-4 sm:space-y-6">
-        <Card>
-          <CardHeader>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <CardTitle className="text-lg sm:text-xl">All Admins ({total})</CardTitle>
-              <div className="relative w-full sm:w-64">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search admins..."
-                  value={searchTerm}
-                  onChange={(e) => {
-                    setSearchTerm(e.target.value);
-                    setPage(1); // Reset to first page on search
-                  }}
-                  className="pl-10"
-                />
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
+      <SuperAdminPageBody>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 className="text-lg sm:text-xl font-semibold tracking-tight">
+            All Admins ({total})
+          </h2>
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search admins..."
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setPage(1); // Reset to first page on search
+              }}
+              className="pl-10"
+            />
+          </div>
+        </div>
+
             {/* Desktop Table View */}
             <div className="hidden lg:block overflow-x-auto">
               <table className="w-full">
@@ -502,8 +497,8 @@ export default function AdminsManagerPage() {
               </table>
             </div>
 
-            {/* Mobile Card View */}
-            <div className="lg:hidden space-y-3">
+            {/* Mobile list view */}
+            <div className="lg:hidden divide-y">
               {filteredUsers.length === 0 ? (
                 <div className="text-center py-12 text-muted-foreground">
                   No admins found
@@ -516,8 +511,7 @@ export default function AdminsManagerPage() {
                   const isExpiringSoon = subscriptionEnds && subscriptionEnds.getTime() < Date.now() + 7 * 24 * 60 * 60 * 1000;
 
                   return (
-                    <Card key={user.id} className="p-4">
-                      <div className="space-y-3">
+                    <div key={user.id} className="py-4 space-y-3">
                         {/* User Header */}
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -614,8 +608,7 @@ export default function AdminsManagerPage() {
                             </div>
                           )}
                         </div>
-                      </div>
-                    </Card>
+                    </div>
                   );
                 })
               )}
@@ -623,7 +616,7 @@ export default function AdminsManagerPage() {
             
             {/* Pagination */}
             {totalPages > 1 && (
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-4 pt-4 border-t">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t">
                 <div className="text-xs sm:text-sm text-muted-foreground">
                   Showing {(page - 1) * limit + 1} to {Math.min(page * limit, total)} of {total} users
                 </div>
@@ -677,27 +670,20 @@ export default function AdminsManagerPage() {
                 </div>
               </div>
             )}
-          </CardContent>
-        </Card>
 
         {/* User Details Dialog */}
         <Dialog open={detailsDialogOpen} onOpenChange={setDetailsDialogOpen}>
           <DialogContent className="w-[95vw] max-w-4xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle className="text-lg sm:text-xl">Admin Details</DialogTitle>
-              <DialogDescription className="text-xs sm:text-sm">
-                Complete information about the selected admin
-              </DialogDescription>
-            </DialogHeader>
 
             {loadingDetails ? (
               <div className="flex items-center justify-center py-12">
                 <div className="text-muted-foreground">Loading details...</div>
               </div>
             ) : selectedUser ? (
-              <div className="space-y-6 mt-4">
+              <div className="space-y-4 mt-4">
+                <h2 className="text-lg sm:text-xl font-semibold tracking-tight">Admin Details</h2>
                 {/* User Info */}
-                <Card>
+                <Card className="rounded-sm">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                       <User className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -724,12 +710,90 @@ export default function AdminsManagerPage() {
                         <label className="text-sm font-medium text-muted-foreground">Member Since</label>
                         <p className="text-sm">{new Date(selectedUser.createdAt).toLocaleDateString()}</p>
                       </div>
+                      <div className="border-t sm:border-t sm:col-span-2 pt-3 sm:pt-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                          <div>
+                            <label className="text-sm font-medium text-muted-foreground">Plan</label>
+                            <div className="mt-1">
+                              <Select
+                                value={selectedUser.subscription?.plan || "FREE"}
+                                onValueChange={(plan) =>
+                                  updateSubscription(selectedUser.id, { plan })
+                                }
+                              >
+                                <SelectTrigger className="w-full h-8">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="FREE">Free</SelectItem>
+                                  <SelectItem value="STARTER">Starter</SelectItem>
+                                  <SelectItem value="PROFESSIONAL">Professional</SelectItem>
+                                  <SelectItem value="ENTERPRISE">Enterprise</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </div>
+                          <div>
+                            <label className="text-sm font-medium text-muted-foreground">Status</label>
+                            <div className="mt-1">
+                              <Select
+                                value={selectedUser.subscription?.status || "ACTIVE"}
+                                onValueChange={(status) =>
+                                  updateSubscription(selectedUser.id, { status })
+                                }
+                              >
+                                <SelectTrigger className="w-full h-8">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="TRIALING">Trialing</SelectItem>
+                                  <SelectItem value="ACTIVE">Active</SelectItem>
+                                  <SelectItem value="PAST_DUE">Past Due</SelectItem>
+                                  <SelectItem value="CANCELED">Canceled</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </div>
+                          {selectedUser.subscription?.currentPeriodStart && (
+                            <div>
+                              <label className="text-sm font-medium text-muted-foreground">Period Start</label>
+                              <p className="text-sm">
+                                {new Date(selectedUser.subscription.currentPeriodStart).toLocaleDateString()}
+                              </p>
+                            </div>
+                          )}
+                          {selectedUser.subscription?.currentPeriodEnd && (
+                            <div>
+                              <label className="text-sm font-medium text-muted-foreground">Period End</label>
+                              <p className="text-sm">
+                                {new Date(selectedUser.subscription.currentPeriodEnd).toLocaleDateString()}
+                              </p>
+                            </div>
+                          )}
+                          {selectedUser.subscription?.stripeCustomerId && (
+                            <div>
+                              <label className="text-sm font-medium text-muted-foreground">Stripe Customer ID</label>
+                              <p className="text-xs font-mono break-all">
+                                {selectedUser.subscription.stripeCustomerId}
+                              </p>
+                            </div>
+                          )}
+                          {selectedUser.subscription?.stripeSubscriptionId && (
+                            <div>
+                              <label className="text-sm font-medium text-muted-foreground">Stripe Subscription ID</label>
+                              <p className="text-xs font-mono break-all">
+                                {selectedUser.subscription.stripeSubscriptionId}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
 
                 {/* Statistics */}
-                <Card>
+                <Card className="rounded-sm">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                       <BarChart3 className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -738,17 +802,17 @@ export default function AdminsManagerPage() {
                   </CardHeader>
                   <CardContent>
                     <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                      <div className="text-center p-2 sm:p-4 border rounded-lg">
+                      <div className="text-center p-2 sm:p-4 border rounded-sm">
                         <Bot className="h-6 w-6 sm:h-8 sm:w-8 mx-auto mb-1 sm:mb-2 text-blue-500" />
                         <div className="text-lg sm:text-2xl font-bold">{selectedUser._count?.chatbots || 0}</div>
                         <div className="text-xs sm:text-sm text-muted-foreground">Chatbots</div>
                       </div>
-                      <div className="text-center p-2 sm:p-4 border rounded-lg">
+                      <div className="text-center p-2 sm:p-4 border rounded-sm">
                         <MessageCircle className="h-6 w-6 sm:h-8 sm:w-8 mx-auto mb-1 sm:mb-2 text-green-500" />
                         <div className="text-lg sm:text-2xl font-bold">{selectedUser._count?.conversations || 0}</div>
                         <div className="text-xs sm:text-sm text-muted-foreground">Conversations</div>
                       </div>
-                      <div className="text-center p-2 sm:p-4 border rounded-lg">
+                      <div className="text-center p-2 sm:p-4 border rounded-sm">
                         <UserCheck className="h-6 w-6 sm:h-8 sm:w-8 mx-auto mb-1 sm:mb-2 text-primary" />
                         <div className="text-lg sm:text-2xl font-bold">{selectedUser._count?.leads || 0}</div>
                         <div className="text-xs sm:text-sm text-muted-foreground">Leads</div>
@@ -757,97 +821,9 @@ export default function AdminsManagerPage() {
                   </CardContent>
                 </Card>
 
-                {/* Subscription Details */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                      <CreditCard className="h-4 w-4 sm:h-5 sm:w-5" />
-                      Subscription
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3 sm:space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                      <div>
-                        <label className="text-sm font-medium text-muted-foreground">Plan</label>
-                        <div className="mt-1">
-                          <Select
-                            value={selectedUser.subscription?.plan || "FREE"}
-                            onValueChange={(plan) =>
-                              updateSubscription(selectedUser.id, { plan })
-                            }
-                          >
-                            <SelectTrigger className="w-full h-8">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="FREE">Free</SelectItem>
-                              <SelectItem value="STARTER">Starter</SelectItem>
-                              <SelectItem value="PROFESSIONAL">Professional</SelectItem>
-                              <SelectItem value="ENTERPRISE">Enterprise</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                      <div>
-                        <label className="text-sm font-medium text-muted-foreground">Status</label>
-                        <div className="mt-1">
-                          <Select
-                            value={selectedUser.subscription?.status || "ACTIVE"}
-                            onValueChange={(status) =>
-                              updateSubscription(selectedUser.id, { status })
-                            }
-                          >
-                            <SelectTrigger className="w-full h-8">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="TRIALING">Trialing</SelectItem>
-                              <SelectItem value="ACTIVE">Active</SelectItem>
-                              <SelectItem value="PAST_DUE">Past Due</SelectItem>
-                              <SelectItem value="CANCELED">Canceled</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                      {selectedUser.subscription?.currentPeriodStart && (
-                        <div>
-                          <label className="text-sm font-medium text-muted-foreground">Period Start</label>
-                          <p className="text-sm">
-                            {new Date(selectedUser.subscription.currentPeriodStart).toLocaleDateString()}
-                          </p>
-                        </div>
-                      )}
-                      {selectedUser.subscription?.currentPeriodEnd && (
-                        <div>
-                          <label className="text-sm font-medium text-muted-foreground">Period End</label>
-                          <p className="text-sm">
-                            {new Date(selectedUser.subscription.currentPeriodEnd).toLocaleDateString()}
-                          </p>
-                        </div>
-                      )}
-                      {selectedUser.subscription?.stripeCustomerId && (
-                        <div>
-                          <label className="text-sm font-medium text-muted-foreground">Stripe Customer ID</label>
-                          <p className="text-xs font-mono break-all">
-                            {selectedUser.subscription.stripeCustomerId}
-                          </p>
-                        </div>
-                      )}
-                      {selectedUser.subscription?.stripeSubscriptionId && (
-                        <div>
-                          <label className="text-sm font-medium text-muted-foreground">Stripe Subscription ID</label>
-                          <p className="text-xs font-mono break-all">
-                            {selectedUser.subscription.stripeSubscriptionId}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-
                 {/* Chatbots List */}
                 {selectedUser.chatbots && selectedUser.chatbots.length > 0 && (
-                  <Card>
+                  <Card className="rounded-sm">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                         <Bot className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -859,7 +835,7 @@ export default function AdminsManagerPage() {
                         {selectedUser.chatbots.map((chatbot) => (
                           <div
                             key={chatbot.id}
-                            className="flex items-center justify-between p-3 border rounded-lg"
+                            className="flex items-center justify-between p-3 border rounded-sm"
                           >
                             <div>
                               <p className="font-semibold">{chatbot.name}</p>
@@ -879,7 +855,7 @@ export default function AdminsManagerPage() {
 
                 {/* Recent Conversations */}
                 {selectedUser.conversations && selectedUser.conversations.length > 0 && (
-                  <Card>
+                  <Card className="rounded-sm">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                         <MessageCircle className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -891,12 +867,12 @@ export default function AdminsManagerPage() {
                         {selectedUser.conversations.map((conversation) => (
                           <div
                             key={conversation.id}
-                            className="flex items-center justify-between p-3 border rounded-lg"
+                            className="flex items-center justify-between p-3 border rounded-sm"
                           >
                             <div>
                               <p className="text-sm font-semibold">Conversation #{conversation.id.slice(0, 8)}</p>
                               <p className="text-xs text-muted-foreground">
-                                {conversation._count.messages} messages â€¢ {new Date(conversation.createdAt).toLocaleDateString()}
+                                {conversation._count.messages} messages • {new Date(conversation.createdAt).toLocaleDateString()}
                               </p>
                             </div>
                             <Badge variant="outline">{conversation.status}</Badge>
@@ -909,7 +885,7 @@ export default function AdminsManagerPage() {
 
                 {/* Recent Leads */}
                 {selectedUser.leads && selectedUser.leads.length > 0 && (
-                  <Card>
+                  <Card className="rounded-sm">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
                         <UserCheck className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -921,7 +897,7 @@ export default function AdminsManagerPage() {
                         {selectedUser.leads.map((lead) => (
                           <div
                             key={lead.id}
-                            className="flex items-center justify-between p-3 border rounded-lg"
+                            className="flex items-center justify-between p-3 border rounded-sm"
                           >
                             <div>
                               <p className="text-sm font-semibold">Lead #{lead.id.slice(0, 8)}</p>
