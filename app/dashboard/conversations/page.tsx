@@ -516,15 +516,12 @@ export default function ConversationsPage() {
 
   return (
     <PremiumProtection>
-      <DashboardLayout>
+      <DashboardLayout
+        title="Conversations"
+      >
         <div className="flex flex-col gap-2 sm:gap-3 flex-1 min-h-0">
           {/* Compact Header */}
           <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0 flex-wrap sm:flex-nowrap px-3 sm:px-4 lg:px-5">
-            <div className="flex-1 min-w-0">
-              <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
-                Conversations
-              </h1>
-          </div>
             
             {/* Search */}
             <div className="relative w-full sm:w-48 md:w-64 order-last sm:order-none">

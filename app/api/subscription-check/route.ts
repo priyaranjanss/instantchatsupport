@@ -103,11 +103,14 @@ export async function GET(request: NextRequest) {
     // FREE plan: Access only during trial (TRIALING), upgrade required after
     // Paid plans: Must be active + (Real payment OR admin grant) + Not expired
     // Demo accounts: always full Pro access
+    // All admin accounts: always full access (same layout/UI as demo)
     const hasAccess = demoAccount
       ? true
-      : subscription.plan === "FREE"
-        ? isActive && !finalIsExpired
-        : isActive && (hasRealPayment || isAdminGranted) && !finalIsExpired && isPaidPlan;
+      : user.role === "ADMIN"
+        ? true
+        : subscription.plan === "FREE"
+          ? isActive && !finalIsExpired
+          : isActive && (hasRealPayment || isAdminGranted) && !finalIsExpired && isPaidPlan;
 
     return NextResponse.json({
       plan: subscription.plan,

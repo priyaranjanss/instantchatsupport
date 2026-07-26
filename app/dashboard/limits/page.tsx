@@ -161,16 +161,11 @@ export default function LimitsPage() {
 
   return (
     <PremiumProtection>
-      <DashboardLayout>
+      <DashboardLayout
+        title="Usage & Limits"
+        description="View your current usage and plan limits"
+      >
         <div className="space-y-8">
-          <div>
-            <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
-              Usage & Limits
-            </h1>
-            <p className="text-muted-foreground mt-2 text-lg">
-              View your current usage and plan limits
-            </p>
-          </div>
 
           {loading ? (
             <div className="grid gap-6 md:grid-cols-2">

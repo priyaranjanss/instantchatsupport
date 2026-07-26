@@ -1,12 +1,21 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AuthBackLink } from "@/components/auth-back-link";
 import { getClientPostLoginPath } from "@/lib/client-auth";
 import { getPublicReturnPath } from "@/lib/auth-navigation";
 
 const HIDE_BACK_PATHS = ["/plans"];
+
+/** Signed-in users must not stay on login/signup */
+const GUEST_ONLY_PREFIXES = ["/login", "/register"];
+
+function isGuestOnlyPath(pathname: string) {
+  return GUEST_ONLY_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
 
 /**
  * When a guest opens an auth URL directly, seed history so the browser back
@@ -28,6 +37,17 @@ function useSeedAuthReturnHistory() {
   }, [pathname]);
 }
 
+function useRedirectAuthenticatedFromGuestAuth() {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isGuestOnlyPath(pathname)) return;
+    const dest = getClientPostLoginPath();
+    if (dest) router.replace(dest);
+  }, [pathname, router]);
+}
+
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const showBack = !HIDE_BACK_PATHS.some(
@@ -35,6 +55,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   );
 
   useSeedAuthReturnHistory();
+  useRedirectAuthenticatedFromGuestAuth();
 
   return (
     <>

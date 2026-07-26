@@ -124,18 +124,18 @@ export default function SuperAdminLayout({
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (!token) {
-      router.push("/login");
+      router.replace("/login");
       return;
     }
     try {
       const payload = JSON.parse(atob(token.split(".")[1]));
       if (!isSuperAdmin(payload.role)) {
-        router.push("/login");
+        router.replace("/dashboard");
         return;
       }
       setUser({ email: payload.email, role: payload.role, name: payload.name });
     } catch {
-      router.push("/login");
+      router.replace("/login");
     } finally {
       setLoading(false);
     }
@@ -149,7 +149,7 @@ export default function SuperAdminLayout({
   const handleLogout = async () => {
     localStorage.removeItem("token");
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
+    router.replace("/login");
   };
 
   const isActive = (href: string) => {

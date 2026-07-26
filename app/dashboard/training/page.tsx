@@ -59,16 +59,11 @@ export default function TrainingPage() {
 
     return (
         <PremiumProtection>
-            <DashboardLayout>
+            <DashboardLayout
+                title="Knowledge Base"
+                description="Manage training data and knowledge for your chatbots"
+            >
                 <div className="space-y-6">
-                    <div>
-                        <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
-                            Knowledge Base
-                        </h1>
-                        <p className="text-size-muted mt-1">
-                            Manage training data and knowledge for your chatbots
-                        </p>
-                    </div>
 
                     {loading ? (
                         <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">

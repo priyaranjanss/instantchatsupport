@@ -22,7 +22,14 @@ export async function requireAuth(request: NextRequest) {
     select: { isSuspended: true },
   });
 
-  if (dbUser?.isSuspended) {
+  // If the user record no longer exists in the database (e.g. deleted),
+  // treat the request as unauthorized so the client will be required to
+  // re-authenticate / sign out.
+  if (!dbUser) {
+    throw new Error("Unauthorized");
+  }
+
+  if (dbUser.isSuspended) {
     throw new Error("Account suspended");
   }
 

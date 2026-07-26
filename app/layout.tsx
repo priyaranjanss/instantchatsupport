@@ -7,6 +7,7 @@ import Script from "next/script";
 import { SiteSettingsProvider } from "@/components/site-settings-provider";
 import { PublicPathTracker } from "@/components/public-path-tracker";
 import { Toaster } from "@/components/ui/toaster";
+import FetchAuthGuard from "@/components/fetch-auth-guard";
 export const dynamic = 'force-dynamic';
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -86,6 +87,7 @@ export default async function RootLayout({
       </head>
       <body className={`${plusJakarta.className} bg-background bg-brand-mesh`} suppressHydrationWarning>
         <SiteSettingsProvider initialSettings={settings}>
+          <FetchAuthGuard />
           <PublicPathTracker />
           {children}
           <Toaster />

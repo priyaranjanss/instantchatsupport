@@ -22,8 +22,10 @@ import { getPostLoginPath } from "@/lib/roles";
 import { requestJson } from "@/lib/api-errors";
 import { FormError } from "@/components/ui/alert";
 import { DEMO_ACCOUNT, type DemoAccount } from "@/lib/demo-credentials";
+import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
 
 export default function LoginPage() {
+  useRedirectIfAuthenticated();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -81,7 +83,7 @@ export default function LoginPage() {
       const isDemo =
         email.trim().toLowerCase() === DEMO_ACCOUNT.email &&
         password === DEMO_ACCOUNT.password;
-      window.location.href = isDemo ? "/dashboard" : getPostLoginPath(data.user.role);
+      window.location.replace(isDemo ? "/dashboard" : getPostLoginPath(data.user.role));
     } catch {
       setError("Login failed. Please try again.");
     } finally {

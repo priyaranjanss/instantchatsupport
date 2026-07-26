@@ -314,17 +314,11 @@ function SettingsContent() {
   return (
     <PayPalScriptProvider options={paypalInitialOptions}>
       <PremiumProtection>
-        <DashboardLayout>
+        <DashboardLayout
+          title="Settings"
+          description="Manage your account, subscription, and preferences"
+        >
           <div className="space-y-6 max-w-6xl">
-            {/* Header */}
-            <div>
-              <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
-                Settings
-              </h1>
-              <p className="text-size-muted mt-1">
-                Manage your account, subscription, and preferences
-              </p>
-            </div>
 
             {subscription.isDemoAccount && (
               <div className="rounded-xl border border-brand-blue/20 bg-gradient-to-r from-brand-blue/5 to-brand-cyan/5 px-4 py-3 text-sm text-gray-700">

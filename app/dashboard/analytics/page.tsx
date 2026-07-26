@@ -102,14 +102,11 @@ export default function AnalyticsPage() {
 
   return (
     <PremiumProtection>
-      <DashboardLayout>
+      <DashboardLayout
+        title="Analytics & Reports"
+        description="View your chatbot performance and metrics"
+      >
         <div className="space-y-6 sm:space-y-8">
-          <div>
-            <h1 className="text-size-page-title">Analytics & Reports</h1>
-            <p className="text-size-muted mt-1">
-              View your chatbot performance and metrics
-            </p>
-          </div>
 
           {loading ? (
             <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">

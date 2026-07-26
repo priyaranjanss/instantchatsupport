@@ -32,6 +32,7 @@ import PlanLimitsBanner from "@/components/plan-limits-banner";
 import { SubscriptionProvider } from "@/components/subscription-context";
 import { SubscriptionDisclaimerCard } from "@/components/subscription-disclaimer-card";
 import { isDemoEmail } from "@/lib/demo-credentials";
+import { isSuperAdmin } from "@/lib/roles";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -79,7 +80,7 @@ export default function DashboardLayout({
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (!token) {
-      router.push("/login");
+      router.replace("/login");
       return;
     }
 
@@ -87,7 +88,11 @@ export default function DashboardLayout({
       const payload = JSON.parse(atob(token.split(".")[1]));
       if (payload.exp && payload.exp * 1000 < Date.now()) {
         localStorage.removeItem("token");
-        router.push("/login");
+        router.replace("/login");
+        return;
+      }
+      if (isSuperAdmin(payload.role)) {
+        router.replace("/super-admin");
         return;
       }
       setUser(payload);
@@ -95,7 +100,7 @@ export default function DashboardLayout({
     } catch (error) {
       console.error("Token decode error:", error);
       localStorage.removeItem("token");
-      router.push("/login");
+      router.replace("/login");
     }
   }, [router]);
 
@@ -123,7 +128,7 @@ export default function DashboardLayout({
   const handleLogout = async () => {
     localStorage.removeItem("token");
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
+    router.replace("/login");
   };
 
   const navSections = [

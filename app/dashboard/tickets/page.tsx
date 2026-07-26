@@ -312,22 +312,17 @@ export default function TicketsPage() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout
+      title="Support Tickets"
+      description="Create and track your support tickets"
+      actions={
+        <Button onClick={() => setIsCreateOpen(true)} className="h-8 rounded-lg bg-brand-blue px-3 text-xs text-white hover:bg-brand-blue-dark">
+          <Plus className="mr-1.5 h-3.5 w-3.5" />
+          New Ticket
+        </Button>
+      }
+    >
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
-              Support Tickets
-            </h1>
-            <p className="text-muted-foreground mt-1">
-              Create and track your support tickets
-            </p>
-          </div>
-          <Button onClick={() => setIsCreateOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            New Ticket
-          </Button>
-        </div>
 
         {/* Filters */}
         <Card>

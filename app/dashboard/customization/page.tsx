@@ -37,16 +37,11 @@ export default function CustomizationPage() {
 
     return (
         <PremiumProtection>
-            <DashboardLayout>
+            <DashboardLayout
+                title="Widget Customization"
+                description="Customize the appearance and style of your chatbot widgets"
+            >
                 <div className="space-y-6">
-                    <div>
-                        <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
-                            Widget Customization
-                        </h1>
-                        <p className="text-size-muted mt-1">
-                            Customize the appearance and style of your chatbot widgets
-                        </p>
-                    </div>
 
                     {loading ? (
                         <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">

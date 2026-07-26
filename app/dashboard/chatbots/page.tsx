@@ -138,24 +138,17 @@ export default function ChatbotsPage() {
 
   return (
     <PremiumProtection>
-      <DashboardLayout>
+      <DashboardLayout
+        title="My Chatbots"
+        description="Manage and customize your chatbots"
+      >
       <div className="space-y-6 sm:space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
-              My Chatbots
-            </h1>
-            <p className="text-muted-foreground mt-1 sm:mt-2 text-sm sm:text-base lg:text-lg">
-              Manage and customize your chatbots
-            </p>
-          </div>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Dialog 
+        <div className="flex justify-end">
+          <Dialog 
             open={open} 
             onOpenChange={(isOpen) => {
               setOpen(isOpen);
               if (isOpen) {
-                // Clear form states when dialog opens
                 setNewChatbotName("");
                 setNewChatbotWebsite("");
                 setError(null);
@@ -164,9 +157,7 @@ export default function ChatbotsPage() {
             }}
           >
             <DialogTrigger asChild>
-              <Button 
-                className="font-semibold shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all relative z-10 text-xs sm:text-sm"
-              >
+              <Button className="font-semibold shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all relative z-10 text-xs sm:text-sm">
                 <Plus className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5" />
                 <span className="hidden sm:inline">New Chatbot</span>
                 <span className="sm:hidden">New</span>
@@ -245,7 +236,6 @@ export default function ChatbotsPage() {
               </form>
             </DialogContent>
           </Dialog>
-          </div>
         </div>
 
         {loading ? (

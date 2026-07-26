@@ -94,14 +94,11 @@ export default function GlobalChatbotTicketsPage() {
     };
 
     return (
-        <DashboardLayout>
+        <DashboardLayout
+            title="Chatbot Tickets"
+            description="Manage tickets from all your chatbots"
+        >
             <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-size-page-title">Chatbot Tickets</h1>
-                        <p className="text-muted-foreground">Manage tickets from all your chatbots</p>
-                    </div>
-                </div>
 
                 <Card>
                     <CardContent className="p-4">

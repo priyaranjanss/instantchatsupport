@@ -5,12 +5,18 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { MessageSquare, ArrowRight, Menu, X } from "lucide-react";
 import { siteConfig } from "@/lib/site-settings";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { getClientPostLoginPath } from "@/lib/client-auth";
 
 export default function PublicHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [appHome, setAppHome] = useState<string | null>(null);
   const pathname = usePathname();
+
+  useEffect(() => {
+    setAppHome(getClientPostLoginPath());
+  }, [pathname]);
   
   const siteName = siteConfig.siteName;
   const logoUrl = siteConfig.logoUrl;
@@ -85,24 +91,35 @@ export default function PublicHeader() {
 
         {/* Desktop Auth Buttons */}
         <div className="hidden lg:flex items-center gap-3">
-          <Link href="/login">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="font-medium text-gray-800 rounded-lg border border-gray-200 bg-gray-200 transition-colors duration-200 hover:bg-brand-blue/20 hover:text-gray-900"
-            >
-              Sign In
-            </Button>
-          </Link>
-          <Link href="/register">
-            <Button
-              size="sm"
-              className="font-semibold rounded-lg shadow-brand-glow group"
-            >
-              Get Started
-              <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-            </Button>
-          </Link>
+          {appHome ? (
+            <Link href={appHome}>
+              <Button size="sm" className="font-semibold rounded-lg shadow-brand-glow group">
+                Open dashboard
+                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </Button>
+            </Link>
+          ) : (
+            <>
+              <Link href="/login">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="font-medium text-gray-800 rounded-lg border border-gray-200 bg-gray-200 transition-colors duration-200 hover:bg-brand-blue/20 hover:text-gray-900"
+                >
+                  Sign In
+                </Button>
+              </Link>
+              <Link href="/register">
+                <Button
+                  size="sm"
+                  className="font-semibold rounded-lg shadow-brand-glow group"
+                >
+                  Get Started
+                  <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                </Button>
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Mobile Menu Button */}
@@ -134,20 +151,31 @@ export default function PublicHeader() {
               </Link>
             ))}
             <div className="pt-4 border-t flex flex-col gap-3">
-              <Link href="/login" className="w-full">
-                <Button
-                  variant="ghost"
-                  className="w-full font-medium text-gray-800 rounded-lg border border-gray-100 bg-gray-100 transition-colors duration-200 hover:bg-gray-200 hover:text-gray-900"
-                >
-                  Sign In
-                </Button>
-              </Link>
-              <Link href="/register" className="w-full">
-                <Button className="w-full font-semibold rounded-lg shadow-brand-glow group">
-                  Get Started
-                  <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </Link>
+              {appHome ? (
+                <Link href={appHome} className="w-full" onClick={() => setMobileMenuOpen(false)}>
+                  <Button className="w-full font-semibold rounded-lg shadow-brand-glow group">
+                    Open dashboard
+                    <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                  </Button>
+                </Link>
+              ) : (
+                <>
+                  <Link href="/login" className="w-full" onClick={() => setMobileMenuOpen(false)}>
+                    <Button
+                      variant="ghost"
+                      className="w-full font-medium text-gray-800 rounded-lg border border-gray-100 bg-gray-100 transition-colors duration-200 hover:bg-gray-200 hover:text-gray-900"
+                    >
+                      Sign In
+                    </Button>
+                  </Link>
+                  <Link href="/register" className="w-full" onClick={() => setMobileMenuOpen(false)}>
+                    <Button className="w-full font-semibold rounded-lg shadow-brand-glow group">
+                      Get Started
+                      <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </nav>
         </div>
