@@ -13,7 +13,6 @@ import {
   TrendingUp,
   UserCheck,
   ArrowUpRight,
-  Plus,
 } from "lucide-react";
 import { PremiumProtection } from "@/components/route-protection";
 import { brand } from "@/tailwind.config";
@@ -133,15 +132,7 @@ export default function DashboardPage() {
       <DashboardLayout
         title="Dashboard"
         description="Your AI support workspace — chatbots, conversations, and leads at a glance."
-        actions={
-          <Button
-            onClick={() => router.push("/dashboard/chatbots")}
-            className="h-8 rounded-lg bg-brand-blue px-3 text-xs text-white hover:bg-brand-blue-dark"
-          >
-            <Plus className="mr-1.5 h-3.5 w-3.5" />
-            New chatbot
-          </Button>
-        }
+
       >
         <div className="space-y-6">
           {/* Metric cards */}

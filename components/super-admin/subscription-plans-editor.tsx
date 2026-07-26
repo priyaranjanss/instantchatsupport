@@ -102,7 +102,7 @@ export default function SubscriptionPlansEditor({ settings, onChange }: Props) {
         return (
           <div
             key={plan}
-            className="space-y-4 rounded-lg border-2 bg-gradient-to-br from-background to-muted/20 p-4 sm:space-y-6 sm:p-6"
+            className="space-y-4 rounded-lg border-2 bg-muted/20 p-4 sm:space-y-6 sm:p-6"
           >
             <h3 className="border-b pb-3 text-lg font-bold sm:pb-4 sm:text-xl">{plan} Plan</h3>
 

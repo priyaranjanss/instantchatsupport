@@ -241,11 +241,11 @@ export default function MyTicketsPage() {
             <div className="min-h-screen flex items-center justify-center bg-background bg-brand-mesh p-4">
                 <Card className="max-w-md w-full shadow-2xl border-0">
                     <CardHeader className="text-center space-y-4 pb-8">
-                        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-primary to-accent mx-auto shadow-lg">
+                        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary mx-auto shadow-lg">
                             <Ticket className="h-8 w-8 text-white" />
                         </div>
                         <div>
-                            <CardTitle className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                            <CardTitle className="text-size-page-title text-primary">
                                 My Tickets
                             </CardTitle>
                             <CardDescription className="text-base mt-2">
@@ -305,7 +305,7 @@ export default function MyTicketsPage() {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+                            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
                                 <Ticket className="h-5 w-5 text-white" />
                             </div>
                             <div>

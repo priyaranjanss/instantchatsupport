@@ -321,7 +321,7 @@ function SettingsContent() {
           <div className="space-y-6 max-w-6xl">
 
             {subscription.isDemoAccount && (
-              <div className="rounded-xl border border-brand-blue/20 bg-gradient-to-r from-brand-blue/5 to-brand-cyan/5 px-4 py-3 text-sm text-gray-700">
+              <div className="rounded-xl border border-brand-blue/20 bg-brand-blue/5 px-4 py-3 text-sm text-gray-700">
                 <span className="font-semibold text-brand-blue">Demo account.</span>{" "}
                 You have full Pro access to explore the product. Email, password, and billing cannot be changed so this demo stays available for everyone.
               </div>
@@ -347,7 +347,7 @@ function SettingsContent() {
               {/* Account Tab */}
               <TabsContent value="account" className="space-y-6">
                 <Card className="border-primary/20">
-                  <CardHeader className="bg-gradient-to-r from-primary/5 to-secondary/60">
+                  <CardHeader className="bg-primary/5">
                     <CardTitle className="flex items-center gap-2">
                       <User className="h-5 w-5 text-primary" />
                       Profile Information
@@ -399,7 +399,7 @@ function SettingsContent() {
               {/* Subscription Tab */}
               <TabsContent value="subscription" className="space-y-6">
                 {/* Current Plan Overview */}
-                <Card className="border-primary/30 bg-gradient-to-br from-primary/5 to-secondary/60">
+                <Card className="border-primary/30 bg-primary/5">
                   <CardContent className="pt-6">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                       <div>
@@ -970,7 +970,7 @@ function SettingsContent() {
               {/* Security Tab */}
               <TabsContent value="security" className="space-y-6">
                 <Card className="border-primary/20">
-                  <CardHeader className="bg-gradient-to-r from-primary/5 to-secondary/60">
+                  <CardHeader className="bg-primary/5">
                     <CardTitle className="flex items-center gap-2">
                       <Lock className="h-5 w-5 text-primary" />
                       Change Password

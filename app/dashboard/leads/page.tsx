@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { PremiumProtection } from "@/components/route-protection";
-import { Clock, Calendar, MessageSquare, Bot, Activity } from "lucide-react";
+import { Clock, Calendar, MessageSquare, Bot, Activity, Search, Mail, Phone, Link2 as Link, DollarSign, FileText, Target, Zap, Trash2, User, Plus, Inbox, ChevronLeft } from "lucide-react";
 
 interface Lead {
   id: string;
@@ -341,7 +341,7 @@ export default function LeadsPage() {
                   onClick={() => setShowCreateDialog(true)}
                   className="bg-blue-600 hover:bg-blue-700 h-8 w-8 sm:h-9 sm:w-9 p-0 rounded-lg"
                 >
-                  <span className="text-lg sm:text-xl">+</span>
+                  <Plus className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
               </div>
 
@@ -353,7 +353,7 @@ export default function LeadsPage() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-8 sm:pl-9 h-8 sm:h-9 text-xs sm:text-sm"
                 />
-                <span className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs sm:text-sm">🔍</span>
+                <Search className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 text-gray-400 h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </div>
             </div>
 
@@ -402,7 +402,7 @@ export default function LeadsPage() {
             <div className="flex-1 overflow-y-auto">
               {leads.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full p-6 text-center">
-                  <div className="text-5xl mb-3">📭</div>
+                  <Inbox className="h-12 w-12 text-gray-300 mb-3" />
                   <p className="text-sm font-medium text-gray-900">No leads yet</p>
                   <p className="text-xs text-gray-500 mt-1">AI will auto-capture from chats</p>
                 </div>
@@ -419,7 +419,7 @@ export default function LeadsPage() {
                       }`}
                     >
                       <div className="flex items-start gap-2.5">
-                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
                           {lead.name.charAt(0).toUpperCase()}
                         </div>
                         <div className="flex-1 min-w-0">
@@ -434,7 +434,7 @@ export default function LeadsPage() {
                             )}
                           </div>
                           <div className="flex items-center gap-1 text-xs text-gray-600 mb-1">
-                            <span>📧</span>
+                            <Mail className="h-3 w-3" />
                             <span className="truncate">{lead.email || "No email"}</span>
                           </div>
                           {lead.value && (
@@ -474,7 +474,7 @@ export default function LeadsPage() {
                 </Button>
                 {/* Compact Header */}
                 <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4 pb-3 sm:pb-4 border-b">
-                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white text-lg sm:text-xl font-bold flex-shrink-0">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-primary flex items-center justify-center text-white text-lg sm:text-xl font-bold flex-shrink-0">
                     {selectedLead.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -484,18 +484,18 @@ export default function LeadsPage() {
                         <Badge className="bg-blue-500 text-white text-xs px-2 py-0.5">NEW</Badge>
                       )}
                       {selectedLead.tags.includes("auto-captured") && (
-                        <Badge className="bg-primary text-white text-xs px-2 py-0.5">
-                          🤖 AI Captured
+                        <Badge className="bg-primary text-white text-xs px-2 py-0.5 flex items-center gap-1">
+                          <Bot className="h-3 w-3" /> AI Captured
                         </Badge>
                       )}
                     </div>
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs sm:text-sm text-gray-600">
                       <div className="flex items-center gap-1">
-                        <span>📧</span>
+                        <Mail className="h-3.5 w-3.5" />
                         <span className="truncate">{selectedLead.email || "No email"}</span>
                       </div>
                       <div className="flex items-center gap-1">
-                        <span>🕐</span>
+                        <Clock className="h-3.5 w-3.5" />
                         <span>{formatDate(selectedLead.createdAt)}</span>
                       </div>
                     </div>
@@ -505,7 +505,7 @@ export default function LeadsPage() {
                 {/* Contact Information */}
                 <div className="mb-3 sm:mb-4">
                   <h2 className="text-sm sm:text-base font-bold text-gray-900 mb-2 flex items-center gap-2">
-                    <span>👤</span> Contact Information
+                    <User className="h-4 w-4" /> Contact Information
                   </h2>
                   <p className="text-[10px] sm:text-xs text-gray-500 mb-2 sm:mb-3">
                     Essential lead details and contact information
@@ -523,7 +523,7 @@ export default function LeadsPage() {
                             EMAIL ADDRESS
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <span className="text-sm">📧</span>
+                            <Mail className="h-4 w-4 text-gray-500" />
                             {selectedLead.email ? (
                               <a
                                 href={`mailto:${selectedLead.email}`}
@@ -540,7 +540,7 @@ export default function LeadsPage() {
                           <div>
                             <div className="text-[10px] text-gray-500 uppercase mb-0.5">PHONE</div>
                             <div className="flex items-center gap-1.5">
-                              <span className="text-sm">📞</span>
+                              <Phone className="h-4 w-4 text-gray-500" />
                               <a
                                 href={`tel:${selectedLead.phone}`}
                                 className="text-sm text-blue-600 hover:underline"
@@ -564,14 +564,14 @@ export default function LeadsPage() {
                             LEAD SOURCE
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <span className="text-sm">💬</span>
+                            <MessageSquare className="h-4 w-4 text-gray-500" />
                             <span className="text-sm font-medium">CHATBOT</span>
                           </div>
                         </div>
                         <div>
                           <div className="text-[10px] text-gray-500 uppercase mb-0.5">CHATBOT</div>
                           <div className="flex items-center gap-1.5">
-                            <span className="text-sm">🤖</span>
+                            <Bot className="h-4 w-4 text-gray-500" />
                             <span className="text-sm">{selectedLead.chatbot.name}</span>
                           </div>
                         </div>
@@ -579,7 +579,7 @@ export default function LeadsPage() {
                           <div>
                             <div className="text-[10px] text-gray-500 uppercase mb-0.5">WEBSITE</div>
                             <div className="flex items-center gap-1.5">
-                              <span className="text-sm">🔗</span>
+                              <Link className="h-4 w-4 text-gray-500" />
                               <a
                                 href={selectedLead.chatbot.websiteUrl}
                                 target="_blank"
@@ -594,7 +594,7 @@ export default function LeadsPage() {
                         <div>
                           <div className="text-[10px] text-gray-500 uppercase mb-0.5">CREATED</div>
                           <div className="flex items-center gap-1.5">
-                            <span className="text-sm">📅</span>
+                            <Calendar className="h-4 w-4 text-gray-500" />
                             <span className="text-sm">{formatDate(selectedLead.createdAt)}</span>
                           </div>
                         </div>
@@ -604,7 +604,7 @@ export default function LeadsPage() {
                               EST. VALUE
                             </div>
                             <div className="flex items-center gap-1.5">
-                              <span className="text-sm">💰</span>
+                              <DollarSign className="h-4 w-4 text-gray-500" />
                               <span className="text-sm font-bold text-green-600">
                                 {formatCurrency(selectedLead.value)}
                               </span>
@@ -619,13 +619,13 @@ export default function LeadsPage() {
                 {/* Additional Information */}
                 <div>
                   <h2 className="text-sm sm:text-base font-bold text-gray-900 mb-2 sm:mb-3 flex items-center gap-2">
-                    <span>📋</span> Additional Information
+                    <FileText className="h-4 w-4" /> Additional Information
                   </h2>
 
                   {selectedLead.interests && selectedLead.interests.length > 0 && (
                     <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
                       <div className="flex items-start gap-3">
-                        <span className="text-xl">🎯</span>
+                        <Target className="h-5 w-5 text-blue-600" />
                         <div className="flex-1">
                           <h3 className="text-xs font-bold text-blue-900 uppercase mb-2">
                             PRODUCT INTEREST
@@ -645,7 +645,7 @@ export default function LeadsPage() {
                   {(selectedLead.keyInformation || selectedLead.notes) && (
                     <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
                       <div className="flex items-start gap-3">
-                        <span className="text-xl">⚡</span>
+                        <Zap className="h-5 w-5 text-yellow-600" />
                         <div className="flex-1">
                           <h3 className="text-xs font-bold text-yellow-900 uppercase mb-2">
                             NOTES
@@ -729,7 +729,7 @@ export default function LeadsPage() {
                             }`}
                           >
                             <div className="font-medium text-gray-700 mb-1">
-                              {msg.sender === "USER" ? "👤 Customer" : "🤖 AI Bot"}
+                              <>{msg.sender === "USER" ? <><User className="h-3 w-3 inline mr-1" /> Customer</> : <><Bot className="h-3 w-3 inline mr-1" /> AI Bot</>}</>
                             </div>
                             <div className="text-gray-900">{msg.content}</div>
                             <div className="text-gray-500 text-[10px] mt-1">
@@ -763,7 +763,7 @@ export default function LeadsPage() {
                       onClick={handleDeleteLead}
                       className="border-2 text-red-600 hover:bg-red-50 text-xs sm:text-sm"
                     >
-                      🗑️ Delete
+                      <Trash2 className="h-4 w-4 mr-1" /> Delete
                     </Button>
                     {selectedLead.conversation && (
                       <Button
@@ -772,7 +772,7 @@ export default function LeadsPage() {
                         }
                         className="bg-blue-600 hover:bg-blue-700 sm:col-span-2 text-xs sm:text-sm"
                       >
-                        💬 View Chat
+                        <MessageSquare className="h-4 w-4 mr-1" /> View Chat
                       </Button>
                     )}
                   </div>
@@ -780,8 +780,10 @@ export default function LeadsPage() {
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center h-full text-center p-8">
-                <div className="text-6xl mb-4">👈</div>
-                <h2 className="text-xl font-bold text-gray-900 mb-2">Select a lead</h2>
+                <div className="flex items-center gap-2 mb-2">
+                  <ChevronLeft className="h-5 w-5 text-gray-400" />
+                  <h2 className="text-xl font-bold text-gray-900">Select a lead</h2>
+                </div>
                 <p className="text-sm text-gray-500 max-w-md">
                   Choose a lead from the list to view detailed information
                 </p>
@@ -794,7 +796,7 @@ export default function LeadsPage() {
         {/* Create Dialog */}
         {showCreateDialog && (
           <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
               <div className="bg-white rounded-lg max-w-xl w-full max-h-[80vh] overflow-y-auto">
                 <div className="p-6">
                   <h2 className="text-xl font-bold mb-4">Create New Lead</h2>

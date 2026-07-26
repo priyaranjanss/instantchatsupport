@@ -188,7 +188,7 @@ export default function OwnersPage() {
                         <tr key={owner.id} className="border-b hover:bg-muted/50 transition-colors">
                           <td className="p-3">
                             <div className="flex items-center gap-2">
-                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-semibold text-xs shrink-0">
+                              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-semibold text-xs shrink-0">
                                 {owner.name?.[0]?.toUpperCase() || owner.email[0].toUpperCase()}
                               </div>
                               <div>
@@ -256,7 +256,7 @@ export default function OwnersPage() {
                       <div className="space-y-3">
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-center gap-3 flex-1 min-w-0">
-                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
+                            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
                               {owner.name?.[0]?.toUpperCase() || owner.email[0].toUpperCase()}
                             </div>
                             <div className="flex-1 min-w-0">

@@ -37,7 +37,7 @@ export function SubscriptionDisclaimerCard({
   };
 
   return (
-    <Card className="mb-6 border-brand-orange/25 bg-gradient-to-br from-brand-orange/[0.06] via-white to-brand-blue/[0.04] shadow-brand">
+    <Card className="mb-6 border-brand-orange/25 bg-brand-orange/5 shadow-brand">
       <CardContent className="p-5 sm:p-6">
         <div className="flex gap-4">
           <div className="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-orange/15 text-brand-orange">

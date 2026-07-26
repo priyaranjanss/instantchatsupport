@@ -107,7 +107,7 @@ export default function TrainingPage() {
                                     <CardHeader>
                                         <div className="flex items-start justify-between">
                                             <div className="flex items-center gap-3">
-                                                <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center text-white shadow-md">
+                                                <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center text-white shadow-md">
                                                     <Bot className="h-5 w-5" />
                                                 </div>
                                                 <div>

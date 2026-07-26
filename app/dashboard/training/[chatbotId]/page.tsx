@@ -214,7 +214,7 @@ export default function ChatbotKnowledgePage() {
                         </Button>
                         <div className="flex items-start justify-between">
                             <div>
-                                <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                                <h1 className="text-size-page-title text-primary">
                                     {chatbot?.name || "Chatbot"}
                                 </h1>
                                 <p className="text-size-muted mt-1">
@@ -234,7 +234,7 @@ export default function ChatbotKnowledgePage() {
                     {/* Add New Knowledge Form - Collapsible */}
                     {showAddForm && (
                         <Card className="border-primary/30 shadow-lg">
-                            <CardHeader className="bg-gradient-to-r from-primary/5 to-secondary/60">
+                            <CardHeader className="bg-primary/5">
                                 <div className="flex items-center justify-between">
                                     <CardTitle className="flex items-center gap-2">
                                         <Plus className="h-5 w-5 text-primary" />
@@ -473,7 +473,7 @@ export default function ChatbotKnowledgePage() {
                     )}
 
                     {/* Tips */}
-                    <Card className="bg-gradient-to-r from-secondary/60 to-background border-primary/15">
+                    <Card className="border-primary/15">
                         <CardContent className="pt-6">
                             <div className="flex gap-3">
                                 <Sparkles className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />

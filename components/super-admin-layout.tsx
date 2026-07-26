@@ -297,7 +297,7 @@ export default function SuperAdminLayout({
       </aside>
 
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="relative z-[60] flex h-14 shrink-0 items-center justify-between gap-3 border-b border-gray-300/70 bg-[#e8eaee] px-4 sm:px-6">
+        <header className="relative flex h-14 shrink-0 items-center justify-between gap-3 border-b border-gray-300/70 bg-[#e8eaee] px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Button
               variant="ghost"

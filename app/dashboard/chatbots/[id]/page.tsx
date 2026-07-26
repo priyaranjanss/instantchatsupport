@@ -252,7 +252,7 @@ export default function ChatbotSettingsPage() {
       <div className="space-y-6 sm:space-y-8 max-w-5xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex-1 min-w-0">
-            <h1 className="text-size-page-title bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            <h1 className="text-size-page-title text-primary">
               {chatbot.name}
             </h1>
             <p className="text-muted-foreground mt-1 sm:mt-2 text-sm sm:text-base lg:text-lg">

@@ -134,7 +134,7 @@ export default function ChatbotCustomizationPage() {
                                 <ArrowLeft className="h-5 w-5" />
                             </Button>
                             <div>
-                                <h1 className="text-size-page-title bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                                <h1 className="text-size-page-title text-primary">
                                     {chatbot?.name} - Widget Customization
                                 </h1>
                                 <p className="text-size-muted mt-1">
@@ -165,7 +165,7 @@ export default function ChatbotCustomizationPage() {
                     <div className="grid gap-6">
                         {/* Primary Colors */}
                         <Card className="border-primary/20">
-                            <CardHeader className="bg-gradient-to-r from-primary/5 to-secondary/60">
+                            <CardHeader className="bg-primary/5">
                                 <CardTitle className="flex items-center gap-2">
                                     <Palette className="h-5 w-5 text-primary" />
                                     Primary Colors

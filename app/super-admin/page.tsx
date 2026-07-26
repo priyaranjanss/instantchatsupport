@@ -109,7 +109,7 @@ export default function SuperAdminDashboardPage() {
       value: stats.totalAdmins,
       change: "+12.5%",
       icon: Users,
-      gradient: "from-blue-500 to-cyan-500",
+      gradient: "bg-blue-500",
       description: "Paying customers on the platform"
     },
     {
@@ -117,7 +117,7 @@ export default function SuperAdminDashboardPage() {
       value: stats.totalChatbots,
       change: "+18.2%",
       icon: Bot,
-      gradient: "from-green-500 to-emerald-500",
+      gradient: "bg-green-500",
       description: "Active chatbots"
     },
     {
@@ -125,7 +125,7 @@ export default function SuperAdminDashboardPage() {
       value: stats.totalConversations,
       change: "+23.1%",
       icon: MessageCircle,
-      gradient: "from-orange-500 to-red-500",
+      gradient: "bg-orange-500",
       description: "All conversations"
     },
     {
@@ -133,7 +133,7 @@ export default function SuperAdminDashboardPage() {
       value: `$${stats.revenue.toLocaleString()}`,
       change: "+15.3%",
       icon: DollarSign,
-      gradient: "from-primary to-accent",
+      gradient: "bg-primary",
       description: "Total revenue"
     },
     {
@@ -141,7 +141,7 @@ export default function SuperAdminDashboardPage() {
       value: stats.activeSubscriptions || 0,
       change: "+8.2%",
       icon: Activity,
-      gradient: "from-primary to-accent",
+      gradient: "bg-primary",
       description: "Active plans"
     },
     {
@@ -149,7 +149,7 @@ export default function SuperAdminDashboardPage() {
       value: stats.superAdmins || 0,
       change: "0%",
       icon: Shield,
-      gradient: "from-red-500 to-rose-500",
+      gradient: "bg-red-500",
       description: "Platform operators"
     },
   ];
@@ -167,7 +167,7 @@ export default function SuperAdminDashboardPage() {
               <div key={stat.title} className="rounded-xl border border-gray-200/80 bg-white p-5 shadow-sm">
                 <div className="flex items-start justify-between">
                   <p className="text-sm font-medium text-gray-500">{stat.title}</p>
-                  <div className={`flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br ${stat.gradient}`}>
+                  <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${stat.gradient}`}>
                     <Icon className="h-[18px] w-[18px] text-white" />
                   </div>
                 </div>

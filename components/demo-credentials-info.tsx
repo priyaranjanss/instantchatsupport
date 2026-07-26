@@ -24,7 +24,7 @@ export function DemoCredentialsInfo({
 
   return (
     <div
-      className={`rounded-xl border border-brand-blue/20 bg-gradient-to-br from-brand-blue/[0.04] to-brand-cyan/[0.06] p-3.5 space-y-3 ${className}`}
+      className={`rounded-xl border border-brand-blue/20 bg-brand-blue/5 p-3.5 space-y-3 ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">

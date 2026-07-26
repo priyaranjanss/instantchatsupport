@@ -354,7 +354,7 @@ export default function TicketDetailPage() {
                         <CardContent className="pt-4 space-y-4">
                             <div className="flex items-center gap-3">
                                 <Avatar className="h-12 w-12 border-2 border-white shadow-sm">
-                                    <AvatarFallback className="bg-gradient-to-br from-primary/10 to-accent/10 text-primary font-semibold text-lg">{ticket.name[0]?.toUpperCase()}</AvatarFallback>
+                                    <AvatarFallback className="bg-primary/10 text-primary font-semibold text-lg">{ticket.name[0]?.toUpperCase()}</AvatarFallback>
                                 </Avatar>
                                 <div>
                                     <p className="font-semibold text-gray-900">{ticket.name}</p>
