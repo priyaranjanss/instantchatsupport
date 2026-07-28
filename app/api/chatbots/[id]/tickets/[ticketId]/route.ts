@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 import { requireAuth } from "@/lib/middleware";
+import { jsonError, routeError } from "@/lib/api-route";
 
 export async function GET(
     req: Request,
@@ -24,16 +25,12 @@ export async function GET(
         });
 
         if (!ticket || ticket.chatbot.userId !== user.userId) {
-            return NextResponse.json({ error: "Ticket not found or unauthorized" }, { status: 404 });
+            return jsonError("Ticket not found or unauthorized", 404);
         }
 
         return NextResponse.json(ticket);
     } catch (error) {
-        console.error("Failed to fetch ticket details:", error);
-        return NextResponse.json(
-            { error: "Internal server error" },
-            { status: 500 }
-        );
+        return routeError("Failed to fetch ticket details:", error);
     }
 }
 
@@ -54,7 +51,7 @@ export async function PATCH(
         });
 
         if (!existingTicket || existingTicket.chatbot.userId !== user.userId) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 404 });
+            return jsonError("Unauthorized", 404);
         }
 
         const ticket = await prisma.chatbotTicket.update({
@@ -67,10 +64,6 @@ export async function PATCH(
 
         return NextResponse.json(ticket);
     } catch (error) {
-        console.error("Failed to update ticket:", error);
-        return NextResponse.json(
-            { error: "Internal server error" },
-            { status: 500 }
-        );
+        return routeError("Failed to update ticket:", error);
     }
 }

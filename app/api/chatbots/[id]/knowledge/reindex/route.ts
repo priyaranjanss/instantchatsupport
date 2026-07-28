@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { createEmbedding, getDefaultEmbeddingModel } from "@/lib/embeddings";
+import { jsonError, routeError } from "@/lib/api-route";
 
 function hasEmbedding(embedding: number[] | null | undefined): boolean {
   return Array.isArray(embedding) && embedding.length > 0;
@@ -29,12 +30,7 @@ export async function POST(
       },
     });
 
-    if (!chatbot) {
-      return NextResponse.json(
-        { error: "Chatbot not found" },
-        { status: 404 }
-      );
-    }
+    if (!chatbot) return jsonError("Chatbot not found", 404);
 
     const embeddingModel = getDefaultEmbeddingModel(chatbot.aiModel);
     console.log(`[Knowledge Base Reindex] Using ${embeddingModel} embeddings`);
@@ -137,12 +133,8 @@ export async function POST(
       errorDetails: errorDetails.length > 0 ? errorDetails : undefined,
       embeddingModel,
     });
-  } catch (error: any) {
-    console.error("[Knowledge Base Reindex] Error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to reindex knowledge base" },
-      { status: error.message === "Unauthorized" ? 401 : 500 }
-    );
+  } catch (error) {
+    return routeError("[Knowledge Base Reindex] Error:", error, "Failed to reindex knowledge base");
   }
 }
 
@@ -161,12 +153,7 @@ export async function GET(
       },
     });
 
-    if (!chatbot) {
-      return NextResponse.json(
-        { error: "Chatbot not found" },
-        { status: 404 }
-      );
-    }
+    if (!chatbot) return jsonError("Chatbot not found", 404);
 
     const totalEntries = await prisma.knowledgeBase.count({
       where: { chatbotId: id, isActive: true },
@@ -188,11 +175,7 @@ export async function GET(
       percentage,
       embeddingModel: getDefaultEmbeddingModel(chatbot.aiModel),
     });
-  } catch (error: any) {
-    console.error("[Knowledge Base Reindex Status] Error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to get reindex status" },
-      { status: error.message === "Unauthorized" ? 401 : 500 }
-    );
+  } catch (error) {
+    return routeError("[Knowledge Base Reindex Status] Error:", error, "Failed to get reindex status");
   }
 }

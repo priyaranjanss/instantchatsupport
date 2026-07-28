@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
+import { routeError } from "@/lib/api-route";
 
 export async function GET(request: NextRequest) {
     try {
@@ -27,11 +28,7 @@ export async function GET(request: NextRequest) {
         });
 
         return NextResponse.json(tickets);
-    } catch (error: any) {
-        console.error("Error fetching tickets:", error);
-        return NextResponse.json(
-            { error: error.message || "An error occurred" },
-            { status: error.message === "Unauthorized" ? 401 : 500 }
-        );
+    } catch (error) {
+        return routeError("Error fetching tickets:", error, "An error occurred");
     }
 }

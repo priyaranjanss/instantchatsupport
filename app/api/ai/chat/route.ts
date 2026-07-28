@@ -4,9 +4,11 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { prisma } from "@/lib/prisma";
 import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
-import { checkMessageLimit, checkAiResponseLimit } from "@/lib/subscription";
+import { checkAiResponseLimit } from "@/lib/subscription";
 import { getChatbotProducts, searchOrdersByEmail, getOrderByNumber, formatOrderForAI } from "@/lib/store-catalog";
-import { areStoreIntegrationsEnabled } from "@/lib/feature-flags";
+// Optional store connectors can be enabled per chatbot by admins.
+// Knowledge base remains the default answer source.
+const STORE_INTEGRATIONS_ENABLED = true;
 // @ts-ignore - pdf-parse doesn't have type definitions
 import pdfParse from "pdf-parse";
 import { readFile } from "fs/promises";
@@ -660,7 +662,7 @@ export async function POST(request: NextRequest) {
 
     // Optional store connector: only when feature flag + chatbot toggle are on.
     // Second-platform (legacy) path stays off — one generic connector only.
-    if (!areStoreIntegrationsEnabled()) {
+    if (!STORE_INTEGRATIONS_ENABLED) {
       (chatbot as any).woocommerceEnabled = false;
     }
     // Check chatbot mode

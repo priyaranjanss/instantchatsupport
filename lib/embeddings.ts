@@ -1,8 +1,13 @@
 import OpenAI from "openai";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { encode, decode } from "gpt-tokenizer";
-import { createSentenceTransformersEmbedding } from "./sentence-transformers";
-import { createOpenRouterEmbedding } from "./openrouter-embeddings";
+import {
+  getTokenCount,
+  trimToTokenLimit,
+  chunkTextByTokens,
+  chunkText,
+} from "./token-utils";
+
+export { getTokenCount, trimToTokenLimit, chunkTextByTokens, chunkText };
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -17,31 +22,155 @@ const genAI = process.env.GEMINI_API_KEY
 export type EmbeddingModelType = "openai" | "gemini" | "sentence-transformers" | "openrouter";
 
 /**
+ * Providers return 384/768/variable dimensions; normalize to 1536 so every
+ * provider can share the same vector column.
+ */
+function padTo1536(embedding: number[]): number[] {
+  const padded = new Array(1536).fill(0);
+  for (let i = 0; i < Math.min(embedding.length, 1536); i++) {
+    padded[i] = embedding[i];
+  }
+  return padded;
+}
+
+/** OpenRouter embeddings (supports several hosted models). */
+async function createOpenRouterEmbedding(text: string, model: string): Promise<number[]> {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  const apiUrl = process.env.OPENROUTER_API_URL || "https://openrouter.ai/api/v1";
+
+  if (!apiKey) {
+    throw new Error("OPENROUTER_API_KEY is not set in environment variables");
+  }
+
+  try {
+    const response = await fetch(`${apiUrl}/embeddings`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ model, input: text.substring(0, 8000), encoding_format: "float" }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`OpenRouter API error: ${response.status} - ${await response.text()}`);
+    }
+
+    const embedding = (await response.json()).data?.[0]?.embedding;
+    if (!embedding || !Array.isArray(embedding)) {
+      throw new Error("Invalid embedding response from OpenRouter API");
+    }
+
+    console.log(`[OpenRouter] Created embedding: ${embedding.length} → 1536 dimensions`);
+    return padTo1536(embedding);
+  } catch (error: any) {
+    console.error("[OpenRouter] Error:", error);
+
+    if (error.message?.includes("401") || error.message?.includes("403")) {
+      throw new Error("OpenRouter authentication failed. Check your OPENROUTER_API_KEY in .env");
+    }
+    if (error.message?.includes("429")) {
+      throw new Error("OpenRouter rate limit exceeded. Please wait and try again.");
+    }
+    throw new Error(`Failed to create OpenRouter embedding: ${error.message}`);
+  }
+}
+
+/** Local/self-hosted Sentence Transformers server (scripts/sentence-transformers-server.py). */
+async function createSentenceTransformersEmbedding(text: string): Promise<number[]> {
+  const apiUrl = process.env.SENTENCE_TRANSFORMERS_URL || "http://localhost:5001";
+
+  try {
+    const response = await fetch(`${apiUrl}/embed`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text.substring(0, 8000), model: "all-MiniLM-L6-v2" }),
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        `Sentence Transformers API error: ${response.status} - ${await response.text()}`
+      );
+    }
+
+    const embedding = (await response.json()).embedding;
+    if (!embedding || !Array.isArray(embedding)) {
+      throw new Error("Invalid embedding response from Sentence Transformers API");
+    }
+
+    console.log(`[Sentence Transformers] Created embedding: ${embedding.length} → 1536 dimensions`);
+    return padTo1536(embedding);
+  } catch (error: any) {
+    console.error("[Sentence Transformers] Error:", error);
+
+    if (error.code === "ECONNREFUSED" || error.message?.includes("ECONNREFUSED")) {
+      throw new Error(
+        `Sentence Transformers server is not running at ${apiUrl}. ` +
+          `Start it with: python scripts/sentence-transformers-server.py ` +
+          `Or change EMBEDDING_MODEL in .env to 'openai' or 'gemini'`
+      );
+    }
+    throw new Error(`Failed to create Sentence Transformers embedding: ${error.message}`);
+  }
+}
+
+/**
  * Get default embedding model from environment or chatbot config
  * Priority: EMBEDDING_MODEL env > chatbot aiModel detection > openai
  */
 export function getDefaultEmbeddingModel(chatbotAiModel?: string): EmbeddingModelType {
-  // Priority 1: ENV variable
   const envModel = process.env.EMBEDDING_MODEL?.toLowerCase();
-  if (envModel === "openai" || envModel === "gemini" || envModel === "sentence-transformers" || envModel === "openrouter") {
-    return envModel as EmbeddingModelType;
+  if (
+    envModel === "openai" ||
+    envModel === "gemini" ||
+    envModel === "sentence-transformers" ||
+    envModel === "openrouter"
+  ) {
+    return envModel;
   }
 
-  // Priority 2: Chatbot AI model detection
-  if (chatbotAiModel) {
-    if (chatbotAiModel.startsWith("gemini-")) {
-      return "gemini";
-    }
+  if (chatbotAiModel?.startsWith("gemini-")) {
+    return "gemini";
   }
 
-  // Priority 3: Default to OpenAI
   return "openai";
 }
 
+/** Dispatches to the selected provider. Every branch returns 1536 dimensions. */
+async function embedOnce(text: string, model: EmbeddingModelType): Promise<number[]> {
+  if (model === "openrouter") {
+    console.log("[Embedding] Using OpenRouter");
+    return createOpenRouterEmbedding(
+      text,
+      process.env.OPENROUTER_EMBEDDING_MODEL || "qwen/qwen3-embedding-8b"
+    );
+  }
+
+  // NO FALLBACK - if the local server is down, fail with a clear error
+  if (model === "sentence-transformers") {
+    console.log("[Embedding] Using Sentence Transformers (no fallback)");
+    return createSentenceTransformersEmbedding(text);
+  }
+
+  if (model === "gemini" && genAI) {
+    console.log("[Embedding] Using Gemini");
+    const embModel = genAI.getGenerativeModel({ model: "embedding-001" });
+    const result = await embModel.embedContent(text);
+    return padTo1536(result.embedding.values);
+  }
+
+  console.log("[Embedding] Using OpenAI");
+  const response = await openai.embeddings.create({
+    model: "text-embedding-3-small", // 1536 dimensions, cheaper than ada-002
+    input: text,
+  });
+  return response.data[0].embedding;
+}
+
 /**
- * Create embeddings using OpenAI, Gemini, or Sentence Transformers with retry logic
+ * Create embeddings using OpenAI, Gemini, Sentence Transformers or OpenRouter with retry logic
  * @param text - Text to create embedding for
- * @param model - Embedding model to use (openai, gemini, or sentence-transformers)
+ * @param model - Embedding model to use
  * @param maxRetries - Maximum number of retries (default: 3)
  * @param chatbotAiModel - Optional chatbot AI model for auto-detection
  * @returns Array of numbers representing the embedding vector (1536 dimensions)
@@ -52,9 +181,7 @@ export async function createEmbedding(
   maxRetries: number = 3,
   chatbotAiModel?: string
 ): Promise<number[]> {
-  // Auto-detect model if not specified
   const embeddingModel = model || getDefaultEmbeddingModel(chatbotAiModel);
-
   let lastError: Error | null = null;
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -63,224 +190,48 @@ export async function createEmbedding(
         throw new Error("Text cannot be empty");
       }
 
-      // Trim text to avoid excessive token usage (token-based, more accurate)
-      // OpenAI embedding models support up to 8191 tokens
-      const trimmedText = _trimToTokenLimit(text, 8000); // Max 8k tokens for safety
-
-      if (embeddingModel === "openrouter") {
-        // Use OpenRouter (supports multiple models)
-        console.log("[Embedding] Using OpenRouter");
-        const openrouterModel = process.env.OPENROUTER_EMBEDDING_MODEL || "qwen/qwen3-embedding-8b";
-        const embedding = await createOpenRouterEmbedding(trimmedText, openrouterModel);
-        return embedding; // Already padded to 1536
-      } else if (embeddingModel === "sentence-transformers") {
-        // Use Sentence Transformers (local/self-hosted)
-        // NO FALLBACK - if server is down, fail with clear error
-        console.log("[Embedding] Using Sentence Transformers (no fallback)");
-        const embedding = await createSentenceTransformersEmbedding(trimmedText);
-        return embedding; // Already padded to 1536
-      } else if (embeddingModel === "gemini" && genAI) {
-        // Use Gemini embedding model
-        console.log("[Embedding] Using Gemini");
-        // Note: Gemini's embedding-001 model outputs 768 dimensions
-        // We'll pad it to 1536 to match OpenAI format
-        const embModel = genAI.getGenerativeModel({
-          model: "embedding-001"
-        });
-
-        const result = await embModel.embedContent(trimmedText);
-        const embedding = result.embedding.values;
-
-        // Pad Gemini's 768-dim embedding to 1536-dim to match OpenAI format
-        // This allows us to use the same vector column for both
-        const paddedEmbedding = new Array(1536).fill(0);
-        for (let i = 0; i < Math.min(embedding.length, 1536); i++) {
-          paddedEmbedding[i] = embedding[i];
-        }
-
-        return paddedEmbedding;
-      } else {
-        // Use OpenAI embedding model (default)
-        console.log("[Embedding] Using OpenAI");
-        const response = await openai.embeddings.create({
-          model: "text-embedding-3-small", // 1536 dimensions, cheaper than ada-002
-          input: trimmedText,
-        });
-
-        return response.data[0].embedding;
-      }
+      // OpenAI embedding models support up to 8191 tokens; 8k for safety
+      return await embedOnce(trimToTokenLimit(text, 8000), embeddingModel);
     } catch (error: any) {
       lastError = error;
       console.error(`[Embedding] Attempt ${attempt}/${maxRetries} failed:`, error.message);
 
-      // Check if error is retryable
-      const isRateLimitError = error.status === 429 ||
+      const isRateLimitError =
+        error.status === 429 ||
         error.code === 429 ||
         error.message?.includes("rate limit") ||
         error.message?.includes("quota");
 
-      const isNetworkError = error.code === "ECONNRESET" ||
+      const isNetworkError =
+        error.code === "ECONNRESET" ||
         error.code === "ETIMEDOUT" ||
         error.message?.includes("network");
 
       // Don't retry ECONNREFUSED (server not running) - already handled by fallback
-      const isConnectionRefused = error.code === "ECONNREFUSED" ||
-        error.message?.includes("ECONNREFUSED");
+      const isConnectionRefused =
+        error.code === "ECONNREFUSED" || error.message?.includes("ECONNREFUSED");
 
-      const shouldRetry = (isRateLimitError || isNetworkError) && !isConnectionRefused && attempt < maxRetries;
+      const shouldRetry =
+        (isRateLimitError || isNetworkError) && !isConnectionRefused && attempt < maxRetries;
 
       if (!shouldRetry) {
         throw new Error(`Failed to create embedding: ${error.message}`);
       }
 
-      // Exponential backoff: 2^attempt seconds
-      const delayMs = Math.min(Math.pow(2, attempt) * 1000, 30000); // Max 30s
+      // Exponential backoff: 2^attempt seconds, max 30s
+      const delayMs = Math.min(Math.pow(2, attempt) * 1000, 30000);
       console.log(`[Embedding] Retrying in ${delayMs}ms...`);
-      await new Promise(resolve => setTimeout(resolve, delayMs));
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
 
-  throw new Error(`Failed to create embedding after ${maxRetries} attempts: ${lastError?.message}`);
+  throw new Error(
+    `Failed to create embedding after ${maxRetries} attempts: ${lastError?.message}`
+  );
 }
-
-/**
- * Create embeddings in batch for multiple texts
- * @param texts - Array of texts to create embeddings for
- * @param model - Embedding model to use
- * @param chatbotAiModel - Optional chatbot AI model for auto-detection
- * @returns Array of embedding vectors
- */
-export async function createEmbeddingBatch(
-  texts: string[],
-  model?: EmbeddingModelType,
-  chatbotAiModel?: string
-): Promise<number[][]> {
-  try {
-    if (!texts || texts.length === 0) {
-      return [];
-    }
-
-    // Auto-detect model if not specified
-    const embeddingModel = model || getDefaultEmbeddingModel(chatbotAiModel);
-
-    if (embeddingModel === "openrouter") {
-      // OpenRouter: process one by one
-      const embeddings: number[][] = [];
-      const openrouterModel = process.env.OPENROUTER_EMBEDDING_MODEL || "qwen/qwen3-embedding-8b";
-      for (const text of texts) {
-        const embedding = await createEmbedding(text, "openrouter");
-        embeddings.push(embedding);
-      }
-      return embeddings;
-    } else if (embeddingModel === "sentence-transformers") {
-      // Sentence Transformers: process one by one (or use batch endpoint if available)
-      const embeddings: number[][] = [];
-      for (const text of texts) {
-        const embedding = await createEmbedding(text, "sentence-transformers");
-        embeddings.push(embedding);
-      }
-      return embeddings;
-    } else if (embeddingModel === "gemini" && genAI) {
-      // Gemini doesn't support batch, process one by one
-      const embeddings: number[][] = [];
-      for (const text of texts) {
-        const embedding = await createEmbedding(text, "gemini");
-        embeddings.push(embedding);
-      }
-      return embeddings;
-    } else {
-      // OpenAI supports batch processing
-      const trimmedTexts = texts.map(t => t.substring(0, 8000));
-
-      const response = await openai.embeddings.create({
-        model: "text-embedding-3-small",
-        input: trimmedTexts,
-      });
-
-      return response.data.map(d => d.embedding);
-    }
-  } catch (error: any) {
-    console.error("Batch embedding creation failed:", error);
-    throw new Error(`Failed to create batch embeddings: ${error.message}`);
-  }
-}
-
-/**
- * Split large text into chunks for embedding
- * @param text - Text to chunk
- * @param maxChunkSize - Maximum size of each chunk in characters
- * @param overlap - Number of characters to overlap between chunks
- * @returns Array of text chunks
- */
-export function chunkText(
-  text: string,
-  maxChunkSize: number = 1000,
-  overlap: number = 100
-): string[] {
-  if (!text || text.trim().length === 0) {
-    return [];
-  }
-
-  // If text is small enough, return as single chunk
-  if (text.length <= maxChunkSize) {
-    return [text.trim()];
-  }
-
-  const chunks: string[] = [];
-
-  // Try to split by sentences first
-  const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
-
-  let currentChunk = "";
-
-  for (let i = 0; i < sentences.length; i++) {
-    const sentence = sentences[i].trim();
-
-    // If adding this sentence would exceed max size
-    if ((currentChunk + " " + sentence).length > maxChunkSize) {
-      // Save current chunk if it's not empty
-      if (currentChunk) {
-        chunks.push(currentChunk.trim());
-      }
-
-      // Start new chunk
-      // Include overlap from previous chunk if available
-      if (overlap > 0 && currentChunk.length > overlap) {
-        const overlapText = currentChunk.substring(currentChunk.length - overlap);
-        currentChunk = overlapText + " " + sentence;
-      } else {
-        currentChunk = sentence;
-      }
-    } else {
-      // Add sentence to current chunk
-      currentChunk += (currentChunk ? " " : "") + sentence;
-    }
-  }
-
-  // Add last chunk
-  if (currentChunk.trim()) {
-    chunks.push(currentChunk.trim());
-  }
-
-  return chunks;
-}
-
-// Import and re-export token utilities from token-utils module
-import {
-  getTokenCount as _getTokenCount,
-  trimToTokenLimit as _trimToTokenLimit,
-  chunkTextByTokens as _chunkTextByTokens
-} from "./token-utils";
-
-// Re-export for external use
-export const getTokenCount = _getTokenCount;
-export const trimToTokenLimit = _trimToTokenLimit;
-export const chunkTextByTokens = _chunkTextByTokens;
 
 /**
  * Calculate cosine similarity between two embedding vectors
- * @param a - First embedding vector
- * @param b - Second embedding vector
  * @returns Similarity score between 0 and 1 (1 = identical, 0 = completely different)
  */
 export function cosineSimilarity(a: number[], b: number[]): number {
@@ -304,4 +255,3 @@ export function cosineSimilarity(a: number[], b: number[]): number {
 
   return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
 }
-

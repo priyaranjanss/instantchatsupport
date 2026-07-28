@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
+import { jsonError, routeError } from "@/lib/api-route";
 
 export async function GET(
     req: Request,
@@ -20,12 +21,7 @@ export async function GET(
             }
         });
 
-        if (!chatbot) {
-            return NextResponse.json(
-                { error: "Chatbot not found or unauthorized" },
-                { status: 404 }
-            );
-        }
+        if (!chatbot) return jsonError("Chatbot not found or unauthorized", 404);
 
         const where: any = { chatbotId };
         if (status && status !== "ALL") {
@@ -44,10 +40,6 @@ export async function GET(
 
         return NextResponse.json(tickets);
     } catch (error) {
-        console.error("Failed to fetch tickets:", error);
-        return NextResponse.json(
-            { error: "Internal server error" },
-            { status: 500 }
-        );
+        return routeError("Failed to fetch tickets:", error);
     }
 }

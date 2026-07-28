@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/middleware";
+import { routeError } from "@/lib/api-route";
 import { ensureLegacyRolesMigrated } from "@/lib/legacy-user-roles";
 import { ROLES } from "@/lib/roles";
 
@@ -16,20 +17,15 @@ export async function GET(request: NextRequest) {
     const roleParam = (searchParams.get("role") || "ADMIN").toUpperCase();
 
     const where: Record<string, unknown> = {};
-
+    // "ALL" intentionally leaves the role filter off; anything else means ADMIN.
     if (roleParam === "SUPER_ADMIN") {
       where.role = ROLES.SUPER_ADMIN;
-    } else if (roleParam === "ALL") {
-      // no role filter
-    } else {
+    } else if (roleParam !== "ALL") {
       where.role = ROLES.ADMIN;
     }
 
     if (search) {
-      where.OR = [
-        { email: { contains: search } },
-        { name: { contains: search } },
-      ];
+      where.OR = [{ email: { contains: search } }, { name: { contains: search } }];
     }
 
     const [total, users] = await Promise.all([
@@ -54,13 +50,7 @@ export async function GET(request: NextRequest) {
               createdAt: true,
             },
           },
-          _count: {
-            select: {
-              chatbots: true,
-              conversations: true,
-              leads: true,
-            },
-          },
+          _count: { select: { chatbots: true, conversations: true, leads: true } },
         },
         orderBy: { createdAt: "desc" },
         skip,
@@ -79,17 +69,7 @@ export async function GET(request: NextRequest) {
         hasPreviousPage: page > 1,
       },
     });
-  } catch (error: any) {
-    console.error("Error fetching users:", error);
-    if (error.message === "Unauthorized" || error.message === "Forbidden") {
-      return NextResponse.json(
-        { error: error.message },
-        { status: error.message === "Unauthorized" ? 401 : 403 }
-      );
-    }
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+  } catch (error) {
+    return routeError("Error fetching users:", error);
   }
 }

@@ -2,61 +2,41 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendPasswordResetEmail } from "@/lib/email";
 import { apiErrorResponse } from "@/lib/api-errors";
+import { jsonError } from "@/lib/api-route";
 import { findUserByEmail } from "@/lib/user-lookup";
 import { isDemoEmail } from "@/lib/demo-credentials";
 import crypto from "crypto";
+
+/** Identical in every case, so the reply can never be used to enumerate emails. */
+const RESET_LINK_SENT = {
+  message: "If an account with that email exists, we've sent a password reset link.",
+};
 
 export async function POST(request: NextRequest) {
   try {
     const { email } = await request.json();
 
     if (!email) {
-      return NextResponse.json(
-        { error: "Email is required" },
-        { status: 400 }
-      );
+      return jsonError("Email is required", 400);
     }
 
-    // Find user by email
     const user = await findUserByEmail(email);
 
-    // Always return success to prevent email enumeration
-    // Don't reveal if email exists or not
-    if (!user) {
-      return NextResponse.json({
-        message: "If an account with that email exists, we've sent a password reset link.",
-      });
+    // Unknown email, the demo account (its credentials stay fixed for public
+    // try-outs) and unverified accounts all get the same reply without a mail.
+    if (!user || isDemoEmail(user.email) || !user.emailVerified) {
+      return NextResponse.json(RESET_LINK_SENT);
     }
 
-    // Demo credentials stay fixed for public try-outs
-    if (isDemoEmail(user.email)) {
-      return NextResponse.json({
-        message: "If an account with that email exists, we've sent a password reset link.",
-      });
-    }
-
-    // Check if email is verified
-    if (!user.emailVerified) {
-      return NextResponse.json({
-        message: "If an account with that email exists, we've sent a password reset link.",
-      });
-    }
-
-    // Generate reset token
     const resetToken = crypto.randomBytes(32).toString("hex");
     const resetExpires = new Date();
     resetExpires.setHours(resetExpires.getHours() + 1); // 1 hour
 
-    // Save reset token to database
     await prisma.user.update({
       where: { id: user.id },
-      data: {
-        passwordResetToken: resetToken,
-        passwordResetExpires: resetExpires,
-      },
+      data: { passwordResetToken: resetToken, passwordResetExpires: resetExpires },
     });
 
-    // Send password reset email
     try {
       await sendPasswordResetEmail(user.email, user.name, resetToken);
     } catch (emailError) {
@@ -64,16 +44,8 @@ export async function POST(request: NextRequest) {
       // Don't fail the request if email fails
     }
 
-    return NextResponse.json({
-      message: "If an account with that email exists, we've sent a password reset link.",
-    });
+    return NextResponse.json(RESET_LINK_SENT);
   } catch (error) {
     return apiErrorResponse(error, "Failed to send reset email");
   }
 }
-
-
-
-
-
-

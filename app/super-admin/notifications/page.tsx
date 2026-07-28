@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -452,14 +452,21 @@ export default function AdminNotificationsPage() {
     >
       <SuperAdminPageBody>
         <Tabs defaultValue="send" className="space-y-4">
-          <TabsList className="w-full grid grid-cols-2">
-            <TabsTrigger value="send" className="text-xs sm:text-sm">
-              <Send className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
-              <span className="hidden xs:inline">Send </span>Notification
+          {/* Horizontal tabs styled like left sidebar nav */}
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-0.5 rounded-xl border border-gray-200 bg-white p-0.5">
+            <TabsTrigger
+              value="send"
+              className="inline-flex w-full items-center justify-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium shadow-none transition-colors text-gray-700 hover:bg-gray-100 hover:text-gray-900 data-[state=active]:bg-none data-[state=active]:bg-brand-blue/10 data-[state=active]:from-transparent data-[state=active]:to-transparent data-[state=active]:text-brand-blue-dark data-[state=active]:shadow-none"
+            >
+              <Send className="h-[18px] w-[18px] shrink-0" />
+              <span>Send Notification</span>
             </TabsTrigger>
-            <TabsTrigger value="templates" className="text-xs sm:text-sm">
-              <FileText className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
-              <span className="hidden xs:inline">Manage </span>Templates
+            <TabsTrigger
+              value="templates"
+              className="inline-flex w-full items-center justify-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium shadow-none transition-colors text-gray-700 hover:bg-gray-100 hover:text-gray-900 data-[state=active]:bg-none data-[state=active]:bg-brand-blue/10 data-[state=active]:from-transparent data-[state=active]:to-transparent data-[state=active]:text-brand-blue-dark data-[state=active]:shadow-none"
+            >
+              <FileText className="h-[18px] w-[18px] shrink-0" />
+              <span>Manage Templates</span>
             </TabsTrigger>
           </TabsList>
 
@@ -522,7 +529,7 @@ export default function AdminNotificationsPage() {
               </section>
 
               {/* Notification Form */}
-              <section className="lg:col-span-2 space-y-3 sm:space-y-4">
+              <section className="lg:col-span-2 space-y-3 sm:space-y-4 lg:border-l lg:border-gray-200 lg:pl-6">
                 <div>
                   <h2 className="flex items-center gap-2 text-lg font-semibold">
                     <Bell className="h-4 w-4 sm:h-5 sm:w-5" />

@@ -17,18 +17,7 @@ export async function OPTIONS() {
   return NextResponse.json({}, { headers: corsHeaders });
 }
 
-export async function GET() {
-  return unavailable();
-}
-
-export async function POST() {
-  return unavailable();
-}
-
-export async function PUT() {
-  return unavailable();
-}
-
-export async function DELETE() {
-  return unavailable();
-}
+export const GET = unavailable;
+export const POST = unavailable;
+export const PUT = unavailable;
+export const DELETE = unavailable;

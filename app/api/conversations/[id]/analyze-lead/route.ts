@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyToken } from "@/lib/auth";
+import { jsonError, routeError } from "@/lib/api-route";
 import OpenAI from "openai";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
@@ -24,10 +25,7 @@ export async function POST(
     if (token) {
       user = await verifyToken(token);
       if (!user) {
-        return NextResponse.json(
-          { error: "Invalid token" },
-          { status: 401 }
-        );
+        return jsonError("Invalid token", 401);
       }
     }
     // If no token, this is an internal call (from AI chat endpoint), proceed without auth
@@ -49,18 +47,12 @@ export async function POST(
     });
 
     if (!conversation) {
-      return NextResponse.json(
-        { error: "Conversation not found" },
-        { status: 404 }
-      );
+      return jsonError("Conversation not found", 404);
     }
 
     // Check if user owns this conversation's chatbot (only if authenticated)
     if (user && conversation.chatbot.userId !== user.userId) {
-      return NextResponse.json(
-        { error: "Forbidden - You don't have access to this conversation" },
-        { status: 403 }
-      );
+      return jsonError("Forbidden - You don't have access to this conversation", 403);
     }
 
     // Build conversation history for AI
@@ -247,11 +239,6 @@ If NOT a lead (just asking general questions, complaining, or no interest), set 
       });
     }
   } catch (error) {
-    console.error("Lead analysis error:", error);
-    return NextResponse.json(
-      { error: "Failed to analyze lead" },
-      { status: 500 }
-    );
+    return routeError("Lead analysis error:", error, "Failed to analyze lead");
   }
 }
-

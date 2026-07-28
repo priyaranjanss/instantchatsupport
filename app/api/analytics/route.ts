@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
+import { jsonError } from "@/lib/api-route";
 
 export async function GET(request: NextRequest) {
   try {
@@ -279,31 +280,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("Analytics error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to fetch analytics data" },
-      { status: 500 }
-    );
+    return jsonError(error.message || "Failed to fetch analytics data", 500);
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

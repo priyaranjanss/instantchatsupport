@@ -1,8 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
-import { verifyToken } from "@/lib/auth";
+import { bearerAuth, jsonError } from "@/lib/api-route";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
+
+/** CORS-wraps a response with the conversation's chatbot origin, falling back to wildcard. */
+async function corsForConversation(
+  response: NextResponse,
+  request: NextRequest,
+  id: string
+) {
+  try {
+    const conversation = await prisma.conversation.findUnique({
+      where: { id: id },
+      select: { chatbotId: true },
+    });
+    if (conversation) {
+      return handleCorsWithChatbot(response, request, conversation.chatbotId);
+    }
+  } catch { }
+  return handleCors(response);
+}
 
 // OPTIONS handler for CORS
 export async function OPTIONS(
@@ -38,20 +56,7 @@ export async function GET(
     });
 
     if (!conversation) {
-      const response = NextResponse.json(
-        { error: "Conversation not found" },
-        { status: 404 }
-      );
-      try {
-        const conversation = await prisma.conversation.findUnique({
-          where: { id: id },
-          select: { chatbotId: true },
-        });
-        if (conversation) {
-          return handleCorsWithChatbot(response, request, conversation.chatbotId);
-        }
-      } catch { }
-      return handleCors(response);
+      return corsForConversation(jsonError("Conversation not found", 404), request, id);
     }
 
     const chatbotId = conversation.chatbotId;
@@ -61,21 +66,13 @@ export async function GET(
 
     if (token) {
       // Admin/dashboard request - check user ownership
-      const user = await verifyToken(token);
-      if (!user) {
-        const response = NextResponse.json(
-          { error: "Invalid token" },
-          { status: 401 }
-        );
-        return handleCorsWithChatbot(response, request, chatbotId);
+      const user = bearerAuth(request);
+      if (user instanceof NextResponse) {
+        return handleCorsWithChatbot(user, request, chatbotId);
       }
 
       if (conversation.chatbot.userId !== user.userId) {
-        const response = NextResponse.json(
-          { error: "Forbidden" },
-          { status: 403 }
-        );
-        return handleCorsWithChatbot(response, request, chatbotId);
+        return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
       }
     } else {
       // Widget request - widget security check
@@ -90,11 +87,7 @@ export async function GET(
 
       // Check if chatbot is active
       if (!conversation.chatbot.isActive) {
-        const response = NextResponse.json(
-          { error: "Chatbot is not active" },
-          { status: 403 }
-        );
-        return handleCorsWithChatbot(response, request, chatbotId);
+        return handleCorsWithChatbot(jsonError("Chatbot is not active", 403), request, chatbotId);
       }
     }
 
@@ -115,31 +108,7 @@ export async function GET(
     return handleCorsWithChatbot(response, request, chatbotId);
   } catch (error) {
     console.error("Get messages error:", error);
-    const response = NextResponse.json(
-      { error: "Messages could not be loaded" },
-      { status: 500 }
-    );
-    // id is already defined at function scope, but TypeScript needs it here
-    const conversationId = id;
-    try {
-      const conversation = await prisma.conversation.findUnique({
-        where: { id: conversationId },
-        select: { chatbotId: true },
-      });
-      if (conversation) {
-        return handleCorsWithChatbot(response, request, conversation.chatbotId);
-      }
-    } catch { }
-    try {
-      const conversation = await prisma.conversation.findUnique({
-        where: { id: conversationId },
-        select: { chatbotId: true },
-      });
-      if (conversation) {
-        return handleCorsWithChatbot(response, request, conversation.chatbotId);
-      }
-    } catch { }
-    return handleCors(response);
+    return corsForConversation(jsonError("Messages could not be loaded", 500), request, id);
   }
 }
 
@@ -160,20 +129,7 @@ export async function POST(
     });
 
     if (!conversation) {
-      const response = NextResponse.json(
-        { error: "Conversation not found" },
-        { status: 404 }
-      );
-      try {
-        const conversation = await prisma.conversation.findUnique({
-          where: { id: id },
-          select: { chatbotId: true },
-        });
-        if (conversation) {
-          return handleCorsWithChatbot(response, request, conversation.chatbotId);
-        }
-      } catch { }
-      return handleCors(response);
+      return corsForConversation(jsonError("Conversation not found", 404), request, id);
     }
 
     const chatbotId = conversation.chatbotId;
@@ -182,28 +138,20 @@ export async function POST(
       // Authentication required for AGENT messages
       const token = request.headers.get("authorization")?.split(" ")[1];
       if (!token) {
-        const response = NextResponse.json(
-          { error: "Unauthorized - Agent messages require authentication" },
-          { status: 401 }
+        return handleCorsWithChatbot(
+          jsonError("Unauthorized - Agent messages require authentication", 401),
+          request,
+          chatbotId
         );
-        return handleCorsWithChatbot(response, request, chatbotId);
       }
 
-      const user = await verifyToken(token);
-      if (!user) {
-        const response = NextResponse.json(
-          { error: "Invalid token" },
-          { status: 401 }
-        );
-        return handleCorsWithChatbot(response, request, chatbotId);
+      const user = bearerAuth(request);
+      if (user instanceof NextResponse) {
+        return handleCorsWithChatbot(user, request, chatbotId);
       }
 
       if (conversation.chatbot.userId !== user.userId) {
-        const response = NextResponse.json(
-          { error: "Forbidden" },
-          { status: 403 }
-        );
-        return handleCorsWithChatbot(response, request, chatbotId);
+        return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
       }
     } else {
       // Widget security check for USER or BOT messages
@@ -219,30 +167,22 @@ export async function POST(
     }
 
     if (!sender) {
-      const response = NextResponse.json(
-        { error: "Sender is required" },
-        { status: 400 }
-      );
-      return handleCorsWithChatbot(response, request, chatbotId);
+      return handleCorsWithChatbot(jsonError("Sender is required", 400), request, chatbotId);
     }
 
     // Content is optional if file is provided
     if (!content && !fileUrl) {
-      const response = NextResponse.json(
-        { error: "Message content or file is required" },
-        { status: 400 }
+      return handleCorsWithChatbot(
+        jsonError("Message content or file is required", 400),
+        request,
+        chatbotId
       );
-      return handleCorsWithChatbot(response, request, chatbotId);
     }
 
     // Validate sender
     const validSenders = ["USER", "BOT", "AGENT"];
     if (!validSenders.includes(sender)) {
-      const response = NextResponse.json(
-        { error: "Invalid sender type" },
-        { status: 400 }
-      );
-      return handleCorsWithChatbot(response, request, chatbotId);
+      return handleCorsWithChatbot(jsonError("Invalid sender type", 400), request, chatbotId);
     }
 
     const message = await prisma.message.create({
@@ -267,20 +207,6 @@ export async function POST(
     return handleCorsWithChatbot(response, request, chatbotId);
   } catch (error) {
     console.error("Send message error:", error);
-    const response = NextResponse.json(
-      { error: "Failed to send message" },
-      { status: 500 }
-    );
-    try {
-      const conversation = await prisma.conversation.findUnique({
-        where: { id: id },
-        select: { chatbotId: true },
-      });
-      if (conversation) {
-        return handleCorsWithChatbot(response, request, conversation.chatbotId);
-      }
-    } catch { }
-    return handleCors(response);
+    return corsForConversation(jsonError("Failed to send message", 500), request, id);
   }
 }
-

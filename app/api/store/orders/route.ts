@@ -17,10 +17,5 @@ export async function OPTIONS() {
   return NextResponse.json({}, { headers: corsHeaders });
 }
 
-export async function GET() {
-  return unavailable();
-}
-
-export async function POST() {
-  return unavailable();
-}
+export const GET = unavailable;
+export const POST = unavailable;

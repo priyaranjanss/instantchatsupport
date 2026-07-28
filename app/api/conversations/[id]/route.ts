@@ -1,132 +1,88 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { verifyToken } from "@/lib/auth";
+import { bearerAuth, jsonError, routeError } from "@/lib/api-route";
+
+/**
+ * Authenticates the caller and loads the conversation with its chatbot,
+ * returning the response to hand back when auth or ownership fails.
+ */
+async function loadOwnedConversation(request: NextRequest, id: string) {
+  const user = bearerAuth(request);
+  if (user instanceof NextResponse) return user;
+
+  const conversation = await prisma.conversation.findUnique({
+    where: { id },
+    include: { chatbot: true },
+  });
+  if (!conversation) return jsonError("Conversation not found", 404);
+  if (conversation.chatbot.userId !== user.userId) return jsonError("Forbidden", 403);
+
+  return conversation;
+}
 
 // GET single conversation
 export async function GET(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const token = request.headers.get("authorization")?.split(" ")[1];
-    if (!token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const user = await verifyToken(token);
-    if (!user) {
-      return NextResponse.json({ error: "Invalid token" }, { status: 401 });
-    }
+    const user = bearerAuth(request);
+    if (user instanceof NextResponse) return user;
 
     const conversation = await prisma.conversation.findUnique({
-      where: { id: id },
+      where: { id },
       include: {
         chatbot: true,
-        messages: {
-          orderBy: { createdAt: "asc" },
-        },
-        _count: {
-          select: { messages: true },
-        },
+        messages: { orderBy: { createdAt: "asc" } },
+        _count: { select: { messages: true } },
       },
     });
 
-    if (!conversation) {
-      return NextResponse.json(
-        { error: "Conversation not found" },
-        { status: 404 }
-      );
-    }
-
-    // Check if user owns this conversation's chatbot
-    if (conversation.chatbot.userId !== user.userId) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+    if (!conversation) return jsonError("Conversation not found", 404);
+    if (conversation.chatbot.userId !== user.userId) return jsonError("Forbidden", 403);
 
     return NextResponse.json(conversation);
   } catch (error) {
-    console.error("Get conversation error:", error);
-    return NextResponse.json(
-      { error: "Failed to get conversation" },
-      { status: 500 }
-    );
+    return routeError("Get conversation error:", error, "Failed to get conversation");
   }
 }
 
 // PATCH - Update conversation (toggle AI, etc)
 export async function PATCH(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const token = request.headers.get("authorization")?.split(" ")[1];
-    if (!token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const user = await verifyToken(token);
-    if (!user) {
-      return NextResponse.json({ error: "Invalid token" }, { status: 401 });
-    }
-
-    const conversation = await prisma.conversation.findUnique({
-      where: { id: id },
-      include: {
-        chatbot: true,
-      },
-    });
-
-    if (!conversation) {
-      return NextResponse.json(
-        { error: "Conversation not found" },
-        { status: 404 }
-      );
-    }
-
-    // Check if user owns this conversation's chatbot
-    if (conversation.chatbot.userId !== user.userId) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+    const conversation = await loadOwnedConversation(request, id);
+    if (conversation instanceof NextResponse) return conversation;
 
     const body = await request.json();
-    const { 
-      aiEnabled, 
-      isResolved, 
-      status, 
-      priority, 
-      notes, 
-      rating, 
-      feedback, 
-      tags 
-    } = body;
 
     const updatedConversation = await prisma.conversation.update({
-      where: { id: id },
+      where: { id },
       data: {
-        aiEnabled: aiEnabled !== undefined ? aiEnabled : conversation.aiEnabled,
-        isResolved: isResolved !== undefined ? isResolved : conversation.isResolved,
-        status: status !== undefined ? status : conversation.status,
-        priority: priority !== undefined ? priority : conversation.priority,
-        notes: notes !== undefined ? notes : conversation.notes,
-        rating: rating !== undefined ? rating : conversation.rating,
-        feedback: feedback !== undefined ? feedback : conversation.feedback,
-        tags: tags !== undefined ? tags : conversation.tags,
+        aiEnabled: body.aiEnabled !== undefined ? body.aiEnabled : conversation.aiEnabled,
+        isResolved: body.isResolved !== undefined ? body.isResolved : conversation.isResolved,
+        status: body.status !== undefined ? body.status : conversation.status,
+        priority: body.priority !== undefined ? body.priority : conversation.priority,
+        notes: body.notes !== undefined ? body.notes : conversation.notes,
+        rating: body.rating !== undefined ? body.rating : conversation.rating,
+        feedback: body.feedback !== undefined ? body.feedback : conversation.feedback,
+        tags: body.tags !== undefined ? body.tags : conversation.tags,
       },
       include: {
         chatbot: true,
-        _count: {
-          select: { messages: true },
-        },
+        _count: { select: { messages: true } },
       },
     });
 
     // Auto-analyze for lead when conversation is closed or resolved
-    const newStatus = status || conversation.status;
+    const newStatus = body.status || conversation.status;
     const wasntClosed = conversation.status !== "CLOSED" && conversation.status !== "RESOLVED";
     const isNowClosed = newStatus === "CLOSED" || newStatus === "RESOLVED";
-    
+
     if (wasntClosed && isNowClosed) {
       // Trigger lead analysis in background (don't wait for it)
       fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/conversations/${id}/analyze-lead`, {
@@ -142,69 +98,25 @@ export async function PATCH(
 
     return NextResponse.json(updatedConversation);
   } catch (error) {
-    console.error("Update conversation error:", error);
-    return NextResponse.json(
-      { error: "Failed to update conversation" },
-      { status: 500 }
-    );
+    return routeError("Update conversation error:", error, "Failed to update conversation");
   }
 }
 
 // DELETE conversation
 export async function DELETE(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const token = request.headers.get("authorization")?.split(" ")[1];
-    if (!token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const conversation = await loadOwnedConversation(request, id);
+    if (conversation instanceof NextResponse) return conversation;
 
-    const user = await verifyToken(token);
-    if (!user) {
-      return NextResponse.json({ error: "Invalid token" }, { status: 401 });
-    }
-
-    const conversation = await prisma.conversation.findUnique({
-      where: { id: id },
-      include: {
-        chatbot: true,
-      },
-    });
-
-    if (!conversation) {
-      return NextResponse.json(
-        { error: "Conversation not found" },
-        { status: 404 }
-      );
-    }
-
-    // Check if user owns this conversation's chatbot
-    if (conversation.chatbot.userId !== user.userId) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-
-    // Delete all messages first
-    await prisma.message.deleteMany({
-      where: { conversationId: id },
-    });
-
-    // Delete conversation
-    await prisma.conversation.delete({
-      where: { id: id },
-    });
+    await prisma.message.deleteMany({ where: { conversationId: id } });
+    await prisma.conversation.delete({ where: { id } });
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Delete conversation error:", error);
-    return NextResponse.json(
-      { error: "Failed to delete conversation" },
-      { status: 500 }
-    );
+    return routeError("Delete conversation error:", error, "Failed to delete conversation");
   }
 }
-
-
-

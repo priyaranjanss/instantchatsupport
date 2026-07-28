@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
+import { jsonError, routeError } from "@/lib/api-route";
 
 // Get notifications for user
 export async function GET(request: NextRequest) {
@@ -24,11 +25,8 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.json(notifications);
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || "Failed to fetch notifications" },
-      { status: error.message === "Unauthorized" ? 401 : 500 }
-    );
+  } catch (error) {
+    return routeError("Get notifications error:", error, "Failed to fetch notifications");
   }
 }
 
@@ -54,10 +52,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (!notificationId) {
-      return NextResponse.json(
-        { error: "Notification ID is required" },
-        { status: 400 }
-      );
+      return jsonError("Notification ID is required", 400);
     }
 
     // Mark single notification as read
@@ -66,17 +61,11 @@ export async function PATCH(request: NextRequest) {
     });
 
     if (!notification) {
-      return NextResponse.json(
-        { error: "Notification not found" },
-        { status: 404 }
-      );
+      return jsonError("Notification not found", 404);
     }
 
     if (notification.userId !== user.userId) {
-      return NextResponse.json(
-        { error: "Unauthorized action" },
-        { status: 403 }
-      );
+      return jsonError("Unauthorized action", 403);
     }
 
     await prisma.notification.update({
@@ -85,11 +74,8 @@ export async function PATCH(request: NextRequest) {
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || "Failed to update notification" },
-      { status: error.message === "Unauthorized" ? 401 : 500 }
-    );
+  } catch (error) {
+    return routeError("Update notification error:", error, "Failed to update notification");
   }
 }
 
@@ -101,10 +87,7 @@ export async function DELETE(request: NextRequest) {
     const notificationId = searchParams.get("id");
 
     if (!notificationId) {
-      return NextResponse.json(
-        { error: "Notification ID is required" },
-        { status: 400 }
-      );
+      return jsonError("Notification ID is required", 400);
     }
 
     const notification = await prisma.notification.findUnique({
@@ -112,17 +95,11 @@ export async function DELETE(request: NextRequest) {
     });
 
     if (!notification) {
-      return NextResponse.json(
-        { error: "Notification not found" },
-        { status: 404 }
-      );
+      return jsonError("Notification not found", 404);
     }
 
     if (notification.userId !== user.userId) {
-      return NextResponse.json(
-        { error: "Unauthorized action" },
-        { status: 403 }
-      );
+      return jsonError("Unauthorized action", 403);
     }
 
     await prisma.notification.delete({
@@ -130,23 +107,7 @@ export async function DELETE(request: NextRequest) {
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || "Failed to delete notification" },
-      { status: error.message === "Unauthorized" ? 401 : 500 }
-    );
+  } catch (error) {
+    return routeError("Delete notification error:", error, "Failed to delete notification");
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-

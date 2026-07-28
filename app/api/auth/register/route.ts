@@ -4,6 +4,7 @@ import { hashPassword } from "@/lib/auth";
 import { sendVerificationEmail } from "@/lib/email";
 import { ROLES, normalizeEmail, assertSignupRoleMatch } from "@/lib/roles";
 import { apiErrorResponse } from "@/lib/api-errors";
+import { jsonError } from "@/lib/api-route";
 import { findUserByEmail } from "@/lib/user-lookup";
 import { isDemoEmail } from "@/lib/demo-credentials";
 import crypto from "crypto";
@@ -14,27 +15,18 @@ export async function POST(request: NextRequest) {
     const normalizedEmail = normalizeEmail(email || "");
 
     if (!normalizedEmail || !password) {
-      return NextResponse.json(
-        { error: "Email and password are required" },
-        { status: 400 }
-      );
+      return jsonError("Email and password are required", 400);
     }
 
     if (isDemoEmail(normalizedEmail)) {
-      return NextResponse.json(
-        {
-          error:
-            "This email is reserved for the public demo. Please use a different email, or sign in with the demo account.",
-        },
-        { status: 400 }
+      return jsonError(
+        "This email is reserved for the public demo. Please use a different email, or sign in with the demo account.",
+        400
       );
     }
 
     if (password.length < 6) {
-      return NextResponse.json(
-        { error: "Password must be at least 6 characters" },
-        { status: 400 }
-      );
+      return jsonError("Password must be at least 6 characters", 400);
     }
 
     const existingUser = await findUserByEmail(normalizedEmail);
@@ -62,13 +54,7 @@ export async function POST(request: NextRequest) {
         emailVerificationToken: verificationToken,
         emailVerificationExpires: verificationExpires,
       },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        emailVerified: true,
-      },
+      select: { id: true, email: true, name: true, role: true, emailVerified: true },
     });
 
     let verificationUrl: string | undefined;

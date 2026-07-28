@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { jsonError, routeError } from "@/lib/api-route";
 
 export async function POST(req: Request) {
     try {
@@ -7,10 +8,7 @@ export async function POST(req: Request) {
         const { chatbotId, name, email, subject, description } = body;
 
         if (!chatbotId || !name || !email || !subject || !description) {
-            return NextResponse.json(
-                { error: "Missing required fields" },
-                { status: 400 }
-            );
+            return jsonError("Missing required fields", 400);
         }
 
         // Verify chatbot exists
@@ -19,10 +17,7 @@ export async function POST(req: Request) {
         });
 
         if (!chatbot) {
-            return NextResponse.json(
-                { error: "Chatbot not found" },
-                { status: 404 }
-            );
+            return jsonError("Chatbot not found", 404);
         }
 
         // Create ticket
@@ -40,11 +35,7 @@ export async function POST(req: Request) {
 
         return NextResponse.json(ticket);
     } catch (error) {
-        console.error("Failed to create ticket:", error);
-        return NextResponse.json(
-            { error: "Internal server error" },
-            { status: 500 }
-        );
+        return routeError("Failed to create ticket:", error);
     }
 }
 
@@ -54,10 +45,7 @@ export async function GET(req: Request) {
         const chatbotId = searchParams.get("chatbotId");
 
         if (!chatbotId) {
-            return NextResponse.json(
-                { error: "Chatbot ID required" },
-                { status: 400 }
-            );
+            return jsonError("Chatbot ID required", 400);
         }
 
         const chatbot = await prisma.chatbot.findUnique({
@@ -66,18 +54,11 @@ export async function GET(req: Request) {
         });
 
         if (!chatbot || !chatbot.isActive) {
-            return NextResponse.json(
-                { error: "Chatbot not found or inactive" },
-                { status: 404 }
-            );
+            return jsonError("Chatbot not found or inactive", 404);
         }
 
         return NextResponse.json(chatbot);
     } catch (error) {
-        console.error("Failed to fetch chatbot info:", error);
-        return NextResponse.json(
-            { error: "Internal server error" },
-            { status: 500 }
-        );
+        return routeError("Failed to fetch chatbot info:", error);
     }
 }

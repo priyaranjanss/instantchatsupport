@@ -6,6 +6,7 @@ import { handleCors, handleOptions, handleCorsWithChatbot, handleOptionsWithChat
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { verifyToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { jsonError } from "@/lib/api-route";
 
 // Rate limiting storage (in-memory, should use Redis in production)
 const uploadAttempts = new Map<string, { count: number; resetTime: number }>();
@@ -61,10 +62,7 @@ export async function POST(request: NextRequest) {
     // Rate limiting
     const rateLimitKey = getRateLimitKey(request);
     if (!checkRateLimit(rateLimitKey)) {
-      const response = NextResponse.json(
-        { error: "Too many upload requests. Please try again later." },
-        { status: 429 }
-      );
+      const response = jsonError("Too many upload requests. Please try again later.", 429);
       return handleCors(response); // Rate limit - no chatbotId
     }
 
@@ -74,10 +72,7 @@ export async function POST(request: NextRequest) {
     const uploadType = formData.get("uploadType") as string | null; // "logo" or "chatbot"
     
     if (!file || !(file instanceof File)) {
-      const response = NextResponse.json(
-        { error: "No file provided" },
-        { status: 400 }
-      );
+      const response = jsonError("No file provided", 400);
       if (chatbotId) {
         return handleCorsWithChatbot(response, request, chatbotId);
       }
@@ -91,10 +86,7 @@ export async function POST(request: NextRequest) {
       // Admin/dashboard request - token check
       const user = await verifyToken(token);
       if (!user) {
-        const response = NextResponse.json(
-          { error: "Invalid token" },
-          { status: 401 }
-        );
+        const response = jsonError("Invalid token", 401);
         return handleCors(response);
       }
 
@@ -110,35 +102,23 @@ export async function POST(request: NextRequest) {
         });
 
         if (!chatbot) {
-          const response = NextResponse.json(
-            { error: "Chatbot not found" },
-            { status: 404 }
-          );
+          const response = jsonError("Chatbot not found", 404);
           return handleCorsWithChatbot(response, request, chatbotId);
         }
 
         if (chatbot.userId !== user.userId) {
-          const response = NextResponse.json(
-            { error: "Forbidden" },
-            { status: 403 }
-          );
+          const response = jsonError("Forbidden", 403);
           return handleCorsWithChatbot(response, request, chatbotId);
         }
       } else {
         // No chatbotId and not logo upload
-        const response = NextResponse.json(
-          { error: "Chatbot ID is required for file uploads" },
-          { status: 400 }
-        );
+        const response = jsonError("Chatbot ID is required for file uploads", 400);
         return handleCors(response); // no chatbotId
       }
     } else {
       // Widget request - widget security check (chatbotId required)
       if (!chatbotId) {
-        const response = NextResponse.json(
-          { error: "Chatbot ID is required" },
-          { status: 400 }
-        );
+        const response = jsonError("Chatbot ID is required", 400);
         return handleCors(response); // chatbotId yok
       }
 
@@ -154,10 +134,7 @@ export async function POST(request: NextRequest) {
 
     // Validate file size (5MB max)
     if (file.size > 5 * 1024 * 1024) {
-      const response = NextResponse.json(
-        { error: "File size must be less than 5MB" },
-        { status: 400 }
-      );
+      const response = jsonError("File size must be less than 5MB", 400);
       if (chatbotId) {
         return handleCorsWithChatbot(response, request, chatbotId);
       }
@@ -166,10 +143,7 @@ export async function POST(request: NextRequest) {
 
     // Validate file size (minimum 1 byte)
     if (file.size === 0) {
-      const response = NextResponse.json(
-        { error: "File cannot be empty" },
-        { status: 400 }
-      );
+      const response = jsonError("File cannot be empty", 400);
       if (chatbotId) {
         return handleCorsWithChatbot(response, request, chatbotId);
       }
@@ -179,10 +153,7 @@ export async function POST(request: NextRequest) {
     // Validate file name (prevent directory traversal and dangerous names)
     const originalFileName = file.name;
     if (!originalFileName || originalFileName.length > 255) {
-      const response = NextResponse.json(
-        { error: "Invalid file name" },
-        { status: 400 }
-      );
+      const response = jsonError("Invalid file name", 400);
       if (chatbotId) {
         return handleCorsWithChatbot(response, request, chatbotId);
       }
@@ -196,10 +167,7 @@ export async function POST(request: NextRequest) {
       .substring(0, 100);
 
     if (!sanitizedFileName) {
-      const response = NextResponse.json(
-        { error: "Invalid file name" },
-        { status: 400 }
-      );
+      const response = jsonError("Invalid file name", 400);
       if (chatbotId) {
         return handleCorsWithChatbot(response, request, chatbotId);
       }
@@ -211,10 +179,7 @@ export async function POST(request: NextRequest) {
     const allowedExtensions = ["jpg", "jpeg", "png", "gif", "webp", "pdf", "doc", "docx", "txt"];
     
     if (!extension || !allowedExtensions.includes(extension)) {
-      const response = NextResponse.json(
-        { error: "File type not allowed" },
-        { status: 400 }
-      );
+      const response = jsonError("File type not allowed", 400);
       if (chatbotId) {
         return handleCorsWithChatbot(response, request, chatbotId);
       }
@@ -247,10 +212,7 @@ export async function POST(request: NextRequest) {
 
     const expectedExtensions = mimeExtensionMap[file.type];
     if (!allowedTypes.includes(file.type) || !expectedExtensions?.includes(extension)) {
-      const response = NextResponse.json(
-        { error: "File type mismatch or not allowed" },
-        { status: 400 }
-      );
+      const response = jsonError("File type mismatch or not allowed", 400);
       if (chatbotId) {
         return handleCorsWithChatbot(response, request, chatbotId);
       }
@@ -278,10 +240,7 @@ export async function POST(request: NextRequest) {
     const resolvedPath = path.resolve(filepath);
     const resolvedDir = path.resolve(uploadsDir);
     if (!resolvedPath.startsWith(resolvedDir)) {
-      const response = NextResponse.json(
-        { error: "Invalid file path" },
-        { status: 400 }
-      );
+      const response = jsonError("Invalid file path", 400);
       if (chatbotId) {
         return handleCorsWithChatbot(response, request, chatbotId);
       }
@@ -294,10 +253,7 @@ export async function POST(request: NextRequest) {
     
     // Additional validation: check file content size matches declared size
     if (buffer.length !== file.size) {
-      const response = NextResponse.json(
-        { error: "File size mismatch" },
-        { status: 400 }
-      );
+      const response = jsonError("File size mismatch", 400);
       if (chatbotId) {
         return handleCorsWithChatbot(response, request, chatbotId);
       }
@@ -321,10 +277,7 @@ export async function POST(request: NextRequest) {
           magicBytes.toLowerCase().startsWith(magic.toLowerCase())
         );
         if (!isValid && buffer.length > 10) {
-          const response = NextResponse.json(
-            { error: "File content does not match declared type" },
-            { status: 400 }
-          );
+          const response = jsonError("File content does not match declared type", 400);
           if (chatbotId) {
             return handleCorsWithChatbot(response, request, chatbotId);
           }
@@ -358,17 +311,10 @@ export async function POST(request: NextRequest) {
       return handleCorsWithChatbot(response, request, chatbotId);
     }
     return handleCors(response);
-  } catch (error: any) {
+  } catch (error) {
     console.error("Upload error:", error);
-    const response = NextResponse.json(
-      { error: error.message || "Failed to upload file" },
-      { status: 500 }
-    );
+    const response = jsonError("Failed to upload file", 500);
     // chatbotId not in scope, using handleCors
     return handleCors(response);
   }
 }
-
-
-
-

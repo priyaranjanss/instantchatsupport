@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handleCors, handleOptions, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
+import { jsonError } from "@/lib/api-route";
 
 // OPTIONS handler for CORS
     export async function OPTIONS(
@@ -40,11 +41,7 @@ export async function PATCH(
     });
 
     if (!conversation) {
-      const response = NextResponse.json(
-        { error: "Conversation not found" },
-        { status: 404 }
-      );
-      return handleCors(response);
+      return handleCors(jsonError("Conversation not found", 404));
     }
 
     const chatbotId = conversation.chatbotId;
@@ -73,11 +70,11 @@ export async function PATCH(
       if (rating >= 1 && rating <= 5 && Number.isInteger(rating)) {
         updateData.rating = rating;
       } else {
-        const response = NextResponse.json(
-          { error: "Rating must be between 1 and 5" },
-          { status: 400 }
+        return handleCorsWithChatbot(
+          jsonError("Rating must be between 1 and 5", 400),
+          request,
+          chatbotId
         );
-        return handleCorsWithChatbot(response, request, chatbotId);
       }
     }
 
@@ -88,11 +85,7 @@ export async function PATCH(
 
     // At least one field must be updated
     if (Object.keys(updateData).length === 0) {
-      const response = NextResponse.json(
-        { error: "No valid fields to update" },
-        { status: 400 }
-      );
-      return handleCorsWithChatbot(response, request, chatbotId);
+      return handleCorsWithChatbot(jsonError("No valid fields to update", 400), request, chatbotId);
     }
 
     const updatedConversation = await prisma.conversation.update({
@@ -107,10 +100,7 @@ export async function PATCH(
     return handleCorsWithChatbot(response, request, chatbotId);
   } catch (error) {
     console.error("Widget update conversation error:", error);
-    const response = NextResponse.json(
-      { error: "Failed to update conversation" },
-      { status: 500 }
-    );
+    const response = jsonError("Failed to update conversation", 500);
     try {
       const conversation = await prisma.conversation.findUnique({
         where: { id: id },

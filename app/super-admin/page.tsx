@@ -9,9 +9,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  Users, Bot, MessageCircle, DollarSign, TrendingUp, Activity, Shield,
-  ArrowUpRight, ArrowDownRight, Clock, Calendar, Zap, AlertCircle, CheckCircle2
+  Users, Bot, MessageCircle, DollarSign, Activity, Shield,
 } from "lucide-react";
+import { brand } from "@/tailwind.config";
 
 export default function SuperAdminDashboardPage() {
   const router = useRouter();
@@ -171,8 +171,11 @@ export default function SuperAdminDashboardPage() {
                     const daysAgo = Math.floor((Date.now() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24));
                     return (
                       <div key={user.id} className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-gray-50">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-xs font-semibold text-brand-blue">
-                          {(user.name || user.email).substring(0, 2).toUpperCase()}
+                        <div
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                          style={{ backgroundColor: `${brand.blue}30` }}
+                        >
+                          <Users className="h-[18px] w-[18px]" style={{ color: brand.blue }} />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-gray-900">{user.email}</p>
@@ -201,15 +204,18 @@ export default function SuperAdminDashboardPage() {
                     const daysAgo = Math.floor((Date.now() - new Date(transaction.createdAt).getTime()) / (1000 * 60 * 60 * 24));
                     return (
                       <div key={transaction.id} className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-gray-50">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50">
-                          <DollarSign className="h-4 w-4 text-emerald-600" />
+                        <div
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                          style={{ backgroundColor: `${brand.emerald}30` }}
+                        >
+                          <DollarSign className="h-[18px] w-[18px]" style={{ color: brand.emerald }} />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium text-gray-900">{transaction.plan}</p>
                           <p className="truncate text-xs text-gray-500">{transaction.userEmail}</p>
                         </div>
                         <div className="text-right">
-                          <p className="text-sm font-semibold text-emerald-600">${transaction.price}</p>
+                          <p className="text-sm font-semibold" style={{ color: brand.emerald }}>${transaction.price}</p>
                           <p className="text-xs text-gray-400">{daysAgo === 0 ? "Today" : `${daysAgo}d ago`}</p>
                         </div>
                       </div>

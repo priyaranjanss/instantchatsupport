@@ -30,9 +30,32 @@ export function formatDateTime(date: Date | string): string {
   });
 }
 
+/** Hostname without the `www.` prefix; unparseable input is treated as a bare domain. */
+export function extractDomainFromUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const urlObj = new URL(/^https?:\/\//.test(url) ? url : `https://${url}`);
+    return urlObj.hostname.replace(/^www\./, '');
+  } catch {
+    return url.replace(/^www\./, '').replace(/^https?:\/\//, '');
+  }
+}
 
+/** Adds the websiteUrl domain to `existingDomains` unless an equivalent entry is already present. */
+export function mergeDomains(websiteUrl: string | null | undefined, existingDomains: string[] = []): string[] {
+  const domainFromUrl = extractDomainFromUrl(websiteUrl);
+  if (!domainFromUrl) return existingDomains;
 
+  const normalizedExisting = existingDomains.map(d => {
+    try {
+      if (/^https?:\/\//.test(d)) return new URL(d).hostname.replace(/^www\./, '');
+      return d.replace(/^www\./, '');
+    } catch {
+      return d.replace(/^www\./, '');
+    }
+  });
 
-
-
-
+  return normalizedExisting.includes(domainFromUrl)
+    ? existingDomains
+    : [...existingDomains, domainFromUrl];
+}

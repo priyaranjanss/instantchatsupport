@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { sendTicketReplyEmail } from "@/lib/email";
+import { jsonError, routeError } from "@/lib/api-route";
 
 export async function POST(
     req: Request,
@@ -13,12 +14,7 @@ export async function POST(
         const body = await req.json();
         const { content, isSupport } = body;
 
-        if (!content) {
-            return NextResponse.json(
-                { error: "Content is required" },
-                { status: 400 }
-            );
-        }
+        if (!content) return jsonError("Content is required", 400);
 
         // Verify ownership
         const existingTicket = await prisma.chatbotTicket.findUnique({
@@ -27,7 +23,7 @@ export async function POST(
         });
 
         if (!existingTicket || existingTicket.chatbot.userId !== user.userId) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 404 });
+            return jsonError("Unauthorized", 404);
         }
 
         const message = await prisma.chatbotTicketMessage.create({
@@ -60,10 +56,6 @@ export async function POST(
 
         return NextResponse.json(message);
     } catch (error) {
-        console.error("Failed to create message:", error);
-        return NextResponse.json(
-            { error: "Internal server error" },
-            { status: 500 }
-        );
+        return routeError("Failed to create message:", error);
     }
 }

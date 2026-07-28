@@ -232,10 +232,10 @@ export default function DashboardPage() {
                             className={
                               conv.isResolved
                                 ? "border-gray-200 bg-gray-50 text-gray-600"
-                                : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                : "border-transparent bg-green-200 text-green-800 font-medium"
                             }
                           >
-                            {conv.isResolved ? "Resolved" : "Active"}
+                            {conv.isResolved ? "RESOLVED" : "ACTIVE"}
                           </Badge>
                           <span className="text-xs text-gray-400 whitespace-nowrap">
                             {formatRelativeTime(conv.updatedAt)}

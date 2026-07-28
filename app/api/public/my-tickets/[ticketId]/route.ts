@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { jsonError, routeError } from "@/lib/api-route";
 
 export async function GET(
     request: NextRequest,
@@ -12,10 +13,7 @@ export async function GET(
         const { ticketId } = await params;
 
         if (!email || !name) {
-            return NextResponse.json(
-                { error: "Email and name are required" },
-                { status: 400 }
-            );
+            return jsonError("Email and name are required", 400);
         }
 
         const ticket = await prisma.chatbotTicket.findFirst({
@@ -38,18 +36,11 @@ export async function GET(
         });
 
         if (!ticket) {
-            return NextResponse.json(
-                { error: "Ticket not found or access denied" },
-                { status: 404 }
-            );
+            return jsonError("Ticket not found or access denied", 404);
         }
 
         return NextResponse.json(ticket);
-    } catch (error: any) {
-        console.error("Error fetching ticket:", error);
-        return NextResponse.json(
-            { error: error.message || "An error occurred" },
-            { status: 500 }
-        );
+    } catch (error) {
+        return routeError("Error fetching ticket:", error, "An error occurred");
     }
 }

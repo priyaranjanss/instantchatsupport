@@ -10,6 +10,6 @@ export function getDefaultSiteName(): string {
 /** Use env-based name when DB still has the old template default */
 export function resolveSiteName(stored: string | null | undefined): string {
   const custom = getDefaultSiteName();
-  if (!stored || stored === "LaconAI") return custom;
+  if (!stored || stored.toLowerCase() === "laconai") return custom;
   return stored;
 }

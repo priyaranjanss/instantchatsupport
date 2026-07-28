@@ -2,51 +2,46 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe-client";
+import { jsonError, routeError } from "@/lib/api-route";
+
+const PAID_PLANS = new Set(["STARTER", "PROFESSIONAL", "ENTERPRISE"]);
+
+/** Unpaid subscriptions are treated as PAST_DUE; anything unknown falls back to ACTIVE. */
+const STRIPE_STATUS: ReadonlyMap<string, "ACTIVE" | "CANCELED" | "PAST_DUE" | "TRIALING"> =
+  new Map([
+    ["active", "ACTIVE"],
+    ["trialing", "TRIALING"],
+    ["past_due", "PAST_DUE"],
+    ["unpaid", "PAST_DUE"],
+    ["canceled", "CANCELED"],
+  ]);
 
 export async function GET(request: NextRequest) {
   try {
     const stripe = getStripe();
-    // User authentication
     const user = await requireAuth(request);
 
-    // Get session_id from URL parameter
-    const url = new URL(request.url);
-    const sessionId = url.searchParams.get("session_id");
+    const sessionId = new URL(request.url).searchParams.get("session_id");
 
     if (!sessionId) {
-      return NextResponse.json(
-        { error: "Session ID is required" },
-        { status: 400 }
-      );
+      return jsonError("Session ID is required", 400);
     }
 
-    // Verify session from Stripe
     const session = await stripe.checkout.sessions.retrieve(sessionId);
 
     // Verify session is completed and belongs to correct user
     if (session.status !== "complete") {
-      return NextResponse.json(
-        { error: "Payment session is not complete" },
-        { status: 400 }
-      );
+      return jsonError("Payment session is not complete", 400);
     }
 
     if (session.metadata?.userId !== user.userId) {
-      return NextResponse.json(
-        { error: "Session does not belong to this user" },
-        { status: 403 }
-      );
+      return jsonError("Session does not belong to this user", 403);
     }
 
-    // Check subscription
     if (!session.subscription) {
-      return NextResponse.json(
-        { error: "No subscription found in session" },
-        { status: 400 }
-      );
+      return jsonError("No subscription found in session", 400);
     }
 
-    // Get subscription info
     const subscription = await stripe.subscriptions.retrieve(
       session.subscription as string
     );
@@ -57,50 +52,18 @@ export async function GET(request: NextRequest) {
       data: {
         stripeSubscriptionId: subscription.id,
         stripePriceId: subscription.items.data[0].price.id,
-        status: mapStripeStatusToPrisma(subscription.status),
+        status: STRIPE_STATUS.get(subscription.status) ?? "ACTIVE",
         currentPeriodStart: new Date(subscription.current_period_start * 1000),
         currentPeriodEnd: new Date(subscription.current_period_end * 1000),
-        plan: getPlanFromMetadata(session.metadata?.planName),
+        plan:
+          session.metadata?.planName && PAID_PLANS.has(session.metadata.planName)
+            ? (session.metadata.planName as "STARTER" | "PROFESSIONAL" | "ENTERPRISE")
+            : "FREE",
       },
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    console.error("Verify session error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to verify session" },
-      { status: 500 }
-    );
-  }
-}
-
-
-
-function mapStripeStatusToPrisma(status: string): "ACTIVE" | "CANCELED" | "PAST_DUE" | "TRIALING" {
-  switch (status) {
-    case "active":
-      return "ACTIVE";
-    case "trialing":
-      return "TRIALING";
-    case "past_due":
-    case "unpaid":
-      return "PAST_DUE";
-    case "canceled":
-      return "CANCELED";
-    default:
-      return "ACTIVE";
-  }
-}
-
-function getPlanFromMetadata(planName?: string): "FREE" | "STARTER" | "PROFESSIONAL" | "ENTERPRISE" {
-  switch (planName) {
-    case "STARTER":
-      return "STARTER";
-    case "PROFESSIONAL":
-      return "PROFESSIONAL";
-    case "ENTERPRISE":
-      return "ENTERPRISE";
-    default:
-      return "FREE";
+  } catch (error) {
+    return routeError("Verify session error:", error, "Failed to verify session");
   }
 }

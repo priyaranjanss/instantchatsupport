@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
+import { jsonError, routeError } from "@/lib/api-route";
 import { prisma } from "@/lib/prisma";
 import {
   demoWriteForbiddenResponse,
@@ -19,10 +20,7 @@ export async function POST(request: NextRequest) {
     const { plan } = await request.json();
 
     if (!plan) {
-      return NextResponse.json(
-        { error: "Plan is required" },
-        { status: 400 }
-      );
+      return jsonError("Plan is required", 400);
     }
 
     // Check if subscription exists
@@ -51,35 +49,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(subscription);
-  } catch (error: any) {
-    console.error("Update subscription error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to update subscription" },
-      { status: 500 }
-    );
+  } catch (error) {
+    return routeError("Update subscription error:", error, "Failed to update subscription");
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

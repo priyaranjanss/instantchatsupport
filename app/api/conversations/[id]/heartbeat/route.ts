@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
+import { jsonError } from "@/lib/api-route";
 
 // OPTIONS handler for CORS
 export async function OPTIONS(
@@ -37,11 +38,7 @@ export async function POST(
     });
 
     if (!conversation) {
-      const response = NextResponse.json(
-        { error: "Conversation not found" },
-        { status: 404 }
-      );
-      return handleCors(response);
+      return handleCors(jsonError("Conversation not found", 404));
     }
 
     const chatbotId = conversation.chatbotId;
@@ -66,10 +63,7 @@ export async function POST(
     return handleCorsWithChatbot(response, request, chatbotId);
   } catch (error) {
     console.error("Heartbeat error:", error);
-    const response = NextResponse.json(
-      { error: "Failed to update heartbeat" },
-      { status: 500 }
-    );
+    const response = jsonError("Failed to update heartbeat", 500);
     try {
       const conversation = await prisma.conversation.findUnique({
         where: { id: id },
@@ -82,12 +76,3 @@ export async function POST(
     return handleCors(response);
   }
 }
-
-
-
-
-
-
-
-
-

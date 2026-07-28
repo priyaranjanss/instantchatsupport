@@ -8,6 +8,7 @@ import {
   getPlanLimits
 } from "@/lib/subscription";
 import { prisma } from "@/lib/prisma";
+import { routeError } from "@/lib/api-route";
 
 export async function GET(request: NextRequest) {
   try {
@@ -99,11 +100,7 @@ export async function GET(request: NextRequest) {
         limits: planLimits,
       },
     });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || "An error occurred" },
-      { status: error.message === "Unauthorized" ? 401 : 500 }
-    );
+  } catch (error) {
+    return routeError("Get limits error:", error, "An error occurred");
   }
 }
-

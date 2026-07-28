@@ -1,61 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
-import { handleOptions, handleCors, handleOptionsWithChatbot, handleCorsWithChatbot } from "@/lib/cors";
+import { jsonError, routeError } from "@/lib/api-route";
+import { handleOptionsWithChatbot, handleCorsWithChatbot } from "@/lib/cors";
+import { mergeDomains } from "@/lib/utils";
 
-/**
- * Extracts domain from websiteUrl and adds to domains array
- */
-function extractDomainFromUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
+const DASHBOARD_FIELDS = [
+  "id", "name", "websiteUrl", "welcomeMessage", "primaryColor", "position", "aiEnabled",
+  "aiModel", "aiInstructions", "mode", "isActive", "domains", "appearanceSettings",
+  "createdAt", "updatedAt",
+] as const;
 
-  try {
-    // Check URL format
-    let urlObj: URL;
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      urlObj = new URL(url);
-    } else {
-      // Add https if no protocol
-      urlObj = new URL(`https://${url}`);
-    }
+// Public widget config — knowledge base only (no store-platform flags, no timestamps)
+const WIDGET_FIELDS = [
+  "id", "name", "welcomeMessage", "primaryColor", "position", "aiEnabled", "aiModel",
+  "aiInstructions", "mode", "isActive", "domains", "appearanceSettings",
+] as const;
 
-    // Remove www. prefix
-    return urlObj.hostname.replace(/^www\./, '');
-  } catch {
-    // If URL cannot be parsed, treat as domain directly
-    return url.replace(/^www\./, '').replace(/^https?:\/\//, '');
-  }
-}
+/** Copies only the whitelisted fields, preserving their declared key order. */
+const pick = <K extends string>(source: Record<K, unknown>, fields: readonly K[]) =>
+  Object.fromEntries(fields.map((field) => [field, source[field]]));
 
-/**
- * Merges websiteUrl with existing domains
- */
-function mergeDomains(websiteUrl: string | null | undefined, existingDomains: string[] = []): string[] {
-  const domainFromUrl = extractDomainFromUrl(websiteUrl);
-
-  if (!domainFromUrl) {
-    return existingDomains;
-  }
-
-  // Don't add domain if already in array
-  const normalizedExisting = existingDomains.map(d => {
-    try {
-      if (d.startsWith('http://') || d.startsWith('https://')) {
-        return new URL(d).hostname.replace(/^www\./, '');
-      }
-      return d.replace(/^www\./, '');
-    } catch {
-      return d.replace(/^www\./, '');
-    }
-  });
-
-  if (normalizedExisting.includes(domainFromUrl)) {
-    return existingDomains; // Already exists, no change
-  }
-
-  // Add new domain
-  return [...existingDomains, domainFromUrl];
-}
+const findOwnedChatbot = (id: string, userId: string) =>
+  prisma.chatbot.findFirst({ where: { id, userId } });
 
 // OPTIONS handler for CORS
 export async function OPTIONS(
@@ -80,61 +47,25 @@ export async function GET(
       try {
         const user = await requireAuth(request);
 
-        // Check if user owns this chatbot
         const chatbot = await prisma.chatbot.findFirst({
-          where: {
-            id: id,
-            userId: user.userId,
-          },
+          where: { id, userId: user.userId },
           select: {
-            id: true,
-            name: true,
-            websiteUrl: true,
-            welcomeMessage: true,
-            primaryColor: true,
-            position: true,
-            aiEnabled: true,
-            aiModel: true,
-            aiInstructions: true,
-            mode: true,
-            isActive: true,
-            domains: true,
-            appearanceSettings: true,
-            woocommerceDomain: true,
-            woocommerceUsername: true,
-            woocommerceAppPassword: true,
-            woocommerceEnabled: true,
-            createdAt: true,
-            updatedAt: true,
+            id: true, name: true, websiteUrl: true, welcomeMessage: true, primaryColor: true,
+            position: true, aiEnabled: true, aiModel: true, aiInstructions: true, mode: true,
+            isActive: true, domains: true, appearanceSettings: true, woocommerceDomain: true,
+            woocommerceUsername: true, woocommerceAppPassword: true, woocommerceEnabled: true,
+            createdAt: true, updatedAt: true,
           },
         });
 
         if (!chatbot) {
-          return NextResponse.json(
-            { error: "Chatbot not found or you don't have access to it" },
-            { status: 403 }
-          );
+          return jsonError("Chatbot not found or you don't have access to it", 403);
         }
 
         const { toStoreConnector } = await import("@/lib/store-connector");
-        const store = toStoreConnector(chatbot);
         return NextResponse.json({
-          id: chatbot.id,
-          name: chatbot.name,
-          websiteUrl: chatbot.websiteUrl,
-          welcomeMessage: chatbot.welcomeMessage,
-          primaryColor: chatbot.primaryColor,
-          position: chatbot.position,
-          aiEnabled: chatbot.aiEnabled,
-          aiModel: chatbot.aiModel,
-          aiInstructions: chatbot.aiInstructions,
-          mode: chatbot.mode,
-          isActive: chatbot.isActive,
-          domains: chatbot.domains,
-          appearanceSettings: chatbot.appearanceSettings,
-          createdAt: chatbot.createdAt,
-          updatedAt: chatbot.updatedAt,
-          ...store,
+          ...pick(chatbot, DASHBOARD_FIELDS),
+          ...toStoreConnector(chatbot),
         });
       } catch (authError) {
         // If auth error, continue for widget
@@ -154,30 +85,10 @@ export async function GET(
     }
 
     if (!chatbot) {
-      const response = NextResponse.json(
-        { error: "Chatbot not found" },
-        { status: 404 }
-      );
-      return handleCorsWithChatbot(response, request, id);
+      return handleCorsWithChatbot(jsonError("Chatbot not found", 404), request, id);
     }
 
-    // Public widget config — knowledge base only (no store-platform flags)
-    const widgetResponse = {
-      id: chatbot.id,
-      name: chatbot.name,
-      welcomeMessage: chatbot.welcomeMessage,
-      primaryColor: chatbot.primaryColor,
-      position: chatbot.position,
-      aiEnabled: chatbot.aiEnabled,
-      aiModel: chatbot.aiModel,
-      aiInstructions: chatbot.aiInstructions,
-      mode: chatbot.mode,
-      isActive: chatbot.isActive,
-      domains: chatbot.domains,
-      appearanceSettings: chatbot.appearanceSettings,
-    };
-
-    const response = NextResponse.json(widgetResponse);
+    const response = NextResponse.json(pick(chatbot, WIDGET_FIELDS));
     return handleCorsWithChatbot(response, request, id);
   } catch (error: any) {
     const response = NextResponse.json(
@@ -198,85 +109,52 @@ export async function PUT(
     const user = await requireAuth(request);
     const data = await request.json();
 
-    const chatbot = await prisma.chatbot.findFirst({
-      where: {
-        id: id,
-        userId: user.userId,
-      },
-    });
-
-    if (!chatbot) {
-      return NextResponse.json(
-        { error: "Chatbot not found" },
-        { status: 404 }
-      );
-    }
+    const chatbot = await findOwnedChatbot(id, user.userId);
+    if (!chatbot) return jsonError("Chatbot not found", 404);
 
     // If websiteUrl is being updated, add to domains array
     const websiteUrl = data.websiteUrl !== undefined ? data.websiteUrl : chatbot.websiteUrl;
     const existingDomains = data.domains !== undefined ? data.domains : chatbot.domains;
-    const domains = mergeDomains(websiteUrl, existingDomains);
 
     const { storeConnectorToPrisma, toStoreConnector } = await import("@/lib/store-connector");
     const storeData = storeConnectorToPrisma(data);
 
     const updated = await prisma.chatbot.update({
-      where: { id: id },
+      where: { id },
       data: {
         name: data.name,
-        websiteUrl: websiteUrl,
+        websiteUrl,
         welcomeMessage: data.welcomeMessage,
         primaryColor: data.primaryColor,
         position: data.position,
         aiEnabled: data.aiEnabled,
         aiModel: data.aiModel,
         aiInstructions: data.aiInstructions,
-        woocommerceDomain:
-          storeData.woocommerceDomain !== undefined
-            ? storeData.woocommerceDomain
-            : chatbot.woocommerceDomain,
-        woocommerceUsername:
-          storeData.woocommerceUsername !== undefined
-            ? storeData.woocommerceUsername
-            : chatbot.woocommerceUsername,
-        woocommerceAppPassword:
-          storeData.woocommerceAppPassword !== undefined
-            ? storeData.woocommerceAppPassword
-            : chatbot.woocommerceAppPassword,
-        woocommerceEnabled:
-          storeData.woocommerceEnabled !== undefined
-            ? storeData.woocommerceEnabled
-            : chatbot.woocommerceEnabled,
+        woocommerceDomain: storeData.woocommerceDomain !== undefined
+          ? storeData.woocommerceDomain
+          : chatbot.woocommerceDomain,
+        woocommerceUsername: storeData.woocommerceUsername !== undefined
+          ? storeData.woocommerceUsername
+          : chatbot.woocommerceUsername,
+        woocommerceAppPassword: storeData.woocommerceAppPassword !== undefined
+          ? storeData.woocommerceAppPassword
+          : chatbot.woocommerceAppPassword,
+        woocommerceEnabled: storeData.woocommerceEnabled !== undefined
+          ? storeData.woocommerceEnabled
+          : chatbot.woocommerceEnabled,
         mode: data.mode,
-        domains: domains,
+        domains: mergeDomains(websiteUrl, existingDomains),
         isActive: data.isActive,
         appearanceSettings: data.appearanceSettings || null,
       },
     });
 
     return NextResponse.json({
-      id: updated.id,
-      name: updated.name,
-      websiteUrl: updated.websiteUrl,
-      welcomeMessage: updated.welcomeMessage,
-      primaryColor: updated.primaryColor,
-      position: updated.position,
-      aiEnabled: updated.aiEnabled,
-      aiModel: updated.aiModel,
-      aiInstructions: updated.aiInstructions,
-      mode: updated.mode,
-      isActive: updated.isActive,
-      domains: updated.domains,
-      appearanceSettings: updated.appearanceSettings,
-      createdAt: updated.createdAt,
-      updatedAt: updated.updatedAt,
+      ...pick(updated, DASHBOARD_FIELDS),
       ...toStoreConnector(updated),
     });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || "Chatbot could not be updated" },
-      { status: error.message === "Unauthorized" ? 401 : 500 }
-    );
+  } catch (error) {
+    return routeError("Update chatbot error:", error, "Chatbot could not be updated");
   }
 }
 
@@ -289,30 +167,13 @@ export async function DELETE(
     const { id } = await params;
     const user = await requireAuth(request);
 
-    const chatbot = await prisma.chatbot.findFirst({
-      where: {
-        id: id,
-        userId: user.userId,
-      },
-    });
+    const chatbot = await findOwnedChatbot(id, user.userId);
+    if (!chatbot) return jsonError("Chatbot not found", 404);
 
-    if (!chatbot) {
-      return NextResponse.json(
-        { error: "Chatbot not found" },
-        { status: 404 }
-      );
-    }
-
-    await prisma.chatbot.delete({
-      where: { id: id },
-    });
+    await prisma.chatbot.delete({ where: { id } });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || "Chatbot could not be deleted" },
-      { status: error.message === "Unauthorized" ? 401 : 500 }
-    );
+  } catch (error) {
+    return routeError("Delete chatbot error:", error, "Chatbot could not be deleted");
   }
 }
-

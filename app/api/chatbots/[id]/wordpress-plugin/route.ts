@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
+import { jsonError, routeError } from "@/lib/api-route";
 import { readFileSync, existsSync, mkdirSync } from "fs";
 import { join } from "path";
 import { createWriteStream } from "fs";
@@ -27,12 +28,7 @@ export async function GET(
       },
     });
 
-    if (!chatbot) {
-      return NextResponse.json(
-        { error: "Chatbot not found or you don't have access to it" },
-        { status: 403 }
-      );
-    }
+    if (!chatbot) return jsonError("Chatbot not found or you don't have access to it", 403);
 
     // Get app base URL from settings
     const settings = await prisma.siteSettings.findFirst({
@@ -45,12 +41,7 @@ export async function GET(
     // Plugin directory path
     const pluginDir = join(process.cwd(), "wordpress-plugin", "laconai-widget");
 
-    if (!existsSync(pluginDir)) {
-      return NextResponse.json(
-        { error: "Plugin files not found" },
-        { status: 404 }
-      );
-    }
+    if (!existsSync(pluginDir)) return jsonError("Plugin files not found", 404);
 
     // Create a temporary ZIP file
     const tempZipPath = join(process.cwd(), "tmp", `laconai-widget-${id}.zip`);
@@ -127,12 +118,7 @@ export async function GET(
         "Content-Length": zipBuffer.length.toString(),
       },
     });
-  } catch (error: any) {
-    console.error("WordPress plugin download error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to generate plugin" },
-      { status: 500 }
-    );
+  } catch (error) {
+    return routeError("WordPress plugin download error:", error, "Failed to generate plugin");
   }
 }
-

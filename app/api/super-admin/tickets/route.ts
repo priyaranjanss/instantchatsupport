@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/middleware";
+import { jsonError } from "@/lib/api-route";
 
-// Get all tickets (admin only)
+const USER_SUMMARY = { select: { id: true, name: true, email: true } } as const;
+
 export async function GET(request: NextRequest) {
   try {
     await requireSuperAdmin(request);
@@ -15,22 +17,12 @@ export async function GET(request: NextRequest) {
 
     const where: any = {};
 
-    if (status) {
-      where.status = status;
-    }
-
-    if (category) {
-      where.category = category;
-    }
-
-    if (priority) {
-      where.priority = priority;
-    }
-
+    if (status) where.status = status;
+    if (category) where.category = category;
+    if (priority) where.priority = priority;
     if (assignedToId) {
       where.assignedToId = assignedToId === "unassigned" ? null : assignedToId;
     }
-
     if (search) {
       where.OR = [
         { title: { contains: search } },
@@ -41,34 +33,14 @@ export async function GET(request: NextRequest) {
     const tickets = await prisma.ticket.findMany({
       where,
       include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-        assignedTo: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-        messages: {
-          take: 1,
-          orderBy: { createdAt: "desc" },
-        },
-        _count: {
-          select: {
-            messages: true,
-          },
-        },
+        user: USER_SUMMARY,
+        assignedTo: USER_SUMMARY,
+        messages: { take: 1, orderBy: { createdAt: "desc" } },
+        _count: { select: { messages: true } },
       },
       orderBy: { createdAt: "desc" },
     });
 
-    // Statistics
     const stats = {
       total: await prisma.ticket.count(),
       open: await prisma.ticket.count({ where: { status: "OPEN" } }),
@@ -81,13 +53,9 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ tickets, stats });
   } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || "Failed to fetch tickets" },
-      { status: error.message === "Unauthorized" || error.message === "Forbidden" ? 403 : 500 }
+    return jsonError(
+      error.message || "Failed to fetch tickets",
+      error.message === "Unauthorized" || error.message === "Forbidden" ? 403 : 500
     );
   }
 }
-
-
-
-

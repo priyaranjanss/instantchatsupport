@@ -32,13 +32,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { isSuperAdmin } from "@/lib/roles";
 
 interface User {
@@ -228,72 +221,6 @@ export default function AdminsManagerPage() {
     }
   };
 
-  const updateSubscription = async (
-    userId: string,
-    data: { plan?: string; status?: string }
-  ) => {
-    try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(`/api/super-admin/admins/${userId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) {
-        const err = await response.json().catch(() => ({}));
-        alert(err.error || "Failed to update subscription");
-        return;
-      }
-
-      const result = await response.json();
-      const sub = result.subscription;
-
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.id === userId
-            ? {
-                ...u,
-                subscription: {
-                  id: sub.id,
-                  plan: sub.plan,
-                  status: sub.status,
-                  currentPeriodStart: sub.currentPeriodStart ?? u.subscription?.currentPeriodStart,
-                  currentPeriodEnd: sub.currentPeriodEnd ?? u.subscription?.currentPeriodEnd,
-                  createdAt: sub.createdAt ?? u.subscription?.createdAt ?? new Date().toISOString(),
-                },
-              }
-            : u
-        )
-      );
-
-      setSelectedUser((prev) =>
-        prev?.id === userId
-          ? {
-              ...prev,
-              subscription: {
-                id: sub.id,
-                plan: sub.plan,
-                status: sub.status,
-                stripeCustomerId: prev.subscription?.stripeCustomerId ?? null,
-                stripeSubscriptionId: prev.subscription?.stripeSubscriptionId ?? null,
-                currentPeriodStart: sub.currentPeriodStart ?? prev.subscription?.currentPeriodStart ?? null,
-                currentPeriodEnd: sub.currentPeriodEnd ?? prev.subscription?.currentPeriodEnd ?? null,
-                createdAt: sub.createdAt ?? prev.subscription?.createdAt ?? new Date().toISOString(),
-                updatedAt: sub.updatedAt ?? new Date().toISOString(),
-              },
-            }
-          : prev
-      );
-    } catch (error) {
-      console.error("Error updating subscription:", error);
-      alert("Error updating subscription");
-    }
-  };
-
   const handleViewDetails = async (userId: string) => {
     setLoadingDetails(true);
     try {
@@ -326,7 +253,7 @@ export default function AdminsManagerPage() {
     return (
       <SuperAdminLayout
         title="Admins Manager"
-        description="Customer accounts — plans, status, and chatbots"
+        description="Customer accounts — view plans, status, and chatbots"
       >
         <SuperAdminPageBody>
           <div className="flex items-center justify-center h-64">
@@ -340,7 +267,7 @@ export default function AdminsManagerPage() {
   return (
     <SuperAdminLayout
       title="Admins Manager"
-      description="Customer accounts — plans, status, and chatbots"
+      description="Customer accounts — view plans, status, and chatbots"
     >
       <SuperAdminPageBody>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -366,18 +293,20 @@ export default function AdminsManagerPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b">
+                    <th className="text-center p-3 text-sm font-semibold text-muted-foreground w-12">#</th>
+                    <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Name</th>
                     <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Email</th>
                     <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Plan</th>
                     <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Status</th>
-                    <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Ends</th>
                     <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Member Since</th>
-                    <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Actions</th>
+                    <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Ends</th>
+                    <th className="text-right p-3 text-sm font-semibold text-muted-foreground w-16">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredUsers.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="text-center py-12 text-muted-foreground">
+                      <td colSpan={8} className="text-center py-12 text-muted-foreground">
                         No admins found
                       </td>
                     </tr>
@@ -391,54 +320,42 @@ export default function AdminsManagerPage() {
                       return (
                         <tr key={user.id} className="border-b hover:bg-muted/50 transition-colors">
                           <td className="p-3">
-                            <div className="flex items-center gap-2">
-                              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-semibold text-xs shrink-0">
-                                {user.name?.[0]?.toUpperCase() || user.email[0].toUpperCase()}
-                              </div>
-                              <div>
-                                <p className="font-semibold text-sm">{user.email}</p>
-                                <div className="flex items-center gap-1.5 mt-0.5">
-                                  {user.name && (
-                                    <p className="text-xs text-muted-foreground">{user.name}</p>
-                                  )}
-                                  {user.isSuspended && (
-                                    <Badge variant="destructive" className="text-[10px] px-1.5 py-0">Suspended</Badge>
-                                  )}
-                                </div>
-                              </div>
+                            <div className="mx-auto w-8 h-8 rounded-full bg-brand-blue/10 flex items-center justify-center text-brand-blue font-semibold text-xs">
+                              {user.name?.[0]?.toUpperCase() || user.email[0].toUpperCase()}
                             </div>
                           </td>
                           <td className="p-3">
-                            <Select
-                              value={user.subscription?.plan || "FREE"}
-                              onValueChange={(plan) => updateSubscription(user.id, { plan })}
-                            >
-                              <SelectTrigger className="w-[140px] h-8">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="FREE">Free</SelectItem>
-                                <SelectItem value="STARTER">Starter</SelectItem>
-                                <SelectItem value="PROFESSIONAL">Professional</SelectItem>
-                                <SelectItem value="ENTERPRISE">Enterprise</SelectItem>
-                              </SelectContent>
-                            </Select>
+                            <span className="font-semibold text-sm">
+                              {user.name || user.email}
+                            </span>
+                            {user.isSuspended && (
+                              <Badge variant="destructive" className="ml-2 text-[10px] px-1.5 py-0">SUSPENDED</Badge>
+                            )}
                           </td>
                           <td className="p-3">
-                            <Select
-                              value={user.subscription?.status || "ACTIVE"}
-                              onValueChange={(status) => updateSubscription(user.id, { status })}
+                            <span className="text-sm text-muted-foreground">{user.email}</span>
+                          </td>
+                          <td className="p-3">
+                            <Badge variant="outline" className="font-medium">
+                              {user.subscription?.plan || "FREE"}
+                            </Badge>
+                          </td>
+                          <td className="p-3">
+                            <Badge
+                              variant="outline"
+                              className={
+                                (user.subscription?.status || "ACTIVE") === "ACTIVE"
+                                  ? "border-transparent bg-green-200 text-green-800 font-medium"
+                                  : "font-medium"
+                              }
                             >
-                              <SelectTrigger className="w-[130px] h-8">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="TRIALING">Trialing</SelectItem>
-                                <SelectItem value="ACTIVE">Active</SelectItem>
-                                <SelectItem value="PAST_DUE">Past Due</SelectItem>
-                                <SelectItem value="CANCELED">Canceled</SelectItem>
-                              </SelectContent>
-                            </Select>
+                              {user.subscription?.status || "ACTIVE"}
+                            </Badge>
+                          </td>
+                          <td className="p-3">
+                            <span className="text-sm font-semibold">
+                              {new Date(user.createdAt).toLocaleDateString()}
+                            </span>
                           </td>
                           <td className="p-3">
                             {subscriptionEnds ? (
@@ -454,12 +371,7 @@ export default function AdminsManagerPage() {
                               <span className="text-sm text-muted-foreground">-</span>
                             )}
                           </td>
-                          <td className="p-3">
-                            <span className="text-sm font-semibold">
-                              {new Date(user.createdAt).toLocaleDateString()}
-                            </span>
-                          </td>
-                          <td className="p-3">
+                          <td className="p-3 text-right">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="icon">
@@ -512,18 +424,15 @@ export default function AdminsManagerPage() {
 
                   return (
                     <div key={user.id} className="py-4 space-y-3">
-                        {/* User Header */}
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-center gap-3 flex-1 min-w-0">
-                            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
-                              {user.name?.[0]?.toUpperCase() || user.email[0].toUpperCase()}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="font-semibold text-sm truncate">{user.email}</p>
-                              {user.name && (
-                                <p className="text-xs text-muted-foreground truncate">{user.name}</p>
-                              )}
-                            </div>
+                        {/* Icon + Name row */}
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-brand-blue/10 flex items-center justify-center text-brand-blue font-semibold text-sm flex-shrink-0">
+                            {user.name?.[0]?.toUpperCase() || user.email[0].toUpperCase()}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-sm">
+                              {user.name || user.email}
+                            </p>
                           </div>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -551,45 +460,36 @@ export default function AdminsManagerPage() {
                           </DropdownMenu>
                         </div>
 
-                        {/* Badges + plan controls */}
-                        <div className="flex flex-wrap gap-2 items-center">
-                          {user.isSuspended && (
-                            <Badge variant="destructive">Suspended</Badge>
-                          )}
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                          <Select
-                            value={user.subscription?.plan || "FREE"}
-                            onValueChange={(plan) => updateSubscription(user.id, { plan })}
-                          >
-                            <SelectTrigger className="h-8">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="FREE">Free</SelectItem>
-                              <SelectItem value="STARTER">Starter</SelectItem>
-                              <SelectItem value="PROFESSIONAL">Professional</SelectItem>
-                              <SelectItem value="ENTERPRISE">Enterprise</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <Select
-                            value={user.subscription?.status || "ACTIVE"}
-                            onValueChange={(status) => updateSubscription(user.id, { status })}
-                          >
-                            <SelectTrigger className="h-8">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="TRIALING">Trialing</SelectItem>
-                              <SelectItem value="ACTIVE">Active</SelectItem>
-                              <SelectItem value="PAST_DUE">Past Due</SelectItem>
-                              <SelectItem value="CANCELED">Canceled</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
+                        {/* Badges */}
+                        {user.isSuspended && (
+                          <Badge variant="destructive">SUSPENDED</Badge>
+                        )}
 
-                        {/* Info Grid */}
+                        {/* Plan + Status + Info Grid */}
                         <div className="grid grid-cols-2 gap-3 pt-2 border-t text-xs">
+                          <div>
+                            <p className="text-muted-foreground mb-0.5">Email</p>
+                            <p className="font-semibold truncate">{user.email}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground mb-0.5">Plan</p>
+                            <p className="font-semibold">
+                              {user.subscription?.plan || "FREE"}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground mb-0.5">Status</p>
+                            <Badge
+                              variant="outline"
+                              className={
+                                (user.subscription?.status || "ACTIVE") === "ACTIVE"
+                                  ? "border-transparent bg-green-200 text-green-800 font-medium"
+                                  : "font-medium"
+                              }
+                            >
+                              {user.subscription?.status || "ACTIVE"}
+                            </Badge>
+                          </div>
                           <div>
                             <p className="text-muted-foreground mb-0.5">Member Since</p>
                             <p className="font-semibold">
@@ -715,43 +615,24 @@ export default function AdminsManagerPage() {
                           <div>
                             <label className="text-sm font-medium text-muted-foreground">Plan</label>
                             <div className="mt-1">
-                              <Select
-                                value={selectedUser.subscription?.plan || "FREE"}
-                                onValueChange={(plan) =>
-                                  updateSubscription(selectedUser.id, { plan })
-                                }
-                              >
-                                <SelectTrigger className="w-full h-8">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="FREE">Free</SelectItem>
-                                  <SelectItem value="STARTER">Starter</SelectItem>
-                                  <SelectItem value="PROFESSIONAL">Professional</SelectItem>
-                                  <SelectItem value="ENTERPRISE">Enterprise</SelectItem>
-                                </SelectContent>
-                              </Select>
+                              <Badge variant="outline" className="font-medium">
+                                {selectedUser.subscription?.plan || "FREE"}
+                              </Badge>
                             </div>
                           </div>
                           <div>
                             <label className="text-sm font-medium text-muted-foreground">Status</label>
                             <div className="mt-1">
-                              <Select
-                                value={selectedUser.subscription?.status || "ACTIVE"}
-                                onValueChange={(status) =>
-                                  updateSubscription(selectedUser.id, { status })
+                              <Badge
+                                variant="outline"
+                                className={
+                                  (selectedUser.subscription?.status || "ACTIVE") === "ACTIVE"
+                                    ? "border-transparent bg-green-200 text-green-800 font-medium"
+                                    : "font-medium"
                                 }
                               >
-                                <SelectTrigger className="w-full h-8">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="TRIALING">Trialing</SelectItem>
-                                  <SelectItem value="ACTIVE">Active</SelectItem>
-                                  <SelectItem value="PAST_DUE">Past Due</SelectItem>
-                                  <SelectItem value="CANCELED">Canceled</SelectItem>
-                                </SelectContent>
-                              </Select>
+                                {selectedUser.subscription?.status || "ACTIVE"}
+                              </Badge>
                             </div>
                           </div>
                           {selectedUser.subscription?.currentPeriodStart && (
@@ -843,8 +724,15 @@ export default function AdminsManagerPage() {
                                 Created: {new Date(chatbot.createdAt).toLocaleDateString()}
                               </p>
                             </div>
-                            <Badge variant={chatbot.isActive ? "default" : "secondary"}>
-                              {chatbot.isActive ? "Active" : "Inactive"}
+                            <Badge
+                              variant="outline"
+                              className={
+                                chatbot.isActive
+                                  ? "border-transparent bg-green-200 text-green-800 font-medium"
+                                  : ""
+                              }
+                            >
+                              {chatbot.isActive ? "ACTIVE" : "INACTIVE"}
                             </Badge>
                           </div>
                         ))}

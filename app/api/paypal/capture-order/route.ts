@@ -3,17 +3,17 @@ import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
 import checkoutNodeJssdk from '@paypal/checkout-server-sdk';
 import { client } from "@/lib/paypal";
+import { jsonError, routeError } from "@/lib/api-route";
 
 export async function POST(request: NextRequest) {
     try {
         const user = await requireAuth(request);
-        const body = await request.json();
-        const { orderId, planName: requestedPlanName } = body;
+        const { orderId, planName: requestedPlanName } = await request.json();
 
         console.log("PayPal Capture Request:", { orderId, requestedPlanName });
 
         if (!orderId) {
-            return NextResponse.json({ error: "Order ID required" }, { status: 400 });
+            return jsonError("Order ID required", 400);
         }
 
         const requestBody = new checkoutNodeJssdk.orders.OrdersCaptureRequest(orderId);
@@ -49,38 +49,26 @@ export async function POST(request: NextRequest) {
 
             console.log("Final Plan Name to Update:", planName);
 
-            // Update DB
+            // Stripe fields are intentionally left in place in case the user switches back.
+            const subscriptionData = {
+                status: 'ACTIVE' as const,
+                plan: planName as any,
+                paypalSubscriptionId: orderId, // Storing Order ID as ref since it's one-time for now
+                currentPeriodStart: new Date(),
+                currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) // 30 days dummy
+            };
+
             await prisma.subscription.upsert({
                 where: { userId: user.userId },
-                update: {
-                    status: 'ACTIVE',
-                    plan: planName as any,
-                    paypalSubscriptionId: orderId, // Storing Order ID as ref since it's one-time for now
-                    // Clearing Stripe fields or keeping them? Usually keep them if they switch back.
-                    // But we should mark status as active.
-                    currentPeriodStart: new Date(),
-                    currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) // 30 days dummy
-                },
-                create: {
-                    userId: user.userId,
-                    status: 'ACTIVE',
-                    plan: planName as any,
-                    paypalSubscriptionId: orderId,
-                    currentPeriodStart: new Date(),
-                    currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-                }
+                update: subscriptionData,
+                create: { userId: user.userId, ...subscriptionData }
             });
 
             return NextResponse.json({ success: true, status: capture.status });
         } else {
-            return NextResponse.json({ error: "Payment not completed" }, { status: 400 });
+            return jsonError("Payment not completed", 400);
         }
-
-    } catch (error: any) {
-        console.error("PayPal capture error:", error);
-        return NextResponse.json(
-            { error: error.message || "Failed to capture PayPal order" },
-            { status: 500 }
-        );
+    } catch (error) {
+        return routeError("PayPal capture error:", error, "Failed to capture PayPal order");
     }
 }

@@ -1,24 +1,20 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+const FALLBACK_BASE_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
 // GET - Get app base URL (public endpoint for widget code)
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    // Get settings from database
     const settings = await prisma.siteSettings.findFirst({
       orderBy: { createdAt: 'asc' },
       select: { appBaseUrl: true },
     });
-    
-    const appBaseUrl = settings?.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    
-    return NextResponse.json({ appBaseUrl });
-  } catch (error: any) {
+
+    return NextResponse.json({ appBaseUrl: settings?.appBaseUrl || FALLBACK_BASE_URL });
+  } catch (error) {
     console.error("Error fetching app base URL:", error);
-    return NextResponse.json(
-      { appBaseUrl: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000" },
-      { status: 200 }
-    );
+    // Deliberately 200 so the widget always gets a usable URL.
+    return NextResponse.json({ appBaseUrl: FALLBACK_BASE_URL });
   }
 }
-

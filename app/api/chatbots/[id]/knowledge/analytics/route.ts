@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
+import { jsonError, routeError } from "@/lib/api-route";
 
 function hasEmbedding(embedding: number[] | null | undefined): boolean {
   return Array.isArray(embedding) && embedding.length > 0;
@@ -23,12 +24,7 @@ export async function GET(
       },
     });
 
-    if (!chatbot) {
-      return NextResponse.json(
-        { error: "Chatbot not found" },
-        { status: 404 }
-      );
-    }
+    if (!chatbot) return jsonError("Chatbot not found", 404);
 
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
@@ -123,12 +119,8 @@ export async function GET(
         embeddingModel: (entry.metadata as any)?.embedding_model || null,
       })),
     });
-  } catch (error: any) {
-    console.error("[Knowledge Base Analytics] Error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to get analytics" },
-      { status: error.message === "Unauthorized" ? 401 : 500 }
-    );
+  } catch (error) {
+    return routeError("[Knowledge Base Analytics] Error:", error, "Failed to get analytics");
   }
 }
 
@@ -148,11 +140,7 @@ export async function POST(
       "N/A"}`);
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    console.error("[Knowledge Usage Tracking] Error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to track usage" },
-      { status: 500 }
-    );
+  } catch (error) {
+    return routeError("[Knowledge Usage Tracking] Error:", error, "Failed to track usage");
   }
 }

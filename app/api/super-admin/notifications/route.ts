@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/middleware";
+import { jsonError, routeError } from "@/lib/api-route";
 
-// Helper function to replace variables in text
 function replaceVariables(text: string, user: any, siteName: string = "LaconAI"): string {
   const now = new Date();
-  
+
   return text
     .replace(/\{\{userName\}\}/g, user?.name || user?.email || "User")
     .replace(/\{\{userEmail\}\}/g, user?.email || "")
@@ -14,93 +14,56 @@ function replaceVariables(text: string, user: any, siteName: string = "LaconAI")
     .replace(/\{\{siteName\}\}/g, siteName);
 }
 
-// Send notification to users
 export async function POST(request: NextRequest) {
   try {
-    // Check authentication first
-    let user;
     try {
-      user = await requireSuperAdmin(request);
-    } catch (authError: any) {
-      console.error("Auth error:", authError);
-      return NextResponse.json(
-        { error: authError.message || "Authentication failed" },
-        { status: authError.message === "Unauthorized" ? 401 : 403 }
-      );
+      await requireSuperAdmin(request);
+    } catch (authError) {
+      return routeError("Auth error:", authError, "Authentication failed");
     }
 
     const body = await request.json();
     const { userIds, title, message } = body;
 
-    console.log("Notification request:", { userIdsCount: userIds?.length, hasTitle: !!title, hasMessage: !!message });
-
     if (!title || !message) {
-      return NextResponse.json(
-        { error: "Title and message are required" },
-        { status: 400 }
-      );
+      return jsonError("Title and message are required", 400);
     }
 
     if (!userIds || !Array.isArray(userIds) || userIds.length === 0) {
-      return NextResponse.json(
-        { error: "At least one user must be selected" },
-        { status: 400 }
-      );
+      return jsonError("At least one user must be selected", 400);
     }
 
-    // Ensure prisma is properly initialized
     if (!prisma || !prisma.user || !prisma.notification) {
       console.error("Prisma client or required models not available");
-      return NextResponse.json(
-        { error: "Database connection error" },
-        { status: 500 }
-      );
+      return jsonError("Database connection error", 500);
     }
 
-    // Get all users and site settings
     const [users, siteSettings] = await Promise.all([
       prisma.user.findMany({
         where: { id: { in: userIds } },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-        },
+        select: { id: true, name: true, email: true },
       }),
-      prisma.siteSettings.findFirst({
-        orderBy: { createdAt: 'asc' }
-      }),
+      prisma.siteSettings.findFirst({ orderBy: { createdAt: 'asc' } }),
     ]);
 
-    console.log("Found users:", users.length, "out of", userIds.length);
-
     if (users.length === 0) {
-      return NextResponse.json(
-        { error: "No valid users found" },
-        { status: 400 }
-      );
+      return jsonError("No valid users found", 400);
     }
 
     const siteName = siteSettings?.siteName || "LaconAI";
 
-    // Create notifications for selected users with variable replacement
     const notifications = await Promise.all(
-      users.map((user) => {
-        const processedTitle = replaceVariables(title, user, siteName);
-        const processedMessage = replaceVariables(message, user, siteName);
-
-        return prisma.notification.create({
+      users.map((user) =>
+        prisma.notification.create({
           data: {
             userId: user.id,
             type: "NEW_MESSAGE",
-            title: processedTitle,
-            message: processedMessage,
+            title: replaceVariables(title, user, siteName),
+            message: replaceVariables(message, user, siteName),
           },
-        });
-      })
+        })
+      )
     );
-
-    console.log("Notifications created:", notifications.length);
 
     return NextResponse.json({
       success: true,
@@ -116,4 +79,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-

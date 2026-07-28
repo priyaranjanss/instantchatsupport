@@ -344,14 +344,14 @@ export default function ChatbotsPage() {
                       </div>
                       <div className="min-w-0 p-3">
                         <Badge
-                          variant={chatbot.isActive ? "default" : "secondary"}
+                          variant="outline"
                           className={
                             chatbot.isActive
-                              ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100"
+                              ? "border-transparent bg-green-200 text-green-800 font-medium"
                               : ""
                           }
                         >
-                          {chatbot.isActive ? "Active" : "Inactive"}
+                          {chatbot.isActive ? "ACTIVE" : "INACTIVE"}
                         </Badge>
                       </div>
                       <div className="min-w-0 p-3">
@@ -461,14 +461,14 @@ export default function ChatbotsPage() {
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <Badge
-                          variant={chatbot.isActive ? "default" : "secondary"}
+                          variant="outline"
                           className={
                             chatbot.isActive
-                              ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100"
+                              ? "border-transparent bg-green-200 text-green-800 font-medium"
                               : ""
                           }
                         >
-                          {chatbot.isActive ? "Active" : "Inactive"}
+                          {chatbot.isActive ? "ACTIVE" : "INACTIVE"}
                         </Badge>
                       </div>
                       <div className="grid grid-cols-2 gap-3 border-t border-gray-100 pt-2 text-xs">

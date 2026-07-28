@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { jsonError, routeError } from "@/lib/api-route";
 
 // GET: Fetch all tickets for a customer by email + name
 export async function GET(request: NextRequest) {
@@ -10,10 +11,7 @@ export async function GET(request: NextRequest) {
         const chatbotId = searchParams.get("chatbotId");
 
         if (!email || !name) {
-            return NextResponse.json(
-                { error: "Email and name are required" },
-                { status: 400 }
-            );
+            return jsonError("Email and name are required", 400);
         }
 
         const whereClause: any = {
@@ -42,12 +40,8 @@ export async function GET(request: NextRequest) {
         });
 
         return NextResponse.json(tickets);
-    } catch (error: any) {
-        console.error("Error fetching customer tickets:", error);
-        return NextResponse.json(
-            { error: error.message || "An error occurred" },
-            { status: 500 }
-        );
+    } catch (error) {
+        return routeError("Error fetching customer tickets:", error, "An error occurred");
     }
 }
 
@@ -58,10 +52,7 @@ export async function POST(request: NextRequest) {
         const { chatbotId, name, email, subject, description, priority, department } = body;
 
         if (!chatbotId || !name || !email || !subject || !description) {
-            return NextResponse.json(
-                { error: "Missing required fields" },
-                { status: 400 }
-            );
+            return jsonError("Missing required fields", 400);
         }
 
         // Verify chatbot exists and is active
@@ -70,10 +61,7 @@ export async function POST(request: NextRequest) {
         });
 
         if (!chatbot) {
-            return NextResponse.json(
-                { error: "Chatbot not found" },
-                { status: 404 }
-            );
+            return jsonError("Chatbot not found", 404);
         }
 
         const ticket = await prisma.chatbotTicket.create({
@@ -97,11 +85,7 @@ export async function POST(request: NextRequest) {
         });
 
         return NextResponse.json(ticket);
-    } catch (error: any) {
-        console.error("Error creating ticket:", error);
-        return NextResponse.json(
-            { error: error.message || "Failed to create ticket" },
-            { status: 500 }
-        );
+    } catch (error) {
+        return routeError("Error creating ticket:", error, "Failed to create ticket");
     }
 }

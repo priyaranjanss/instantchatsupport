@@ -3,6 +3,7 @@ import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe-client";
 import { demoWriteForbiddenResponse, isDemoEmail } from "@/lib/demo-credentials";
+import { jsonError, routeError } from "@/lib/api-route";
 
 export async function POST(request: NextRequest) {
   try {
@@ -16,13 +17,9 @@ export async function POST(request: NextRequest) {
     const { priceId, planName } = await request.json();
 
     if (!priceId) {
-      return NextResponse.json(
-        { error: "Price ID is required" },
-        { status: 400 }
-      );
+      return jsonError("Price ID is required", 400);
     }
 
-    // Get or create Stripe customer
     const userRecord = await prisma.user.findUnique({
       where: { id: user.userId },
       include: { subscription: true },
@@ -33,13 +30,10 @@ export async function POST(request: NextRequest) {
     if (!customerId) {
       const customer = await stripe.customers.create({
         email: user.email,
-        metadata: {
-          userId: user.userId,
-        },
+        metadata: { userId: user.userId },
       });
       customerId = customer.id;
 
-      // Upsert subscription (create or update)
       await prisma.subscription.upsert({
         where: { userId: user.userId },
         update: { stripeCustomerId: customerId },
@@ -52,9 +46,6 @@ export async function POST(request: NextRequest) {
       });
     }
 
-
-
-    // Fetch trial settings
     const settings = await prisma.siteSettings.findFirst({
       orderBy: { createdAt: 'asc' },
       select: { trialDays: true, trialEnabled: true }
@@ -62,7 +53,6 @@ export async function POST(request: NextRequest) {
     const trialDays = settings?.trialDays || 14;
     const isTrialEnabled = settings?.trialEnabled ?? true;
 
-    // Calculate effective trial days
     let effectiveTrialDays: number | undefined = isTrialEnabled ? trialDays : undefined;
 
     if (userRecord?.subscription) {
@@ -89,47 +79,25 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Create checkout session
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       mode: "subscription",
       payment_method_types: ["card"],
-      line_items: [
-        {
-          price: priceId,
-          quantity: 1,
-        },
-      ],
-      // Subscription settings
+      line_items: [{ price: priceId, quantity: 1 }],
       subscription_data: {
         trial_period_days: effectiveTrialDays,
-        metadata: {
-          userId: user.userId,
-          planName,
-        },
+        metadata: { userId: user.userId, planName },
       },
-      // Payment settings
       payment_method_collection: "always", // Always request payment method
       allow_promotion_codes: true, // Allow promotion codes
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/dashboard/settings?success=true&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/dashboard/settings?canceled=true`,
-      metadata: {
-        userId: user.userId,
-        planName,
-      },
+      success_url: `${appUrl}/dashboard/settings?success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${appUrl}/dashboard/settings?canceled=true`,
+      metadata: { userId: user.userId, planName },
     });
 
     return NextResponse.json({ url: session.url });
-  } catch (error: any) {
-    console.error("Stripe checkout error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to create checkout session" },
-      { status: 500 }
-    );
+  } catch (error) {
+    return routeError("Stripe checkout error:", error, "Failed to create checkout session");
   }
 }
-
-
-
-
-

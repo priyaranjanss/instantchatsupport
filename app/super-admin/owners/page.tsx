@@ -166,16 +166,18 @@ export default function OwnersPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b">
+                <th className="text-center p-3 text-sm font-semibold text-muted-foreground w-12">#</th>
+                <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Name</th>
                 <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Email</th>
                 <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Role</th>
                 <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Member Since</th>
-                <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Actions</th>
+                <th className="text-right p-3 text-sm font-semibold text-muted-foreground w-16">Actions</th>
               </tr>
             </thead>
             <tbody>
               {owners.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="text-center py-12 text-muted-foreground">
+                  <td colSpan={6} className="text-center py-12 text-muted-foreground">
                     No super admins found
                   </td>
                 </tr>
@@ -185,24 +187,22 @@ export default function OwnersPage() {
                   return (
                     <tr key={owner.id} className="border-b hover:bg-muted/50 transition-colors">
                       <td className="p-3">
-                        <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-semibold text-xs shrink-0">
-                            {owner.name?.[0]?.toUpperCase() || owner.email[0].toUpperCase()}
-                          </div>
-                          <div>
-                            <p className="font-semibold text-sm">
-                              {owner.email}
-                              {isYou && (
-                                <span className="ml-2 text-[10px] font-medium uppercase tracking-wide text-brand-blue">
-                                  You
-                                </span>
-                              )}
-                            </p>
-                            {owner.name && (
-                              <p className="text-xs text-muted-foreground">{owner.name}</p>
-                            )}
-                          </div>
+                        <div className="mx-auto w-8 h-8 rounded-full bg-brand-blue/10 flex items-center justify-center text-brand-blue font-semibold text-xs">
+                          {owner.name?.[0]?.toUpperCase() || owner.email[0].toUpperCase()}
                         </div>
+                      </td>
+                      <td className="p-3">
+                        <span className="font-semibold text-sm">
+                          {owner.name || owner.email}
+                          {isYou && (
+                            <span className="ml-2 text-[10px] font-medium uppercase tracking-wide text-brand-blue">
+                              You
+                            </span>
+                          )}
+                        </span>
+                      </td>
+                      <td className="p-3">
+                        <span className="text-sm text-muted-foreground">{owner.email}</span>
                       </td>
                       <td className="p-3">
                         <Badge variant="destructive" className="gap-1">
@@ -215,7 +215,7 @@ export default function OwnersPage() {
                           {new Date(owner.createdAt).toLocaleDateString()}
                         </span>
                       </td>
-                      <td className="p-3">
+                      <td className="p-3 text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" disabled={isYou}>
@@ -251,22 +251,18 @@ export default function OwnersPage() {
               const isYou = owner.id === currentUserId;
               return (
                 <div key={owner.id} className="py-4 space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
-                        {owner.name?.[0]?.toUpperCase() || owner.email[0].toUpperCase()}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm truncate">
-                          {owner.email}
-                          {isYou && (
-                            <span className="ml-2 text-[10px] text-brand-blue">You</span>
-                          )}
-                        </p>
-                        {owner.name && (
-                          <p className="text-xs text-muted-foreground truncate">{owner.name}</p>
+                  {/* Icon + Name row */}
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-brand-blue/10 flex items-center justify-center text-brand-blue font-semibold text-sm flex-shrink-0">
+                      {owner.name?.[0]?.toUpperCase() || owner.email[0].toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-sm">
+                        {owner.name || owner.email}
+                        {isYou && (
+                          <span className="ml-2 text-[10px] font-medium uppercase tracking-wide text-brand-blue">You</span>
                         )}
-                      </div>
+                      </p>
                     </div>
                     {!isYou && (
                       <DropdownMenu>
@@ -288,14 +284,19 @@ export default function OwnersPage() {
                     )}
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
-                    <Badge variant="destructive" className="gap-1">
-                      <Shield className="h-3 w-3" />
-                      Super Admin
-                    </Badge>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 pt-2 border-t text-xs">
+                  {/* Email, Role, Member Since grid */}
+                  <div className="grid grid-cols-3 gap-3 pt-2 border-t text-xs">
+                    <div>
+                      <p className="text-muted-foreground mb-0.5">Email</p>
+                      <p className="font-semibold truncate">{owner.email}</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground mb-0.5">Role</p>
+                      <Badge variant="destructive" className="gap-1 text-xs">
+                        <Shield className="h-3 w-3" />
+                        Super Admin
+                      </Badge>
+                    </div>
                     <div>
                       <p className="text-muted-foreground mb-0.5">Member Since</p>
                       <p className="font-semibold">

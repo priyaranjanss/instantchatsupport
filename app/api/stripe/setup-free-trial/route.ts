@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
+import { jsonError, routeError } from "@/lib/api-route";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
     apiVersion: "2023-10-16",
@@ -15,57 +16,48 @@ export async function POST(request: NextRequest) {
     try {
         const user = await requireAuth(request);
 
-        // Check if trial is enabled
         const settings = await prisma.siteSettings.findFirst({
             orderBy: { createdAt: 'asc' },
             select: { trialEnabled: true }
         });
 
         if (settings && settings.trialEnabled === false) {
-            return NextResponse.json(
-                { error: "Free trial is currently disabled" },
-                { status: 403 }
-            );
+            return jsonError("Free trial is currently disabled", 403);
         }
-        // Check if user already has a subscription
+
         const existingSubscription = await prisma.subscription.findUnique({
             where: { userId: user.userId },
         });
 
         if (existingSubscription?.stripeCustomerId && existingSubscription.status !== "CANCELED") {
-            return NextResponse.json(
-                { error: "You already have an active subscription" },
-                { status: 400 }
-            );
+            return jsonError("You already have an active subscription", 400);
         }
 
-        // Create or get Stripe customer
         let customerId = existingSubscription?.stripeCustomerId;
 
         if (!customerId) {
             const customer = await stripe.customers.create({
                 email: user.email,
-                metadata: {
-                    userId: user.userId,
-                },
+                metadata: { userId: user.userId },
             });
             customerId = customer.id;
         }
 
-        // Create Checkout Session for FREE Trial (setup mode)
+        const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
+        // setup mode: collects the card without charging it
         const session = await stripe.checkout.sessions.create({
             customer: customerId,
             mode: "setup",
             payment_method_types: ["card"],
-            success_url: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/onboarding/complete?session_id={CHECKOUT_SESSION_ID}`,
-            cancel_url: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/onboarding/payment`,
+            success_url: `${appUrl}/onboarding/complete?session_id={CHECKOUT_SESSION_ID}`,
+            cancel_url: `${appUrl}/onboarding/payment`,
             metadata: {
                 userId: user.userId,
                 flow: "free_trial_setup",
             },
         });
 
-        // Update subscription (add stripeCustomerId)
         await prisma.subscription.upsert({
             where: { userId: user.userId },
             update: { stripeCustomerId: customerId },
@@ -78,11 +70,7 @@ export async function POST(request: NextRequest) {
         });
 
         return NextResponse.json({ url: session.url, sessionId: session.id });
-    } catch (error: any) {
-        console.error("Setup session error:", error);
-        return NextResponse.json(
-            { error: error.message || "Failed to create setup session" },
-            { status: 500 }
-        );
+    } catch (error) {
+        return routeError("Setup session error:", error, "Failed to create setup session");
     }
 }

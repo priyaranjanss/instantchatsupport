@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { jsonError, routeError } from "@/lib/api-route";
 
 export async function POST(
     request: NextRequest,
@@ -11,10 +12,7 @@ export async function POST(
         const { ticketId } = await params;
 
         if (!email || !name || !content) {
-            return NextResponse.json(
-                { error: "Email, name, and content are required" },
-                { status: 400 }
-            );
+            return jsonError("Email, name, and content are required", 400);
         }
 
         // Verify ticket ownership
@@ -27,10 +25,7 @@ export async function POST(
         });
 
         if (!ticket) {
-            return NextResponse.json(
-                { error: "Ticket not found or access denied" },
-                { status: 404 }
-            );
+            return jsonError("Ticket not found or access denied", 404);
         }
 
         const message = await prisma.chatbotTicketMessage.create({
@@ -42,11 +37,7 @@ export async function POST(
         });
 
         return NextResponse.json(message);
-    } catch (error: any) {
-        console.error("Error creating message:", error);
-        return NextResponse.json(
-            { error: error.message || "Failed to send message" },
-            { status: 500 }
-        );
+    } catch (error) {
+        return routeError("Error creating message:", error, "Failed to send message");
     }
 }

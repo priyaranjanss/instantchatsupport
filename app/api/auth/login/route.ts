@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { comparePassword, generateToken, hashPassword } from "@/lib/auth";
 import { apiErrorResponse } from "@/lib/api-errors";
+import { jsonError } from "@/lib/api-route";
 import { isSuperAdmin, normalizeEmail, normalizeRole, ROLES } from "@/lib/roles";
 import { findUserByEmail } from "@/lib/user-lookup";
 import { DEMO_ACCOUNT, isDemoEmail } from "@/lib/demo-credentials";
@@ -13,10 +14,7 @@ export async function POST(request: NextRequest) {
     const normalizedEmail = normalizeEmail(email || "");
 
     if (!normalizedEmail || !password) {
-      return NextResponse.json(
-        { error: "Email and password are required" },
-        { status: 400 }
-      );
+      return jsonError("Email and password are required", 400);
     }
 
     // 1) Demo admin — fixed credentials → /dashboard
@@ -83,10 +81,7 @@ export async function POST(request: NextRequest) {
     const user = await findUserByEmail(normalizedEmail);
 
     if (!user) {
-      return NextResponse.json(
-        { error: "Invalid email or password" },
-        { status: 401 }
-      );
+      return jsonError("Invalid email or password", 401);
     }
 
     if (user.isSuspended) {
@@ -111,10 +106,7 @@ export async function POST(request: NextRequest) {
 
     const isValidPassword = await comparePassword(password, user.password);
     if (!isValidPassword) {
-      return NextResponse.json(
-        { error: "Invalid email or password" },
-        { status: 401 }
-      );
+      return jsonError("Invalid email or password", 401);
     }
 
     const role = normalizeRole(user.role);

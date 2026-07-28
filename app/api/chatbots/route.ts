@@ -1,62 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
+import { routeError } from "@/lib/api-route";
 import { checkChatbotLimit } from "@/lib/subscription";
+import { mergeDomains } from "@/lib/utils";
 import { DEFAULT_CHATBOT_APPEARANCE, DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib/chatbot-defaults";
-
-/**
- * Extracts domain from websiteUrl and adds to domains array
- */
-function extractDomainFromUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
-  
-  try {
-    // Check URL format
-    let urlObj: URL;
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      urlObj = new URL(url);
-    } else {
-      // Add https if no protocol
-      urlObj = new URL(`https://${url}`);
-    }
-    
-    // Remove www. prefix
-    return urlObj.hostname.replace(/^www\./, '');
-  } catch {
-    // If URL cannot be parsed, treat as domain directly
-    return url.replace(/^www\./, '').replace(/^https?:\/\//, '');
-  }
-}
-
-/**
- * Merges websiteUrl with existing domains
- */
-function mergeDomains(websiteUrl: string | null | undefined, existingDomains: string[] = []): string[] {
-  const domainFromUrl = extractDomainFromUrl(websiteUrl);
-  
-  if (!domainFromUrl) {
-    return existingDomains;
-  }
-  
-  // Don't add domain if already in array
-  const normalizedExisting = existingDomains.map(d => {
-    try {
-      if (d.startsWith('http://') || d.startsWith('https://')) {
-        return new URL(d).hostname.replace(/^www\./, '');
-      }
-      return d.replace(/^www\./, '');
-    } catch {
-      return d.replace(/^www\./, '');
-    }
-  });
-  
-  if (normalizedExisting.includes(domainFromUrl)) {
-    return existingDomains; // Already exists, no change
-  }
-  
-  // Add new domain
-  return [...existingDomains, domainFromUrl];
-}
 
 // Get all chatbots for user
 export async function GET(request: NextRequest) {
@@ -65,20 +13,13 @@ export async function GET(request: NextRequest) {
 
     const chatbots = await prisma.chatbot.findMany({
       where: { userId: user.userId },
-      include: {
-        _count: {
-          select: { conversations: true },
-        },
-      },
+      include: { _count: { select: { conversations: true } } },
       orderBy: { createdAt: "desc" },
     });
 
     return NextResponse.json(chatbots);
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || "An error occurred" },
-      { status: error.message === "Unauthorized" ? 401 : 500 }
-    );
+  } catch (error) {
+    return routeError("Get chatbots error:", error, "An error occurred");
   }
 }
 
@@ -88,12 +29,10 @@ export async function POST(request: NextRequest) {
     const user = await requireAuth(request);
     const data = await request.json();
 
-    // Check chatbot limit
     const limitCheck = await checkChatbotLimit(user.userId);
-    
     if (!limitCheck.canCreate) {
       return NextResponse.json(
-        { 
+        {
           error: limitCheck.error || "You have reached your chatbot limit",
           limitInfo: {
             currentCount: limitCheck.currentCount,
@@ -105,47 +44,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // If websiteUrl exists, auto-add to domains
     const websiteUrl = data.websiteUrl || null;
-    const domains = mergeDomains(websiteUrl, data.domains);
 
     const chatbot = await prisma.chatbot.create({
       data: {
         userId: user.userId,
         name: data.name,
-        websiteUrl: websiteUrl,
+        websiteUrl,
         welcomeMessage: data.welcomeMessage || "Hello! How can I help you?",
         primaryColor: data.primaryColor || DEFAULT_CHATBOT_PRIMARY_COLOR,
         position: data.position || "bottom-right",
         aiEnabled: data.aiEnabled ?? true,
         aiModel: data.aiModel || "gpt-3.5-turbo",
         aiInstructions: data.aiInstructions || "You are a helpful customer support assistant.",
-        domains: domains,
+        domains: mergeDomains(websiteUrl, data.domains),
         appearanceSettings: data.appearanceSettings || DEFAULT_CHATBOT_APPEARANCE,
       },
     });
 
     return NextResponse.json(chatbot);
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || "Chatbot could not be created" },
-      { status: error.message === "Unauthorized" ? 401 : 500 }
-    );
+  } catch (error) {
+    return routeError("Create chatbot error:", error, "Chatbot could not be created");
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

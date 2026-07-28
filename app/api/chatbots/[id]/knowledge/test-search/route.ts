@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { semanticSearch, hybridSearch } from "@/lib/rag";
+import { jsonError } from "@/lib/api-route";
 
 /**
  * Test search endpoint for knowledge base
@@ -22,12 +23,7 @@ export async function POST(
       minSimilarity = 0.5 
     } = body;
 
-    if (!query || query.trim().length === 0) {
-      return NextResponse.json(
-        { error: "Query is required" },
-        { status: 400 }
-      );
-    }
+    if (!query || query.trim().length === 0) return jsonError("Query is required", 400);
 
     const chatbot = await prisma.chatbot.findFirst({
       where: {
@@ -36,12 +32,7 @@ export async function POST(
       },
     });
 
-    if (!chatbot) {
-      return NextResponse.json(
-        { error: "Chatbot not found" },
-        { status: 404 }
-      );
-    }
+    if (!chatbot) return jsonError("Chatbot not found", 404);
 
     console.log(`[Test Search] Chatbot: ${id}, Query: "${query}", Type: ${searchType}`);
 
@@ -195,4 +186,3 @@ export async function POST(
     );
   }
 }
-

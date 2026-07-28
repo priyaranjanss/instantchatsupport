@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
-import { prisma } from "@/lib/prisma";
 import checkoutNodeJssdk from '@paypal/checkout-server-sdk';
 import { client } from "@/lib/paypal";
+import { jsonError, routeError } from "@/lib/api-route";
 
 export async function POST(request: NextRequest) {
     try {
@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
         const { planName, price } = await request.json();
 
         if (!planName) {
-            return NextResponse.json({ error: "Plan name required" }, { status: 400 });
+            return jsonError("Plan name required", 400);
         }
 
         const requestBody = new checkoutNodeJssdk.orders.OrdersCreateRequest();
@@ -23,10 +23,7 @@ export async function POST(request: NextRequest) {
                     value: price.toString()
                 },
                 description: `${planName} Subscription`,
-                custom_id: JSON.stringify({
-                    userId: user.userId,
-                    planName: planName
-                })
+                custom_id: JSON.stringify({ userId: user.userId, planName })
             }]
         });
 
@@ -36,12 +33,7 @@ export async function POST(request: NextRequest) {
             id: (response.result as any).id,
             links: (response.result as any).links
         });
-
-    } catch (error: any) {
-        console.error("PayPal create order error:", error);
-        return NextResponse.json(
-            { error: error.message || "Failed to create PayPal order" },
-            { status: 500 }
-        );
+    } catch (error) {
+        return routeError("PayPal create order error:", error, "Failed to create PayPal order");
     }
 }

@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { createEmbedding, chunkText, chunkTextByTokens, getTokenCount } from "@/lib/embeddings";
+import { jsonError, routeError } from "@/lib/api-route";
+
+const findOwnedChatbot = (id: string, userId: string) =>
+  prisma.chatbot.findFirst({ where: { id, userId } });
 
 // Get all knowledge base entries for a chatbot
 export async function GET(
@@ -12,19 +16,9 @@ export async function GET(
     const { id } = await params;
     const user = await requireAuth(request);
 
-    const chatbot = await prisma.chatbot.findFirst({
-      where: {
-        id: id,
-        userId: user.userId,
-      },
-    });
+    const chatbot = await findOwnedChatbot(id, user.userId);
 
-    if (!chatbot) {
-      return NextResponse.json(
-        { error: "Chatbot not found" },
-        { status: 404 }
-      );
-    }
+    if (!chatbot) return jsonError("Chatbot not found", 404);
 
     const entries = await prisma.knowledgeBase.findMany({
       where: { chatbotId: id },
@@ -32,11 +26,8 @@ export async function GET(
     });
 
     return NextResponse.json(entries);
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || "Failed to fetch knowledge base" },
-      { status: error.message === "Unauthorized" ? 401 : 500 }
-    );
+  } catch (error) {
+    return routeError("[Knowledge Base GET] Error:", error, "Failed to fetch knowledge base");
   }
 }
 
@@ -50,19 +41,9 @@ export async function POST(
     const user = await requireAuth(request);
     const data = await request.json();
 
-    const chatbot = await prisma.chatbot.findFirst({
-      where: {
-        id: id,
-        userId: user.userId,
-      },
-    });
+    const chatbot = await findOwnedChatbot(id, user.userId);
 
-    if (!chatbot) {
-      return NextResponse.json(
-        { error: "Chatbot not found" },
-        { status: 404 }
-      );
-    }
+    if (!chatbot) return jsonError("Chatbot not found", 404);
 
     // Determine which embedding model to use
     // Priority: ENV (EMBEDDING_MODEL) > chatbot AI model detection > openai
@@ -146,12 +127,8 @@ export async function POST(
 
     // Return first entry if single, or all entries if chunked
     return NextResponse.json(entries.length === 1 ? entries[0] : { entries, chunked: true, count: entries.length });
-  } catch (error: any) {
-    console.error("[Knowledge Base] Error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to create knowledge base entry" },
-      { status: error.message === "Unauthorized" ? 401 : 500 }
-    );
+  } catch (error) {
+    return routeError("[Knowledge Base] Error:", error, "Failed to create knowledge base entry");
   }
 }
 
@@ -167,38 +144,18 @@ export async function PATCH(
     const entryId = searchParams.get("entryId");
     const data = await request.json();
 
-    if (!entryId) {
-      return NextResponse.json(
-        { error: "Entry ID is required" },
-        { status: 400 }
-      );
-    }
+    if (!entryId) return jsonError("Entry ID is required", 400);
 
-    const chatbot = await prisma.chatbot.findFirst({
-      where: {
-        id: id,
-        userId: user.userId,
-      },
-    });
+    const chatbot = await findOwnedChatbot(id, user.userId);
 
-    if (!chatbot) {
-      return NextResponse.json(
-        { error: "Chatbot not found" },
-        { status: 404 }
-      );
-    }
+    if (!chatbot) return jsonError("Chatbot not found", 404);
 
     // Get existing entry
     const existingEntry = await prisma.knowledgeBase.findUnique({
       where: { id: entryId },
     });
 
-    if (!existingEntry) {
-      return NextResponse.json(
-        { error: "Knowledge base entry not found" },
-        { status: 404 }
-      );
-    }
+    if (!existingEntry) return jsonError("Knowledge base entry not found", 404);
 
     // Check if content or title changed (need to re-create embedding)
     const contentChanged = data.title !== existingEntry.title || data.content !== existingEntry.content;
@@ -276,12 +233,8 @@ export async function PATCH(
     });
 
     return NextResponse.json(updatedEntry);
-  } catch (error: any) {
-    console.error("[Knowledge Base PATCH] Error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to update knowledge base entry" },
-      { status: error.message === "Unauthorized" ? 401 : 500 }
-    );
+  } catch (error) {
+    return routeError("[Knowledge Base PATCH] Error:", error, "Failed to update knowledge base entry");
   }
 }
 
@@ -296,62 +249,18 @@ export async function DELETE(
     const { searchParams } = new URL(request.url);
     const entryId = searchParams.get("entryId");
 
-    if (!entryId) {
-      return NextResponse.json(
-        { error: "Entry ID is required" },
-        { status: 400 }
-      );
-    }
+    if (!entryId) return jsonError("Entry ID is required", 400);
 
-    const chatbot = await prisma.chatbot.findFirst({
-      where: {
-        id: id,
-        userId: user.userId,
-      },
-    });
+    const chatbot = await findOwnedChatbot(id, user.userId);
 
-    if (!chatbot) {
-      return NextResponse.json(
-        { error: "Chatbot not found" },
-        { status: 404 }
-      );
-    }
+    if (!chatbot) return jsonError("Chatbot not found", 404);
 
     await prisma.knowledgeBase.delete({
       where: { id: entryId },
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || "Failed to delete knowledge base entry" },
-      { status: error.message === "Unauthorized" ? 401 : 500 }
-    );
+  } catch (error) {
+    return routeError("[Knowledge Base DELETE] Error:", error, "Failed to delete knowledge base entry");
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

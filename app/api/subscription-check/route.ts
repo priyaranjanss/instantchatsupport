@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
+import { jsonError } from "@/lib/api-route";
 import { prisma } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe-client";
 import { isDemoEmail } from "@/lib/demo-credentials";
@@ -56,10 +57,7 @@ export async function GET(request: NextRequest) {
           // Downgrade subscription to FREE plan
           subscription = await prisma.subscription.update({
             where: { id: subscription.id },
-            data: {
-              status: "CANCELED",
-              plan: "FREE",
-            },
+            data: { status: "CANCELED", plan: "FREE" },
           });
         }
       } catch (error) {
@@ -69,10 +67,7 @@ export async function GET(request: NextRequest) {
         if (subscription.status === "ACTIVE") {
           subscription = await prisma.subscription.update({
             where: { id: subscription.id },
-            data: {
-              status: "CANCELED",
-              plan: "FREE",
-            },
+            data: { status: "CANCELED", plan: "FREE" },
           });
         }
       }
@@ -128,9 +123,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("Subscription check error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to check subscription" },
-      { status: 401 }
-    );
+    // Always 401 so the client re-authenticates rather than showing a hard failure.
+    return jsonError(error.message || "Failed to check subscription", 401);
   }
 }

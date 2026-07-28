@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendVerificationEmail } from "@/lib/email";
 import { apiErrorResponse } from "@/lib/api-errors";
+import { jsonError } from "@/lib/api-route";
 import { findUserByEmail } from "@/lib/user-lookup";
 import crypto from "crypto";
 
@@ -10,13 +11,9 @@ export async function POST(request: NextRequest) {
     const { email } = await request.json();
 
     if (!email) {
-      return NextResponse.json(
-        { error: "Email is required" },
-        { status: 400 }
-      );
+      return jsonError("Email is required", 400);
     }
 
-    // Find user by email
     const user = await findUserByEmail(email);
 
     if (!user) {
@@ -27,43 +24,37 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Check if email is already verified
     if (user.emailVerified) {
-      return NextResponse.json(
-        { error: "Email is already verified" },
-        { status: 400 }
-      );
+      return jsonError("Email is already verified", 400);
     }
 
-    // Rate limiting: Check if email was sent recently (within last 5 minutes)
-    // emailVerificationExpires is set to 24 hours after email is sent
-    // So if expires is more than 23 hours 55 minutes away, email was sent less than 5 minutes ago
+    // Rate limiting: emailVerificationExpires is set to 24 hours after an email is
+    // sent, so a remaining lifetime above 23h55m means the last send was <5 min ago.
     const now = new Date();
     const fiveMinutesInMs = 5 * 60 * 1000;
     const twentyFourHoursInMs = 24 * 60 * 60 * 1000;
-    
+
     if (user.emailVerificationExpires) {
       const timeUntilExpiry = user.emailVerificationExpires.getTime() - now.getTime();
       const timeSinceEmailSent = twentyFourHoursInMs - timeUntilExpiry;
-      
+
       if (timeSinceEmailSent < fiveMinutesInMs) {
-        const timeRemaining = Math.ceil((fiveMinutesInMs - timeSinceEmailSent) / 1000 / 60);
+        const waitMs = fiveMinutesInMs - timeSinceEmailSent;
+        const timeRemaining = Math.ceil(waitMs / 1000 / 60);
         return NextResponse.json(
-          { 
+          {
             error: `Please wait ${timeRemaining} minute${timeRemaining > 1 ? 's' : ''} before requesting another verification email.`,
-            retryAfter: Math.ceil((fiveMinutesInMs - timeSinceEmailSent) / 1000) // seconds
+            retryAfter: Math.ceil(waitMs / 1000) // seconds
           },
           { status: 429 }
         );
       }
     }
 
-    // Generate new verification token
     const verificationToken = crypto.randomBytes(32).toString("hex");
     const verificationExpires = new Date();
-    verificationExpires.setHours(verificationExpires.getHours() + 24); // 24 hours
+    verificationExpires.setHours(verificationExpires.getHours() + 24);
 
-    // Update user with new token
     await prisma.user.update({
       where: { id: user.id },
       data: {
@@ -72,7 +63,6 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Send verification email
     try {
       const emailResult = await sendVerificationEmail(user.email, user.name, verificationToken);
       return NextResponse.json({
@@ -90,4 +80,3 @@ export async function POST(request: NextRequest) {
     return apiErrorResponse(error, "Failed to resend verification email");
   }
 }
-

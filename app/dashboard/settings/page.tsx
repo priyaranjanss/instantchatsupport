@@ -313,13 +313,14 @@ function SettingsContent() {
                         {subscription.plan === "FREE" && "Free Plan"}
                       </h3>
                       <Badge
-                        variant={subscription.status === "ACTIVE" ? "default" : "outline"}
-                        className={subscription.status === "ACTIVE" ? "bg-green-500" : ""}
+                        variant="outline"
+                        className={
+                          subscription.status === "ACTIVE"
+                            ? "border-transparent bg-green-200 text-green-800 font-medium"
+                            : ""
+                        }
                       >
-                        {subscription.status === "ACTIVE" && "Active"}
-                        {subscription.status === "TRIALING" && "Trial"}
-                        {subscription.status === "PAST_DUE" && "Past Due"}
-                        {subscription.status === "CANCELED" && "Canceled"}
+                        {subscription.status}
                       </Badge>
                     </div>
                     <p className="text-sm text-muted-foreground">

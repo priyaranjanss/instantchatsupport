@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getDefaultSiteName, resolveSiteName } from "@/lib/brand";
 import { requireSuperAdmin } from "@/lib/middleware";
+import { routeError } from "@/lib/api-route";
 
 // Public endpoint - returns non-sensitive site settings
 export async function GET() {
@@ -122,17 +123,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ success: true, settings });
-  } catch (error: any) {
-    if (error?.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    if (error?.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-    console.error("Error updating site settings:", error);
-    return NextResponse.json(
-      { error: "Failed to update settings" },
-      { status: 500 }
-    );
+  } catch (error) {
+    return routeError("Error updating site settings:", error, "Failed to update settings");
   }
 }

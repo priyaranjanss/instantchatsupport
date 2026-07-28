@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import pdf from "pdf-parse";
 import mammoth from "mammoth";
+import { jsonError, routeError } from "@/lib/api-route";
 
 export async function POST(req: NextRequest) {
     try {
@@ -9,10 +10,7 @@ export async function POST(req: NextRequest) {
         const file = formData.get("file") as File;
 
         if (!file) {
-            return NextResponse.json(
-                { error: "No file provided" },
-                { status: 400 }
-            );
+            return jsonError("No file provided", 400);
         }
 
         const arrayBuffer = await file.arrayBuffer();
@@ -44,10 +42,7 @@ export async function POST(req: NextRequest) {
         ) {
             text = buffer.toString("utf-8");
         } else {
-            return NextResponse.json(
-                { error: "Unsupported file type. Allowed: PDF, DOCX, TXT, MD" },
-                { status: 400 }
-            );
+            return jsonError("Unsupported file type. Allowed: PDF, DOCX, TXT, MD", 400);
         }
 
         // Clean up text (optional - remove excessive newlines)
@@ -58,10 +53,6 @@ export async function POST(req: NextRequest) {
             filename: file.name
         });
     } catch (error) {
-        console.error("Error parsing document:", error);
-        return NextResponse.json(
-            { error: "Failed to parse document" },
-            { status: 500 }
-        );
+        return routeError("Error parsing document:", error, "Failed to parse document");
     }
 }

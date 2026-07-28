@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe-client";
 import { assertCronAuthorized } from "@/lib/cron-auth";
+import { routeError } from "@/lib/api-route";
 
 // For Vercel cron job
 export async function GET(request: NextRequest) {
@@ -90,33 +91,11 @@ export async function GET(request: NextRequest) {
       updatedCount: updatedSubscriptions.length,
       updatedSubscriptions,
     });
-  } catch (error: any) {
-    console.error("Check expired subscriptions error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to check expired subscriptions" },
-      { status: 500 }
+  } catch (error) {
+    return routeError(
+      "Check expired subscriptions error:",
+      error,
+      "Failed to check expired subscriptions"
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
