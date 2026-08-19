@@ -1,4 +1,4 @@
-type PlanKey = "STARTER" | "PROFESSIONAL" | "ENTERPRISE";
+type PlanKey = "FREE" | "STARTER" | "PROFESSIONAL" | "ENTERPRISE";
 
 export type { PlanKey };
 
@@ -20,6 +20,20 @@ export type PlanConfig = {
 export type SubscriptionPlansConfig = Record<PlanKey, PlanConfig>;
 
 export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
+  FREE: {
+    price: 0,
+    features: ["1 Chatbot", "50 Conversations/month", "Basic AI"],
+    stripePriceId: "",
+    name: "Free",
+    description: "Get started with basic features",
+    limits: {
+      maxChatbots: 1,
+      maxConversationsPerMonth: 50,
+      maxMessagesPerConversation: 100,
+      maxAiResponsesPerMonth: 200,
+      maxLeadsPerMonth: 25,
+    },
+  },
   STARTER: {
     price: 29,
     features: ["Advanced AI", "Live Support", "Basic Reports"],
@@ -66,7 +80,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
 
 export function mergeSubscriptionPlans(raw: unknown): SubscriptionPlansConfig {
   const source = raw as Partial<SubscriptionPlansConfig> | null | undefined;
-  return (["STARTER", "PROFESSIONAL", "ENTERPRISE"] as const).reduce((acc, key) => {
+  return (["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"] as const).reduce((acc, key) => {
     acc[key] = {
       ...DEFAULT_SUBSCRIPTION_PLANS[key],
       ...source?.[key],

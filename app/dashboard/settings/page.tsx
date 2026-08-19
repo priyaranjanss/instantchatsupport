@@ -33,6 +33,7 @@ interface SubscriptionPlan {
 }
 
 interface PlansData {
+  FREE?: SubscriptionPlan;
   STARTER?: SubscriptionPlan;
   PROFESSIONAL?: SubscriptionPlan;
   ENTERPRISE?: SubscriptionPlan;
@@ -49,8 +50,6 @@ function SettingsContent() {
   });
   const [loading, setLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
-  const [plans, setPlans] = useState<PlansData>({});
-  const [plansLoading, setPlansLoading] = useState(true);
   const [selectedPlan, setSelectedPlan] = useState<string>("STARTER");
   const [globalPriceIds, setGlobalPriceIds] = useState<Record<string, string>>({});
   const [paymentMethod, setPaymentMethod] = useState<"STRIPE" | "PAYPAL">("STRIPE");
@@ -106,7 +105,6 @@ function SettingsContent() {
       try {
         const payload = JSON.parse(atob(token.split(".")[1]));
         fetchSubscription();
-        fetchPlans();
       } catch (error) {
         console.error("Token parse error:", error);
         setLoading(false);
@@ -115,41 +113,6 @@ function SettingsContent() {
       setLoading(false);
     }
   }, []);
-
-  const fetchPlans = async () => {
-    try {
-      const token = localStorage.getItem("token");
-
-      // Fetch subscription plans from database (with Stripe Price IDs)
-      const response = await fetch("/api/subscription-plans", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data.subscriptionPlans) {
-          // Map the data to our PlansData structure
-          const plansData: PlansData = {};
-          if (data.subscriptionPlans.STARTER) plansData.STARTER = data.subscriptionPlans.STARTER;
-          if (data.subscriptionPlans.PROFESSIONAL) plansData.PROFESSIONAL = data.subscriptionPlans.PROFESSIONAL;
-          if (data.subscriptionPlans.ENTERPRISE) plansData.ENTERPRISE = data.subscriptionPlans.ENTERPRISE;
-
-          setPlans(plansData);
-
-          // Also check for global stripe price IDs if returned
-          if (data.stripePriceIds) {
-            setGlobalPriceIds(data.stripePriceIds);
-          }
-        }
-      }
-    } catch (error) {
-      console.error("Error fetching plans:", error);
-    } finally {
-      setPlansLoading(false);
-    }
-  };
 
   const fetchSubscription = async () => {
     try {
@@ -268,14 +231,12 @@ function SettingsContent() {
     }
   };
 
-  // Default plans if API doesn't return data
-  const defaultPlans: PlansData = {
+  const displayPlans: PlansData = {
+    FREE: { price: 0, features: ["1 Chatbot", "50 Conversations/month", "Basic AI"], name: "FREE", limits: { maxChatbots: 1, maxConversationsPerMonth: 50, maxMessagesPerConversation: 100, maxAiResponsesPerMonth: 200, maxLeadsPerMonth: 25 } },
     STARTER: { price: 29, features: ["Advanced AI", "Live Support", "Basic Reports"], name: "STARTER", limits: { maxChatbots: 3, maxConversationsPerMonth: 500, maxMessagesPerConversation: 500, maxAiResponsesPerMonth: 2000, maxLeadsPerMonth: 250 } },
     PROFESSIONAL: { price: 79, features: ["Premium AI", "Priority Support", "Advanced Reports", "Custom Training"], name: "PROFESSIONAL", limits: { maxChatbots: 10, maxConversationsPerMonth: 2000, maxMessagesPerConversation: 1000, maxAiResponsesPerMonth: 10000, maxLeadsPerMonth: 1000 } },
     ENTERPRISE: { price: 199, features: ["Custom AI Model", "VIP Support", "API Access", "Custom Integration"], name: "ENTERPRISE", limits: { maxChatbots: -1, maxConversationsPerMonth: -1, maxMessagesPerConversation: -1, maxAiResponsesPerMonth: -1, maxLeadsPerMonth: -1 } },
   };
-
-  const displayPlans = Object.keys(plans).length > 0 ? plans : defaultPlans;
 
   const paypalInitialOptions = {
     clientId: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || "sb", // "sb" for sandbox
@@ -327,7 +288,7 @@ function SettingsContent() {
                       {subscription.plan === "STARTER" && "3 Chatbots • 500 Conversations/month"}
                       {subscription.plan === "PROFESSIONAL" && "10 Chatbots • 2,000 Conversations/month"}
                       {subscription.plan === "ENTERPRISE" && "Unlimited Chatbots • Unlimited Conversations"}
-                      {subscription.plan === "FREE" && "1 Chatbot • 50 Conversations/month • 200 AI Responses/month"}
+                      {subscription.plan === "FREE" && "1 Chatbot • 50 Conversations/month • 200 AI Responses/month • 25 Leads/month"}
                     </p>
                     {subscription.currentPeriodEnd && (
                       <p className="text-xs text-muted-foreground mt-2">

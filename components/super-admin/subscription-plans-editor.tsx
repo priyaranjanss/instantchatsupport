@@ -39,8 +39,8 @@ export default function SubscriptionPlansEditor({ settings, onChange }: Props) {
     <div className="space-y-6 sm:space-y-8">
       <div className="space-y-4 rounded-lg border-2 border-primary/20 bg-brand-mesh p-4 sm:p-6">
         <div className="border-b border-primary/20 pb-3 sm:pb-4">
-          <h3 className="text-lg font-bold sm:text-xl">Free Trial Configuration</h3>
-          <p className="mt-1 text-xs text-primary sm:text-sm">
+          <h3 className="text-base font-bold sm:text-lg">Free Trial Configuration</h3>
+          <p className="mt-1 text-[11px] text-primary sm:text-xs">
             Configure trial duration and reminder settings for new subscriptions
           </p>
         </div>
@@ -52,7 +52,7 @@ export default function SubscriptionPlansEditor({ settings, onChange }: Props) {
               onChange={(e) => onChange({ ...settings, trialEnabled: e.target.checked })}
               className="h-4 w-4"
             />
-            <span className="text-sm">Enable free trial</span>
+            <span className="text-xs">Enable free trial</span>
           </label>
           <div className="space-y-2">
             <Label htmlFor="trial-days">Trial Duration (Days)</Label>
@@ -75,7 +75,7 @@ export default function SubscriptionPlansEditor({ settings, onChange }: Props) {
               onChange={(e) => onChange({ ...settings, trialReminderEnabled: e.target.checked })}
               className="h-4 w-4"
             />
-            <span className="text-sm">Send trial reminder emails</span>
+            <span className="text-xs">Send trial reminder emails</span>
           </label>
           <div className="space-y-2">
             <Label htmlFor="reminder-days">Reminder Timing (Days)</Label>
@@ -104,7 +104,7 @@ export default function SubscriptionPlansEditor({ settings, onChange }: Props) {
             key={plan}
             className="space-y-4 rounded-lg border-2 bg-muted/20 p-4 sm:space-y-6 sm:p-6"
           >
-            <h3 className="border-b pb-3 text-lg font-bold sm:pb-4 sm:text-xl">{plan} Plan</h3>
+            <h3 className="border-b pb-3 text-base font-bold sm:pb-4 sm:text-lg">{plan} Plan</h3>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-2">
@@ -128,7 +128,7 @@ export default function SubscriptionPlansEditor({ settings, onChange }: Props) {
               <div className="space-y-2">
                 <Label htmlFor={`${plan}-price`}>Monthly Price (USD)</Label>
                 <div className="flex items-center gap-2">
-                  <span className="text-lg font-semibold">$</span>
+                  <span className="text-base font-semibold">$</span>
                   <Input
                     id={`${plan}-price`}
                     type="number"

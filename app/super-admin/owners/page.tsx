@@ -145,7 +145,7 @@ export default function OwnersPage() {
     >
       <SuperAdminPageBody>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-lg sm:text-xl font-semibold tracking-tight">
+          <h2 className="text-base sm:text-lg font-semibold tracking-tight">
             All Super Admins ({total})
           </h2>
           <div className="relative w-full sm:w-64">
@@ -166,12 +166,12 @@ export default function OwnersPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b">
-                <th className="text-center p-3 text-sm font-semibold text-muted-foreground w-12">#</th>
-                <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Name</th>
-                <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Email</th>
-                <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Role</th>
-                <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Member Since</th>
-                <th className="text-right p-3 text-sm font-semibold text-muted-foreground w-16">Actions</th>
+                <th className="text-center p-3 text-xs font-semibold text-muted-foreground w-12">#</th>
+                <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Name</th>
+                <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Email</th>
+                <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Role</th>
+                <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Member Since</th>
+                <th className="text-right p-3 text-xs font-semibold text-muted-foreground w-16">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -192,7 +192,7 @@ export default function OwnersPage() {
                         </div>
                       </td>
                       <td className="p-3">
-                        <span className="font-semibold text-sm">
+                        <span className="font-semibold text-xs">
                           {owner.name || owner.email}
                           {isYou && (
                             <span className="ml-2 text-[10px] font-medium uppercase tracking-wide text-brand-blue">
@@ -202,7 +202,7 @@ export default function OwnersPage() {
                         </span>
                       </td>
                       <td className="p-3">
-                        <span className="text-sm text-muted-foreground">{owner.email}</span>
+                        <span className="text-xs text-muted-foreground">{owner.email}</span>
                       </td>
                       <td className="p-3">
                         <Badge variant="destructive" className="gap-1">
@@ -211,7 +211,7 @@ export default function OwnersPage() {
                         </Badge>
                       </td>
                       <td className="p-3">
-                        <span className="text-sm font-semibold">
+                        <span className="text-xs font-semibold">
                           {new Date(owner.createdAt).toLocaleDateString()}
                         </span>
                       </td>
@@ -257,7 +257,7 @@ export default function OwnersPage() {
                       {owner.name?.[0]?.toUpperCase() || owner.email[0].toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-sm">
+                      <p className="font-semibold text-xs">
                         {owner.name || owner.email}
                         {isYou && (
                           <span className="ml-2 text-[10px] font-medium uppercase tracking-wide text-brand-blue">You</span>
@@ -285,7 +285,7 @@ export default function OwnersPage() {
                   </div>
 
                   {/* Email, Role, Member Since grid */}
-                  <div className="grid grid-cols-3 gap-3 pt-2 border-t text-xs">
+                    <div className="grid grid-cols-3 gap-3 pt-2 border-t text-[11px]">
                     <div>
                       <p className="text-muted-foreground mb-0.5">Email</p>
                       <p className="font-semibold truncate">{owner.email}</p>
@@ -312,7 +312,7 @@ export default function OwnersPage() {
 
         {totalPages > 1 && (
           <div className="flex items-center justify-between pt-4 border-t">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Page {page} of {totalPages}
             </p>
             <div className="flex gap-2">

@@ -456,16 +456,16 @@ export default function AdminNotificationsPage() {
           <TabsList className="grid h-auto w-full grid-cols-2 gap-0.5 rounded-xl border border-gray-200 bg-white p-0.5">
             <TabsTrigger
               value="send"
-              className="inline-flex w-full items-center justify-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium shadow-none transition-colors text-gray-700 hover:bg-gray-100 hover:text-gray-900 data-[state=active]:bg-none data-[state=active]:bg-brand-blue/10 data-[state=active]:from-transparent data-[state=active]:to-transparent data-[state=active]:text-brand-blue-dark data-[state=active]:shadow-none"
+              className="inline-flex w-full items-center justify-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium shadow-none transition-colors text-gray-700 hover:bg-gray-100 hover:text-gray-900 data-[state=active]:bg-none data-[state=active]:bg-brand-blue/10 data-[state=active]:from-transparent data-[state=active]:to-transparent data-[state=active]:text-brand-blue-dark data-[state=active]:shadow-none"
             >
-              <Send className="h-[18px] w-[18px] shrink-0" />
+              <Send className="h-3.5 w-3.5 shrink-0" />
               <span>Send Notification</span>
             </TabsTrigger>
             <TabsTrigger
               value="templates"
-              className="inline-flex w-full items-center justify-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium shadow-none transition-colors text-gray-700 hover:bg-gray-100 hover:text-gray-900 data-[state=active]:bg-none data-[state=active]:bg-brand-blue/10 data-[state=active]:from-transparent data-[state=active]:to-transparent data-[state=active]:text-brand-blue-dark data-[state=active]:shadow-none"
+              className="inline-flex w-full items-center justify-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium shadow-none transition-colors text-gray-700 hover:bg-gray-100 hover:text-gray-900 data-[state=active]:bg-none data-[state=active]:bg-brand-blue/10 data-[state=active]:from-transparent data-[state=active]:to-transparent data-[state=active]:text-brand-blue-dark data-[state=active]:shadow-none"
             >
-              <FileText className="h-[18px] w-[18px] shrink-0" />
+              <FileText className="h-3.5 w-3.5 shrink-0" />
               <span>Manage Templates</span>
             </TabsTrigger>
           </TabsList>
@@ -476,12 +476,12 @@ export default function AdminNotificationsPage() {
               {/* Template Selection (Optional) */}
               <section className="space-y-3 sm:space-y-4">
                 <div>
-                  <h2 className="flex items-center gap-2 text-lg font-semibold">
-                    <FileText className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <h2 className="flex items-center gap-2 text-base font-semibold">
+                    <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     <span className="hidden sm:inline">Select Template (Optional)</span>
                     <span className="sm:hidden">Templates</span>
                   </h2>
-                  <p className="mt-0.5 text-sm text-muted-foreground">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     Pick a template to prefill the form
                   </p>
                 </div>
@@ -501,7 +501,7 @@ export default function AdminNotificationsPage() {
 
                 <div className="max-h-[300px] sm:max-h-[500px] overflow-y-auto divide-y border-t border-gray-200">
                   {templates.length === 0 ? (
-                    <p className="text-xs sm:text-sm text-muted-foreground text-center py-6 sm:py-8">
+                    <p className="text-[11px] sm:text-xs text-muted-foreground text-center py-6 sm:py-8">
                       No templates available
                     </p>
                   ) : (
@@ -515,13 +515,13 @@ export default function AdminNotificationsPage() {
                         }`}
                         onClick={() => applyTemplate(template)}
                       >
-                        <h4 className="font-semibold text-xs sm:text-sm">{template.name}</h4>
+                        <h4 className="font-semibold text-[11px] sm:text-xs">{template.name}</h4>
                         {template.category && (
                           <Badge variant="outline" className="mt-1 text-[10px] sm:text-xs">
                             {template.category}
                           </Badge>
                         )}
-                        <p className="text-[10px] sm:text-xs text-muted-foreground line-clamp-2 mt-1">{template.title}</p>
+                        <p className="text-[10px] sm:text-[11px] text-muted-foreground line-clamp-2 mt-1">{template.title}</p>
                       </div>
                     ))
                   )}
@@ -531,16 +531,16 @@ export default function AdminNotificationsPage() {
               {/* Notification Form */}
               <section className="lg:col-span-2 space-y-3 sm:space-y-4 lg:border-l lg:border-gray-200 lg:pl-6">
                 <div>
-                  <h2 className="flex items-center gap-2 text-lg font-semibold">
-                    <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <h2 className="flex items-center gap-2 text-base font-semibold">
+                    <Bell className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     Notification Details
                   </h2>
-                  <p className="mt-0.5 text-sm text-muted-foreground">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     Compose and send a notification
                   </p>
                 </div>
                 <div>
-                  <Label htmlFor="title" className="text-sm">Title *</Label>
+                  <Label htmlFor="title" className="text-xs">Title *</Label>
                   <Input
                     id="title"
                     value={notification.title}
@@ -554,7 +554,7 @@ export default function AdminNotificationsPage() {
 
                 <div>
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
-                    <Label htmlFor="message" className="text-sm">Message *</Label>
+                    <Label htmlFor="message" className="text-xs">Message *</Label>
                     <div className="flex gap-1 flex-wrap">
                       {AVAILABLE_VARIABLES.map((variable) => (
                         <Button
@@ -582,7 +582,7 @@ export default function AdminNotificationsPage() {
                     rows={6}
                     className="text-sm sm:text-base"
                   />
-                  <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">
+                  <p className="text-[10px] text-muted-foreground mt-1">
                     Click variable buttons above to insert them into your message
                   </p>
                 </div>
@@ -603,7 +603,7 @@ export default function AdminNotificationsPage() {
                       }}
                       className="rounded"
                     />
-                    <Label htmlFor="sendToAll" className="cursor-pointer flex-1 text-sm">
+                    <Label htmlFor="sendToAll" className="cursor-pointer flex-1 text-xs">
                       Send to all users
                     </Label>
                   </div>
@@ -612,7 +612,7 @@ export default function AdminNotificationsPage() {
                     <div className="space-y-3 sm:space-y-4">
                       {/* User Search and Selection */}
                       <div>
-                        <Label htmlFor="userSearch" className="text-sm">Search and Select Users</Label>
+                        <Label htmlFor="userSearch" className="text-xs">Search and Select Users</Label>
                         <div className="relative">
                           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
                           <Input
@@ -628,11 +628,11 @@ export default function AdminNotificationsPage() {
                         {userSearchQuery.trim().length > 0 && (
                           <div className="mt-2 border-t border-gray-200 max-h-60 overflow-y-auto">
                             {loadingUsers ? (
-                              <div className="p-4 text-center text-sm text-muted-foreground">
+                              <div className="p-4 text-center text-[11px] text-muted-foreground">
                                 Searching...
                               </div>
                             ) : availableUsers.length === 0 ? (
-                              <div className="p-4 text-center text-sm text-muted-foreground">
+                              <div className="p-4 text-center text-[11px] text-muted-foreground">
                                 No users found
                               </div>
                             ) : (
@@ -657,8 +657,8 @@ export default function AdminNotificationsPage() {
                                     >
                                       <div className="flex items-center justify-between">
                                         <div className="flex-1">
-                                          <p className="font-medium text-sm">{user.name || "No name"}</p>
-                                          <p className="text-xs text-muted-foreground">{user.email}</p>
+                                          <p className="font-medium text-xs">{user.name || "No name"}</p>
+                                          <p className="text-[11px] text-muted-foreground">{user.email}</p>
                                         </div>
                                         {isSelected && (
                                           <CheckCircle className="h-5 w-5 text-primary" />
@@ -675,7 +675,7 @@ export default function AdminNotificationsPage() {
                         {/* Selected Users */}
                         {selectedUsers.length > 0 && (
                           <div className="mt-2">
-                            <p className="text-sm font-medium mb-2">
+                            <p className="text-xs font-medium mb-2">
                               Selected Users ({selectedUsers.length})
                             </p>
                             <div className="flex flex-wrap gap-2">
@@ -736,7 +736,7 @@ export default function AdminNotificationsPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-size-page-title">Notification Templates</h2>
-                <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+                <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">
                   Create and manage notification templates
                 </p>
               </div>
@@ -766,7 +766,7 @@ export default function AdminNotificationsPage() {
               {templates.length === 0 ? (
                 <div className="py-8 sm:py-12 text-center">
                   <FileText className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-3 sm:mb-4 text-muted-foreground" />
-                  <p className="text-sm sm:text-base text-muted-foreground mb-3 sm:mb-4">No templates yet</p>
+                  <p className="text-xs sm:text-base text-muted-foreground mb-3 sm:mb-4">No templates yet</p>
                   <Button onClick={() => setIsTemplateDialogOpen(true)}>
                     <Plus className="mr-2 h-4 w-4" />
                     Create Your First Template
@@ -777,7 +777,7 @@ export default function AdminNotificationsPage() {
                   <div key={template.id} className="py-4 sm:py-5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1 min-w-0">
-                        <h3 className="text-base sm:text-lg font-semibold truncate">{template.name}</h3>
+                        <h3 className="text-sm sm:text-base font-semibold truncate">{template.name}</h3>
                         {template.category && (
                           <Badge variant="outline" className="mt-1.5 sm:mt-2 text-xs">
                             {template.category}
@@ -806,12 +806,12 @@ export default function AdminNotificationsPage() {
                         </Button>
                       </div>
                     </div>
-                    <p className="text-xs sm:text-sm font-medium mb-1 mt-2">{template.title}</p>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground line-clamp-3 mb-2 sm:mb-3">
+                    <p className="text-[11px] sm:text-xs font-medium mb-1 mt-2">{template.title}</p>
+                    <p className="text-[10px] sm:text-[11px] text-muted-foreground line-clamp-3 mb-2 sm:mb-3">
                       {template.message}
                     </p>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] sm:text-xs text-muted-foreground">
+                      <span className="text-[10px] sm:text-[11px] text-muted-foreground">
                         Used {template.usageCount} time{template.usageCount !== 1 ? "s" : ""}
                       </span>
                       <Button

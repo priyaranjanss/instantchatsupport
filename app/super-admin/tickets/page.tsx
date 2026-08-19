@@ -390,31 +390,31 @@ export default function AdminTicketsPage() {
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 border-b border-gray-200 pb-4">
             <div>
               <div className="text-size-stat">{stats.total}</div>
-              <div className="text-sm text-muted-foreground">Total</div>
+              <div className="text-xs text-muted-foreground">Total</div>
             </div>
             <div>
               <div className="text-size-stat text-blue-600">{stats.open}</div>
-              <div className="text-sm text-muted-foreground">Open</div>
+              <div className="text-xs text-muted-foreground">Open</div>
             </div>
             <div>
               <div className="text-size-stat text-yellow-600">{stats.inProgress}</div>
-              <div className="text-sm text-muted-foreground">In Progress</div>
+              <div className="text-xs text-muted-foreground">In Progress</div>
             </div>
             <div>
               <div className="text-size-stat text-orange-600">{stats.waitingResponse}</div>
-              <div className="text-sm text-muted-foreground">Waiting Response</div>
+              <div className="text-xs text-muted-foreground">Waiting Response</div>
             </div>
             <div>
               <div className="text-size-stat text-green-600">{stats.resolved}</div>
-              <div className="text-sm text-muted-foreground">Resolved</div>
+              <div className="text-xs text-muted-foreground">Resolved</div>
             </div>
             <div>
               <div className="text-size-stat text-gray-600">{stats.closed}</div>
-              <div className="text-sm text-muted-foreground">Closed</div>
+              <div className="text-xs text-muted-foreground">Closed</div>
             </div>
             <div>
               <div className="text-size-stat text-red-600">{stats.unassigned}</div>
-              <div className="text-sm text-muted-foreground">Unassigned</div>
+              <div className="text-xs text-muted-foreground">Unassigned</div>
             </div>
           </div>
         )}
@@ -495,7 +495,7 @@ export default function AdminTicketsPage() {
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
-                      <h3 className="font-semibold text-lg">{ticket.title}</h3>
+                      <h3 className="font-semibold text-base">{ticket.title}</h3>
                       <Badge className={getStatusColor(ticket.status)}>
                         {ticket.status}
                       </Badge>
@@ -503,10 +503,10 @@ export default function AdminTicketsPage() {
                         {ticket.priority}
                       </Badge>
                     </div>
-                    <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
+                    <p className="text-xs text-muted-foreground line-clamp-2 mb-3">
                       {ticket.description}
                     </p>
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                    <div className="flex items-center gap-4 text-[11px] text-muted-foreground">
                       <div className="flex items-center gap-1">
                         <User className="h-4 w-4" />
                         {ticket.user.name || ticket.user.email}
@@ -590,7 +590,7 @@ export default function AdminTicketsPage() {
               {/* Ticket Info */}
               <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground">Status</label>
+                  <label className="text-xs font-medium text-muted-foreground">Status</label>
                   <Select
                     value={selectedTicket.status}
                     onValueChange={(value) => handleStatusChange(selectedTicket.id, value)}
@@ -608,7 +608,7 @@ export default function AdminTicketsPage() {
                   </Select>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground">Priority</label>
+                  <label className="text-xs font-medium text-muted-foreground">Priority</label>
                   <Select
                     value={selectedTicket.priority}
                     onValueChange={(value) => handlePriorityChange(selectedTicket.id, value)}
@@ -625,7 +625,7 @@ export default function AdminTicketsPage() {
                   </Select>
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground">Category</label>
+                  <label className="text-xs font-medium text-muted-foreground">Category</label>
                   <Select
                     value={selectedTicket.category}
                     onValueChange={(value) => handleCategoryChange(selectedTicket.id, value)}
@@ -646,13 +646,13 @@ export default function AdminTicketsPage() {
               </div>
 
               <div>
-                <label className="text-sm font-medium text-muted-foreground">Description</label>
-                <p className="text-sm mt-1 p-3 bg-muted rounded-lg">{selectedTicket.description}</p>
+                <label className="text-xs font-medium text-muted-foreground">Description</label>
+                <p className="text-xs mt-1 p-3 bg-muted rounded-lg">{selectedTicket.description}</p>
               </div>
 
               {/* Messages */}
               <div>
-                <label className="text-sm font-medium text-muted-foreground mb-2 block">
+                <label className="text-xs font-medium text-muted-foreground mb-2 block">
                   Messages
                 </label>
                 <div className="space-y-3 max-h-96 overflow-y-auto p-4 bg-muted/50 rounded-lg">
@@ -674,7 +674,7 @@ export default function AdminTicketsPage() {
                           {formatDistanceToNow(new Date(message.createdAt), { addSuffix: true })}
                         </span>
                       </div>
-                      <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                      <p className="text-xs whitespace-pre-wrap">{message.content}</p>
                       {message.fileUrl && (
                         <a
                           href={message.fileUrl}
@@ -700,7 +700,7 @@ export default function AdminTicketsPage() {
                     onChange={(e) => setIsInternal(e.target.checked)}
                     className="rounded"
                   />
-                  <label htmlFor="internal" className="text-sm">
+                  <label htmlFor="internal" className="text-xs">
                     Internal message (only admins can see)
                   </label>
                 </div>

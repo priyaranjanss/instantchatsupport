@@ -41,6 +41,7 @@ model User {
   loginAttempts            LoginAttempt[]
   notifications            Notification[]
   subscription             Subscription?
+  paymentSessions          PaymentSession[]
   assignedTickets          Ticket[]       @relation("AssignedTickets")
   tickets                  Ticket[]
   workflows                Workflow[]
@@ -64,6 +65,8 @@ model Subscription {
   updatedAt            DateTime           @updatedAt
   paypalSubscriptionId String?
   paypalCustomerId     String?
+  billingCountry       String?
+  billingAddress       String?
   user                 User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([stripeCustomerId])
@@ -362,6 +365,22 @@ model NotificationTemplate {
   @@map("notification_templates")
 }
 
+model PaymentSession {
+  id        String                @id @default(cuid()) @map("_id")
+  userId    String
+  plan      String
+  price     Float
+  token     String                @unique
+  status    PaymentSessionStatus  @default(ACTIVE)
+  createdAt DateTime              @default(now())
+  expiresAt DateTime
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@map("payment_sessions")
+}
+
 model LoginAttempt {
   id        String   @id @default(cuid()) @map("_id")
   email     String
@@ -414,6 +433,12 @@ model WorkflowExecution {
   @@index([workflowId])
   @@index([executedAt])
   @@map("workflow_executions")
+}
+
+enum PaymentSessionStatus {
+  ACTIVE
+  COMPLETED
+  EXPIRED
 }
 
 enum UserRole {

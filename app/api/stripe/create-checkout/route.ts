@@ -91,8 +91,8 @@ export async function POST(request: NextRequest) {
       },
       payment_method_collection: "always", // Always request payment method
       allow_promotion_codes: true, // Allow promotion codes
-      success_url: `${appUrl}/dashboard/settings?success=true&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${appUrl}/dashboard/settings?canceled=true`,
+      success_url: `${appUrl}/payment/status?reason=completed`,
+      cancel_url: `${appUrl}/plans?canceled=true`,
       metadata: { userId: user.userId, planName },
     });
 

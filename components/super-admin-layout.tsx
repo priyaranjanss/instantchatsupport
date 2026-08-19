@@ -207,7 +207,7 @@ export default function SuperAdminLayout({
                 className="h-7 w-auto max-w-[88px] object-contain"
               />
             ) : (
-              <MessageSquare className="h-6 w-6 shrink-0 text-brand-blue" />
+              <MessageSquare className="h-[23px] w-[23px] shrink-0 text-brand-blue" />
             )}
             <span className="truncate text-sm font-semibold tracking-tight text-brand-blue">
               {siteName}
@@ -243,13 +243,13 @@ export default function SuperAdminLayout({
                       }`}
                     >
                       <Icon
-                        className={`h-[18px] w-[18px] shrink-0 ${
+                        className={`h-4 w-4 shrink-0 ${
                           active ? "text-brand-blue" : "text-gray-400 group-hover:text-gray-600"
                         }`}
                       />
                       <span className="flex-1 truncate">{item.label}</span>
                       {!active && section.label !== "Main" && (
-                        <ChevronRight className="h-3.5 w-3.5 text-gray-300 opacity-0 group-hover:opacity-100" />
+                        <ChevronRight className="h-3 w-3 text-gray-300 opacity-0 group-hover:opacity-100" />
                       )}
                     </Link>
                   );
@@ -259,7 +259,7 @@ export default function SuperAdminLayout({
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-gray-100 p-3">
+        <div className="shrink-0 border-t border-gray-100 p-1.5">
           <div className="relative">
             <button
               type="button"
@@ -276,7 +276,7 @@ export default function SuperAdminLayout({
                 <p className="truncate text-xs text-gray-500">{user.email}</p>
               </div>
               <ChevronDown
-                className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${
+                className={`h-[15px] w-[15px] shrink-0 text-gray-400 transition-transform ${
                   userMenuOpen ? "rotate-180" : ""
                 }`}
               />
@@ -291,7 +291,7 @@ export default function SuperAdminLayout({
                   }}
                   className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
                 >
-                  <Settings className="h-4 w-4" />
+                  <Settings className="h-[15px] w-[15px]" />
                   Settings
                 </button>
                 <button
@@ -299,7 +299,7 @@ export default function SuperAdminLayout({
                   onClick={handleLogout}
                   className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50"
                 >
-                  <LogOut className="h-4 w-4" />
+                  <LogOut className="h-[15px] w-[15px]" />
                   Sign out
                 </button>
               </div>

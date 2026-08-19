@@ -271,7 +271,7 @@ export default function AdminsManagerPage() {
     >
       <SuperAdminPageBody>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-lg sm:text-xl font-semibold tracking-tight">
+          <h2 className="text-base sm:text-lg font-semibold tracking-tight">
             All Admins ({total})
           </h2>
           <div className="relative w-full sm:w-64">
@@ -293,14 +293,14 @@ export default function AdminsManagerPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b">
-                    <th className="text-center p-3 text-sm font-semibold text-muted-foreground w-12">#</th>
-                    <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Name</th>
-                    <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Email</th>
-                    <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Plan</th>
-                    <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Status</th>
-                    <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Member Since</th>
-                    <th className="text-left p-3 text-sm font-semibold text-muted-foreground">Ends</th>
-                    <th className="text-right p-3 text-sm font-semibold text-muted-foreground w-16">Actions</th>
+                    <th className="text-center p-3 text-xs font-semibold text-muted-foreground w-12">#</th>
+                    <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Name</th>
+                    <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Email</th>
+                    <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Plan</th>
+                    <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Status</th>
+                    <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Member Since</th>
+                    <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Ends</th>
+                    <th className="text-right p-3 text-xs font-semibold text-muted-foreground w-16">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -325,7 +325,7 @@ export default function AdminsManagerPage() {
                             </div>
                           </td>
                           <td className="p-3">
-                            <span className="font-semibold text-sm">
+                            <span className="font-semibold text-xs">
                               {user.name || user.email}
                             </span>
                             {user.isSuspended && (
@@ -333,7 +333,7 @@ export default function AdminsManagerPage() {
                             )}
                           </td>
                           <td className="p-3">
-                            <span className="text-sm text-muted-foreground">{user.email}</span>
+                            <span className="text-xs text-muted-foreground">{user.email}</span>
                           </td>
                           <td className="p-3">
                             <Badge variant="outline" className="font-medium">
@@ -353,22 +353,22 @@ export default function AdminsManagerPage() {
                             </Badge>
                           </td>
                           <td className="p-3">
-                            <span className="text-sm font-semibold">
+                            <span className="text-xs font-semibold">
                               {new Date(user.createdAt).toLocaleDateString()}
                             </span>
                           </td>
                           <td className="p-3">
                             {subscriptionEnds ? (
                               <div className="flex flex-col">
-                                <span className={`text-sm font-semibold ${isExpiringSoon ? 'text-yellow-600' : ''}`}>
+                                <span className={`text-xs font-semibold ${isExpiringSoon ? 'text-yellow-600' : ''}`}>
                                   {subscriptionEnds.toLocaleDateString()}
                                 </span>
                                 {isExpiringSoon && (
-                                  <span className="text-xs text-yellow-600">Expiring soon</span>
+                                  <span className="text-[11px] text-yellow-600">Expiring soon</span>
                                 )}
                               </div>
                             ) : (
-                              <span className="text-sm text-muted-foreground">-</span>
+                              <span className="text-xs text-muted-foreground">-</span>
                             )}
                           </td>
                           <td className="p-3 text-right">
@@ -430,7 +430,7 @@ export default function AdminsManagerPage() {
                             {user.name?.[0]?.toUpperCase() || user.email[0].toUpperCase()}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-sm">
+                            <p className="font-semibold text-xs">
                               {user.name || user.email}
                             </p>
                           </div>
@@ -466,7 +466,7 @@ export default function AdminsManagerPage() {
                         )}
 
                         {/* Plan + Status + Info Grid */}
-                        <div className="grid grid-cols-2 gap-3 pt-2 border-t text-xs">
+                        <div className="grid grid-cols-2 gap-3 pt-2 border-t text-[11px]">
                           <div>
                             <p className="text-muted-foreground mb-0.5">Email</p>
                             <p className="font-semibold truncate">{user.email}</p>
@@ -517,7 +517,7 @@ export default function AdminsManagerPage() {
             {/* Pagination */}
             {totalPages > 1 && (
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t">
-                <div className="text-xs sm:text-sm text-muted-foreground">
+                <div className="text-[11px] sm:text-xs text-muted-foreground">
                   Showing {(page - 1) * limit + 1} to {Math.min(page * limit, total)} of {total} users
                 </div>
                 <div className="flex items-center gap-2">
@@ -581,39 +581,39 @@ export default function AdminsManagerPage() {
               </div>
             ) : selectedUser ? (
               <div className="space-y-4 mt-4">
-                <h2 className="text-lg sm:text-xl font-semibold tracking-tight">Admin Details</h2>
+                <h2 className="text-base sm:text-lg font-semibold tracking-tight">Admin Details</h2>
                 {/* User Info */}
                 <Card className="rounded-sm">
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                      <User className="h-4 w-4 sm:h-5 sm:w-5" />
+                    <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
+                      <User className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       Admin Information
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3 sm:space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                       <div>
-                        <label className="text-sm font-medium text-muted-foreground">Name</label>
-                        <p className="text-sm font-semibold">{selectedUser.name || "Not set"}</p>
+                        <label className="text-xs font-medium text-muted-foreground">Name</label>
+                        <p className="text-xs font-semibold">{selectedUser.name || "Not set"}</p>
                       </div>
                       <div>
-                        <label className="text-sm font-medium text-muted-foreground">Email</label>
-                        <p className="text-sm font-semibold">{selectedUser.email}</p>
+                        <label className="text-xs font-medium text-muted-foreground">Email</label>
+                        <p className="text-xs font-semibold">{selectedUser.email}</p>
                       </div>
                       <div>
-                        <label className="text-sm font-medium text-muted-foreground">Role</label>
+                        <label className="text-xs font-medium text-muted-foreground">Role</label>
                         <div className="mt-1">
                           <Badge variant="outline">Admin</Badge>
                         </div>
                       </div>
                       <div>
-                        <label className="text-sm font-medium text-muted-foreground">Member Since</label>
-                        <p className="text-sm">{new Date(selectedUser.createdAt).toLocaleDateString()}</p>
+                        <label className="text-xs font-medium text-muted-foreground">Member Since</label>
+                        <p className="text-xs">{new Date(selectedUser.createdAt).toLocaleDateString()}</p>
                       </div>
                       <div className="border-t sm:border-t sm:col-span-2 pt-3 sm:pt-3">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                           <div>
-                            <label className="text-sm font-medium text-muted-foreground">Plan</label>
+                            <label className="text-xs font-medium text-muted-foreground">Plan</label>
                             <div className="mt-1">
                               <Badge variant="outline" className="font-medium">
                                 {selectedUser.subscription?.plan || "FREE"}
@@ -621,7 +621,7 @@ export default function AdminsManagerPage() {
                             </div>
                           </div>
                           <div>
-                            <label className="text-sm font-medium text-muted-foreground">Status</label>
+                            <label className="text-xs font-medium text-muted-foreground">Status</label>
                             <div className="mt-1">
                               <Badge
                                 variant="outline"
@@ -637,23 +637,23 @@ export default function AdminsManagerPage() {
                           </div>
                           {selectedUser.subscription?.currentPeriodStart && (
                             <div>
-                              <label className="text-sm font-medium text-muted-foreground">Period Start</label>
-                              <p className="text-sm">
+                              <label className="text-xs font-medium text-muted-foreground">Period Start</label>
+                              <p className="text-xs">
                                 {new Date(selectedUser.subscription.currentPeriodStart).toLocaleDateString()}
                               </p>
                             </div>
                           )}
                           {selectedUser.subscription?.currentPeriodEnd && (
                             <div>
-                              <label className="text-sm font-medium text-muted-foreground">Period End</label>
-                              <p className="text-sm">
+                              <label className="text-xs font-medium text-muted-foreground">Period End</label>
+                              <p className="text-xs">
                                 {new Date(selectedUser.subscription.currentPeriodEnd).toLocaleDateString()}
                               </p>
                             </div>
                           )}
                           {selectedUser.subscription?.stripeCustomerId && (
                             <div>
-                              <label className="text-sm font-medium text-muted-foreground">Stripe Customer ID</label>
+                              <label className="text-xs font-medium text-muted-foreground">Stripe Customer ID</label>
                               <p className="text-xs font-mono break-all">
                                 {selectedUser.subscription.stripeCustomerId}
                               </p>
@@ -661,7 +661,7 @@ export default function AdminsManagerPage() {
                           )}
                           {selectedUser.subscription?.stripeSubscriptionId && (
                             <div>
-                              <label className="text-sm font-medium text-muted-foreground">Stripe Subscription ID</label>
+                              <label className="text-xs font-medium text-muted-foreground">Stripe Subscription ID</label>
                               <p className="text-xs font-mono break-all">
                                 {selectedUser.subscription.stripeSubscriptionId}
                               </p>
@@ -676,8 +676,8 @@ export default function AdminsManagerPage() {
                 {/* Statistics */}
                 <Card className="rounded-sm">
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                      <BarChart3 className="h-4 w-4 sm:h-5 sm:w-5" />
+                    <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
+                      <BarChart3 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       Statistics
                     </CardTitle>
                   </CardHeader>
@@ -685,18 +685,18 @@ export default function AdminsManagerPage() {
                     <div className="grid grid-cols-3 gap-2 sm:gap-4">
                       <div className="text-center p-2 sm:p-4 border rounded-sm">
                         <Bot className="h-6 w-6 sm:h-8 sm:w-8 mx-auto mb-1 sm:mb-2 text-blue-500" />
-                        <div className="text-lg sm:text-2xl font-bold">{selectedUser._count?.chatbots || 0}</div>
-                        <div className="text-xs sm:text-sm text-muted-foreground">Chatbots</div>
+                        <div className="text-lg sm:text-xl font-bold">{selectedUser._count?.chatbots || 0}</div>
+                        <div className="text-[11px] sm:text-xs text-muted-foreground">Chatbots</div>
                       </div>
                       <div className="text-center p-2 sm:p-4 border rounded-sm">
                         <MessageCircle className="h-6 w-6 sm:h-8 sm:w-8 mx-auto mb-1 sm:mb-2 text-green-500" />
-                        <div className="text-lg sm:text-2xl font-bold">{selectedUser._count?.conversations || 0}</div>
-                        <div className="text-xs sm:text-sm text-muted-foreground">Conversations</div>
+                        <div className="text-lg sm:text-xl font-bold">{selectedUser._count?.conversations || 0}</div>
+                        <div className="text-[11px] sm:text-xs text-muted-foreground">Conversations</div>
                       </div>
                       <div className="text-center p-2 sm:p-4 border rounded-sm">
                         <UserCheck className="h-6 w-6 sm:h-8 sm:w-8 mx-auto mb-1 sm:mb-2 text-primary" />
-                        <div className="text-lg sm:text-2xl font-bold">{selectedUser._count?.leads || 0}</div>
-                        <div className="text-xs sm:text-sm text-muted-foreground">Leads</div>
+                        <div className="text-lg sm:text-xl font-bold">{selectedUser._count?.leads || 0}</div>
+                        <div className="text-[11px] sm:text-xs text-muted-foreground">Leads</div>
                       </div>
                     </div>
                   </CardContent>
@@ -706,8 +706,8 @@ export default function AdminsManagerPage() {
                 {selectedUser.chatbots && selectedUser.chatbots.length > 0 && (
                   <Card className="rounded-sm">
                     <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                        <Bot className="h-4 w-4 sm:h-5 sm:w-5" />
+                      <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
+                        <Bot className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         Chatbots ({selectedUser.chatbots.length})
                       </CardTitle>
                     </CardHeader>
@@ -720,7 +720,7 @@ export default function AdminsManagerPage() {
                           >
                             <div>
                               <p className="font-semibold">{chatbot.name}</p>
-                              <p className="text-xs text-muted-foreground">
+                              <p className="text-[11px] text-muted-foreground">
                                 Created: {new Date(chatbot.createdAt).toLocaleDateString()}
                               </p>
                             </div>
@@ -745,8 +745,8 @@ export default function AdminsManagerPage() {
                 {selectedUser.conversations && selectedUser.conversations.length > 0 && (
                   <Card className="rounded-sm">
                     <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                        <MessageCircle className="h-4 w-4 sm:h-5 sm:w-5" />
+                      <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
+                        <MessageCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         Recent Conversations ({selectedUser.conversations.length})
                       </CardTitle>
                     </CardHeader>
@@ -758,8 +758,8 @@ export default function AdminsManagerPage() {
                             className="flex items-center justify-between p-3 border rounded-sm"
                           >
                             <div>
-                              <p className="text-sm font-semibold">Conversation #{conversation.id.slice(0, 8)}</p>
-                              <p className="text-xs text-muted-foreground">
+                              <p className="text-xs font-semibold">Conversation #{conversation.id.slice(0, 8)}</p>
+                              <p className="text-[11px] text-muted-foreground">
                                 {conversation._count.messages} messages • {new Date(conversation.createdAt).toLocaleDateString()}
                               </p>
                             </div>
@@ -775,8 +775,8 @@ export default function AdminsManagerPage() {
                 {selectedUser.leads && selectedUser.leads.length > 0 && (
                   <Card className="rounded-sm">
                     <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                        <UserCheck className="h-4 w-4 sm:h-5 sm:w-5" />
+                      <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
+                        <UserCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         Recent Leads ({selectedUser.leads.length})
                       </CardTitle>
                     </CardHeader>
@@ -788,8 +788,8 @@ export default function AdminsManagerPage() {
                             className="flex items-center justify-between p-3 border rounded-sm"
                           >
                             <div>
-                              <p className="text-sm font-semibold">Lead #{lead.id.slice(0, 8)}</p>
-                              <p className="text-xs text-muted-foreground">
+                              <p className="text-xs font-semibold">Lead #{lead.id.slice(0, 8)}</p>
+                              <p className="text-[11px] text-muted-foreground">
                                 {new Date(lead.createdAt).toLocaleDateString()}
                               </p>
                             </div>

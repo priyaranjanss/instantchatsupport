@@ -122,7 +122,7 @@ export default function SuperAdminDashboardPage() {
             return (
               <div key={stat.title} className="rounded-lg border border-gray-200/80 bg-white p-4 shadow-sm">
                 <div className="flex items-start justify-between">
-                  <p className="text-sm font-medium text-gray-500">{stat.title}</p>
+                  <p className="text-xs font-medium text-gray-500">{stat.title}</p>
                   <div
                     className="flex h-9 w-9 items-center justify-center rounded-lg"
                     style={{ backgroundColor: `${stat.color}30` }}
@@ -130,8 +130,8 @@ export default function SuperAdminDashboardPage() {
                     <Icon className="h-[18px] w-[18px]" style={{ color: stat.color }} />
                   </div>
                 </div>
-                <p className="mt-3 text-3xl font-semibold tracking-tight text-gray-900">{stat.value}</p>
-                <p className="mt-1 text-xs text-gray-400">{stat.description}</p>
+                <p className="mt-3 text-2xl font-semibold tracking-tight text-gray-900">{stat.value}</p>
+                <p className="mt-1 text-[11px] text-gray-400">{stat.description}</p>
               </div>
             );
           })}
@@ -139,7 +139,7 @@ export default function SuperAdminDashboardPage() {
 
         <Card className="border-gray-200/80 bg-white shadow-sm">
           <CardHeader className="border-b border-gray-100 pb-4">
-            <CardTitle className="text-base font-semibold text-gray-900">Quick access</CardTitle>
+            <CardTitle className="text-sm font-semibold text-gray-900">Quick access</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2 pt-4 sm:grid-cols-2">
             {[
@@ -150,7 +150,7 @@ export default function SuperAdminDashboardPage() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="rounded-lg border border-gray-100 px-4 py-3 text-sm font-medium text-gray-700 transition-colors hover:border-brand-blue/20 hover:bg-brand-blue/5 hover:text-brand-blue"
+                className="rounded-lg border border-gray-100 px-4 py-3 text-xs font-medium text-gray-700 transition-colors hover:border-brand-blue/20 hover:bg-brand-blue/5 hover:text-brand-blue"
               >
                 {item.title}
               </Link>
@@ -161,7 +161,7 @@ export default function SuperAdminDashboardPage() {
         <div className="grid gap-4 md:grid-cols-2">
           <Card className="border-gray-200/80 bg-white shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between border-b border-gray-100 pb-4">
-              <CardTitle className="text-base font-semibold text-gray-900">Recent admins</CardTitle>
+              <CardTitle className="text-sm font-semibold text-gray-900">Recent admins</CardTitle>
               <Link href="/super-admin/admins"><Button variant="ghost" size="sm" className="text-brand-blue">View all</Button></Link>
             </CardHeader>
             <CardContent className="pt-4">
@@ -178,15 +178,15 @@ export default function SuperAdminDashboardPage() {
                           <Users className="h-[18px] w-[18px]" style={{ color: brand.blue }} />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-gray-900">{user.email}</p>
-                          <p className="text-xs text-gray-500">{user.plan} plan</p>
+                          <p className="truncate text-xs font-medium text-gray-900">{user.email}</p>
+                          <p className="text-[11px] text-gray-500">{user.plan} plan</p>
                         </div>
-                        <span className="text-xs text-gray-400">{daysAgo === 0 ? "Today" : `${daysAgo}d ago`}</span>
+                        <span className="text-[11px] text-gray-400">{daysAgo === 0 ? "Today" : `${daysAgo}d ago`}</span>
                       </div>
                     );
                   })
                 ) : (
-                  <p className="py-6 text-center text-sm text-gray-500">No recent users</p>
+                  <p className="py-6 text-center text-xs text-gray-500">No recent users</p>
                 )}
               </div>
             </CardContent>
@@ -194,7 +194,7 @@ export default function SuperAdminDashboardPage() {
 
           <Card className="border-gray-200/80 bg-white shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between border-b border-gray-100 pb-4">
-              <CardTitle className="text-base font-semibold text-gray-900">Recent transactions</CardTitle>
+              <CardTitle className="text-sm font-semibold text-gray-900">Recent transactions</CardTitle>
               <Link href="/super-admin/admins"><Button variant="ghost" size="sm" className="text-brand-blue">View all</Button></Link>
             </CardHeader>
             <CardContent className="pt-4">
@@ -211,18 +211,18 @@ export default function SuperAdminDashboardPage() {
                           <DollarSign className="h-[18px] w-[18px]" style={{ color: brand.emerald }} />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-gray-900">{transaction.plan}</p>
-                          <p className="truncate text-xs text-gray-500">{transaction.userEmail}</p>
+                          <p className="text-xs font-medium text-gray-900">{transaction.plan}</p>
+                          <p className="truncate text-[11px] text-gray-500">{transaction.userEmail}</p>
                         </div>
                         <div className="text-right">
-                          <p className="text-sm font-semibold" style={{ color: brand.emerald }}>${transaction.price}</p>
-                          <p className="text-xs text-gray-400">{daysAgo === 0 ? "Today" : `${daysAgo}d ago`}</p>
+                          <p className="text-xs font-semibold" style={{ color: brand.emerald }}>${transaction.price}</p>
+                          <p className="text-[11px] text-gray-400">{daysAgo === 0 ? "Today" : `${daysAgo}d ago`}</p>
                         </div>
                       </div>
                     );
                   })
                 ) : (
-                  <p className="py-6 text-center text-sm text-gray-500">No recent transactions</p>
+                  <p className="py-6 text-center text-xs text-gray-500">No recent transactions</p>
                 )}
               </div>
             </CardContent>

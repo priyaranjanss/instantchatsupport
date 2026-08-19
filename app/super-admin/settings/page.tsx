@@ -127,11 +127,11 @@ export default function SuperAdminSettingsPage() {
 
           <TabsContent value="contact" className="space-y-4">
             <div>
-              <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-                <Mail className="h-5 w-5 text-primary" />
+              <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight">
+                <Mail className="h-4 w-4 text-primary" />
                 Contact Information
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Public contact details shown on your site
               </p>
             </div>
@@ -184,11 +184,11 @@ export default function SuperAdminSettingsPage() {
 
           <TabsContent value="subscriptions" className="space-y-4">
             <div>
-              <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-                <CreditCard className="h-5 w-5 text-primary" />
+              <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight">
+                <CreditCard className="h-4 w-4 text-primary" />
                 Subscription Plans & Pricing
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Configure subscription plan prices and features
               </p>
             </div>
