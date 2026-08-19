@@ -478,7 +478,7 @@ export default function LeadsPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 sm:gap-2 mb-1 flex-wrap">
-                      <h1 className="text-size-section-title text-gray-900 truncate">{selectedLead.name}</h1>
+                      <h1 className="text-xl text-gray-900 truncate">{selectedLead.name}</h1>
                       {selectedLead.status === "NEW" && (
                         <Badge className="bg-blue-500 text-white text-xs px-2 py-0.5">NEW</Badge>
                       )}

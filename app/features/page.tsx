@@ -31,14 +31,14 @@ export default function FeaturesPage() {
           >
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-violet/50 bg-brand-violet/5 mb-6">
               <Sparkles className="h-3.5 w-3.5 text-brand-violet" />
-              <span className="text-size-badge text-brand-violet">
+              <span className="text-[11px] text-brand-violet">
                 Platform Features
               </span>
             </div>
-            <h1 className="text-size-hero-title mb-5">
+            <h1 className="text-[38px] mb-5">
               Everything Built Into {siteName}
             </h1>
-            <p className="text-size-sub-desc max-w-5xl mx-auto">
+            <p className="text-base max-w-5xl mx-auto">
               From AI chatbots and knowledge-base search to agent inbox, lead capture, ticketing, analytics, e-commerce integrations, and
               subscription billing — here is the full toolkit included in the platform.
             </p>
@@ -59,14 +59,14 @@ export default function FeaturesPage() {
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border ${category.badgeClass}`}
                   >
                     <Icon className={`h-3.5 w-3.5 ${category.iconColor}`} />
-                    <span className={`text-size-badge ${category.accent}`}>
+                    <span className={`text-[11px] ${category.accent}`}>
                       {category.title}
                     </span>
                   </div>
-                  <h2 className="text-size-sub-heading text-gray-900">
+                  <h2 className="text-2xl text-gray-900">
                     {category.title}
                   </h2>
-                  <p className="text-size-sub-desc max-w-3xl">{category.description}</p>
+                  <p className="text-base max-w-3xl">{category.description}</p>
                 </div>
 
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -78,8 +78,8 @@ export default function FeaturesPage() {
                       <div className="flex items-start gap-2.5">
                         <CheckCircle2 className={`h-4 w-4 shrink-0 mt-0.5 ${category.iconColor}`} />
                         <div>
-                          <h3 className="text-size-card-title mb-0.5">{feature.title}</h3>
-                          <p className="text-size-card-body">{feature.description}</p>
+                          <h3 className="text-base mb-0.5">{feature.title}</h3>
+                          <p className="text-sm">{feature.description}</p>
                         </div>
                       </div>
                     </div>
@@ -95,10 +95,10 @@ export default function FeaturesPage() {
       <section className="relative section-zone-blue py-12 md:py-15 scroll-mt-20" style={{ paddingTop: '5rem', paddingBottom: '5rem' }}>
         <SectionAmbientGlow primary="bg-brand-blue/10" secondary="bg-brand-cyan/10" />
         <div className="container mx-auto px-4 relative z-10 text-center max-w-3xl">
-          <h2 className="text-size-sub-heading text-gray-900 mb-4">
+          <h2 className="text-2xl text-gray-900 mb-4">
             Ready to put these features to work?
           </h2>
-          <p className="text-size-sub-desc mb-8">
+          <p className="text-base mb-8">
             Start your free trial and launch your first AI chatbot in minutes — no credit card required.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">

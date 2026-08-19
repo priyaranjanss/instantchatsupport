@@ -123,7 +123,7 @@ export default function AnalyticsPage() {
                   <MessageCircle className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-size-stat">{stats.totalMessages.toLocaleString()}</div>
+                  <div className="text-2xl font-bold">{stats.totalMessages.toLocaleString()}</div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {(() => {
                       const change = calculateChange(
@@ -152,7 +152,7 @@ export default function AnalyticsPage() {
                   <Clock className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-size-stat">
+                  <div className="text-2xl font-bold">
                     {formatResponseTime(stats.avgResponseTime)}
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -185,7 +185,7 @@ export default function AnalyticsPage() {
                   <TrendingUp className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-size-stat">
+                  <div className="text-2xl font-bold">
                     {stats.satisfactionRate.toFixed(1)}%
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -216,7 +216,7 @@ export default function AnalyticsPage() {
                   <BarChart3 className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-size-stat">{stats.activeChats}</div>
+                  <div className="text-2xl font-bold">{stats.activeChats}</div>
                   <p className="mt-1 text-xs text-muted-foreground">Currently ongoing</p>
                 </CardContent>
               </Card>
@@ -224,7 +224,7 @@ export default function AnalyticsPage() {
           )}
 
           <div>
-            <h2 className="mb-4 text-base font-semibold text-gray-900">Lead Management</h2>
+            <h2 className="mb-4 font-semibold text-gray-900">Lead Management</h2>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <Card className="border-gray-200/80 bg-white shadow-sm">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -234,7 +234,7 @@ export default function AnalyticsPage() {
                   <UserCheck className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-size-stat">{leadStats.totalLeads}</div>
+                  <div className="text-2xl font-bold">{leadStats.totalLeads}</div>
                   <p className="mt-1 text-xs text-muted-foreground">Captured by AI</p>
                 </CardContent>
               </Card>
@@ -247,7 +247,7 @@ export default function AnalyticsPage() {
                   <Target className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-size-stat">{leadStats.convertedLeads}</div>
+                  <div className="text-2xl font-bold">{leadStats.convertedLeads}</div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {leadStats.totalLeads > 0
                       ? `${((leadStats.convertedLeads / leadStats.totalLeads) * 100).toFixed(1)}% conversion rate`
@@ -264,7 +264,7 @@ export default function AnalyticsPage() {
                   <DollarSign className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-size-stat">
+                  <div className="text-2xl font-bold">
                     ${(leadStats.estimatedValue || 0).toLocaleString()}
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">Total estimated value</p>
@@ -279,7 +279,7 @@ export default function AnalyticsPage() {
                   <Sparkles className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-size-stat">{leadStats.avgConfidence || 0}%</div>
+                  <div className="text-2xl font-bold">{leadStats.avgConfidence || 0}%</div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Average confidence score
                   </p>
@@ -290,7 +290,7 @@ export default function AnalyticsPage() {
 
           <Card className="border-gray-200/80 bg-white shadow-sm">
             <CardHeader className="border-b border-gray-100 pb-4">
-              <CardTitle className="text-base font-semibold text-gray-900">
+              <CardTitle className="font-semibold text-gray-900">
                 Peak Hours
               </CardTitle>
               <CardDescription>
@@ -316,7 +316,7 @@ export default function AnalyticsPage() {
                     </div>
                   ))}
                 </div>
-                <div className="mt-4 text-center text-sm text-muted-foreground">
+                <div className="mt-4 text-center text-xs text-muted-foreground">
                   Peak hour:{" "}
                   {(() => {
                     if (stats.peakHours.length === 0) {
@@ -338,7 +338,7 @@ export default function AnalyticsPage() {
           <div className="grid gap-3 md:grid-cols-2">
             <Card className="border-gray-200/80 bg-white shadow-sm">
               <CardHeader className="border-b border-gray-100 pb-4">
-                <CardTitle className="text-base font-semibold text-gray-900">
+                <CardTitle className="font-semibold text-gray-900">
                   Most Frequently Asked Questions
                 </CardTitle>
                 <CardDescription>Top 5 questions asked by users</CardDescription>
@@ -370,7 +370,7 @@ export default function AnalyticsPage() {
 
             <Card className="border-gray-200/80 bg-white shadow-sm">
               <CardHeader className="border-b border-gray-100 pb-4">
-                <CardTitle className="text-base font-semibold text-gray-900">
+                <CardTitle className="font-semibold text-gray-900">
                   Chatbot Performance
                 </CardTitle>
                 <CardDescription>

@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { Check, CreditCard } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { CreditCard } from "lucide-react";
 import SectionAmbientGlow from "@/components/section-ambient-glow";
+import PricingPlanCards from "@/components/pricing-plan-cards";
 import { cn } from "@/lib/utils";
 import {
   type BillingCycle,
@@ -14,6 +13,7 @@ import {
   formatPrice,
   getDisplayPrice,
 } from "@/lib/pricing-utils";
+import { DEFAULT_SUBSCRIPTION_PLANS } from "@/lib/subscription-plan-defaults";
 
 type PricingPlansProps = {
   id?: string;
@@ -24,65 +24,23 @@ type PricingPlansProps = {
   embedded?: boolean;
 };
 
-const DEFAULT_PLANS: PricingPlanConfig[] = [
-  {
-    id: "STARTER",
-    name: "Starter",
-    price: 29,
-    description: "Essential AI support for small teams getting started.",
-    limits: {
-      maxChatbots: 3,
-      maxConversationsPerMonth: 500,
-      maxMessagesPerConversation: 500,
-      maxAiResponsesPerMonth: 2000,
-      maxLeadsPerMonth: 250,
-    },
-    features: ["Advanced AI", "Live chat handoff", "Basic analytics"],
-    primaryCta: "Get Started",
-    primaryHref: "/register",
-    secondaryCta: "Try it free",
-    secondaryHref: "/register",
-  },
-  {
-    id: "PROFESSIONAL",
-    name: "Professional",
-    price: 79,
-    description: "Advanced automation and insights for growing businesses.",
-    limits: {
-      maxChatbots: 10,
-      maxConversationsPerMonth: 2000,
-      maxMessagesPerConversation: 1000,
-      maxAiResponsesPerMonth: 10000,
-      maxLeadsPerMonth: 1000,
-    },
-    features: ["Premium AI", "Priority support", "Advanced reports", "Custom training"],
-    popular: true,
-    badge: "Most Popular",
-    primaryCta: "Get Started",
-    primaryHref: "/register",
-    secondaryCta: "Try it free",
-    secondaryHref: "/register",
-  },
-  {
-    id: "ENTERPRISE",
-    name: "Enterprise",
-    price: 199,
-    description: "Custom scale, security, and dedicated support for large teams.",
-    limits: {
-      maxChatbots: -1,
-      maxConversationsPerMonth: -1,
-      maxMessagesPerConversation: -1,
-      maxAiResponsesPerMonth: -1,
-      maxLeadsPerMonth: -1,
-    },
-    features: ["Custom AI model", "VIP support", "API access", "Custom integrations"],
-    isCustom: true,
-    primaryCta: "Contact us",
-    primaryHref: "/contact",
-    secondaryCta: "Learn more",
-    secondaryHref: "/features",
-  },
-];
+function toPricingPlanConfig(key: string, plan: typeof DEFAULT_SUBSCRIPTION_PLANS[keyof typeof DEFAULT_SUBSCRIPTION_PLANS]): PricingPlanConfig {
+  return {
+    id: key,
+    name: plan.name || key,
+    price: plan.price,
+    description: plan.description || null,
+    limits: plan.limits || null,
+    features: plan.features || [],
+    popular: plan.popular || false,
+    badge: plan.badge || null,
+    isCustom: plan.isCustom || false,
+    primaryCta: plan.primaryCta || "Get Started",
+    primaryHref: plan.primaryHref || "/register",
+    secondaryCta: plan.secondaryCta,
+    secondaryHref: plan.secondaryHref,
+  };
+}
 
 export default function PricingPlans({
   id = "pricing",
@@ -114,22 +72,10 @@ export default function PricingPlans({
   }, []);
 
   const plans = useMemo<PricingPlanConfig[]>(() => {
-    const source = [
-      {
-        key: "STARTER",
-        defaults: DEFAULT_PLANS[0],
-      },
-      {
-        key: "PROFESSIONAL",
-        defaults: DEFAULT_PLANS[1],
-      },
-      {
-        key: "ENTERPRISE",
-        defaults: DEFAULT_PLANS[2],
-      },
-    ];
+    const keys = ["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"] as const;
 
-    return source.map(({ key, defaults }) => {
+    return keys.map((key) => {
+      const defaults = toPricingPlanConfig(key, DEFAULT_SUBSCRIPTION_PLANS[key]);
       const remote = pricingPlans?.[key];
       return {
         ...defaults,
@@ -222,104 +168,11 @@ export default function PricingPlans({
 
 
 
-        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5 lg:gap-6 max-w-7xl mx-auto w-full">
-          {plans.map((plan) => {
-            const features = buildPlanFeatures(plan, trialSettings.enabled, trialSettings.days);
-            const { price, original } = getDisplayPrice(plan.price, billingCycle);
-            const isPopular = plan.popular;
-
-            return (
-              <div
-                key={plan.id}
-                className={cn(
-                  "relative flex flex-col rounded-2xl border-2 bg-white shadow-brand transition-all duration-300 hover:shadow-brand-lg",
-                  isPopular
-                    ? "border-brand-orange/45 bg-gradient-to-b from-brand-orange/[0.05] to-white ring-1 ring-brand-orange/15"
-                    : "border-gray-300 hover:border-brand-orange/35"
-                )}
-              >
-                {(plan.badge || isPopular) && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
-                    <span className="inline-flex items-center rounded-full bg-gradient-to-r from-brand-orange to-brand-amber-dark px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-[0_2px_8px_rgba(245,158,11,0.3)]">
-                      {plan.badge || "Most Popular"}
-                    </span>
-                  </div>
-                )}
-
-                <div className="p-5 sm:p-6 flex flex-col flex-1">
-                  <div className="mb-4 pt-1">
-                    <h3 className="text-sm font-bold text-gray-900 mb-3">{plan.name}</h3>
-
-                    <div className="mb-1">
-                      {plan.isCustom ? (
-                        <span className="text-size-price text-gray-900">Custom</span>
-                      ) : (
-                        <div className="flex items-end gap-2 flex-wrap">
-                          {original !== null && (
-                            <span className="text-xs text-gray-400 line-through pb-1">
-                              ${formatPrice(original)}
-                            </span>
-                          )}
-                          <span className="text-size-price text-gray-900">
-                            ${formatPrice(price)}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    {!plan.isCustom && (
-                      <p className="text-xs text-gray-500">
-                        per month
-                        {billingCycle === "yearly" ? ", billed annually" : ""}
-                      </p>
-                    )}
-
-                    {plan.description && (
-                      <p className="mt-3 text-xs text-gray-500 leading-relaxed">{plan.description}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2 mb-5">
-                    <Link href={plan.primaryHref} className="block">
-                      <Button
-                        variant="ghost"
-                        className={cn(
-                          "w-full h-10 rounded-full font-semibold text-sm transition-all hover:bg-transparent hover:opacity-95",
-                          plan.isCustom
-                            ? "bg-white text-brand-orange border-2 border-brand-orange hover:bg-brand-orange/5"
-                            : "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_4px_14px_rgba(245,158,11,0.2)]"
-                        )}
-                      >
-                        {plan.primaryCta}
-                      </Button>
-                    </Link>
-                    {plan.secondaryCta && plan.secondaryHref && (
-                      <Link
-                        href={plan.secondaryHref}
-                        className="block text-center text-xs font-semibold text-brand-orange hover:text-brand-amber-dark transition-colors py-1"
-                      >
-                        {plan.secondaryCta}
-                      </Link>
-                    )}
-                  </div>
-
-                  <div className="border-t border-gray-200 pt-4 flex-1">
-                    <ul className="space-y-2">
-                      {features.map((feature) => (
-                        <li key={feature} className="flex items-start gap-2">
-                          <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-amber/15">
-                            <Check className="h-2.5 w-2.5 text-brand-amber-dark stroke-[3]" />
-                          </span>
-                          <span className="text-xs text-gray-600 leading-snug">{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <PricingPlanCards
+          plans={plans}
+          billingCycle={billingCycle}
+          trialSettings={trialSettings}
+        />
 
         {trialSettings.enabled && (
           <p className="text-center text-xs text-gray-500 mt-8 max-w-2xl mx-auto">

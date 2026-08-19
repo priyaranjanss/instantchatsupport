@@ -4,11 +4,15 @@
  */
 
 export async function getChatbotProducts(
-  _message: string,
-  _domain?: string | null,
-  _username?: string | null,
-  _appPassword?: string | null,
-  _enabled?: boolean
+  message: string,
+  domain?: string | null,
+  username?: string | null,
+  appPassword?: string | null,
+  enabled?: boolean,
+  openai?: any,
+  aiModel?: string,
+  gemini?: any,
+  history?: any[]
 ): Promise<{ context: string; products: any[] }> {
   return { context: "", products: [] };
 }

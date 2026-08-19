@@ -3,7 +3,6 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,6 +14,7 @@ import {
   Smartphone,
   Zap,
   AlertCircle,
+  Clock,
 } from "lucide-react";
 import SectionAmbientGlow from "@/components/section-ambient-glow";
 import { siteConfig } from "@/lib/site-settings";
@@ -28,7 +28,6 @@ import {
   useStripe,
   useElements,
 } from "@stripe/react-stripe-js";
-import { QRCodeSVG } from "qrcode.react";
 
 const STRIPE_PUBLISHABLE_KEY =
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
@@ -109,16 +108,22 @@ const COUNTRIES = [
 ];
 
 
-function PayPalMark({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-      <path d="M7.076 21.337l.794-3.957.18-.846h2.24c3.415 0 6.096-1.503 6.904-5.323.004-.018.008-.035.012-.054.437-2.073-.42-3.6-2.5-4.436-.02-.007-.038-.015-.058-.022-1.397-.504-3.238-.68-5.312-.68H4.675a1.144 1.144 0 0 0-1.125.92L1.002 19.98a.573.573 0 0 0 .564.686h3.93c.36 0 .666-.25.736-.596l.844-4.22.846-4.223 2.067-10.35zM22.023 8.35c-1.07-4.332-5.18-6.195-10.22-6.195H7.788c-1.56 0-2.887 1.162-3.085 2.705l-.01.05-.008.068-1.745 8.72h2.24c3.415 0 6.096-1.503 6.904-5.323.004-.018.008-.035.012-.054.34-1.616-.07-2.85-1.12-3.66.023-.002.046-.005.07-.008.452-.055.91-.082 1.368-.082 4.135 0 7.42 1.832 7.61 5.674z" />
-    </svg>
-  );
-}
-
 function formatMoney(value: number) {
   return `$${value.toFixed(2)}`;
+}
+
+function ComingSoonCard({ method }: { method: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center py-10 text-center">
+      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gray-100">
+        <Clock className="h-7 w-7 text-gray-400" />
+      </div>
+      <p className="text-sm font-semibold text-gray-900">{method} is coming soon</p>
+      <p className="mt-1 text-xs text-gray-500">
+        We&apos;re working on adding this payment method. Please use Card to continue.
+      </p>
+    </div>
+  );
 }
 
 function formatLimit(value: number | undefined | null): string | null {
@@ -430,7 +435,6 @@ function PaymentContent() {
   const [sessionValidating, setSessionValidating] = useState(true);
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("STRIPE");
-  const [upiLoading, setUpiLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [planInfo, setPlanInfo] = useState<PlanInfo | null>(null);
 
@@ -439,13 +443,10 @@ function PaymentContent() {
   const [addressLine, setAddressLine] = useState("");
   const [addressFocus, setAddressFocus] = useState(false);
   const [addressLineFocus, setAddressLineFocus] = useState(false);
-  const [inrRate, setInrRate] = useState<number | null>(null);
-  const [rateLoading, setRateLoading] = useState(false);
   const [sessionCountdown, setSessionCountdown] = useState<number | null>(null);
 
   const planLabel = planInfo?.name || PLAN_NAMES[plan] || plan;
   const features = buildFeaturesList(planInfo).slice(0, 5);
-  const orderTotal = price;
 
   // Validate session token — only accept ?session=xxx
   useEffect(() => {
@@ -562,64 +563,6 @@ function PaymentContent() {
     loadPlan();
   }, [plan, sessionValidating]);
 
-  // Fetch live USD→INR rate when UPI is selected
-  useEffect(() => {
-    if (paymentMethod === "UPI" && inrRate === null && !rateLoading) {
-      setRateLoading(true);
-      fetch("/api/currency")
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.rate) setInrRate(data.rate);
-        })
-        .catch(() => {
-          // fallback rate
-          setInrRate(83.5);
-        })
-        .finally(() => setRateLoading(false));
-    }
-  }, [paymentMethod, inrRate, rateLoading]);
-
-  const handleUpiPayment = async () => {
-    setError(null);
-
-    if (!address.trim()) {
-      setError("Please select your country.");
-      return;
-    }
-    if (!addressLine.trim()) {
-      setError("Please enter your billing address.");
-      return;
-    }
-
-    setUpiLoading(true);
-
-    try {
-      const token = localStorage.getItem("token");
-
-      await fetch("/api/payment-session/billing", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ country: address, address: addressLine }),
-      });
-
-      alert("UPI payment request submitted! Our team will activate your plan once the payment is confirmed.");
-      router.push("/dashboard");
-    } catch {
-      setError("Failed to save billing info. Please try again.");
-    } finally {
-      setUpiLoading(false);
-    }
-  };
-
-  const paypalOptions = {
-    clientId: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || "sb",
-    currency: "USD",
-    intent: "capture",
-  };
-
   const methods: { id: PaymentMethod; label: string; icon: React.ReactNode }[] = [
     {
       id: "STRIPE",
@@ -629,7 +572,7 @@ function PaymentContent() {
     {
       id: "PAYPAL",
       label: "PayPal",
-      icon: <PayPalMark className="h-6 w-6 fill-[#003087]" />,
+      icon: <Smartphone className="h-6 w-6 text-[#003087]" />,
     },
     {
       id: "UPI",
@@ -782,204 +725,11 @@ function PaymentContent() {
                   )}
 
                   {paymentMethod === "UPI" && (
-                    <div className="space-y-4">
-                      {/* UPI info card */}
-                      <div className="rounded-sm border border-brand-emerald/30 bg-brand-emerald/[0.05] px-5 py-5 text-center">
-                        <Smartphone className="mx-auto mb-3 h-8 w-8 text-brand-emerald" />
-                        <p className="text-sm font-semibold text-gray-900">Pay via UPI</p>
-                        <p className="mt-0.5 text-[11px] text-gray-500">
-                          Pay with Google Pay, PhonePe, Paytm or any UPI app
-                        </p>
-                        <div className="mt-3 inline-flex items-center gap-2 rounded-sm border border-gray-200 bg-white px-4 py-2 shadow-sm">
-                          <Smartphone className="h-3.5 w-3.5 text-brand-emerald" />
-                          <span className="font-mono text-sm font-semibold text-gray-900">{process.env.NEXT_PUBLIC_UPI_ID || "business@laconai"}</span>
-                        </div>
-
-                        {/* Converted INR amount */}
-                        {inrRate && (
-                          <p className="mt-2 text-xs text-gray-500">
-                            ≈ ₹{(price * inrRate).toFixed(2)} INR @ ₹{inrRate.toFixed(2)}/USD
-                          </p>
-                        )}
-                        {rateLoading && (
-                          <p className="mt-2 text-xs text-gray-400">Loading exchange rate...</p>
-                        )}
-
-                        {/* QR Code with INR amount */}
-                        <div className="mt-4 flex justify-center">
-                          <div className="rounded-sm border border-gray-200 bg-white p-2 shadow-sm">
-                            <QRCodeSVG
-                              value={`upi://pay?pa=${encodeURIComponent(process.env.NEXT_PUBLIC_UPI_ID || "business@laconai")}&pn=${encodeURIComponent(process.env.NEXT_PUBLIC_UPI_PAYEE_NAME || "LaconAI")}&am=${inrRate ? (price * inrRate).toFixed(2) : price.toFixed(2)}&cu=INR`}
-                              size={180}
-                              level="M"
-                              className="block"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Billing Details — same as Card */}
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-gray-600">Billing Details</label>
-                        <div className="rounded-sm bg-white">
-                          <div className={cn(
-                            "relative rounded-t-sm border-2 transition-all",
-                            addressFocus ? "border-brand-orange/60 ring-2 ring-brand-orange/25" : "border-gray-300"
-                          )}>
-                            <select
-                              value={address}
-                              onChange={(e) => setAddress(e.target.value)}
-                              onFocus={() => setAddressFocus(true)}
-                              onBlur={() => setAddressFocus(false)}
-                              className="w-full appearance-none bg-transparent px-3 py-2.5 pr-8 text-sm text-gray-900 outline-none"
-                            >
-                              <option value="" disabled>Select Country</option>
-                              <option value="India">India</option>
-                            </select>
-                            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                          </div>
-                          <div className={cn(
-                            "relative rounded-b-sm border-2 transition-all",
-                            addressLineFocus ? "border-brand-orange/60 ring-2 ring-brand-orange/25" : "border-gray-300 border-t-transparent"
-                          )}>
-                            <input
-                              value={addressLine}
-                              onChange={(e) => setAddressLine(e.target.value)}
-                              placeholder="Address"
-                              onFocus={() => setAddressLineFocus(true)}
-                              onBlur={() => setAddressLineFocus(false)}
-                              className="w-full bg-transparent px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Confirm button */}
-                      <Button
-                        size="lg"
-                        onClick={handleUpiPayment}
-                        disabled={upiLoading}
-                        className="h-12 w-full rounded-sm bg-gradient-to-r from-brand-orange to-brand-amber-dark text-sm font-semibold text-white shadow-[0_4px_14px_rgba(245,158,11,0.25)] hover:opacity-90"
-                      >
-                        {upiLoading ? "Processing..." : "Pay Now"}
-                      </Button>
-                    </div>
+                    <ComingSoonCard method="UPI" />
                   )}
 
                   {paymentMethod === "PAYPAL" && (
-                    <PayPalScriptProvider options={paypalOptions}>
-                      <div className="space-y-4">
-                        {/* PayPal info card */}
-                        <div className="rounded-sm border border-[#003087]/20 bg-[#003087]/[0.04] px-5 py-5 text-center">
-                          <PayPalMark className="mx-auto mb-3 h-8 w-8 fill-[#003087]" />
-                          <p className="text-sm font-semibold text-gray-900">Fast &amp; secure PayPal</p>
-                          <p className="mt-0.5 text-[11px] text-gray-500">
-                            You&apos;ll confirm the {formatMoney(orderTotal)} payment inside PayPal
-                          </p>
-                        </div>
-
-                        {/* Billing Details — same as Card */}
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-gray-600">Billing Details</label>
-                          <div className="rounded-sm bg-white">
-                            <div className={cn(
-                              "relative rounded-t-sm border-2 transition-all",
-                              addressFocus ? "border-brand-orange/60 ring-2 ring-brand-orange/25" : "border-gray-300"
-                            )}>
-                              <select
-                                value={address}
-                                onChange={(e) => setAddress(e.target.value)}
-                                onFocus={() => setAddressFocus(true)}
-                                onBlur={() => setAddressFocus(false)}
-                                className="w-full appearance-none bg-transparent px-3 py-2.5 pr-8 text-sm text-gray-900 outline-none"
-                              >
-                                <option value="" disabled>Select Country</option>
-                                {COUNTRIES.map((name) => (
-                                  <option key={name} value={name}>
-                                    {name}
-                                  </option>
-                                ))}
-                              </select>
-                              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                            </div>
-                            <div className={cn(
-                              "relative rounded-b-sm border-2 transition-all",
-                              addressLineFocus ? "border-brand-orange/60 ring-2 ring-brand-orange/25" : "border-gray-300 border-t-transparent"
-                            )}>
-                              <input
-                                value={addressLine}
-                                onChange={(e) => setAddressLine(e.target.value)}
-                                placeholder="Address"
-                                onFocus={() => setAddressLineFocus(true)}
-                                onBlur={() => setAddressLineFocus(false)}
-                                className="w-full bg-transparent px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none"
-                              />
-                            </div>
-                          </div>
-                        </div>
-
-                        <PayPalButtons
-                          style={{ layout: "horizontal", height: 48, tagline: false }}
-                          forceReRender={[plan]}
-                          createOrder={async () => {
-                            if (!address.trim()) {
-                              throw new Error("Please select your country.");
-                            }
-                            if (!addressLine.trim()) {
-                              throw new Error("Please enter your billing address.");
-                            }
-
-                            const token = localStorage.getItem("token");
-
-                            // Save billing address first
-                            await fetch("/api/payment-session/billing", {
-                              method: "POST",
-                              headers: {
-                                "Content-Type": "application/json",
-                                Authorization: `Bearer ${token}`,
-                              },
-                              body: JSON.stringify({ country: address, address: addressLine }),
-                            });
-
-                            const res = await fetch("/api/paypal/create-order", {
-                              method: "POST",
-                              headers: {
-                                "Content-Type": "application/json",
-                                Authorization: `Bearer ${token}`,
-                              },
-                              body: JSON.stringify({ planName: plan, price }),
-                            });
-                            if (!res.ok) {
-                              const err = await res.json();
-                              throw new Error(err.error);
-                            }
-                            const order = await res.json();
-                            return order.id;
-                          }}
-                          onApprove={async (data) => {
-                            const token = localStorage.getItem("token");
-                            const res = await fetch("/api/paypal/capture-order", {
-                              method: "POST",
-                              headers: {
-                                "Content-Type": "application/json",
-                                Authorization: `Bearer ${token}`,
-                              },
-                              body: JSON.stringify({ orderId: data.orderID, planName: plan }),
-                            });
-
-                            if (res.ok) {
-                              router.push("/dashboard");
-                            } else {
-                              setError("Payment failed or cancelled.");
-                            }
-                          }}
-                          onError={(err) => {
-                            console.error("PayPal Error:", err);
-                            setError("PayPal payment error. Please try another method.");
-                          }}
-                        />
-                      </div>
-                    </PayPalScriptProvider>
+                    <ComingSoonCard method="PayPal" />
                   )}
 
                   {error && (

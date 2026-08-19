@@ -133,10 +133,10 @@ export default function ChatbotCustomizationPage() {
                                 <ArrowLeft className="h-5 w-5" />
                             </Button>
                             <div>
-                                <h1 className="text-size-page-title text-primary">
+                                <h1 className="text-lg text-primary">
                                     {chatbot?.name} - Widget Customization
                                 </h1>
-                                <p className="text-size-muted mt-1">
+                                <p className="text-[13px] mt-1">
                                     Customize your chatbot widget's appearance and style
                                 </p>
                             </div>
@@ -458,12 +458,12 @@ export default function ChatbotCustomizationPage() {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label>Shadow Intensity: {Math.round(appearance.shadowIntensity * 100)}%</Label>
+                                    <Label>Shadow Intensity: {Math.round(Number(appearance.shadowIntensity) * 100)}%</Label>
                                     <input
                                         type="range"
                                         min="0"
                                         max="50"
-                                        value={appearance.shadowIntensity * 100}
+                                        value={Number(appearance.shadowIntensity) * 100}
                                         onChange={(e) => setAppearance({ ...appearance, shadowIntensity: parseInt(e.target.value) / 100 })}
                                         className="w-full"
                                     />

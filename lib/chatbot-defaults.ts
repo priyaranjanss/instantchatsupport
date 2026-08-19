@@ -2,7 +2,7 @@ import { brand } from "@/tailwind.config";
 
 export const DEFAULT_CHATBOT_PRIMARY_COLOR = brand.emerald;
 
-export const DEFAULT_CHATBOT_APPEARANCE = {
+export const DEFAULT_CHATBOT_APPEARANCE: Record<string, string | number> = {
   primaryColor: brand.emerald,
   secondaryColor: brand.green,
   backgroundColor: "#ffffff",
@@ -25,4 +25,4 @@ export const DEFAULT_CHATBOT_APPEARANCE = {
   animationSpeed: "normal",
   buttonStyle: "gradient",
   position: "bottom-right",
-} as const;
+};

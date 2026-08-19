@@ -31,14 +31,14 @@ export default function HowItWorksPage() {
           >
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-violet/50 bg-brand-violet/5 mb-6">
               <Zap className="h-3.5 w-3.5 text-brand-violet" />
-              <span className="text-size-badge text-brand-violet">
+              <span className="text-[11px] text-brand-violet">
                 How It Works
               </span>
             </div>
-            <h1 className="text-size-hero-title mb-5">
+            <h1 className="text-[38px] mb-5">
               Simple Steps. Powerful Results.
             </h1>
-            <p className="text-size-sub-desc max-w-5xl mx-auto">
+            <p className="text-base max-w-5xl mx-auto">
               Five clear phases take you from creating an account to a fully deployed AI chatbot — capturing leads,
               handling support, and improving continuously — without writing a single line of custom AI code.
             </p>
@@ -60,14 +60,14 @@ export default function HowItWorksPage() {
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border ${phase.badgeClass}`}
                   >
                     <PhaseIcon className={`h-3.5 w-3.5 ${phase.iconColor}`} />
-                    <span className={`text-size-badge ${phase.accent}`}>
+                    <span className={`text-[11px] ${phase.accent}`}>
                       {phase.phase}
                     </span>
                   </div>
-                  <h2 className="text-size-sub-heading text-gray-900">
+                  <h2 className="text-2xl text-gray-900">
                     {phase.title}
                   </h2>
-                  <p className="text-size-sub-desc max-w-3xl">{phase.description}</p>
+                  <p className="text-base max-w-3xl">{phase.description}</p>
                 </div>
 
                 {/* Steps grid */}
@@ -85,9 +85,9 @@ export default function HowItWorksPage() {
                           >
                             <span className={`text-xs font-black ${phase.accent}`}>{step.number}</span>
                           </div>
-                          <h3 className="text-size-card-title leading-tight">{step.title}</h3>
+                          <h3 className="text-base leading-tight">{step.title}</h3>
                         </div>
-                        <p className="text-size-card-body mb-3">{step.description}</p>
+                        <p className="text-sm mb-3">{step.description}</p>
 
                         {/* Detail bullets */}
                         <ul className="space-y-1.5">
@@ -96,7 +96,7 @@ export default function HowItWorksPage() {
                               <CheckCircle2
                                 className={`h-4 w-4 shrink-0 mt-0.5 ${phase.iconColor}`}
                               />
-                              <span className="text-size-card-list">{detail}</span>
+                              <span className="text-sm">{detail}</span>
                             </li>
                           ))}
                         </ul>
@@ -127,10 +127,10 @@ export default function HowItWorksPage() {
       >
         <SectionAmbientGlow primary="bg-brand-blue/10" secondary="bg-brand-cyan/10" />
         <div className="container mx-auto px-4 relative z-10 text-center max-w-3xl">
-          <h2 className="text-size-sub-heading text-gray-900 mb-4">
+          <h2 className="text-2xl text-gray-900 mb-4">
             Ready to see it in action?
           </h2>
-          <p className="text-size-sub-desc mb-8">
+          <p className="text-base mb-8">
             Start your free trial and go from zero to live AI support in under 10 minutes — no credit card required.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">

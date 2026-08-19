@@ -105,14 +105,14 @@ export default function RegisterPage() {
                         className="h-8 w-auto object-contain"
                       />
                     </div>
-                    <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                    <span className="text-base bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
                       {siteName}
                     </span>
                   </>
                 ) : (
                   <>
                     <MessageSquare className="h-8 w-8 text-brand-blue transition-transform group-hover:scale-110" />
-                    <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                    <span className="text-base bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
                       {siteName}
                     </span>
                   </>
@@ -120,8 +120,8 @@ export default function RegisterPage() {
               </Link>
 
               <div className="mb-5 text-center space-y-1">
-                <h2 className="text-size-page-title text-gray-900">Create account</h2>
-                <p className="text-size-muted">
+                <h2 className="text-lg text-gray-900">Create account</h2>
+                <p className="text-[13px]">
                   Start your free trial — no credit card required.
                 </p>
               </div>
@@ -132,8 +132,8 @@ export default function RegisterPage() {
                     <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-emerald/15 text-brand-emerald">
                       <Mail className="h-7 w-7" />
                     </div>
-                    <h3 className="text-size-card-title mb-1.5">Check your email</h3>
-                    <p className="text-size-card-body mb-3">{successMessage}</p>
+                    <h3 className="text-base mb-1.5">Check your email</h3>
+                    <p className="text-sm mb-3">{successMessage}</p>
                     <p className="text-xs text-gray-500">
                       We sent a verification link to{" "}
                       <span className="font-semibold text-gray-800">{email}</span>
@@ -283,11 +283,11 @@ export default function RegisterPage() {
           <div className="w-full max-w-lg space-y-7">
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-violet/40 bg-brand-violet/5">
               <Rocket className="h-3.5 w-3.5 text-brand-violet" />
-              <span className="text-size-badge text-brand-violet">Start free</span>
+              <span className="text-[11px] text-brand-violet">Start free</span>
             </div>
 
             <div className="space-y-3">
-              <h1 className="text-size-sub-heading text-gray-900 md:text-[1.75rem] lg:text-[2rem]">
+              <h1 className="text-2xl text-gray-900 md:text-[1.75rem] lg:text-[2rem]">
                 Launch AI support that{" "}
                 <span className="bg-gradient-to-r from-brand-violet to-brand-blue bg-clip-text text-transparent">
                   feels on-brand
@@ -323,7 +323,7 @@ export default function RegisterPage() {
                     </span>
                     <div className="min-w-0 space-y-0.5">
                       <p className="text-sm font-semibold text-gray-900">{title}</p>
-                      <p className="text-size-card-body">{body}</p>
+                      <p className="text-sm">{body}</p>
                     </div>
                   </li>
                 ))}

@@ -69,12 +69,12 @@ export default function Footer() {
                     className="h-7 w-auto object-contain"
                   />
                 </div>
-                <span className="text-size-brand text-slate-950">{siteName}</span>
+                <span className="text-base text-slate-950">{siteName}</span>
               </>
             ) : (
               <>
                 <MessageSquare className="h-7 w-7 text-brand-cyan transition-all duration-300 group-hover:scale-110 group-hover:rotate-12" />
-                <span className="text-size-brand text-slate-950">{siteName}</span>
+                <span className="text-base text-slate-950">{siteName}</span>
               </>
             )}
           </Link>

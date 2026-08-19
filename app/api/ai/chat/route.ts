@@ -1060,13 +1060,12 @@ Return ONLY the JSON object, nothing else.`;
                   chatbot.woocommerceDomain,
                   chatbot.woocommerceUsername,
                   chatbot.woocommerceAppPassword,
-                  extractedEmail,
-                  5
+                  extractedEmail
                 );
 
-                if (ordersResult.orders && ordersResult.orders.length > 0) {
+                if (ordersResult && ordersResult.length > 0) {
                   // Convert all orders directly to JSON format
-                  ordersResult.orders.forEach((woocommerceOrder) => {
+                  ordersResult.forEach((woocommerceOrder) => {
                     const convertedOrder = convertWooCommerceOrderToOrderFormat(woocommerceOrder);
                     if (convertedOrder) {
                       directOrdersFromWooCommerce.push(convertedOrder);
@@ -1075,9 +1074,9 @@ Return ONLY the JSON object, nothing else.`;
 
                   // Still provide context to AI for friendly message
                   orderContext = `\n\n=== CUSTOMER ORDERS ===\n`;
-                  orderContext += `Found ${ordersResult.orders.length} order(s). Display a friendly message to the customer.\n`;
+                  orderContext += `Found ${ordersResult.length} order(s). Display a friendly message to the customer.\n`;
                   orderContext += `=== ORDER INFORMATION ===\n`;
-                  console.log('[WooCommerce Order DEBUG] ✅ Found', ordersResult.orders.length, 'orders by email, converted to JSON');
+                  console.log('[WooCommerce Order DEBUG] ✅ Found', ordersResult.length, 'orders by email, converted to JSON');
                 } else {
                   console.log('[WooCommerce Order DEBUG] ❌ No orders found for email');
                 }
@@ -1117,7 +1116,7 @@ Return ONLY the JSON object, nothing else.`;
         // AI extracts keyword from user message and searches if it's a product query
         // Use the chatbot's selected AI model for keyword extraction
         // Pass conversation history to help AI detect if this is a follow-up or new product query
-        productContext = await getChatbotProducts(
+        const productResult = await getChatbotProducts(
           chatbot.woocommerceDomain,
           chatbot.woocommerceUsername,
           chatbot.woocommerceAppPassword,
@@ -1128,6 +1127,7 @@ Return ONLY the JSON object, nothing else.`;
           genAI, // Pass Gemini instance for keyword extraction
           validHistory // Pass conversation history for context
         );
+        productContext = typeof productResult === 'string' ? productResult : productResult.context;
 
         if (productContext) {
           console.log('[WooCommerce DEBUG] ✅ Product context generated, length:', productContext.length);

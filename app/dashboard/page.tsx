@@ -180,10 +180,10 @@ export default function DashboardPage() {
             <Card className="border-gray-200/80 bg-white shadow-sm lg:col-span-2">
               <CardHeader className="flex flex-row items-center justify-between border-b border-gray-100 pb-4">
                 <div>
-                  <CardTitle className="text-base font-semibold text-gray-900">
+                  <CardTitle className="font-semibold text-gray-900">
                     Recent conversations
                   </CardTitle>
-                  <p className="mt-0.5 text-sm text-gray-500">
+                  <p className="mt-0.5 text-xs text-gray-500">
                     Latest customer interactions across your chatbots
                   </p>
                 </div>
@@ -200,7 +200,7 @@ export default function DashboardPage() {
                 {recentConversations.length === 0 ? (
                   <div className="py-14 text-center">
                     <MessageCircle className="mx-auto mb-3 h-10 w-10 text-gray-200" />
-                    <p className="text-sm text-gray-500">No conversations yet</p>
+                    <p className="text-xs text-gray-500">No conversations yet</p>
                     <p className="mt-1 text-xs text-gray-400">
                       Embed a chatbot to start receiving messages
                     </p>
@@ -260,10 +260,10 @@ export default function DashboardPage() {
 
             <Card className="border-gray-200/80 bg-white shadow-sm">
               <CardHeader className="border-b border-gray-100 pb-4">
-                <CardTitle className="text-base font-semibold text-gray-900">
+                <CardTitle className="font-semibold text-gray-900">
                   Quick actions
                 </CardTitle>
-                <p className="mt-0.5 text-sm text-gray-500">Common tasks to get started</p>
+                <p className="mt-0.5 text-xs text-gray-500">Common tasks to get started</p>
               </CardHeader>
               <CardContent className="space-y-2 pt-4">
                 {[

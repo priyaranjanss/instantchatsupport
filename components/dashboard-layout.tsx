@@ -24,7 +24,6 @@ import {
   HelpCircle,
   Menu,
   ChevronDown,
-  ChevronRight,
 } from "lucide-react";
 import NotificationDropdown from "@/components/notification-dropdown";
 import Image from "next/image";
@@ -299,7 +298,7 @@ export default function DashboardLayout({
                         }`}
                       >
                         <Icon
-                          className={`h-[18px] w-[18px] shrink-0 ${
+                          className={`h-4 w-4 shrink-0 ${
                             active ? "text-brand-blue" : "text-gray-400 group-hover:text-gray-600"
                           }`}
                         />
@@ -307,9 +306,7 @@ export default function DashboardLayout({
                         {isPremiumPage && !subscription.hasAccess && (
                           <span className="text-[10px] font-semibold text-brand-orange">Pro</span>
                         )}
-                        {!active && section.label !== "Main" && (
-                          <ChevronRight className="h-3.5 w-3.5 text-gray-300 opacity-0 group-hover:opacity-100" />
-                        )}
+                        {!active && section.label !== "Main" && null}
                       </Link>
                     );
                   })}
@@ -319,7 +316,7 @@ export default function DashboardLayout({
           })}
         </nav>
 
-        <div className="shrink-0 border-t border-gray-100 p-3">
+        <div className="shrink-0 border-t border-gray-100 p-1.5">
           <div className="relative">
             <button
               type="button"

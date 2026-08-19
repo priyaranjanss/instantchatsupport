@@ -96,7 +96,7 @@ function ResetPasswordContent() {
               <div className="absolute inset-0 bg-brand-blue/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
           )}
-          <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">{siteSettings.siteName}</span>
+          <span className="text-base bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">{siteSettings.siteName}</span>
         </Link>
 
         <Card className="border-2 shadow-xl">
@@ -118,7 +118,7 @@ function ResetPasswordContent() {
                 )}
               </div>
             </div>
-            <CardTitle className="text-size-page-title">
+            <CardTitle className="text-lg">
               {success ? "Password Reset!" : "Reset Your Password"}
             </CardTitle>
             <CardDescription className="text-base">

@@ -127,14 +127,14 @@ export default function ContactPage() {
           >
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-violet/50 bg-brand-violet/5 mb-6">
               <MessageCircle className="h-3.5 w-3.5 text-brand-violet" />
-              <span className="text-size-badge text-brand-violet">
+              <span className="text-[11px] text-brand-violet">
                 Contact Us
               </span>
             </div>
-            <h1 className="text-size-hero-title mb-5">
+            <h1 className="text-[38px] mb-5">
               {contactPageContent.heroTitle}
             </h1>
-            <p className="text-size-sub-desc max-w-5xl mx-auto">
+            <p className="text-base max-w-5xl mx-auto">
               {contactPageContent.heroDescription}
             </p>
           </div>
@@ -152,14 +152,14 @@ export default function ContactPage() {
             <div className="mb-8 space-y-3">
               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-blue/50 bg-brand-blue/5">
                 <Mail className="h-3.5 w-3.5 text-brand-blue" />
-                <span className="text-size-badge text-brand-blue">
+                <span className="text-[11px] text-brand-blue">
                   Get in Touch
                 </span>
               </div>
-              <h2 className="text-size-sub-heading text-gray-900">
+              <h2 className="text-2xl text-gray-900">
                 Reach Us Directly
               </h2>
-              <p className="text-size-sub-desc max-w-3xl">
+              <p className="text-base max-w-3xl">
                 Choose the contact method that works best for you — email, phone, or visit us in person.
               </p>
             </div>
@@ -175,8 +175,8 @@ export default function ContactPage() {
                     <div className="flex items-start gap-2.5">
                       <CheckCircle2 className={`h-4 w-4 shrink-0 mt-0.5 ${card.iconColor}`} />
                       <div className="min-w-0">
-                        <h3 className="text-size-card-title mb-1">{card.title}</h3>
-                        <p className="text-size-card-body mb-2.5">{card.description}</p>
+                        <h3 className="text-base mb-1">{card.title}</h3>
+                        <p className="text-sm mb-2.5">{card.description}</p>
                         {card.href ? (
                           <a href={card.href}>
                             <Button
@@ -207,14 +207,14 @@ export default function ContactPage() {
             <div className="mb-8 space-y-3">
               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-teal/50 bg-brand-teal/5">
                 <HeadphonesIcon className="h-3.5 w-3.5 text-brand-teal" />
-                <span className="text-size-badge text-brand-teal">
+                <span className="text-[11px] text-brand-teal">
                   Support Channels
                 </span>
               </div>
-              <h2 className="text-size-sub-heading text-gray-900">
+              <h2 className="text-2xl text-gray-900">
                 Multiple Ways to Get Help
               </h2>
-              <p className="text-size-sub-desc max-w-3xl">
+              <p className="text-base max-w-3xl">
                 From instant AI chat to dedicated enterprise support — choose the channel that fits your needs.
               </p>
             </div>
@@ -229,13 +229,13 @@ export default function ContactPage() {
                         <Icon className={`h-3.5 w-3.5 ${option.iconColor}`} />
                       </div>
                       <div>
-                        <h3 className="text-size-card-title mb-1">{option.title}</h3>
-                        <p className="text-size-card-body mb-2.5">{option.description}</p>
+                        <h3 className="text-base mb-1">{option.title}</h3>
+                        <p className="text-sm mb-2.5">{option.description}</p>
                         <ul className="space-y-1">
                           {option.details.map((d) => (
                             <li key={d} className="flex items-center gap-1.5">
                               <CheckCircle2 className={`h-3.5 w-3.5 shrink-0 ${option.iconColor}`} />
-                              <span className="text-size-card-list">{d}</span>
+                              <span className="text-sm">{d}</span>
                             </li>
                           ))}
                         </ul>
@@ -260,14 +260,14 @@ export default function ContactPage() {
             <div className="mb-8 space-y-3">
               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-purple/50 bg-brand-purple/5">
                 <Sparkles className="h-3.5 w-3.5 text-brand-purple" />
-                <span className="text-size-badge text-brand-purple">
+                <span className="text-[11px] text-brand-purple">
                   Social Media
                 </span>
               </div>
-              <h2 className="text-size-sub-heading text-gray-900">
+              <h2 className="text-2xl text-gray-900">
                 Follow & Connect
               </h2>
-              <p className="text-size-sub-desc max-w-3xl">
+              <p className="text-base max-w-3xl">
                 Stay up to date with the latest news, product updates, and insights.
               </p>
             </div>
@@ -283,7 +283,7 @@ export default function ContactPage() {
                       <div className={`w-8 h-8 rounded-lg ${bg} border-2 ${border} flex items-center justify-center shrink-0`}>
                         <Icon className={`h-3.5 w-3.5 ${color}`} />
                       </div>
-                      <p className="text-size-card-title">{label}</p>
+                      <p className="text-base">{label}</p>
                     </div>
                     <a href={href} target="_blank" rel="noopener noreferrer" className="shrink-0">
                       <Button

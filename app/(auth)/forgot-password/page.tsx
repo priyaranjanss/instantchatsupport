@@ -65,7 +65,7 @@ export default function ForgotPasswordPage() {
               <div className="absolute inset-0 bg-brand-blue/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
           )}
-          <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">{siteSettings.siteName}</span>
+          <span className="text-base bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">{siteSettings.siteName}</span>
         </Link>
 
         <Card className="border-2 shadow-xl">
@@ -75,7 +75,7 @@ export default function ForgotPasswordPage() {
                 <Mail className="w-full h-full text-white" />
               </div>
             </div>
-            <CardTitle className="text-size-page-title">Forgot Password?</CardTitle>
+            <CardTitle className="text-lg">Forgot Password?</CardTitle>
             <CardDescription className="text-sm">
               {success 
                 ? "Check your email for reset instructions"
@@ -90,7 +90,7 @@ export default function ForgotPasswordPage() {
                   <div className="flex justify-center mb-4">
                     <CheckCircle2 className="w-12 h-12 text-green-600" />
                   </div>
-                  <h3 className="text-size-section-title text-green-900 mb-2">Email Sent!</h3>
+                  <h3 className="text-xl text-green-900 mb-2">Email Sent!</h3>
                   <p className="text-sm text-green-800 mb-4">
                     We've sent a password reset link to <strong>{email}</strong>
                   </p>

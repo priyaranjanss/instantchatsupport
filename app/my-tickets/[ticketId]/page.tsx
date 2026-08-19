@@ -218,7 +218,7 @@ export default function TicketDetailPage() {
                     <CardHeader>
                         <div className="flex items-start justify-between">
                             <div className="flex-1">
-                                <CardTitle className="text-size-page-title mb-2">{ticket.subject}</CardTitle>
+                                <CardTitle className="text-lg mb-2">{ticket.subject}</CardTitle>
                                 <p className="text-muted-foreground">{ticket.description}</p>
                             </div>
                         </div>

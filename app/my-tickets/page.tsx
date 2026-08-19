@@ -245,7 +245,7 @@ export default function MyTicketsPage() {
                             <Ticket className="h-8 w-8 text-white" />
                         </div>
                         <div>
-                            <CardTitle className="text-size-page-title text-primary">
+                            <CardTitle className="text-lg text-primary">
                                 My Tickets
                             </CardTitle>
                             <CardDescription className="text-base mt-2">
@@ -309,7 +309,7 @@ export default function MyTicketsPage() {
                                 <Ticket className="h-5 w-5 text-white" />
                             </div>
                             <div>
-                                <h1 className="text-size-page-title text-gray-900">My Tickets</h1>
+                                <h1 className="text-lg text-gray-900">My Tickets</h1>
                                 <p className="text-sm text-muted-foreground">
                                     {session.name} • {session.email}
                                 </p>

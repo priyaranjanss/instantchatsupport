@@ -15,6 +15,14 @@ export type PlanConfig = {
     maxAiResponsesPerMonth?: number;
     maxLeadsPerMonth?: number;
   };
+  // Display-only fields
+  popular?: boolean;
+  badge?: string | null;
+  isCustom?: boolean;
+  primaryCta?: string;
+  primaryHref?: string;
+  secondaryCta?: string;
+  secondaryHref?: string;
 };
 
 export type SubscriptionPlansConfig = Record<PlanKey, PlanConfig>;
@@ -33,6 +41,13 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
       maxAiResponsesPerMonth: 200,
       maxLeadsPerMonth: 25,
     },
+    popular: false,
+    badge: null,
+    isCustom: false,
+    primaryCta: "Get Started",
+    primaryHref: "/register",
+    secondaryCta: "Learn more",
+    secondaryHref: "/features",
   },
   STARTER: {
     price: 29,
@@ -47,6 +62,13 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
       maxAiResponsesPerMonth: 2000,
       maxLeadsPerMonth: 250,
     },
+    popular: false,
+    badge: null,
+    isCustom: false,
+    primaryCta: "Get Started",
+    primaryHref: "/register",
+    secondaryCta: "Try it free",
+    secondaryHref: "/register",
   },
   PROFESSIONAL: {
     price: 79,
@@ -61,6 +83,13 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
       maxAiResponsesPerMonth: 10000,
       maxLeadsPerMonth: 1000,
     },
+    popular: true,
+    badge: "Most Popular",
+    isCustom: false,
+    primaryCta: "Get Started",
+    primaryHref: "/register",
+    secondaryCta: "Try it free",
+    secondaryHref: "/register",
   },
   ENTERPRISE: {
     price: 199,
@@ -75,6 +104,13 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
       maxAiResponsesPerMonth: -1,
       maxLeadsPerMonth: -1,
     },
+    popular: false,
+    badge: null,
+    isCustom: true,
+    primaryCta: "Contact us",
+    primaryHref: "/contact",
+    secondaryCta: "Learn more",
+    secondaryHref: "/features",
   },
 };
 

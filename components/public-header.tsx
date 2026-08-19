@@ -63,7 +63,7 @@ export default function PublicHeader() {
                   className="h-6 sm:h-8 w-auto object-contain"
                 />
               </div>
-              <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent bg-[length:200%_200%] animate-gradient whitespace-nowrap">
+              <span className="text-base bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent bg-[length:200%_200%] animate-gradient whitespace-nowrap">
                 {siteName}
               </span>
             </>
@@ -73,7 +73,7 @@ export default function PublicHeader() {
                 <MessageSquare className="h-6 sm:h-8 w-6 sm:w-8 text-brand-blue transition-all duration-300 group-hover:scale-110 group-hover:rotate-12" />
                 <div className="absolute inset-0 bg-brand-cyan/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 animate-pulse-glow" />
               </div>
-              <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent bg-[length:200%_200%] animate-gradient whitespace-nowrap">
+              <span className="text-base bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent bg-[length:200%_200%] animate-gradient whitespace-nowrap">
                 {siteName}
               </span>
             </>

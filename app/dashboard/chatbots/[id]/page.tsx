@@ -26,7 +26,7 @@ export default function ChatbotSettingsPage() {
   const [appBaseUrl, setAppBaseUrl] = useState<string>('');
 
   // Appearance settings
-  const [appearance, setAppearance] = useState({ ...DEFAULT_CHATBOT_APPEARANCE });
+  const [appearance, setAppearance] = useState<Record<string, string | number>>({ ...DEFAULT_CHATBOT_APPEARANCE });
 
   useEffect(() => {
     fetchChatbot();
@@ -251,7 +251,7 @@ export default function ChatbotSettingsPage() {
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex-1 min-w-0">
-            <h1 className="text-size-page-title text-primary">
+            <h1 className="text-lg text-primary">
               {chatbot.name}
             </h1>
             <p className="text-muted-foreground mt-1 sm:mt-2 text-sm sm:text-base lg:text-lg">
@@ -667,12 +667,12 @@ export default function ChatbotSettingsPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Shadow Intensity: {Math.round(appearance.shadowIntensity * 100)}%</Label>
+                    <Label>Shadow Intensity: {Math.round(Number(appearance.shadowIntensity) * 100)}%</Label>
                     <input
                       type="range"
                       min="0"
                       max="50"
-                      value={appearance.shadowIntensity * 100}
+                      value={Number(appearance.shadowIntensity) * 100}
                       onChange={(e) => setAppearance({ ...appearance, shadowIntensity: parseInt(e.target.value) / 100 })}
                       className="w-full"
                     />

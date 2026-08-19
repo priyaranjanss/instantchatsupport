@@ -735,7 +735,7 @@ export default function AdminNotificationsPage() {
           <TabsContent value="templates" className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-size-page-title">Notification Templates</h2>
+                <h2 className="text-lg">Notification Templates</h2>
                 <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">
                   Create and manage notification templates
                 </p>
@@ -841,7 +841,7 @@ export default function AdminNotificationsPage() {
       <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
         <DialogContent className="w-[95vw] max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-size-section-title">Create Notification Template</DialogTitle>
+            <DialogTitle className="text-xl">Create Notification Template</DialogTitle>
             <DialogDescription className="text-xs sm:text-sm">
               Save this notification as a reusable template
             </DialogDescription>
@@ -912,7 +912,7 @@ export default function AdminNotificationsPage() {
       <Dialog open={isEditTemplateOpen} onOpenChange={setIsEditTemplateOpen}>
         <DialogContent className="w-[95vw] max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-size-section-title">Edit Template</DialogTitle>
+            <DialogTitle className="text-xl">Edit Template</DialogTitle>
             <DialogDescription className="text-xs sm:text-sm">
               Update notification template
             </DialogDescription>

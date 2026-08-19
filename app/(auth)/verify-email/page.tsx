@@ -124,7 +124,7 @@ function VerifyEmailContent() {
               <XCircle className="h-12 w-12 text-destructive" />
             )}
           </div>
-          <CardTitle className="text-size-page-title">
+          <CardTitle className="text-lg">
             {status === "loading" && "Verifying Email..."}
             {status === "success" && "Email Verified!"}
             {status === "error" && "Verification Failed"}

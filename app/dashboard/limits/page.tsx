@@ -203,7 +203,7 @@ export default function LimitsPage() {
                           <div className="flex items-center gap-3">
                             <Icon className={`h-6 w-6 ${limit.color}`} />
                             <div>
-                              <CardTitle className="text-base font-semibold text-gray-900">
+                              <CardTitle className="font-semibold text-gray-900">
                                 {limit.title}
                               </CardTitle>
                               <CardDescription className="mt-0.5">
@@ -235,7 +235,7 @@ export default function LimitsPage() {
                           </div>
                         )}
                         {limit.resetDate && (
-                          <div className="border-t border-gray-100 pt-3 text-sm text-muted-foreground">
+                          <div className="border-t border-gray-100 pt-3 text-xs text-muted-foreground">
                             <span className="font-medium">Reset Date: </span>
                             {formatDate(limit.resetDate)}
                           </div>

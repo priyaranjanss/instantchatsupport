@@ -22,7 +22,7 @@ export default function PrivacyPolicyPage() {
         <div className="prose prose-slate dark:prose-invert max-w-none">
           <>
               <section className="mb-8">
-                <h2 className="text-size-section-title mb-4">1. Introduction</h2>
+                <h2 className="text-xl mb-4">1. Introduction</h2>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Welcome to {siteConfig.siteName || "LaconAI"} ("we," "our," or "us"). We are committed to protecting your privacy and ensuring you have a positive experience on our website and in using our AI-powered customer support services (the "Service").
                 </p>
@@ -32,7 +32,7 @@ export default function PrivacyPolicyPage() {
               </section>
 
               <section className="mb-8">
-                <h2 className="text-size-section-title mb-4">2. Information We Collect</h2>
+                <h2 className="text-xl mb-4">2. Information We Collect</h2>
 
                 <h3 className="text-base font-semibold mb-3">2.1 Personal Information</h3>
                 <p className="text-muted-foreground leading-relaxed mb-4">
@@ -63,7 +63,7 @@ export default function PrivacyPolicyPage() {
               </section>
 
               <section className="mb-8">
-                <h2 className="text-size-section-title mb-4">3. How We Use Your Information</h2>
+                <h2 className="text-xl mb-4">3. How We Use Your Information</h2>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   We use the collected data for the following purposes:
                 </p>
@@ -78,7 +78,7 @@ export default function PrivacyPolicyPage() {
               </section>
 
               <section className="mb-8">
-                <h2 className="text-size-section-title mb-4">4. Data Sharing and Third Parties</h2>
+                <h2 className="text-xl mb-4">4. Data Sharing and Third Parties</h2>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   We do not sell your personal data. We share information only with:
                 </p>
@@ -91,21 +91,21 @@ export default function PrivacyPolicyPage() {
               </section>
 
               <section className="mb-8">
-                <h2 className="text-size-section-title mb-4">5. Data Retention</h2>
+                <h2 className="text-xl mb-4">5. Data Retention</h2>
                 <p className="text-muted-foreground leading-relaxed">
                   We retain your personal information and chatbot data for as long as your account is active or as needed to provide you with the Service. If you delete your account, we will delete your data from our active databases within 30 days, subject to legal retention obligations (e.g., for tax or auditing purposes).
                 </p>
               </section>
 
               <section className="mb-8">
-                <h2 className="text-size-section-title mb-4">6. Security</h2>
+                <h2 className="text-xl mb-4">6. Security</h2>
                 <p className="text-muted-foreground leading-relaxed">
                   We implement industry-standard security measures, including encryption in transit (SSL/TLS) and at rest, to protect your data. However, no method of transmission over the Internet is 100% secure. You are responsible for keeping your account credentials confidential.
                 </p>
               </section>
 
               <section className="mb-8">
-                <h2 className="text-size-section-title mb-4">7. Your Rights</h2>
+                <h2 className="text-xl mb-4">7. Your Rights</h2>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Depending on your jurisdiction (e.g., GDPR, CCPA), you may have the right to:
                 </p>
@@ -122,21 +122,21 @@ export default function PrivacyPolicyPage() {
               </section>
 
               <section className="mb-8">
-                <h2 className="text-size-section-title mb-4">8. Children's Privacy</h2>
+                <h2 className="text-xl mb-4">8. Children's Privacy</h2>
                 <p className="text-muted-foreground leading-relaxed">
                   Our Service is not directed to individuals under the age of 18. We do not knowingly collect personal information from children.
                 </p>
               </section>
 
               <section className="mb-8">
-                <h2 className="text-size-section-title mb-4">9. Changes to This Policy</h2>
+                <h2 className="text-xl mb-4">9. Changes to This Policy</h2>
                 <p className="text-muted-foreground leading-relaxed">
                   We may update this Privacy Policy periodically. We will notify you of any material changes via email or a prominent notice on our dashboard. Your continued use of the Service constitutes acceptance of the updated policy.
                 </p>
               </section>
 
               <section className="mb-8">
-                <h2 className="text-size-section-title mb-4">10. Contact Us</h2>
+                <h2 className="text-xl mb-4">10. Contact Us</h2>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   If you have questions about this Privacy Policy, please contact us:
                 </p>

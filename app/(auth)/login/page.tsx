@@ -104,11 +104,11 @@ export default function LoginPage() {
           <div className="w-full max-w-lg space-y-7">
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-blue/40 bg-brand-blue/5">
               <Sparkles className="h-3.5 w-3.5 text-brand-blue" />
-              <span className="text-size-badge text-brand-blue">Welcome back</span>
+              <span className="text-[11px] text-brand-blue">Welcome back</span>
             </div>
 
             <div className="space-y-3">
-              <h1 className="text-size-sub-heading text-gray-900 md:text-[1.75rem] lg:text-[2rem]">
+              <h1 className="text-2xl text-gray-900 md:text-[1.75rem] lg:text-[2rem]">
                 Pick up where your{" "}
                 <span className="bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
                   AI support
@@ -145,7 +145,7 @@ export default function LoginPage() {
                     </span>
                     <div className="min-w-0 space-y-0.5">
                       <p className="text-sm font-semibold text-gray-900">{title}</p>
-                      <p className="text-size-card-body">{body}</p>
+                      <p className="text-sm">{body}</p>
                     </div>
                   </li>
                 ))}
@@ -169,14 +169,14 @@ export default function LoginPage() {
                         className="h-8 w-auto object-contain"
                       />
                     </div>
-                    <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                    <span className="text-base bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
                       {siteName}
                     </span>
                   </>
                 ) : (
                   <>
                     <MessageSquare className="h-8 w-8 text-brand-blue transition-transform group-hover:scale-110" />
-                    <span className="text-size-brand bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
+                    <span className="text-base bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">
                       {siteName}
                     </span>
                   </>
@@ -184,8 +184,8 @@ export default function LoginPage() {
               </Link>
 
               <div className="mb-5 text-center space-y-1">
-                <h2 className="text-size-page-title text-gray-900">Sign in</h2>
-                <p className="text-size-muted">
+                <h2 className="text-lg text-gray-900">Sign in</h2>
+                <p className="text-[13px]">
                   Access your dashboard and continue building support that scales.
                 </p>
               </div>

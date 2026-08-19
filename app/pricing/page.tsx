@@ -30,14 +30,14 @@ export default function PricingPage() {
           >
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-orange/50 bg-brand-orange/5 mb-6">
               <CreditCard className="h-3.5 w-3.5 text-brand-orange" />
-              <span className="text-size-badge text-brand-amber-dark">
+              <span className="text-[11px] text-brand-amber-dark">
                 Plans & Pricing
               </span>
             </div>
-            <h1 className="text-size-hero-title mb-5">
+            <h1 className="text-[38px] mb-5">
               Simple pricing that scales with you
             </h1>
-            <p className="text-size-sub-desc max-w-5xl mx-auto">
+            <p className="text-base max-w-5xl mx-auto">
               Start with the essentials or unlock advanced AI support, analytics, and integrations.
               Every plan includes core chatbot features with clear usage limits.
             </p>
@@ -54,10 +54,10 @@ export default function PricingPage() {
       <section className="relative section-zone-blue py-12 md:py-14 overflow-hidden">
         <SectionAmbientGlow primary="bg-brand-blue/10" secondary="bg-brand-cyan/10" />
         <div className="container mx-auto px-4 relative z-10 text-center max-w-3xl">
-          <h2 className="text-size-sub-heading text-gray-900 mb-4">
+          <h2 className="text-2xl text-gray-900 mb-4">
             Not sure which plan fits?
           </h2>
-          <p className="text-size-sub-desc mb-8">
+          <p className="text-base mb-8">
             Our team can help you choose the right tier for your chat volume, team size, and
             integration needs.
           </p>

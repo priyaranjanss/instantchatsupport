@@ -15,7 +15,6 @@ import {
   Bell,
   Menu,
   ChevronDown,
-  ChevronRight,
   Shield,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -248,9 +247,7 @@ export default function SuperAdminLayout({
                         }`}
                       />
                       <span className="flex-1 truncate">{item.label}</span>
-                      {!active && section.label !== "Main" && (
-                        <ChevronRight className="h-3 w-3 text-gray-300 opacity-0 group-hover:opacity-100" />
-                      )}
+                      {!active && section.label !== "Main" && null}
                     </Link>
                   );
                 })}
@@ -276,7 +273,7 @@ export default function SuperAdminLayout({
                 <p className="truncate text-xs text-gray-500">{user.email}</p>
               </div>
               <ChevronDown
-                className={`h-[15px] w-[15px] shrink-0 text-gray-400 transition-transform ${
+                className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${
                   userMenuOpen ? "rotate-180" : ""
                 }`}
               />
@@ -291,7 +288,7 @@ export default function SuperAdminLayout({
                   }}
                   className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
                 >
-                  <Settings className="h-[15px] w-[15px]" />
+                  <Settings className="h-4 w-4" />
                   Settings
                 </button>
                 <button
@@ -299,7 +296,7 @@ export default function SuperAdminLayout({
                   onClick={handleLogout}
                   className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50"
                 >
-                  <LogOut className="h-[15px] w-[15px]" />
+                  <LogOut className="h-4 w-4" />
                   Sign out
                 </button>
               </div>

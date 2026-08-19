@@ -389,31 +389,31 @@ export default function AdminTicketsPage() {
         {stats && (
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 border-b border-gray-200 pb-4">
             <div>
-              <div className="text-size-stat">{stats.total}</div>
+              <div className="text-2xl font-bold">{stats.total}</div>
               <div className="text-xs text-muted-foreground">Total</div>
             </div>
             <div>
-              <div className="text-size-stat text-blue-600">{stats.open}</div>
+              <div className="text-2xl font-bold text-blue-600">{stats.open}</div>
               <div className="text-xs text-muted-foreground">Open</div>
             </div>
             <div>
-              <div className="text-size-stat text-yellow-600">{stats.inProgress}</div>
+              <div className="text-2xl font-bold text-yellow-600">{stats.inProgress}</div>
               <div className="text-xs text-muted-foreground">In Progress</div>
             </div>
             <div>
-              <div className="text-size-stat text-orange-600">{stats.waitingResponse}</div>
+              <div className="text-2xl font-bold text-orange-600">{stats.waitingResponse}</div>
               <div className="text-xs text-muted-foreground">Waiting Response</div>
             </div>
             <div>
-              <div className="text-size-stat text-green-600">{stats.resolved}</div>
+              <div className="text-2xl font-bold text-green-600">{stats.resolved}</div>
               <div className="text-xs text-muted-foreground">Resolved</div>
             </div>
             <div>
-              <div className="text-size-stat text-gray-600">{stats.closed}</div>
+              <div className="text-2xl font-bold text-gray-600">{stats.closed}</div>
               <div className="text-xs text-muted-foreground">Closed</div>
             </div>
             <div>
-              <div className="text-size-stat text-red-600">{stats.unassigned}</div>
+              <div className="text-2xl font-bold text-red-600">{stats.unassigned}</div>
               <div className="text-xs text-muted-foreground">Unassigned</div>
             </div>
           </div>
