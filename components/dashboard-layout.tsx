@@ -291,9 +291,9 @@ export default function DashboardLayout({
                         key={item.href}
                         href={item.href}
                         onClick={() => isMobile && setMobileSidebarOpen(false)}
-                        className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${
+                        className={`group flex items-center gap-3 rounded-md px-3 py-2.5 text-[13px] font-medium transition-colors ${
                           active
-                            ? "bg-brand-blue/10 text-brand-blue-dark"
+                            ? "bg-brand-blue/15 text-brand-blue-dark"
                             : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
                         }`}
                       >
@@ -321,9 +321,9 @@ export default function DashboardLayout({
             <button
               type="button"
               onClick={() => setUserMenuOpen((o) => !o)}
-              className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-gray-100"
+              className="flex w-full items-center gap-3 rounded-md px-2 py-2.5 text-left transition-colors hover:bg-gray-100"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-blue/10 text-sm font-bold text-brand-blue">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-sm font-bold text-brand-blue">
                 {user.email?.[0]?.toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
@@ -339,14 +339,14 @@ export default function DashboardLayout({
               />
             </button>
             {userMenuOpen && (
-              <div className="absolute bottom-full left-0 right-0 z-50 mb-1 rounded-xl border border-gray-200 bg-white p-1 shadow-lg">
+              <div className="absolute bottom-full left-0 right-0 z-50 mb-1 rounded-md border border-gray-200 bg-white p-1 shadow-lg">
                 <button
                   type="button"
                   onClick={() => {
                     setUserMenuOpen(false);
                     router.push("/dashboard/settings");
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
                 >
                   <Settings className="h-4 w-4" />
                   Settings
@@ -354,7 +354,7 @@ export default function DashboardLayout({
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-red-600 hover:bg-red-50"
                 >
                   <LogOut className="h-4 w-4" />
                   Sign out
@@ -371,7 +371,7 @@ export default function DashboardLayout({
             <Button
               variant="ghost"
               size="icon"
-              className="h-9 w-9 shrink-0 rounded-lg"
+              className="h-9 w-9 shrink-0 rounded-md"
               onClick={() => setMobileSidebarOpen((open) => !open)}
               aria-label="Toggle menu"
             >
@@ -390,6 +390,12 @@ export default function DashboardLayout({
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {actions}
+              <Badge
+              variant="outline"
+              className="shrink-0 border-brand-blue/25 bg-brand-blue/5 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-gray-900"
+            >
+              {planLabel}
+            </Badge>
             {!subscription.hasAccess && (
               <Button
                 size="sm"
@@ -469,3 +475,6 @@ export default function DashboardLayout({
     </div>
   );
 }
+
+
+

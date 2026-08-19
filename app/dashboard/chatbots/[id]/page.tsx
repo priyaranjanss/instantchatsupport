@@ -289,7 +289,7 @@ export default function ChatbotSettingsPage() {
           <TabsContent value="general" className="space-y-4">
             <section className="space-y-4 border-b border-gray-200 pb-6">
               <div>
-                <h2 className="text-lg font-semibold">General Settings</h2>
+                <h2 className="text-sm font-semibold">General Settings</h2>
                 <p className="text-sm text-muted-foreground">
                   Configure your chatbot's basic settings
                 </p>
@@ -351,7 +351,7 @@ export default function ChatbotSettingsPage() {
             <div className="space-y-4">
               {/* Colors */}
               <section className="space-y-4 border-b border-gray-200 pb-6">
-                <h2 className="text-lg font-semibold flex items-center gap-2">
+                <h2 className="text-sm font-semibold flex items-center gap-2">
                   <Palette className="h-5 w-5" />
                   Colors
                 </h2>
@@ -429,7 +429,7 @@ export default function ChatbotSettingsPage() {
 
               {/* Header Colors */}
               <section className="space-y-4 border-b border-gray-200 pb-6">
-                <h2 className="text-lg font-semibold flex items-center gap-2">
+                <h2 className="text-sm font-semibold flex items-center gap-2">
                   <Layout className="h-5 w-5" />
                   Header Colors
                 </h2>
@@ -473,7 +473,7 @@ export default function ChatbotSettingsPage() {
 
               {/* Message Colors */}
               <section className="space-y-4 border-b border-gray-200 pb-6">
-                <h2 className="text-lg font-semibold flex items-center gap-2">
+                <h2 className="text-sm font-semibold flex items-center gap-2">
                   <MessageSquare className="h-5 w-5" />
                   Message Colors
                 </h2>
@@ -561,7 +561,7 @@ export default function ChatbotSettingsPage() {
 
               {/* Input Area */}
               <section className="space-y-4 border-b border-gray-200 pb-6">
-                <h2 className="text-lg font-semibold">Input Area</h2>
+                <h2 className="text-sm font-semibold">Input Area</h2>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Background</Label>
@@ -602,7 +602,7 @@ export default function ChatbotSettingsPage() {
 
               {/* Typography & Styling */}
               <section className="space-y-4 border-b border-gray-200 pb-6">
-                <h2 className="text-lg font-semibold flex items-center gap-2">
+                <h2 className="text-sm font-semibold flex items-center gap-2">
                   <Type className="h-5 w-5" />
                   Typography & Styling
                 </h2>
@@ -682,7 +682,7 @@ export default function ChatbotSettingsPage() {
 
               {/* Position & Behavior */}
               <section className="space-y-4 border-b border-gray-200 pb-6">
-                <h2 className="text-lg font-semibold">Position & Behavior</h2>
+                <h2 className="text-sm font-semibold">Position & Behavior</h2>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Widget Position</Label>
@@ -761,7 +761,7 @@ export default function ChatbotSettingsPage() {
           <TabsContent value="ai" className="space-y-4">
             <section className="space-y-4 border-b border-gray-200 pb-6">
               <div>
-                <h2 className="text-lg font-semibold">AI Settings</h2>
+                <h2 className="text-sm font-semibold">AI Settings</h2>
                 <p className="text-sm text-muted-foreground">
                   Configure artificial intelligence settings
                 </p>
@@ -870,7 +870,7 @@ export default function ChatbotSettingsPage() {
           <TabsContent value="training" className="space-y-4">
             <section className="space-y-4 border-b border-gray-200 pb-6">
               <div>
-                <h2 className="text-lg font-semibold">Knowledge Base</h2>
+                <h2 className="text-sm font-semibold">Knowledge Base</h2>
                 <p className="text-sm text-muted-foreground">
                   Train your chatbot with custom knowledge
                 </p>
@@ -1021,7 +1021,7 @@ export default function ChatbotSettingsPage() {
           <TabsContent value="integrations" className="space-y-4">
             <section className="space-y-4 border-b border-gray-200 pb-6">
               <div>
-                <h2 className="text-lg font-semibold flex items-center gap-2">
+                <h2 className="text-sm font-semibold flex items-center gap-2">
                   <Package className="h-5 w-5" />
                   Optional Store Connector
                 </h2>
@@ -1109,7 +1109,7 @@ export default function ChatbotSettingsPage() {
                 {/* Manual Integration Code */}
                 <section className="space-y-4 border-b border-gray-200 pb-6">
                   <div>
-                    <h2 className="text-lg font-semibold">Widget Integration Code</h2>
+                    <h2 className="text-sm font-semibold">Widget Integration Code</h2>
                     <p className="text-sm text-muted-foreground">
                       Add the following code to your website manually
                     </p>
@@ -1152,7 +1152,7 @@ export default function ChatbotSettingsPage() {
                 {/* WordPress Plugin Section */}
                 <section className="space-y-4 border-b border-gray-200 pb-6">
                   <div>
-                    <h2 className="text-lg font-semibold flex items-center gap-2">
+                    <h2 className="text-sm font-semibold flex items-center gap-2">
                       <Package className="h-5 w-5" />
                       WordPress Plugin
                     </h2>

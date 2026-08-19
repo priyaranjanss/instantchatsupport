@@ -647,7 +647,7 @@ export default function AdminTicketsPage() {
 
               <div>
                 <label className="text-xs font-medium text-muted-foreground">Description</label>
-                <p className="text-xs mt-1 p-3 bg-muted rounded-lg">{selectedTicket.description}</p>
+                <p className="text-xs mt-1 p-3 bg-muted rounded-md">{selectedTicket.description}</p>
               </div>
 
               {/* Messages */}
@@ -655,11 +655,11 @@ export default function AdminTicketsPage() {
                 <label className="text-xs font-medium text-muted-foreground mb-2 block">
                   Messages
                 </label>
-                <div className="space-y-3 max-h-96 overflow-y-auto p-4 bg-muted/50 rounded-lg">
+                <div className="space-y-3 max-h-96 overflow-y-auto p-4 bg-muted/50 rounded-md">
                   {selectedTicket.messages.map((message) => (
                     <div
                       key={message.id}
-                      className={`p-3 rounded-lg ${
+                      className={`p-3 rounded-md ${
                         message.isAdmin
                           ? "bg-primary text-primary-foreground ml-8"
                           : "bg-background border mr-8"
@@ -756,4 +756,6 @@ export default function AdminTicketsPage() {
     </SuperAdminLayout>
   );
 }
+
+
 

@@ -60,7 +60,7 @@ export default function PlanCard({
   return (
     <div
       className={cn(
-        "relative flex flex-col rounded-2xl border-2 bg-white shadow-brand transition-all duration-300",
+        "relative flex flex-col rounded-md border-2 bg-white shadow-brand transition-all duration-300",
         mode === "select" && "cursor-pointer hover:shadow-brand-lg",
         isPopular
           ? "border-brand-orange/45 bg-gradient-to-b from-brand-orange/[0.05] to-white ring-1 ring-brand-orange/15"
@@ -74,7 +74,7 @@ export default function PlanCard({
       {/* Badge */}
       {(plan.badge || isPopular) && (
         <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
-          <span className="inline-flex items-center rounded-full bg-gradient-to-r from-brand-orange to-brand-amber-dark px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-[0_2px_8px_rgba(245,158,11,0.3)]">
+          <span className="inline-flex items-center rounded-md bg-gradient-to-r from-brand-orange to-brand-amber-dark px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-[0_2px_8px_rgba(245,158,11,0.3)]">
             {plan.badge || "Most Popular"}
           </span>
         </div>
@@ -127,7 +127,7 @@ export default function PlanCard({
               <Button
                 variant="ghost"
                 className={cn(
-                  "w-full h-10 rounded-full font-semibold text-sm transition-all hover:bg-transparent hover:opacity-95",
+                  "w-full h-10 rounded-md font-semibold text-sm transition-all hover:bg-transparent hover:opacity-95",
                   plan.isCustom
                     ? "bg-white text-brand-orange border-2 border-brand-orange hover:bg-brand-orange/5"
                     : "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_4px_14px_rgba(245,158,11,0.2)]"
@@ -147,7 +147,7 @@ export default function PlanCard({
             <Button
               variant="ghost"
               className={cn(
-                "w-full h-10 rounded-full font-semibold text-sm transition-all hover:bg-transparent hover:opacity-95",
+                "w-full h-10 rounded-md font-semibold text-sm transition-all hover:bg-transparent hover:opacity-95",
                 isSelected
                   ? "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_4px_14px_rgba(245,158,11,0.2)]"
                   : "bg-white text-brand-orange border-2 border-brand-orange/40 hover:bg-brand-orange/5"
@@ -162,7 +162,7 @@ export default function PlanCard({
             <Button
               variant="ghost"
               className={cn(
-                "w-full h-10 rounded-full font-semibold text-sm transition-all hover:bg-transparent hover:opacity-95",
+                "w-full h-10 rounded-md font-semibold text-sm transition-all hover:bg-transparent hover:opacity-95",
                 isCurrentPlan
                   ? "bg-gray-100 text-gray-400 border-2 border-gray-200 cursor-not-allowed"
                   : "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_4px_14px_rgba(245,158,11,0.2)]"
@@ -199,3 +199,5 @@ export default function PlanCard({
     </div>
   );
 }
+
+

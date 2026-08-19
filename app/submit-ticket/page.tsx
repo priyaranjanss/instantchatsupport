@@ -110,7 +110,7 @@ export default function SubmitTicketPage() {
                         <p className="text-sm text-muted-foreground mb-8">
                             We've received your ticket and will respond to <strong className="text-foreground">{formData.email}</strong> as soon as possible.
                         </p>
-                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                        <div className="bg-blue-50 border border-blue-200 rounded-md p-4 mb-6">
                             <p className="text-sm text-blue-900 font-medium">
                                 💡 Tip: Check your email for a confirmation and ticket reference number.
                             </p>
@@ -279,3 +279,5 @@ export default function SubmitTicketPage() {
         </div>
     );
 }
+
+

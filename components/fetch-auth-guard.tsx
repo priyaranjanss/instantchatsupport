@@ -18,6 +18,10 @@ export default function FetchAuthGuard() {
     const originalFetch = window.fetch.bind(window);
 
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+
+      if (url.startsWith("/_next")) return originalFetch(input, init);
+
       const res = await originalFetch(input, init);
 
       if (res.status !== 401) return res;

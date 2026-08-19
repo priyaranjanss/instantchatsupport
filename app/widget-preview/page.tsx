@@ -553,7 +553,7 @@ function WidgetPreviewContent() {
     return (
       <div className="flex items-center justify-center h-screen bg-gray-100">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-md animate-spin mx-auto mb-4" />
           <p className="text-muted-foreground">Loading preview...</p>
         </div>
       </div>
@@ -699,7 +699,7 @@ function WidgetPreviewContent() {
                 <button
                   onClick={handleStartNewChat}
                   type="button"
-                  className="w-full p-4 bg-white border-2 border-gray-200 rounded-xl text-left cursor-pointer transition-all hover:border-primary hover:shadow-md flex items-center justify-between"
+                  className="w-full p-4 bg-white border-2 border-gray-200 rounded-md text-left cursor-pointer transition-all hover:border-primary hover:shadow-md flex items-center justify-between"
                 >
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 600, color: '#1f2937', marginBottom: '4px' }}>New Conversation</div>
@@ -743,7 +743,7 @@ function WidgetPreviewContent() {
                     id="laconai-form-name"
                     required
                     placeholder="John Doe"
-                    className="w-full px-3.5 py-2.5 border-2 border-gray-200 rounded-lg text-sm outline-none transition-all focus:border-primary focus:shadow-sm"
+                    className="w-full px-3.5 py-2.5 border-2 border-gray-200 rounded-md text-sm outline-none transition-all focus:border-primary focus:shadow-sm"
                   />
                 </div>
                 <div style={{ marginBottom: '16px' }}>
@@ -755,7 +755,7 @@ function WidgetPreviewContent() {
                     id="laconai-form-email"
                     required
                     placeholder="john@example.com"
-                    className="w-full px-3.5 py-2.5 border-2 border-gray-200 rounded-lg text-sm outline-none transition-all focus:border-primary focus:shadow-sm"
+                    className="w-full px-3.5 py-2.5 border-2 border-gray-200 rounded-md text-sm outline-none transition-all focus:border-primary focus:shadow-sm"
                   />
                 </div>
                 <div style={{ marginBottom: '20px' }}>
@@ -766,13 +766,13 @@ function WidgetPreviewContent() {
                     type="text"
                     id="laconai-form-subject"
                     placeholder="How can we help you?"
-                    className="w-full px-3.5 py-2.5 border-2 border-gray-200 rounded-lg text-sm outline-none transition-all focus:border-primary focus:shadow-sm"
+                    className="w-full px-3.5 py-2.5 border-2 border-gray-200 rounded-md text-sm outline-none transition-all focus:border-primary focus:shadow-sm"
                   />
                 </div>
                 <button
                   type="submit"
                   id="laconai-form-submit"
-                  className="w-full py-3 text-white border-none rounded-lg text-base font-semibold cursor-pointer transition-all shadow-md hover:-translate-y-0.5 hover:shadow-lg"
+                  className="w-full py-3 text-white border-none rounded-md text-base font-semibold cursor-pointer transition-all shadow-md hover:-translate-y-0.5 hover:shadow-lg"
                   style={{
                     background: `linear-gradient(135deg, ${appearance?.primaryColor || brand.blue} 0%, ${appearance?.secondaryColor || '#764ba2'} 100%)`,
                     boxShadow: `0 4px 12px ${appearance?.primaryColor || brand.blue}40`,
@@ -854,7 +854,7 @@ export default function WidgetPreviewPage() {
     <Suspense fallback={
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-md animate-spin mx-auto mb-4" />
           <p className="text-muted-foreground">Loading preview...</p>
         </div>
       </div>
@@ -863,3 +863,5 @@ export default function WidgetPreviewPage() {
     </Suspense>
   );
 }
+
+

@@ -73,9 +73,9 @@ export default function CustomizationPage() {
       >
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-lg font-semibold tracking-tight">
-              Widgets ({chatbots.length})
-            </h2>
+              <h2 className="text-sm font-semibold tracking-tight">
+                Widgets ({chatbots.length})
+              </h2>
           </div>
 
           {loading ? (
@@ -88,7 +88,7 @@ export default function CustomizationPage() {
           ) : chatbots.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12">
               <Bot className="mb-4 h-12 w-12 text-muted-foreground" />
-              <h3 className="mb-2 text-lg font-semibold">No Chatbots Yet</h3>
+              <h3 className="mb-2 text-sm font-semibold">No Chatbots Yet</h3>
               <p className="mb-4 max-w-md text-center text-sm text-muted-foreground">
                 Create your first chatbot to start customizing its appearance
               </p>
@@ -161,7 +161,7 @@ export default function CustomizationPage() {
                     <div className="min-w-0 p-3">
                       <div className="flex items-center gap-2">
                         <span
-                          className="h-5 w-5 shrink-0 rounded-full border border-black/10"
+                          className="h-5 w-5 shrink-0 rounded-md border border-black/10"
                           style={{
                             backgroundColor: primaryColor(chatbot),
                           }}
@@ -254,3 +254,7 @@ export default function CustomizationPage() {
     </PremiumProtection>
   );
 }
+
+
+
+

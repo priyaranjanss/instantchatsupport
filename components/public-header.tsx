@@ -35,7 +35,7 @@ export default function PublicHeader() {
   };
 
   const navLinkClass = (href: string) =>
-    `text-sm font-medium transition-all duration-200 relative px-3 py-2 rounded-lg border ${
+    `text-sm font-medium transition-all duration-200 relative px-3 py-2 rounded-md border ${
       isActive(href)
         ? "text-brand-blue bg-brand-blue/5 border-brand-blue/40 shadow-[0_0_5px_1px_rgba(59,130,246,0.22)]"
         : "text-gray-800 border-transparent hover:text-brand-blue hover:bg-brand-blue/8 hover:border-brand-blue/30 hover:shadow-[0_0_5px_1px_rgba(59,130,246,0.15)]"
@@ -71,7 +71,7 @@ export default function PublicHeader() {
             <>
               <div className="relative flex-shrink-0">
                 <MessageSquare className="h-6 sm:h-8 w-6 sm:w-8 text-brand-blue transition-all duration-300 group-hover:scale-110 group-hover:rotate-12" />
-                <div className="absolute inset-0 bg-brand-cyan/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 animate-pulse-glow" />
+                <div className="absolute inset-0 bg-brand-cyan/20 blur-xl rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-300 animate-pulse-glow" />
               </div>
               <span className="text-base bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent bg-[length:200%_200%] animate-gradient whitespace-nowrap">
                 {siteName}
@@ -93,7 +93,7 @@ export default function PublicHeader() {
         <div className="hidden lg:flex items-center gap-3">
           {appHome ? (
             <Link href={appHome}>
-              <Button size="sm" className="font-semibold rounded-lg shadow-brand-glow group">
+              <Button size="sm" className="font-semibold rounded-md shadow-brand-glow group">
                 Open dashboard
                 <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
               </Button>
@@ -104,7 +104,7 @@ export default function PublicHeader() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="font-medium text-gray-800 rounded-lg border border-gray-200 bg-gray-200 transition-colors duration-200 hover:bg-brand-blue/20 hover:text-gray-900"
+                  className="font-medium text-gray-800 rounded-md border border-gray-200 bg-gray-200 transition-colors duration-200 hover:bg-brand-blue/20 hover:text-gray-900"
                 >
                   Sign In
                 </Button>
@@ -112,7 +112,7 @@ export default function PublicHeader() {
               <Link href="/register">
                 <Button
                   size="sm"
-                  className="font-semibold rounded-lg shadow-brand-glow group"
+                  className="font-semibold rounded-md shadow-brand-glow group"
                 >
                   Get Started
                   <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
@@ -125,7 +125,7 @@ export default function PublicHeader() {
         {/* Mobile Menu Button */}
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="lg:hidden p-2 hover:bg-brand-blue/10 rounded-lg transition-colors"
+          className="lg:hidden p-2 hover:bg-brand-blue/10 rounded-md transition-colors"
           aria-label="Toggle menu"
         >
           {mobileMenuOpen ? (
@@ -153,7 +153,7 @@ export default function PublicHeader() {
             <div className="pt-4 border-t flex flex-col gap-3">
               {appHome ? (
                 <Link href={appHome} className="w-full" onClick={() => setMobileMenuOpen(false)}>
-                  <Button className="w-full font-semibold rounded-lg shadow-brand-glow group">
+                  <Button className="w-full font-semibold rounded-md shadow-brand-glow group">
                     Open dashboard
                     <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                   </Button>
@@ -163,13 +163,13 @@ export default function PublicHeader() {
                   <Link href="/login" className="w-full" onClick={() => setMobileMenuOpen(false)}>
                     <Button
                       variant="ghost"
-                      className="w-full font-medium text-gray-800 rounded-lg border border-gray-100 bg-gray-100 transition-colors duration-200 hover:bg-gray-200 hover:text-gray-900"
+                      className="w-full font-medium text-gray-800 rounded-md border border-gray-100 bg-gray-100 transition-colors duration-200 hover:bg-gray-200 hover:text-gray-900"
                     >
                       Sign In
                     </Button>
                   </Link>
                   <Link href="/register" className="w-full" onClick={() => setMobileMenuOpen(false)}>
-                    <Button className="w-full font-semibold rounded-lg shadow-brand-glow group">
+                    <Button className="w-full font-semibold rounded-md shadow-brand-glow group">
                       Get Started
                       <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                     </Button>
@@ -183,3 +183,4 @@ export default function PublicHeader() {
     </header>
   );
 }
+

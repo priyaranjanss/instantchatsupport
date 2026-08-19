@@ -134,7 +134,7 @@ export default function GlobalChatbotTicketsPage() {
                 <div className="divide-y border-t border-gray-200">
                     {loading ? (
                         <div className="text-center py-12">
-                            <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                            <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-md animate-spin mx-auto mb-2" />
                             <p className="text-muted-foreground">Loading tickets...</p>
                         </div>
                     ) : filteredTickets.length === 0 ? (
@@ -194,3 +194,4 @@ export default function GlobalChatbotTicketsPage() {
         </DashboardLayout>
     );
 }
+

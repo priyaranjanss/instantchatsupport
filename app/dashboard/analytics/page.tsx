@@ -109,7 +109,7 @@ export default function AnalyticsPage() {
               {[...Array(4)].map((_, i) => (
                 <div
                   key={i}
-                  className="h-24 animate-pulse rounded-lg border border-gray-100 bg-white"
+                  className="h-24 animate-pulse rounded-md border border-gray-100 bg-white"
                 />
               ))}
             </div>
@@ -389,9 +389,9 @@ export default function AnalyticsPage() {
                           {stats.performance.successful}%
                         </span>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-muted">
+                      <div className="h-2 w-full rounded-md bg-muted">
                         <div
-                          className="h-2 rounded-full bg-green-500 transition-all"
+                          className="h-2 rounded-md bg-green-500 transition-all"
                           style={{ width: `${stats.performance.successful}%` }}
                         />
                       </div>
@@ -403,9 +403,9 @@ export default function AnalyticsPage() {
                           {stats.performance.transferred}%
                         </span>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-muted">
+                      <div className="h-2 w-full rounded-md bg-muted">
                         <div
-                          className="h-2 rounded-full bg-orange-500 transition-all"
+                          className="h-2 rounded-md bg-orange-500 transition-all"
                           style={{ width: `${stats.performance.transferred}%` }}
                         />
                       </div>
@@ -417,9 +417,9 @@ export default function AnalyticsPage() {
                           {stats.performance.unresolved}%
                         </span>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-muted">
+                      <div className="h-2 w-full rounded-md bg-muted">
                         <div
-                          className="h-2 rounded-full bg-red-500 transition-all"
+                          className="h-2 rounded-md bg-red-500 transition-all"
                           style={{ width: `${stats.performance.unresolved}%` }}
                         />
                       </div>
@@ -434,3 +434,4 @@ export default function AnalyticsPage() {
     </PremiumProtection>
   );
 }
+

@@ -3,15 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { CreditCard } from "lucide-react";
 import SectionAmbientGlow from "@/components/section-ambient-glow";
-import PricingPlanCards from "@/components/pricing-plan-cards";
+import PlanCard from "@/components/plan-card";
 import { cn } from "@/lib/utils";
 import {
   type BillingCycle,
   type PricingPlanConfig,
   YEARLY_DISCOUNT_PERCENT,
-  buildPlanFeatures,
-  formatPrice,
-  getDisplayPrice,
 } from "@/lib/pricing-utils";
 import { DEFAULT_SUBSCRIPTION_PLANS } from "@/lib/subscription-plan-defaults";
 
@@ -20,11 +17,13 @@ type PricingPlansProps = {
   className?: string;
   showSectionHeader?: boolean;
   compact?: boolean;
-  /** When true, skips landing-section stacking (use below a page hero). */
   embedded?: boolean;
 };
 
-function toPricingPlanConfig(key: string, plan: typeof DEFAULT_SUBSCRIPTION_PLANS[keyof typeof DEFAULT_SUBSCRIPTION_PLANS]): PricingPlanConfig {
+function toPricingPlanConfig(
+  key: string,
+  plan: (typeof DEFAULT_SUBSCRIPTION_PLANS)[keyof typeof DEFAULT_SUBSCRIPTION_PLANS]
+): PricingPlanConfig {
   return {
     id: key,
     name: plan.name || key,
@@ -46,7 +45,6 @@ export default function PricingPlans({
   id = "pricing",
   className,
   showSectionHeader = true,
-  compact = false,
   embedded = false,
 }: PricingPlansProps) {
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
@@ -90,12 +88,12 @@ export default function PricingPlans({
 
   const billingSwitch = (
     <div className="flex flex-col items-end gap-2 shrink-0 relative z-10">
-      <div className="inline-flex items-center rounded-full border-2 border-gray-200 bg-white p-1 shadow-brand">
+      <div className="inline-flex items-center rounded-md border-2 border-gray-200 bg-white p-1 shadow-brand">
         <button
           type="button"
           onClick={() => setBillingCycle("monthly")}
           className={cn(
-            "rounded-full px-6 py-2.5 text-sm font-semibold transition-all",
+            "rounded-md px-6 py-2.5 text-sm font-semibold transition-all",
             billingCycle === "monthly"
               ? "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_2px_8px_rgba(245,158,11,0.25)]"
               : "text-gray-600 hover:text-brand-orange"
@@ -107,16 +105,14 @@ export default function PricingPlans({
           type="button"
           onClick={() => setBillingCycle("yearly")}
           className={cn(
-            "rounded-full px-6 py-2.5 text-sm font-semibold transition-all flex items-center gap-2",
+            "rounded-md px-6 py-2.5 text-sm font-semibold transition-all flex items-center gap-2",
             billingCycle === "yearly"
               ? "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_2px_8px_rgba(245,158,11,0.25)]"
               : "text-gray-600 hover:text-brand-orange"
           )}
         >
           Yearly
-          <span
-            className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-brand-emerald/10 text-brand-emerald"
-          >
+          <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md bg-brand-emerald/10 text-brand-emerald">
             Save {YEARLY_DISCOUNT_PERCENT}%
           </span>
         </button>
@@ -141,7 +137,7 @@ export default function PricingPlans({
         {showSectionHeader ? (
           <div className="w-full mb-8 md:mb-10 max-w-7xl mx-auto">
             <div className="mb-5">
-              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-brand-orange/50 bg-brand-orange/5">
+              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-md border border-brand-orange/50 bg-brand-orange/5">
                 <CreditCard className="h-5 w-5 text-brand-orange" />
                 <span className="text-sm font-semibold tracking-wider uppercase text-brand-amber-dark">
                   Pricing
@@ -166,13 +162,17 @@ export default function PricingPlans({
           </div>
         )}
 
-
-
-        <PricingPlanCards
-          plans={plans}
-          billingCycle={billingCycle}
-          trialSettings={trialSettings}
-        />
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 max-w-7xl mx-auto w-full">
+          {plans.map((plan) => (
+            <PlanCard
+              key={plan.id}
+              plan={plan}
+              mode="link"
+              billingCycle={billingCycle}
+              trialSettings={trialSettings}
+            />
+          ))}
+        </div>
 
         {trialSettings.enabled && (
           <p className="text-center text-xs text-gray-500 mt-8 max-w-2xl mx-auto">
@@ -184,3 +184,4 @@ export default function PricingPlans({
     </section>
   );
 }
+

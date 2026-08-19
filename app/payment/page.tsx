@@ -307,11 +307,11 @@ function CardPaymentForm({
       {/* Card information label + combined fields */}
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-gray-600">Card Information</label>
-        <div className="rounded-sm bg-white">
+        <div className="rounded-md bg-white">
           {/* Row 1: Card Number */}
           <div
             className={cn(
-              "relative rounded-t-sm border-2 transition-all",
+              "relative rounded-md border-2 transition-all",
               focusState.number
                 ? "border-brand-orange/60 ring-2 ring-brand-orange/25"
                 : "border-gray-300"
@@ -375,10 +375,10 @@ function CardPaymentForm({
       {/* Billing Details */}
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-gray-600">Billing Details</label>
-        <div className="rounded-sm bg-white">
+        <div className="rounded-md bg-white">
           {/* Row 1: Country dropdown */}
           <div className={cn(
-            "relative rounded-t-sm border-2 transition-all",
+            "relative rounded-md border-2 transition-all",
             addressFocus ? "border-brand-orange/60 ring-2 ring-brand-orange/25" : "border-gray-300"
           )}>
             <select
@@ -399,7 +399,7 @@ function CardPaymentForm({
           </div>
           {/* Row 2: Address text (single full-width field) */}
           <div className={cn(
-            "relative rounded-b-sm border-2 transition-all",
+            "relative rounded-md border-2 transition-all",
             addressLineFocus ? "border-brand-orange/60 ring-2 ring-brand-orange/25" : "border-gray-300 border-t-transparent"
           )}>
             <input
@@ -419,7 +419,7 @@ function CardPaymentForm({
         size="lg"
         onClick={handleSubmit}
         disabled={loading || !stripe || !elements}
-        className="h-12 w-full rounded-sm bg-gradient-to-r from-brand-orange to-brand-amber-dark text-sm font-semibold text-white shadow-[0_4px_14px_rgba(245,158,11,0.25)] hover:opacity-90 disabled:opacity-50"
+        className="h-12 w-full rounded-md bg-gradient-to-r from-brand-orange to-brand-amber-dark text-sm font-semibold text-white shadow-[0_4px_14px_rgba(245,158,11,0.25)] hover:opacity-90 disabled:opacity-50"
       >
         {loading ? "Processing..." : "Pay Now"}
       </Button>
@@ -608,7 +608,7 @@ function PaymentContent() {
 
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
             {/* Checkout panel */}
-            <div className="rounded-sm border border-gray-200 bg-white shadow-brand overflow-hidden">
+            <div className="rounded-md border border-gray-200 bg-white shadow-brand overflow-hidden">
               <div className="px-5 pt-5 pb-5 sm:px-8 bg-gray-100/70 border-b-2 border-gray-200/70">
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
                   <span className="flex items-center gap-1.5 text-xs font-semibold text-gray-700 whitespace-nowrap">
@@ -622,7 +622,7 @@ function PaymentContent() {
                   {sessionCountdown !== null ? (
                     <span
                       className={cn(
-                        "inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold tabular-nums whitespace-nowrap",
+                        "inline-flex items-center gap-1 rounded-md px-3 py-1 text-[11px] font-semibold tabular-nums whitespace-nowrap",
                         sessionCountdown <= 60
                           ? "bg-red-50 text-red-600 ring-1 ring-red-200"
                           : sessionCountdown <= 180
@@ -656,8 +656,8 @@ function PaymentContent() {
 
                         }}
                         className={cn(
-                          "relative flex shrink-0 items-center gap-3 rounded-sm border-2 p-3 transition-all",
-                          "md:w-full md:rounded-sm",
+                          "relative flex shrink-0 items-center gap-3 rounded-md border-2 p-3 transition-all",
+                          "md:w-full md:rounded-md",
                           isSelected
                             ? "border-brand-orange bg-brand-orange/[0.06] shadow-[0_4px_14px_rgba(245,158,11,0.18)]"
                             : "border-gray-300 hover:border-brand-orange/40 bg-white"
@@ -715,7 +715,7 @@ function PaymentContent() {
                   )}
 
                   {paymentMethod === "STRIPE" && !stripePromise && (
-                    <div className="rounded-sm border border-destructive/30 bg-destructive/5 px-4 py-4 text-center">
+                    <div className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-4 text-center">
                       <AlertCircle className="mx-auto mb-2 h-8 w-8 text-destructive" />
                       <p className="text-sm font-semibold text-gray-900">Stripe not configured</p>
                       <p className="mt-0.5 text-[11px] text-gray-500">
@@ -733,7 +733,7 @@ function PaymentContent() {
                   )}
 
                   {error && (
-                    <p className="rounded-sm border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs font-medium text-destructive">
+                    <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs font-medium text-destructive">
                       {error}
                     </p>
                   )}
@@ -746,12 +746,12 @@ function PaymentContent() {
             </div>
 
             {/* Order summary — right sidebar */}
-            <aside className="overflow-hidden rounded-sm border border-gray-200 bg-white shadow-brand lg:sticky lg:top-6">
+            <aside className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-brand lg:sticky lg:top-6">
 
               <div className="px-5 pt-5 pb-5 sm:px-8 bg-gray-100/70 border-b-2 border-gray-200/70">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-lg font-semibold text-gray-900">{planLabel} Plan</p>
+                    <p className="text-sm font-semibold text-gray-900">{planLabel} Plan</p>
                   </div>
                   <div>
                     <span className="text-md font-bold text-brand-amber-dark">
@@ -846,3 +846,7 @@ export default function PaymentPage() {
     </Suspense>
   );
 }
+
+
+
+

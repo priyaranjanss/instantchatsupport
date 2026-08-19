@@ -62,7 +62,7 @@ export default function ForgotPasswordPage() {
           ) : (
             <div className="relative">
               <MessageSquare className="h-10 w-10 text-brand-blue transition-transform group-hover:scale-110" />
-              <div className="absolute inset-0 bg-brand-blue/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
+              <div className="absolute inset-0 bg-brand-blue/20 blur-xl rounded-md opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
           )}
           <span className="text-base bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">{siteSettings.siteName}</span>
@@ -86,7 +86,7 @@ export default function ForgotPasswordPage() {
           <CardContent>
             {success ? (
               <div className="space-y-5">
-                <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
+                <div className="bg-green-50 border border-green-200 rounded-md p-6 text-center">
                   <div className="flex justify-center mb-4">
                     <CheckCircle2 className="w-12 h-12 text-green-600" />
                   </div>
@@ -162,6 +162,8 @@ export default function ForgotPasswordPage() {
     </div>
   );
 }
+
+
 
 
 

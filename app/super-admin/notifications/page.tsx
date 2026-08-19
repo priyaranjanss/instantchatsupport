@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -453,17 +453,17 @@ export default function AdminNotificationsPage() {
       <SuperAdminPageBody>
         <Tabs defaultValue="send" className="space-y-4">
           {/* Horizontal tabs styled like left sidebar nav */}
-          <TabsList className="grid h-auto w-full grid-cols-2 gap-0.5 rounded-xl border border-gray-200 bg-white p-0.5">
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-0.5 rounded-md border border-gray-200 bg-white p-0.5">
             <TabsTrigger
               value="send"
-              className="inline-flex w-full items-center justify-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium shadow-none transition-colors text-gray-700 hover:bg-gray-100 hover:text-gray-900 data-[state=active]:bg-none data-[state=active]:bg-brand-blue/10 data-[state=active]:from-transparent data-[state=active]:to-transparent data-[state=active]:text-brand-blue-dark data-[state=active]:shadow-none"
+              className="inline-flex w-full items-center justify-center gap-3 rounded-md px-3 py-2.5 text-xs font-medium shadow-none transition-colors text-gray-700 hover:bg-gray-100 hover:text-gray-900 data-[state=active]:bg-none data-[state=active]:bg-brand-blue/10 data-[state=active]:from-transparent data-[state=active]:to-transparent data-[state=active]:text-brand-blue-dark data-[state=active]:shadow-none"
             >
               <Send className="h-3.5 w-3.5 shrink-0" />
               <span>Send Notification</span>
             </TabsTrigger>
             <TabsTrigger
               value="templates"
-              className="inline-flex w-full items-center justify-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium shadow-none transition-colors text-gray-700 hover:bg-gray-100 hover:text-gray-900 data-[state=active]:bg-none data-[state=active]:bg-brand-blue/10 data-[state=active]:from-transparent data-[state=active]:to-transparent data-[state=active]:text-brand-blue-dark data-[state=active]:shadow-none"
+              className="inline-flex w-full items-center justify-center gap-3 rounded-md px-3 py-2.5 text-xs font-medium shadow-none transition-colors text-gray-700 hover:bg-gray-100 hover:text-gray-900 data-[state=active]:bg-none data-[state=active]:bg-brand-blue/10 data-[state=active]:from-transparent data-[state=active]:to-transparent data-[state=active]:text-brand-blue-dark data-[state=active]:shadow-none"
             >
               <FileText className="h-3.5 w-3.5 shrink-0" />
               <span>Manage Templates</span>
@@ -692,7 +692,7 @@ export default function AdminNotificationsPage() {
                                       setSelectedUserIds(selectedUserIds.filter(id => id !== user.id));
                                       setSelectedUsers(selectedUsers.filter(u => u.id !== user.id));
                                     }}
-                                    className="ml-1 hover:bg-destructive/20 rounded-full p-0.5"
+                                    className="ml-1 hover:bg-destructive/20 rounded-md p-0.5"
                                   >
                                     <X className="h-3 w-3" />
                                   </button>
@@ -982,3 +982,5 @@ export default function AdminNotificationsPage() {
     </SuperAdminLayout>
   );
 }
+
+

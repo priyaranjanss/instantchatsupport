@@ -165,7 +165,7 @@ export default function ChatbotCustomizationPage() {
                         {/* Primary Colors */}
                         <section className="space-y-4 border-b border-gray-200 pb-6">
                             <div>
-                                <h2 className="text-lg font-semibold flex items-center gap-2">
+                                <h2 className="text-sm font-semibold flex items-center gap-2">
                                     <Palette className="h-5 w-5 text-primary" />
                                     Primary Colors
                                 </h2>
@@ -212,7 +212,7 @@ export default function ChatbotCustomizationPage() {
                         {/* Header Colors */}
                         <section className="space-y-4 border-b border-gray-200 pb-6">
                             <div>
-                                <h2 className="text-lg font-semibold">Header Colors</h2>
+                                <h2 className="text-sm font-semibold">Header Colors</h2>
                                 <p className="text-sm text-muted-foreground">Customize the widget header appearance</p>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -256,7 +256,7 @@ export default function ChatbotCustomizationPage() {
                         {/* Message Colors */}
                         <section className="space-y-4 border-b border-gray-200 pb-6">
                             <div>
-                                <h2 className="text-lg font-semibold flex items-center gap-2">
+                                <h2 className="text-sm font-semibold flex items-center gap-2">
                                     <MessageSquare className="h-5 w-5" />
                                     Message Colors
                                 </h2>
@@ -347,7 +347,7 @@ export default function ChatbotCustomizationPage() {
                         {/* Input Area */}
                         <section className="space-y-4 border-b border-gray-200 pb-6">
                             <div>
-                                <h2 className="text-lg font-semibold">Input Area</h2>
+                                <h2 className="text-sm font-semibold">Input Area</h2>
                                 <p className="text-sm text-muted-foreground">Customize the message input field</p>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -391,7 +391,7 @@ export default function ChatbotCustomizationPage() {
                         {/* Typography & Styling */}
                         <section className="space-y-4 border-b border-gray-200 pb-6">
                             <div>
-                                <h2 className="text-lg font-semibold flex items-center gap-2">
+                                <h2 className="text-sm font-semibold flex items-center gap-2">
                                     <Type className="h-5 w-5" />
                                     Typography & Styling
                                 </h2>
@@ -474,7 +474,7 @@ export default function ChatbotCustomizationPage() {
                         {/* Position & Behavior */}
                         <section className="space-y-4 border-b border-gray-200 pb-6">
                             <div>
-                                <h2 className="text-lg font-semibold flex items-center gap-2">
+                                <h2 className="text-sm font-semibold flex items-center gap-2">
                                     <Sparkles className="h-5 w-5" />
                                     Position & Behavior
                                 </h2>

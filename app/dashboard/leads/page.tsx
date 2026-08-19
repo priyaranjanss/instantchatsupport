@@ -338,7 +338,7 @@ export default function LeadsPage() {
                 <Button
                   size="sm"
                   onClick={() => setShowCreateDialog(true)}
-                  className="bg-blue-600 hover:bg-blue-700 h-8 w-8 sm:h-9 sm:w-9 p-0 rounded-lg"
+                  className="bg-blue-600 hover:bg-blue-700 h-8 w-8 sm:h-9 sm:w-9 p-0 rounded-md"
                 >
                   <Plus className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
@@ -359,7 +359,7 @@ export default function LeadsPage() {
             {/* Filters */}
             <div className="px-4 py-2 border-b bg-gray-50">
               <select
-                className="w-full border-2 border-gray-300 rounded-lg p-1.5 text-sm font-medium mb-2"
+                className="w-full border-2 border-gray-300 rounded-md p-1.5 text-sm font-medium mb-2"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
               >
@@ -373,7 +373,7 @@ export default function LeadsPage() {
               </select>
 
               <select
-                className="w-full border-2 border-gray-300 rounded-lg p-1.5 text-sm font-medium mb-2"
+                className="w-full border-2 border-gray-300 rounded-md p-1.5 text-sm font-medium mb-2"
                 value={chatbotFilter}
                 onChange={(e) => setChatbotFilter(e.target.value)}
               >
@@ -386,7 +386,7 @@ export default function LeadsPage() {
               </select>
 
               <select
-                className="w-full border-2 border-gray-300 rounded-lg p-1.5 text-sm font-medium"
+                className="w-full border-2 border-gray-300 rounded-md p-1.5 text-sm font-medium"
                 value={timeFilter}
                 onChange={(e) => setTimeFilter(e.target.value)}
               >
@@ -473,7 +473,7 @@ export default function LeadsPage() {
                 </Button>
                 {/* Compact Header */}
                 <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4 pb-3 sm:pb-4 border-b">
-                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-primary flex items-center justify-center text-white text-lg sm:text-xl font-bold flex-shrink-0">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-md bg-primary flex items-center justify-center text-white text-lg sm:text-xl font-bold flex-shrink-0">
                     {selectedLead.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -512,7 +512,7 @@ export default function LeadsPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     {/* PRIMARY CONTACT */}
-                    <div className="bg-gray-50 rounded-lg p-4 border">
+                    <div className="bg-gray-50 rounded-md p-4 border">
                       <h3 className="text-xs font-bold text-gray-500 uppercase mb-3">
                         PRIMARY CONTACT
                       </h3>
@@ -553,7 +553,7 @@ export default function LeadsPage() {
                     </div>
 
                     {/* LEAD DETAILS */}
-                    <div className="bg-gray-50 rounded-lg p-4 border">
+                    <div className="bg-gray-50 rounded-md p-4 border">
                       <h3 className="text-xs font-bold text-gray-500 uppercase mb-3">
                         LEAD DETAILS
                       </h3>
@@ -622,7 +622,7 @@ export default function LeadsPage() {
                   </h2>
 
                   {selectedLead.interests && selectedLead.interests.length > 0 && (
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                    <div className="bg-blue-50 border border-blue-200 rounded-md p-4 mb-4">
                       <div className="flex items-start gap-3">
                         <Target className="h-5 w-5 text-blue-600" />
                         <div className="flex-1">
@@ -642,7 +642,7 @@ export default function LeadsPage() {
                   )}
 
                   {(selectedLead.keyInformation || selectedLead.notes) && (
-                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                    <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4 mb-4">
                       <div className="flex items-start gap-3">
                         <Zap className="h-5 w-5 text-yellow-600" />
                         <div className="flex-1">
@@ -674,7 +674,7 @@ export default function LeadsPage() {
                     </h2>
                     <div className="space-y-2">
                       {/* Created */}
-                      <div className="flex items-start gap-3 p-2.5 bg-gray-50 rounded-lg">
+                      <div className="flex items-start gap-3 p-2.5 bg-gray-50 rounded-md">
                         <Calendar className="h-4 w-4 text-gray-500 mt-0.5" />
                         <div className="flex-1">
                           <p className="text-xs font-medium text-gray-900">Lead Created</p>
@@ -686,7 +686,7 @@ export default function LeadsPage() {
 
                       {/* Last Updated */}
                       {selectedLead.updatedAt !== selectedLead.createdAt && (
-                        <div className="flex items-start gap-3 p-2.5 bg-gray-50 rounded-lg">
+                        <div className="flex items-start gap-3 p-2.5 bg-gray-50 rounded-md">
                           <Clock className="h-4 w-4 text-gray-500 mt-0.5" />
                           <div className="flex-1">
                             <p className="text-xs font-medium text-gray-900">Last Activity</p>
@@ -698,7 +698,7 @@ export default function LeadsPage() {
                       )}
 
                       {/* From Chatbot */}
-                      <div className="flex items-start gap-3 p-2.5 bg-gray-50 rounded-lg">
+                      <div className="flex items-start gap-3 p-2.5 bg-gray-50 rounded-md">
                         <Bot className="h-4 w-4 text-gray-500 mt-0.5" />
                         <div className="flex-1">
                           <p className="text-xs font-medium text-gray-900">Source Chatbot</p>
@@ -717,11 +717,11 @@ export default function LeadsPage() {
                       <h2 className="text-sm sm:text-base font-bold text-gray-900 mb-2 flex items-center gap-2">
                         <MessageSquare className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Conversation History
                       </h2>
-                      <div className="border-2 border-gray-200 rounded-lg max-h-64 overflow-y-auto p-3 space-y-2 bg-gray-50">
+                      <div className="border-2 border-gray-200 rounded-md max-h-64 overflow-y-auto p-3 space-y-2 bg-gray-50">
                         {conversationMessages.map((msg, idx) => (
                           <div
                             key={idx}
-                            className={`p-2 rounded-lg text-xs ${
+                            className={`p-2 rounded-md text-xs ${
                               msg.sender === "USER"
                                 ? "bg-blue-100 ml-4"
                                 : "bg-white mr-4"
@@ -748,7 +748,7 @@ export default function LeadsPage() {
                     <select
                       value={selectedLead.status}
                       onChange={(e) => handleUpdateLead({ status: e.target.value })}
-                      className="border-2 border-gray-300 rounded-lg p-2 sm:p-2.5 text-xs sm:text-sm font-medium"
+                      className="border-2 border-gray-300 rounded-md p-2 sm:p-2.5 text-xs sm:text-sm font-medium"
                     >
                       <option value="NEW">New</option>
                       <option value="CONTACTED">Contacted</option>
@@ -796,7 +796,7 @@ export default function LeadsPage() {
         {showCreateDialog && (
           <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
-              <div className="bg-white rounded-lg max-w-xl w-full max-h-[80vh] overflow-y-auto">
+              <div className="bg-white rounded-md max-w-xl w-full max-h-[80vh] overflow-y-auto">
                 <div className="p-6">
                   <h2 className="text-xl font-bold mb-4">Create New Lead</h2>
                   <div className="space-y-3">
@@ -869,3 +869,5 @@ export default function LeadsPage() {
     </PremiumProtection>
   );
 }
+
+

@@ -315,7 +315,7 @@ export default function TicketsPage() {
       title="Support Tickets"
       description="Create and track your support tickets"
       actions={
-        <Button onClick={() => setIsCreateOpen(true)} className="h-8 rounded-lg bg-brand-blue px-3 text-xs text-white hover:bg-brand-blue-dark">
+        <Button onClick={() => setIsCreateOpen(true)} className="h-8 rounded-md bg-brand-blue px-3 text-xs text-white hover:bg-brand-blue-dark">
           <Plus className="mr-1.5 h-3.5 w-3.5" />
           New Ticket
         </Button>
@@ -545,7 +545,7 @@ export default function TicketsPage() {
 
               <div>
                 <label className="text-sm font-medium text-muted-foreground">Description</label>
-                <p className="text-sm mt-1 p-3 bg-muted rounded-lg whitespace-pre-wrap">
+                <p className="text-sm mt-1 p-3 bg-muted rounded-md whitespace-pre-wrap">
                   {selectedTicket.description}
                 </p>
               </div>
@@ -555,11 +555,11 @@ export default function TicketsPage() {
                 <label className="text-sm font-medium text-muted-foreground mb-2 block">
                   Messages
                 </label>
-                <div className="space-y-3 max-h-96 overflow-y-auto p-4 bg-muted/50 rounded-lg">
+                <div className="space-y-3 max-h-96 overflow-y-auto p-4 bg-muted/50 rounded-md">
                   {selectedTicket.messages.map((message) => (
                     <div
                       key={message.id}
-                      className={`p-3 rounded-lg ${message.isAdmin
+                      className={`p-3 rounded-md ${message.isAdmin
                           ? "bg-primary text-primary-foreground ml-8"
                           : "bg-background border mr-8"
                         }`}
@@ -612,4 +612,6 @@ export default function TicketsPage() {
     </DashboardLayout>
   );
 }
+
+
 

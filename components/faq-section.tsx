@@ -25,13 +25,13 @@ export default function FaqSection({ email }: FaqSectionProps) {
               <span>questions</span>
             </h2>
 
-            <div className="rounded-2xl border border-brand-teal/30 bg-gradient-to-br from-white via-white to-brand-emerald/[0.08] p-5 sm:p-6 shadow-brand overflow-hidden relative max-w-md mt-auto">
+            <div className="rounded-md border border-brand-teal/30 bg-gradient-to-br from-white via-white to-brand-emerald/[0.08] p-5 sm:p-6 shadow-brand overflow-hidden relative max-w-md mt-auto">
               <div
-                className="absolute -top-12 -right-12 w-28 h-28 bg-brand-teal/10 rounded-full blur-2xl pointer-events-none"
+                className="absolute -top-12 -right-12 w-28 h-28 bg-brand-teal/10 rounded-md blur-2xl pointer-events-none"
                 aria-hidden
               />
               <div
-                className="absolute -bottom-10 -left-10 w-24 h-24 bg-brand-emerald/10 rounded-full blur-2xl pointer-events-none"
+                className="absolute -bottom-10 -left-10 w-24 h-24 bg-brand-emerald/10 rounded-md blur-2xl pointer-events-none"
                 aria-hidden
               />
 
@@ -45,7 +45,7 @@ export default function FaqSection({ email }: FaqSectionProps) {
                       Can&apos;t find the answer you&apos;re looking for?
                     </div>
                     <p className="text-xs text-brand-teal flex items-center gap-1.5 mt-0.5">
-                      <span className="w-1.5 h-1.5 bg-brand-emerald rounded-full animate-pulse" />
+                      <span className="w-1.5 h-1.5 bg-brand-emerald rounded-md animate-pulse" />
                       Replies within 24 hours
                     </p>
                   </div>
@@ -58,7 +58,7 @@ export default function FaqSection({ email }: FaqSectionProps) {
 
                 <Button
                   variant="ghost"
-                  className="w-full rounded-xl h-11 text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-green to-brand-teal text-white group"
+                  className="w-full rounded-md h-11 text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-green to-brand-teal text-white group"
                   onClick={() => {
                     window.location.href = `mailto:${supportEmail}`;
                   }}
@@ -109,3 +109,4 @@ export default function FaqSection({ email }: FaqSectionProps) {
     </section>
   );
 }
+

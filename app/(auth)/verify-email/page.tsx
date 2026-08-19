@@ -138,12 +138,12 @@ function VerifyEmailContent() {
         <CardContent className="space-y-4">
           {status === "success" && (
             <div className="space-y-3">
-              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+              <div className="bg-green-50 border border-green-200 rounded-md p-4">
                 <p className="text-sm text-green-800 text-center font-medium">
                   {message || "Email verified successfully!"}
                 </p>
               </div>
-              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+              <div className="bg-green-50 border border-green-200 rounded-md p-4">
                 <p className="text-sm text-green-800 text-center">
                   Redirecting you to the plans page...
                 </p>
@@ -220,6 +220,7 @@ export default function VerifyEmailPage() {
     </Suspense>
   );
 }
+
 
 
 

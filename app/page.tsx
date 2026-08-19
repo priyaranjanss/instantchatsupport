@@ -125,17 +125,17 @@ export default function HomePage() {
       <section id="hero" className="section-zone-blue landing-section pt-12 pb-16 lg:pt-16 lg:pb-24 min-h-[90vh] flex flex-col justify-center">
         <SectionAmbientGlow primary="bg-brand-blue/10" secondary="bg-brand-cyan/10" />
         <div className="absolute inset-x-0 -top-40 -bottom-40 z-0 pointer-events-none" aria-hidden="true">
-          <div className="absolute top-[10%] left-[5%] w-[20rem] h-[20rem] bg-brand-green/20 rounded-full blur-[80px] opacity-[0.6]" />
-          <div className="absolute top-[5%] right-[12%] w-[25rem] h-[25rem] bg-brand-pink/20 rounded-full blur-[90px] opacity-[0.4]" />
-          <div className="absolute top-[40%] left-[40%] w-[18rem] h-[18rem] bg-brand-green/20 rounded-full blur-[70px] opacity-[0.5]" />
-          <div className="absolute bottom-[10%] right-[8%] w-[28rem] h-[28rem] bg-brand-blue/20 rounded-full blur-[90px] opacity-[0.4]" />
+          <div className="absolute top-[10%] left-[5%] w-[20rem] h-[20rem] bg-brand-green/20 rounded-md blur-[80px] opacity-[0.6]" />
+          <div className="absolute top-[5%] right-[12%] w-[25rem] h-[25rem] bg-brand-pink/20 rounded-md blur-[90px] opacity-[0.4]" />
+          <div className="absolute top-[40%] left-[40%] w-[18rem] h-[18rem] bg-brand-green/20 rounded-md blur-[70px] opacity-[0.5]" />
+          <div className="absolute bottom-[10%] right-[8%] w-[28rem] h-[28rem] bg-brand-blue/20 rounded-md blur-[90px] opacity-[0.4]" />
         </div>
 
         <div className="container mx-auto px-4 relative z-10 w-full">
           <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-12 lg:gap-16 xl:gap-20 items-center max-w-7xl mx-auto w-full">
             {/* Left — copy */}
             <div className="min-w-0 flex flex-col items-start text-left space-y-6 sm:space-y-8">
-              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-brand-blue/10 border border-brand-blue/20">
+              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-md bg-brand-blue/10 border border-brand-blue/20">
                 <span className="flex h-2.5 w-2.5 rounded-full bg-brand-emerald animate-pulse" />
                 <span className="text-sm font-medium tracking-wide uppercase text-gray-800">
                   {heroContent?.badgeText || "New v2.0 Released"}
@@ -174,7 +174,7 @@ export default function HomePage() {
                   <Button
                     variant="ghost"
                     size="lg"
-                    className="w-full h-11 sm:h-12 px-7 text-sm rounded-full font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue-dark text-white shadow-brand-glow"
+                    className="w-full h-11 sm:h-12 px-7 text-sm rounded-md font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue-dark text-white shadow-brand-glow"
                   >
                     {heroContent?.ctaPrimary?.text || "Start Free Trial"}
                     <ArrowRight className="ml-2 h-5 w-5" />
@@ -184,7 +184,7 @@ export default function HomePage() {
                   <Button
                     variant="ghost"
                     size="lg"
-                    className="w-full h-11 sm:h-12 px-7 text-sm font-medium rounded-full bg-white text-brand-blue border-2 border-brand-blue/30 transition-all hover:bg-brand-blue/10 hover:border-brand-blue/70 hover:text-brand-blue"
+                    className="w-full h-11 sm:h-12 px-7 text-sm font-medium rounded-md bg-white text-brand-blue border-2 border-brand-blue/30 transition-all hover:bg-brand-blue/10 hover:border-brand-blue/70 hover:text-brand-blue"
                   >
                     Try Demo Mode
                     <Play className="ml-2 h-4 w-4 fill-current" />
@@ -210,14 +210,14 @@ export default function HomePage() {
                 {/* Top peek card */}
                 <div className="rounded-3xl border border-brand-blue/15 bg-gradient-to-br from-brand-blue/10 via-white to-brand-cyan/10 shadow-brand px-5 py-4 opacity-80">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-blue to-brand-purple flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-blue to-brand-purple flex items-center justify-center shrink-0">
                       <BarChart3 className="w-4 h-4 text-white" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="h-2.5 w-28 rounded-full bg-brand-blue/20 mb-1.5" />
                       <div className="h-2 w-40 rounded-full bg-gray-200" />
                     </div>
-                    <div className="text-xs font-semibold text-brand-blue bg-white/80 border border-brand-blue/15 rounded-full px-3 py-1">
+                    <div className="text-xs font-semibold text-brand-blue bg-white/80 border border-brand-blue/15 rounded-md px-3 py-1">
                       Analytics
                     </div>
                   </div>
@@ -225,18 +225,18 @@ export default function HomePage() {
 
                 {/* Main card */}
                 <div className="relative rounded-3xl border border-brand-blue/25 bg-gradient-to-br from-brand-blue via-brand-blue-dark to-brand-purple shadow-brand-lg overflow-hidden p-5 sm:p-6 min-h-[280px] sm:min-h-[320px]">
-                  <div className="absolute -top-10 -right-10 w-40 h-40 bg-brand-cyan/30 rounded-full blur-3xl pointer-events-none" />
-                  <div className="absolute bottom-0 left-1/3 w-48 h-32 bg-brand-purple/40 rounded-full blur-3xl pointer-events-none" />
+                  <div className="absolute -top-10 -right-10 w-40 h-40 bg-brand-cyan/30 rounded-md blur-3xl pointer-events-none" />
+                  <div className="absolute bottom-0 left-1/3 w-48 h-32 bg-brand-purple/40 rounded-md blur-3xl pointer-events-none" />
 
                   <div className="relative flex items-center gap-3 mb-5">
-                    <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-full bg-white/15 backdrop-blur flex items-center justify-center">
                       <Bot className="w-5 h-5 text-white" />
                     </div>
                     <div className="flex-1 space-y-1.5">
                       <div className="h-2 w-24 rounded-full bg-white/35" />
                       <div className="h-1.5 w-36 rounded-full bg-white/20" />
                     </div>
-                    <div className="text-[11px] font-semibold text-white/90 border border-white/30 rounded-full px-3 py-1">
+                    <div className="text-[11px] font-semibold text-white/90 border border-white/30 rounded-md px-3 py-1">
                       Live
                     </div>
                   </div>
@@ -245,33 +245,33 @@ export default function HomePage() {
                     AI Support Dashboard
                   </h3>
                   <div className="relative space-y-2 mb-6 max-w-[55%]">
-                    <div className="h-2 w-full rounded-full bg-white/25" />
-                    <div className="h-2 w-5/6 rounded-full bg-white/20" />
-                    <div className="h-2 w-2/3 rounded-full bg-white/15" />
+                    <div className="h-2 w-full rounded-md bg-white/25" />
+                    <div className="h-2 w-5/6 rounded-md bg-white/20" />
+                    <div className="h-2 w-2/3 rounded-md bg-white/15" />
                   </div>
 
                   <div className="relative grid grid-cols-3 gap-2 sm:gap-3 mb-5 max-w-[70%]">
-                    <div className="rounded-2xl bg-white/15 backdrop-blur border border-white/20 p-3">
+                    <div className="rounded-md bg-white/15 backdrop-blur border border-white/20 p-3">
                       <div className="text-[10px] text-white/70 mb-1">Chats</div>
                       <div className="text-lg font-bold text-white">24.5k</div>
                     </div>
-                    <div className="rounded-2xl bg-white/15 backdrop-blur border border-white/20 p-3">
+                    <div className="rounded-md bg-white/15 backdrop-blur border border-white/20 p-3">
                       <div className="text-[10px] text-white/70 mb-1">Resolved</div>
                       <div className="text-lg font-bold text-white">94%</div>
                     </div>
-                    <div className="rounded-2xl bg-white/15 backdrop-blur border border-white/20 p-3">
+                    <div className="rounded-md bg-white/15 backdrop-blur border border-white/20 p-3">
                       <div className="text-[10px] text-white/70 mb-1">Reply</div>
                       <div className="text-lg font-bold text-white">1.2s</div>
                     </div>
                   </div>
 
                   {/* Floating menu overlay */}
-                  <div className="absolute bottom-5 left-5 right-5 sm:left-6 sm:right-auto sm:w-64 rounded-2xl bg-white shadow-brand-lg border border-gray-100 overflow-hidden z-10">
+                  <div className="absolute bottom-5 left-5 right-5 sm:left-6 sm:right-auto sm:w-64 rounded-md bg-white shadow-brand-lg border border-gray-100 overflow-hidden z-10">
                     <button
                       type="button"
                       className="w-full flex items-center gap-3 px-3.5 py-3 text-left hover:bg-brand-blue/5 transition-colors border-b border-gray-50"
                     >
-                      <div className="w-8 h-8 rounded-lg bg-brand-blue/10 flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-brand-blue/10 flex items-center justify-center shrink-0">
                         <Globe className="w-4 h-4 text-brand-blue" />
                       </div>
                       <span className="text-sm font-medium text-gray-900 flex-1">Embed on my site</span>
@@ -281,7 +281,7 @@ export default function HomePage() {
                       type="button"
                       className="w-full flex items-center gap-3 px-3.5 py-3 text-left hover:bg-brand-orange/5 transition-colors"
                     >
-                      <div className="w-8 h-8 rounded-lg bg-brand-orange/10 flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-brand-orange/10 flex items-center justify-center shrink-0">
                         <Users className="w-4 h-4 text-brand-orange" />
                       </div>
                       <span className="text-sm font-medium text-gray-900 flex-1">Invite your team</span>
@@ -290,14 +290,14 @@ export default function HomePage() {
                   </div>
 
                   {/* Decorative chatbot bubble */}
-                  <div className="absolute top-16 right-4 sm:right-6 w-28 sm:w-36 rounded-2xl bg-white/95 shadow-brand p-3 border border-white/60 hidden sm:block">
+                  <div className="absolute top-16 right-4 sm:right-6 w-28 sm:w-36 rounded-md bg-white/95 shadow-brand p-3 border border-white/60 hidden sm:block">
                     <div className="flex items-center gap-2 mb-2">
                       <div className="w-6 h-6 rounded-full bg-gradient-to-br from-brand-green to-brand-teal flex items-center justify-center">
                         <Bot className="w-3.5 h-3.5 text-white" />
                       </div>
                       <span className="text-[10px] font-semibold text-gray-700">AI Assistant</span>
                     </div>
-                    <div className="rounded-xl rounded-tl-sm bg-gray-50 text-[10px] text-gray-600 px-2 py-1.5 leading-snug">
+                    <div className="rounded-md rounded-md bg-gray-50 text-[10px] text-gray-600 px-2 py-1.5 leading-snug">
                       Hi! How can I help you today?
                     </div>
                   </div>
@@ -306,14 +306,14 @@ export default function HomePage() {
                 {/* Bottom peek card */}
                 <div className="rounded-3xl border border-brand-emerald/20 bg-gradient-to-br from-brand-emerald/10 via-white to-brand-teal/10 shadow-brand px-5 py-4 opacity-80">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-green to-brand-teal flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-green to-brand-teal flex items-center justify-center shrink-0">
                       <MessageCircle className="w-4 h-4 text-white" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-semibold text-gray-900">Inbox · 12 open</div>
                       <div className="h-1.5 w-32 rounded-full bg-gray-200 mt-1.5" />
                     </div>
-                    <div className="text-xs font-semibold text-brand-teal bg-white/80 border border-brand-teal/20 rounded-full px-3 py-1">
+                    <div className="text-xs font-semibold text-brand-teal bg-white/80 border border-brand-teal/20 rounded-md px-3 py-1">
                       Agents
                     </div>
                   </div>
@@ -335,7 +335,7 @@ export default function HomePage() {
         <div className="container mx-auto px-4 relative z-10 w-full">
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-start max-w-7xl mx-auto w-full">
             <div
-              className={`min-w-0 relative order-2 lg:order-1 rounded-2xl border border-brand-green/45 bg-white p-4 sm:p-5 shadow-brand-lg cursor-pointer transition-transform hover:scale-[1.01] ${isVisible["demo"] ? "opacity-100" : "opacity-100"}`}
+              className={`min-w-0 relative order-2 lg:order-1 rounded-md border border-brand-green/45 bg-white p-4 sm:p-5 shadow-brand-lg cursor-pointer transition-transform hover:scale-[1.01] ${isVisible["demo"] ? "opacity-100" : "opacity-100"}`}
               onClick={() => { window.location.href = "/register"; }}
             >
               <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-gray-100">
@@ -345,7 +345,7 @@ export default function HomePage() {
                 <div>
                   <h3 className="font-semibold text-xs text-gray-900">AI Chatbot Assistant</h3>
                   <p className="text-[11px] text-gray-500 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 bg-brand-emerald rounded-full animate-pulse" />
+                    <span className="w-1.5 h-1.5 bg-brand-emerald rounded-md animate-pulse" />
                     Online and ready
                   </p>
                 </div>
@@ -357,12 +357,12 @@ export default function HomePage() {
                       <div className="w-6 h-6 rounded-full bg-gradient-to-br from-brand-green to-brand-teal p-1 shrink-0">
                         <Bot className="w-full h-full text-white" />
                       </div>
-                      <div className="bg-gray-50 rounded-xl rounded-tl-sm px-3 py-2 text-xs text-gray-700 border border-brand-teal/20">
+                      <div className="bg-gray-50 rounded-md rounded-md px-3 py-2 text-xs text-gray-700 border border-brand-teal/20">
                         Hi! How can I help you today?
                       </div>
                     </div>
                     <div className="flex justify-end animate-message-bubble" style={{ animationDelay: "0.4s" }}>
-                      <div className="bg-brand-teal rounded-xl rounded-tr-sm px-3 py-2 text-xs text-white max-w-[85%]">
+                      <div className="bg-brand-teal rounded-md rounded-md px-3 py-2 text-xs text-white max-w-[85%]">
                         My chat widget isn&apos;t showing on our website.
                       </div>
                     </div>
@@ -370,7 +370,7 @@ export default function HomePage() {
                       <div className="w-6 h-6 rounded-full bg-gradient-to-br from-brand-green to-brand-teal p-1 shrink-0">
                         <Bot className="w-full h-full text-white" />
                       </div>
-                      <div className="bg-gray-50 rounded-xl rounded-tl-sm px-3 py-2 text-xs text-gray-700 border border-brand-teal/20">
+                      <div className="bg-gray-50 rounded-md rounded-md px-3 py-2 text-xs text-gray-700 border border-brand-teal/20">
                         Sorry about that. Please check that the embed code is on your site and your API key is still active. That usually fixes it.
                       </div>
                     </div>
@@ -378,7 +378,7 @@ export default function HomePage() {
                 )}
               </div>
               <div className="mt-3 flex items-center gap-2 pt-3 border-t border-gray-100">
-                <div className="flex-1 h-9 rounded-full border border-brand-teal/50 bg-gray-50 px-3 text-xs text-gray-400 flex items-center">
+                <div className="flex-1 h-9 rounded-md border border-brand-teal/50 bg-gray-50 px-3 text-xs text-gray-400 flex items-center">
                   Type your message...
                 </div>
                 <div className="w-9 h-9 rounded-full bg-brand-teal flex items-center justify-center">
@@ -387,7 +387,7 @@ export default function HomePage() {
               </div>
             </div>
             <div className="min-w-0 order-1 lg:order-2 space-y-5 text-left lg:pl-4">
-              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-brand-emerald/50 bg-brand-emerald/5">
+              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-md border border-brand-emerald/50 bg-brand-emerald/5">
                 <Play className="h-5 w-5 text-brand-teal" />
                 <span className="text-sm font-semibold tracking-wider uppercase text-brand-teal">Product Demo</span>
               </div>
@@ -400,7 +400,7 @@ export default function HomePage() {
               <Link href="/register" className="inline-block">
                 <Button
                   variant="ghost"
-                  className="rounded-full h-11 px-7 text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-green to-brand-teal text-white"
+                  className="rounded-md h-11 px-7 text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-green to-brand-teal text-white"
                 >
                   {heroContent?.ctaPrimary?.text || "Start Free Trial"}
                   <ArrowRight className="ml-2 h-4 w-4" />
@@ -418,14 +418,14 @@ export default function HomePage() {
           <div className="container mx-auto px-4 relative z-10 w-full">
             <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-start max-w-7xl mx-auto w-full">
               <div className="min-w-0 relative order-2 lg:order-1">
-                <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-brand-lg">
+                <div className="rounded-md border border-gray-100 bg-white p-6 shadow-brand-lg">
                   <div className="font-semibold text-sm text-gray-900 mb-5">{statsContent.title || "Platform Stats"}</div>
                   <div className="grid grid-cols-2 gap-4">
                     {statsContent.items.map((stat: any, i: number) => {
                       const accent = blueZoneAccents[i % blueZoneAccents.length];
                       const textColor = accent.chip.split(" ").find((c) => c.startsWith("text-")) || "text-brand-blue";
                       return (
-                        <div key={i} className="rounded-xl border border-gray-100 bg-gray-50/80 p-4 text-center">
+                        <div key={i} className="rounded-md border border-gray-100 bg-gray-50/80 p-4 text-center">
                           <div className={`text-2xl font-bold ${textColor}`}>{stat.value}{stat.suffix}</div>
                           <div className="text-xs text-gray-500 mt-1">{stat.label}</div>
                         </div>
@@ -435,7 +435,7 @@ export default function HomePage() {
                 </div>
               </div>
               <div className="min-w-0 order-1 lg:order-2 space-y-5 text-left">
-                <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-brand-blue/25 bg-brand-blue/5">
+                <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-md border border-brand-blue/25 bg-brand-blue/5">
                   <BarChart3 className="h-5 w-5 text-brand-blue" />
                   <span className="text-sm font-semibold tracking-wider uppercase text-brand-blue">Stats</span>
                 </div>
@@ -458,7 +458,7 @@ export default function HomePage() {
           <div className="container mx-auto px-4 relative z-10 w-full">
             <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-start max-w-7xl mx-auto w-full">
               <div className="min-w-0 space-y-5 text-left">
-                <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-brand-violet/25 bg-brand-violet/5">
+                <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-md border border-brand-violet/25 bg-brand-violet/5">
                   <Star className="h-5 w-5 text-brand-violet" />
                   <span className="text-sm font-semibold tracking-wider uppercase text-brand-violet">Testimonials</span>
                 </div>
@@ -473,7 +473,7 @@ export default function HomePage() {
                 {testimonialsContent.items.slice(0, 3).map((item: any, i: number) => {
                   const accent = blueZoneAccents[i % blueZoneAccents.length];
                   return (
-                    <div key={i} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-brand">
+                    <div key={i} className="rounded-md border border-gray-100 bg-white p-5 shadow-brand">
                       <div className="flex items-center gap-3 mb-3">
                         <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold ${accent.chip}`}>
                           {item.avatar ? (
@@ -505,7 +505,7 @@ export default function HomePage() {
         <div className="container mx-auto px-4 relative z-10 w-full">
           <div className="max-w-6xl mx-auto w-full">
             <div className="text-center mb-8 sm:mb-12 space-y-3 max-w-3xl mx-auto">
-              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-brand-pink/50 bg-brand-pink/5">
+              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-md border border-brand-pink/50 bg-brand-pink/5">
                 <Heart className="h-5 w-5 text-brand-pink" />
                 <span className="text-sm font-semibold tracking-wider uppercase text-brand-pink">Trust</span>
               </div>
@@ -563,7 +563,7 @@ export default function HomePage() {
                 <Link href="/register">
                   <Button
                     variant="ghost"
-                    className="rounded-full h-11 px-6 font-semibold bg-gradient-to-r from-brand-pink to-brand-pink-dark text-white hover:bg-transparent hover:opacity-95"
+                    className="rounded-md h-11 px-6 font-semibold bg-gradient-to-r from-brand-pink to-brand-pink-dark text-white hover:bg-transparent hover:opacity-95"
                   >
                     Get Started Free
                     <ArrowRight className="ml-2 h-4 w-4" />
@@ -623,7 +623,7 @@ export default function HomePage() {
                     <Link href="/register">
                       <Button
                         variant="ghost"
-                        className="rounded-full h-11 px-6 font-semibold bg-gradient-to-r from-brand-pink to-brand-pink-dark text-white hover:bg-transparent hover:opacity-95 shadow-brand-lg"
+                        className="rounded-md h-11 px-6 font-semibold bg-gradient-to-r from-brand-pink to-brand-pink-dark text-white hover:bg-transparent hover:opacity-95 shadow-brand-lg"
                       >
                         Get Started Free
                         <ArrowRight className="ml-2 h-4 w-4" />
@@ -695,3 +695,5 @@ export default function HomePage() {
     </div>
   );
 }
+
+

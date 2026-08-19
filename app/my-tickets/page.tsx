@@ -443,7 +443,7 @@ export default function MyTicketsPage() {
                     <Card className="shadow-lg">
                         <CardContent className="py-12 text-center">
                             <Ticket className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                            <h3 className="text-lg font-semibold mb-2">No tickets found</h3>
+                            <h3 className="text-sm font-semibold mb-2">No tickets found</h3>
                             <p className="text-muted-foreground mb-6">
                                 {searchQuery || statusFilter !== "all"
                                     ? "Try adjusting your filters"
@@ -469,7 +469,7 @@ export default function MyTicketsPage() {
                                     <div className="flex items-start justify-between gap-4">
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-2 mb-2">
-                                                <h3 className="text-lg font-semibold truncate">{ticket.subject}</h3>
+                                                <h3 className="text-sm font-semibold truncate">{ticket.subject}</h3>
                                             </div>
                                             <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
                                                 {ticket.description}
@@ -510,3 +510,6 @@ export default function MyTicketsPage() {
         </div>
     );
 }
+
+
+

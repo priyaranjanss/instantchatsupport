@@ -118,7 +118,7 @@ function PlansContent() {
         <SectionAmbientGlow primary="bg-brand-orange/12" secondary="bg-brand-amber/10" />
         <div className="container mx-auto px-4 relative z-10 text-center max-w-7xl">
           <div className={`transition-all duration-700 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-orange/50 bg-brand-orange/5 mb-6">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand-orange/50 bg-brand-orange/5 mb-6">
               <Sparkles className="h-3.5 w-3.5 text-brand-orange" />
               <span className="text-[11px] text-brand-amber-dark">Choose Your Plan</span>
             </div>
@@ -183,7 +183,7 @@ function PlansContent() {
                 size="lg"
                 onClick={handleProceed}
                 disabled={loading}
-                className="w-full text-sm h-12 shadow-sm rounded-lg font-semibold bg-gradient-to-r from-brand-orange to-brand-amber-dark hover:opacity-90 text-white"
+                className="w-full text-sm h-12 shadow-sm rounded-md font-semibold bg-gradient-to-r from-brand-orange to-brand-amber-dark hover:opacity-90 text-white"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
@@ -219,3 +219,4 @@ export default function PlansPage() {
     </Suspense>
   );
 }
+

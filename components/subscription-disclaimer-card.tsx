@@ -40,7 +40,7 @@ export function SubscriptionDisclaimerCard({
     <Card className="mb-4 border-brand-orange/25 bg-brand-orange/5 shadow-brand">
       <CardContent className="p-5 sm:p-6">
         <div className="flex gap-4">
-          <div className="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-orange/15 text-brand-orange">
+          <div className="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-orange/15 text-brand-orange">
             <Sparkles className="h-5 w-5" />
           </div>
           <div className="flex-1 min-w-0">
@@ -75,3 +75,5 @@ export function SubscriptionDisclaimerCard({
     </Card>
   );
 }
+
+

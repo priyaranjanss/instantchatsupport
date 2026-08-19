@@ -220,7 +220,7 @@ function SettingsContent() {
       >
         <div className="space-y-4">
           {subscription.isDemoAccount && (
-              <div className="rounded-xl border border-brand-blue/20 bg-brand-blue/5 px-4 py-3 text-sm text-gray-700">
+              <div className="rounded-md border border-brand-blue/20 bg-brand-blue/5 px-4 py-3 text-sm text-gray-700">
                 <span className="font-semibold text-brand-blue">Demo account.</span>{" "}
                 You have full Pro access to explore the product. Billing cannot be changed so this demo stays available for everyone.
               </div>

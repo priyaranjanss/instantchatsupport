@@ -26,7 +26,7 @@ function StatusContent() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-white to-gray-50 px-4">
       <div className="w-full max-w-md">
-        <div className="rounded-2xl border border-gray-200 bg-white px-8 py-12 text-center shadow-xl">
+        <div className="rounded-md border border-gray-200 bg-white px-8 py-12 text-center shadow-xl">
           {isCompleted && (
             <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
               <CheckCircle2 className="h-8 w-8 text-emerald-600" />
@@ -51,7 +51,7 @@ function StatusContent() {
           <div className="mt-8 flex flex-col gap-3">
             <Link
               href="/plans"
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-brand-orange to-brand-amber-dark px-6 py-3 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(245,158,11,0.25)] transition-all hover:opacity-90"
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-gradient-to-r from-brand-orange to-brand-amber-dark px-6 py-3 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(245,158,11,0.25)] transition-all hover:opacity-90"
             >
               <ArrowLeft className="h-4 w-4" />
               {isCompleted ? "Go to Dashboard" : "Select a Plan"}
@@ -60,7 +60,7 @@ function StatusContent() {
             {isCompleted && (
               <Link
                 href="/dashboard"
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-semibold text-gray-700 transition-all hover:bg-gray-50"
+                className="inline-flex items-center justify-center gap-2 rounded-md border border-gray-300 bg-white px-6 py-3 text-sm font-semibold text-gray-700 transition-all hover:bg-gray-50"
               >
                 <ShieldCheck className="h-4 w-4 text-brand-emerald" />
                 Go to Dashboard
@@ -93,3 +93,6 @@ export default function PaymentStatusPage() {
     </Suspense>
   );
 }
+
+
+

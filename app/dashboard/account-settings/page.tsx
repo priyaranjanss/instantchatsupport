@@ -96,7 +96,7 @@ function AccountSettingsContent() {
       <div className="space-y-4">
         <section className="space-y-4">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight">Profile Information</h2>
+            <h2 className="text-sm font-semibold tracking-tight">Profile Information</h2>
             <p className="mt-0.5 text-sm text-muted-foreground">
               Update your personal information and account details
             </p>
@@ -143,7 +143,7 @@ function AccountSettingsContent() {
 
         <section className="space-y-4 border-t border-gray-100 pt-6">
           <div>
-            <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+            <h2 className="flex items-center gap-2 text-sm font-semibold tracking-tight">
               <Lock className="h-5 w-5 text-brand-blue" />
               Change Password
             </h2>
@@ -181,7 +181,7 @@ function AccountSettingsContent() {
 
         <section className="space-y-4 border-t border-red-200 pt-6">
           <div>
-            <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-red-900">
+            <h2 className="flex items-center gap-2 text-sm font-semibold tracking-tight text-red-900">
               <Trash2 className="h-5 w-5" />
               Danger Zone
             </h2>
@@ -209,3 +209,4 @@ export default function AccountSettingsPage() {
     </Suspense>
   );
 }
+

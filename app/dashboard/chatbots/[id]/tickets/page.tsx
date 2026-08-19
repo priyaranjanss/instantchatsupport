@@ -82,7 +82,7 @@ export default function ChatbotTicketsPage() {
                             <ArrowLeft className="h-4 w-4" />
                         </Button>
                         <div>
-                            <h2 className="text-lg font-semibold tracking-tight">Tickets</h2>
+                            <h2 className="text-sm font-semibold tracking-tight">Tickets</h2>
                             <p className="text-sm text-muted-foreground">
                                 Submitted through this chatbot
                             </p>
@@ -133,7 +133,7 @@ export default function ChatbotTicketsPage() {
                                     }
                                 >
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <h3 className="text-lg font-semibold">{ticket.subject}</h3>
+                                        <h3 className="text-sm font-semibold">{ticket.subject}</h3>
                                         <Badge className={getStatusColor(ticket.status)}>
                                             {ticket.status}
                                         </Badge>

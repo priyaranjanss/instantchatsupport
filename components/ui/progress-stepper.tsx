@@ -62,7 +62,7 @@ export function ProgressStepper({ steps, storageKey = 'onboarding-progress' }: P
                     {Array.from({ length: 30 }).map((_, i) => (
                         <div
                             key={i}
-                            className="absolute w-2 h-2 bg-gradient-to-br from-primary to-accent rounded-full animate-bounce-gentle"
+                            className="absolute w-2 h-2 bg-gradient-to-br from-primary to-accent rounded-md animate-bounce-gentle"
                             style={{
                                 left: `${Math.random() * 100}%`,
                                 top: `${Math.random() * 100}%`,
@@ -86,7 +86,7 @@ export function ProgressStepper({ steps, storageKey = 'onboarding-progress' }: P
                 </div>
 
                 {/* Progress Bar */}
-                <div className="mt-3 h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                <div className="mt-3 h-2 bg-gray-100 dark:bg-gray-800 rounded-md overflow-hidden">
                     <div
                         className="h-full bg-gradient-to-r from-primary to-accent transition-all duration-500 ease-out"
                         style={{ width: `${progress}%` }}
@@ -100,7 +100,7 @@ export function ProgressStepper({ steps, storageKey = 'onboarding-progress' }: P
                         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-primary to-accent mb-4">
                             <Check className="h-8 w-8 text-white" />
                         </div>
-                        <h3 className="text-lg font-semibold mb-2">All Done! 🎉</h3>
+                        <h3 className="text-sm font-semibold mb-2">All Done! 🎉</h3>
                         <p className="text-sm text-muted-foreground mb-4">
                             You've completed all the setup steps. You're ready to go!
                         </p>
@@ -121,7 +121,7 @@ export function ProgressStepper({ steps, storageKey = 'onboarding-progress' }: P
                                 <button
                                     key={step.id}
                                     onClick={() => toggleStep(step.id)}
-                                    className={`w-full text-left p-4 rounded-xl border transition-all duration-200 ${isCompleted
+                                    className={`w-full text-left p-4 rounded-md border transition-all duration-200 ${isCompleted
                                             ? 'bg-indigo-50 dark:bg-indigo-950/20 border-indigo-200 dark:border-indigo-800'
                                             : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-700'
                                         }`}
@@ -138,7 +138,7 @@ export function ProgressStepper({ steps, storageKey = 'onboarding-progress' }: P
                                         {/* Content */}
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-2 mb-1">
-                                                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${isCompleted
+                                                <span className={`text-xs font-semibold px-2 py-0.5 rounded-md ${isCompleted
                                                         ? 'bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300'
                                                         : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400'
                                                     }`}>
@@ -163,3 +163,6 @@ export function ProgressStepper({ steps, storageKey = 'onboarding-progress' }: P
         </Card>
     );
 }
+
+
+

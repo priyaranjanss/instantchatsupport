@@ -94,15 +94,15 @@ export default function LoginPage() {
   return (
     <div className="h-dvh max-h-dvh flex flex-col bg-white overflow-hidden relative">
       <div className="absolute inset-0 pointer-events-none section-zone-blue" aria-hidden>
-        <div className="absolute top-[8%] left-[5%] w-[18rem] h-[18rem] bg-brand-blue/15 rounded-full blur-[90px]" />
-        <div className="absolute top-[12%] right-[8%] w-[20rem] h-[20rem] bg-brand-cyan/12 rounded-full blur-[100px]" />
-        <div className="absolute bottom-[10%] left-[35%] w-[16rem] h-[16rem] bg-brand-purple/10 rounded-full blur-[80px]" />
+        <div className="absolute top-[8%] left-[5%] w-[18rem] h-[18rem] bg-brand-blue/15 rounded-md blur-[90px]" />
+        <div className="absolute top-[12%] right-[8%] w-[20rem] h-[20rem] bg-brand-cyan/12 rounded-md blur-[100px]" />
+        <div className="absolute bottom-[10%] left-[35%] w-[16rem] h-[16rem] bg-brand-purple/10 rounded-md blur-[80px]" />
       </div>
 
       <div className="relative z-10 flex-1 grid lg:grid-cols-2 min-h-0 w-full max-w-6xl xl:max-w-7xl mx-auto px-6 sm:px-10 lg:px-12">
         <div className="hidden lg:flex flex-col justify-center items-end px-2 sm:px-4 py-12 relative overflow-hidden min-h-0">
           <div className="w-full max-w-lg space-y-7">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-blue/40 bg-brand-blue/5">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand-blue/40 bg-brand-blue/5">
               <Sparkles className="h-3.5 w-3.5 text-brand-blue" />
               <span className="text-[11px] text-brand-blue">Welcome back</span>
             </div>
@@ -140,7 +140,7 @@ export default function LoginPage() {
                   },
                 ].map(({ icon: Icon, title, body }) => (
                   <li key={title} className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-brand-blue/10 text-brand-blue shrink-0">
+                    <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-full bg-brand-blue/10 text-brand-blue shrink-0">
                       <Icon className="h-4 w-4" />
                     </span>
                     <div className="min-w-0 space-y-0.5">
@@ -156,7 +156,7 @@ export default function LoginPage() {
 
         <div className="flex items-center justify-center px-2 py-8 sm:px-4 min-h-0 overflow-y-auto">
           <div className="w-full max-w-md my-auto">
-            <div className="rounded-2xl border-2 border-gray-200 bg-white p-5 sm:p-7 shadow-brand">
+            <div className="rounded-md border-2 border-gray-200 bg-white p-5 sm:p-7 shadow-brand">
               <Link href="/" className="flex items-center justify-center gap-2.5 mb-5 group">
                 {logoUrl ? (
                   <>
@@ -210,7 +210,7 @@ export default function LoginPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     required
                     autoComplete="email"
-                    className="h-11 rounded-xl border-gray-200 focus-visible:ring-brand-blue"
+                    className="h-11 rounded-md border-gray-200 focus-visible:ring-brand-blue"
                   />
                 </div>
 
@@ -232,7 +232,7 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     autoComplete="current-password"
-                    className="h-11 rounded-xl border-gray-200 focus-visible:ring-brand-blue"
+                    className="h-11 rounded-md border-gray-200 focus-visible:ring-brand-blue"
                   />
                 </div>
 
@@ -240,7 +240,7 @@ export default function LoginPage() {
                   type="submit"
                   variant="ghost"
                   disabled={loading}
-                  className="w-full h-11 rounded-full text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue text-white shadow-brand-glow group"
+                  className="w-full h-11 rounded-md text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue text-white shadow-brand-glow group"
                 >
                   {loading ? "Signing in..." : "Sign In"}
                   {!loading && (
@@ -265,3 +265,5 @@ export default function LoginPage() {
     </div>
   );
 }
+
+

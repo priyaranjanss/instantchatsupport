@@ -24,11 +24,11 @@ export function DemoCredentialsInfo({
 
   return (
     <div
-      className={`rounded-xl border border-brand-blue/20 bg-brand-blue/5 p-3.5 space-y-3 ${className}`}
+      className={`rounded-md border border-brand-blue/20 bg-brand-blue/5 p-3.5 space-y-3 ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-blue/10 text-brand-blue">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-brand-blue">
             <Info className="h-3.5 w-3.5" />
           </span>
           <p className="text-sm font-semibold text-gray-900">Demo Admin Dashboard</p>
@@ -57,3 +57,5 @@ export function DemoCredentialsInfo({
     </div>
   );
 }
+
+

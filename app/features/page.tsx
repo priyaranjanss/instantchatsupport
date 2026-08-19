@@ -29,7 +29,7 @@ export default function FeaturesPage() {
           <div
             className={`transition-all duration-700 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-violet/50 bg-brand-violet/5 mb-6">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand-violet/50 bg-brand-violet/5 mb-6">
               <Sparkles className="h-3.5 w-3.5 text-brand-violet" />
               <span className="text-[11px] text-brand-violet">
                 Platform Features
@@ -56,7 +56,7 @@ export default function FeaturesPage() {
               <div key={category.id} id={category.id} className="scroll-mt-24">
                 <div className="mb-8 space-y-3">
                   <div
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border ${category.badgeClass}`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border ${category.badgeClass}`}
                   >
                     <Icon className={`h-3.5 w-3.5 ${category.iconColor}`} />
                     <span className={`text-[11px] ${category.accent}`}>
@@ -73,7 +73,7 @@ export default function FeaturesPage() {
                   {category.features.map((feature) => (
                     <div
                       key={feature.title}
-                      className="rounded-2xl border-2 border-gray-300 bg-white p-4 shadow-brand hover:shadow-brand-lg transition-shadow"
+                      className="rounded-md border-2 border-gray-300 bg-white p-4 shadow-brand hover:shadow-brand-lg transition-shadow"
                     >
                       <div className="flex items-start gap-2.5">
                         <CheckCircle2 className={`h-4 w-4 shrink-0 mt-0.5 ${category.iconColor}`} />
@@ -105,7 +105,7 @@ export default function FeaturesPage() {
             <Link href="/register" className="inline-block">
               <Button
                 variant="ghost"
-                className="rounded-full h-11 px-7 text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue text-white"
+                className="rounded-md h-11 px-7 text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue text-white"
               >
                 Start Free Trial
                 <ArrowRight className="ml-2 h-4 w-4" />
@@ -114,7 +114,7 @@ export default function FeaturesPage() {
             <Link href="/pricing" className="inline-block">
               <Button
                 variant="ghost"
-                className="rounded-full h-11 px-7 text-sm font-semibold bg-white text-brand-blue border-2 border-brand-blue/30 transition-all hover:bg-brand-blue/10 hover:border-brand-blue/70"
+                className="rounded-md h-11 px-7 text-sm font-semibold bg-white text-brand-blue border-2 border-brand-blue/30 transition-all hover:bg-brand-blue/10 hover:border-brand-blue/70"
               >
                 View Pricing
               </Button>
@@ -127,3 +127,4 @@ export default function FeaturesPage() {
     </div>
   );
 }
+

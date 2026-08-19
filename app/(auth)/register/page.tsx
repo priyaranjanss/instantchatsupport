@@ -83,16 +83,16 @@ export default function RegisterPage() {
   return (
     <div className="h-dvh max-h-dvh flex flex-col bg-white overflow-hidden relative">
       <div className="absolute inset-0 pointer-events-none section-zone-violet" aria-hidden>
-        <div className="absolute top-[8%] right-[6%] w-[18rem] h-[18rem] bg-brand-violet/14 rounded-full blur-[90px]" />
-        <div className="absolute top-[18%] left-[8%] w-[20rem] h-[20rem] bg-brand-blue/12 rounded-full blur-[100px]" />
-        <div className="absolute bottom-[8%] right-[30%] w-[16rem] h-[16rem] bg-brand-cyan/10 rounded-full blur-[80px]" />
+        <div className="absolute top-[8%] right-[6%] w-[18rem] h-[18rem] bg-brand-violet/14 rounded-md blur-[90px]" />
+        <div className="absolute top-[18%] left-[8%] w-[20rem] h-[20rem] bg-brand-blue/12 rounded-md blur-[100px]" />
+        <div className="absolute bottom-[8%] right-[30%] w-[16rem] h-[16rem] bg-brand-cyan/10 rounded-md blur-[80px]" />
       </div>
 
       <div className="relative z-10 flex-1 grid lg:grid-cols-2 min-h-0 w-full max-w-6xl xl:max-w-7xl mx-auto px-6 sm:px-10 lg:px-12">
         {/* Form panel — left */}
         <div className="flex items-center justify-center px-2 py-8 sm:px-4 min-h-0 overflow-y-auto">
           <div className="w-full max-w-md my-auto">
-            <div className="rounded-2xl border-2 border-gray-200 bg-white p-5 sm:p-7 shadow-brand">
+            <div className="rounded-md border-2 border-gray-200 bg-white p-5 sm:p-7 shadow-brand">
               <Link href="/" className="flex items-center justify-center gap-2.5 mb-5 group">
                 {logoUrl ? (
                   <>
@@ -128,7 +128,7 @@ export default function RegisterPage() {
 
               {success ? (
                 <div className="space-y-5">
-                  <div className="rounded-2xl border border-brand-emerald/30 bg-gradient-to-br from-brand-emerald/5 to-white p-5 text-center">
+                  <div className="rounded-md border border-brand-emerald/30 bg-gradient-to-br from-brand-emerald/5 to-white p-5 text-center">
                     <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-emerald/15 text-brand-emerald">
                       <Mail className="h-7 w-7" />
                     </div>
@@ -139,7 +139,7 @@ export default function RegisterPage() {
                       <span className="font-semibold text-gray-800">{email}</span>
                     </p>
                     {verificationUrl && (
-                      <div className="mt-4 rounded-xl border border-brand-emerald/20 bg-white p-3 text-left">
+                      <div className="mt-4 rounded-md border border-brand-emerald/20 bg-white p-3 text-left">
                         <p className="text-xs font-semibold text-gray-900 mb-2">
                           Email not delivered? Verify directly:
                         </p>
@@ -153,7 +153,7 @@ export default function RegisterPage() {
                           asChild
                           variant="ghost"
                           size="sm"
-                          className="w-full mt-3 h-9 rounded-full text-sm font-semibold bg-gradient-to-r from-brand-green to-brand-teal text-white hover:bg-transparent hover:opacity-95"
+                          className="w-full mt-3 h-9 rounded-md text-sm font-semibold bg-gradient-to-r from-brand-green to-brand-teal text-white hover:bg-transparent hover:opacity-95"
                         >
                           <a href={verificationUrl}>Verify Email Now</a>
                         </Button>
@@ -165,14 +165,14 @@ export default function RegisterPage() {
                     <Button
                       variant="outline"
                       onClick={resetForm}
-                      className="w-full h-10 rounded-full border-gray-200"
+                      className="w-full h-10 rounded-md border-gray-200"
                     >
                       Try again
                     </Button>
                     <Link href="/login" className="block">
                       <Button
                         variant="ghost"
-                        className="w-full h-10 rounded-full text-brand-blue hover:bg-brand-blue/5 hover:text-brand-blue"
+                        className="w-full h-10 rounded-md text-brand-blue hover:bg-brand-blue/5 hover:text-brand-blue"
                       >
                         Go to login
                       </Button>
@@ -195,7 +195,7 @@ export default function RegisterPage() {
                       onChange={(e) => setName(e.target.value)}
                       required
                       autoComplete="name"
-                      className="h-11 rounded-xl border-gray-200 focus-visible:ring-brand-blue"
+                      className="h-11 rounded-md border-gray-200 focus-visible:ring-brand-blue"
                     />
                   </div>
 
@@ -211,7 +211,7 @@ export default function RegisterPage() {
                       onChange={(e) => setEmail(e.target.value)}
                       required
                       autoComplete="email"
-                      className="h-11 rounded-xl border-gray-200 focus-visible:ring-brand-blue"
+                      className="h-11 rounded-md border-gray-200 focus-visible:ring-brand-blue"
                     />
                   </div>
 
@@ -227,7 +227,7 @@ export default function RegisterPage() {
                       required
                       minLength={6}
                       autoComplete="new-password"
-                      className="h-11 rounded-xl border-gray-200 focus-visible:ring-brand-blue"
+                      className="h-11 rounded-md border-gray-200 focus-visible:ring-brand-blue"
                     />
                   </div>
 
@@ -235,7 +235,7 @@ export default function RegisterPage() {
                     type="submit"
                     variant="ghost"
                     disabled={loading}
-                    className="w-full h-11 rounded-full text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-violet to-brand-blue text-white shadow-brand-glow group"
+                    className="w-full h-11 rounded-md text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-violet to-brand-blue text-white shadow-brand-glow group"
                   >
                     {loading ? "Creating account..." : "Create account"}
                     {!loading && (
@@ -281,7 +281,7 @@ export default function RegisterPage() {
         {/* Visual panel — right */}
         <div className="hidden lg:flex flex-col justify-center items-start px-2 sm:px-4 py-12 relative overflow-hidden min-h-0">
           <div className="w-full max-w-lg space-y-7">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-violet/40 bg-brand-violet/5">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand-violet/40 bg-brand-violet/5">
               <Rocket className="h-3.5 w-3.5 text-brand-violet" />
               <span className="text-[11px] text-brand-violet">Start free</span>
             </div>
@@ -318,7 +318,7 @@ export default function RegisterPage() {
                   },
                 ].map(({ icon: Icon, title, body }) => (
                   <li key={title} className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-brand-violet/10 text-brand-violet shrink-0">
+                    <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-full bg-brand-violet/10 text-brand-violet shrink-0">
                       <Icon className="h-4 w-4" />
                     </span>
                     <div className="min-w-0 space-y-0.5">
@@ -335,3 +335,5 @@ export default function RegisterPage() {
     </div>
   );
 }
+
+

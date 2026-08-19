@@ -145,7 +145,7 @@ export default function OwnersPage() {
     >
       <SuperAdminPageBody>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-base sm:text-lg font-semibold tracking-tight">
+          <h2 className="text-base sm:text-sm font-semibold tracking-tight">
             All Super Admins ({total})
           </h2>
           <div className="relative w-full sm:w-64">
@@ -339,3 +339,6 @@ export default function OwnersPage() {
     </SuperAdminLayout>
   );
 }
+
+
+

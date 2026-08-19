@@ -28,7 +28,7 @@ export default function PricingPage() {
           <div
             className={`transition-all duration-700 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-orange/50 bg-brand-orange/5 mb-6">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand-orange/50 bg-brand-orange/5 mb-6">
               <CreditCard className="h-3.5 w-3.5 text-brand-orange" />
               <span className="text-[11px] text-brand-amber-dark">
                 Plans & Pricing
@@ -63,7 +63,7 @@ export default function PricingPage() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link href="/register">
-            <Button className="rounded-full h-11 px-7 text-sm font-semibold bg-brand-blue hover:bg-brand-blue-dark text-white shadow-brand">
+            <Button className="rounded-md h-11 px-7 text-sm font-semibold bg-brand-blue hover:bg-brand-blue-dark text-white shadow-brand">
                 Start Free Trial
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
@@ -71,7 +71,7 @@ export default function PricingPage() {
             <Link href="/contact">
               <Button
                 variant="ghost"
-                className="rounded-full h-11 px-7 text-sm font-semibold bg-white text-brand-blue border-2 border-brand-blue/30 hover:bg-brand-blue/5"
+                className="rounded-md h-11 px-7 text-sm font-semibold bg-white text-brand-blue border-2 border-brand-blue/30 hover:bg-brand-blue/5"
               >
                 Talk to Sales
               </Button>
@@ -86,3 +86,4 @@ export default function PricingPage() {
     </div>
   );
 }
+

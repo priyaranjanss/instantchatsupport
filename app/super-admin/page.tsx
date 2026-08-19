@@ -120,11 +120,11 @@ export default function SuperAdminDashboardPage() {
           ].map((stat) => {
             const Icon = stat.icon;
             return (
-              <div key={stat.title} className="rounded-lg border border-gray-200/80 bg-white p-4 shadow-sm">
+              <div key={stat.title} className="rounded-md border border-gray-200/80 bg-white p-4 shadow-sm">
                 <div className="flex items-start justify-between">
                   <p className="text-xs font-medium text-gray-500">{stat.title}</p>
                   <div
-                    className="flex h-9 w-9 items-center justify-center rounded-lg"
+                    className="flex h-9 w-9 items-center justify-center rounded-full"
                     style={{ backgroundColor: `${stat.color}30` }}
                   >
                     <Icon className="h-[18px] w-[18px]" style={{ color: stat.color }} />
@@ -150,7 +150,7 @@ export default function SuperAdminDashboardPage() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="rounded-lg border border-gray-100 px-4 py-3 text-xs font-medium text-gray-700 transition-colors hover:border-brand-blue/20 hover:bg-brand-blue/5 hover:text-brand-blue"
+                className="rounded-md border border-gray-100 px-4 py-3 text-xs font-medium text-gray-700 transition-colors hover:border-brand-blue/20 hover:bg-brand-blue/5 hover:text-brand-blue"
               >
                 {item.title}
               </Link>
@@ -170,9 +170,9 @@ export default function SuperAdminDashboardPage() {
                   recentUsers.map((user) => {
                     const daysAgo = Math.floor((Date.now() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24));
                     return (
-                      <div key={user.id} className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-gray-50">
+                      <div key={user.id} className="flex items-center gap-3 rounded-md px-2 py-2.5 hover:bg-gray-50">
                         <div
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
                           style={{ backgroundColor: `${brand.blue}30` }}
                         >
                           <Users className="h-[18px] w-[18px]" style={{ color: brand.blue }} />
@@ -203,9 +203,9 @@ export default function SuperAdminDashboardPage() {
                   recentTransactions.map((transaction) => {
                     const daysAgo = Math.floor((Date.now() - new Date(transaction.createdAt).getTime()) / (1000 * 60 * 60 * 24));
                     return (
-                      <div key={transaction.id} className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-gray-50">
+                      <div key={transaction.id} className="flex items-center gap-3 rounded-md px-2 py-2.5 hover:bg-gray-50">
                         <div
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
                           style={{ backgroundColor: `${brand.emerald}30` }}
                         >
                           <DollarSign className="h-[18px] w-[18px]" style={{ color: brand.emerald }} />
@@ -232,6 +232,8 @@ export default function SuperAdminDashboardPage() {
     </SuperAdminLayout>
   );
 }
+
+
 
 
 

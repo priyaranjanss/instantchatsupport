@@ -131,11 +131,11 @@ export default function SuperAdminAccountSettingsPage() {
       <SuperAdminPageBody>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-blue/10 text-lg font-bold text-brand-blue">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-lg font-bold text-brand-blue">
               {(profile.name || profile.email || "S").charAt(0).toUpperCase()}
             </div>
             <div>
-              <h2 className="text-lg font-semibold tracking-tight">Account Profile</h2>
+              <h2 className="text-sm font-semibold tracking-tight">Account Profile</h2>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 Manage your name, email, and password
               </p>
@@ -248,3 +248,6 @@ export default function SuperAdminAccountSettingsPage() {
     </SuperAdminLayout>
   );
 }
+
+
+

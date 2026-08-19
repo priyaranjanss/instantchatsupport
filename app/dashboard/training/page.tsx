@@ -76,9 +76,9 @@ export default function TrainingPage() {
       >
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-lg font-semibold tracking-tight">
-              Knowledge Bases ({chatbots.length})
-            </h2>
+              <h2 className="text-sm font-semibold tracking-tight">
+                Knowledge Bases ({chatbots.length})
+              </h2>
           </div>
 
           {loading ? (
@@ -91,7 +91,7 @@ export default function TrainingPage() {
           ) : chatbots.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12">
               <Bot className="mb-4 h-12 w-12 text-muted-foreground" />
-              <h3 className="mb-2 text-lg font-semibold">No Chatbots Yet</h3>
+              <h3 className="mb-2 text-sm font-semibold">No Chatbots Yet</h3>
               <p className="mb-4 max-w-md text-center text-sm text-muted-foreground">
                 Create your first chatbot to start adding knowledge and training
                 data
@@ -247,3 +247,7 @@ export default function TrainingPage() {
     </PremiumProtection>
   );
 }
+
+
+
+

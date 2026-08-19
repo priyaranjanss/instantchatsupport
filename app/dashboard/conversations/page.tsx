@@ -504,7 +504,7 @@ export default function ConversationsPage() {
       <DashboardLayout>
           <div className="flex items-center justify-center py-20">
             <div className="text-center space-y-3">
-              <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+              <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-md animate-spin mx-auto" />
               <p className="text-muted-foreground">Loading...</p>
           </div>
         </div>
@@ -672,7 +672,7 @@ export default function ConversationsPage() {
                             </div>
                             {/* Online badge on avatar */}
                             {online && (
-                              <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
+                              <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 rounded-md border-2 border-background" />
                             )}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -841,12 +841,12 @@ export default function ConversationsPage() {
                     
                     <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
                       <div className="relative flex-shrink-0">
-                        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-md bg-primary/10 flex items-center justify-center">
                           <User className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
                         </div>
                         {/* Online badge on avatar */}
                         {isUserOnline(selectedConversation) && (
-                          <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 sm:w-3 sm:h-3 bg-green-500 rounded-full border-2 border-background animate-pulse" />
+                          <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 sm:w-3 sm:h-3 bg-green-500 rounded-md border-2 border-background animate-pulse" />
                         )}
                       </div>
                     <div className="flex-1 min-w-0">
@@ -920,7 +920,7 @@ export default function ConversationsPage() {
                         className={`flex ${message.sender === "USER" ? "justify-end" : "justify-start"}`}
                         >
                           <div
-                          className={`max-w-[70%] rounded-lg px-3 py-2 ${
+                          className={`max-w-[70%] rounded-md px-3 py-2 ${
                               message.sender === "USER"
                                 ? "bg-primary text-primary-foreground"
                                 : message.sender === "BOT"
@@ -1161,7 +1161,7 @@ export default function ConversationsPage() {
                   
                   {/* Auto-close info */}
                   {shouldAutoCloseInactive(selectedConversation) && (
-                    <div className="p-3 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900 rounded-lg">
+                    <div className="p-3 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900 rounded-md">
                       <div className="flex items-start gap-2">
                         <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400 mt-0.5" />
                         <div>
@@ -1194,7 +1194,7 @@ export default function ConversationsPage() {
                     </div>
                   )}
                   {shouldAutoClose(selectedConversation) && !shouldAutoCloseInactive(selectedConversation) && (
-                    <div className="p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-lg">
+                    <div className="p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-md">
                       <div className="flex items-start gap-2">
                         <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5" />
                         <div>
@@ -1225,3 +1225,6 @@ export default function ConversationsPage() {
     </PremiumProtection>
   );
 }
+
+
+

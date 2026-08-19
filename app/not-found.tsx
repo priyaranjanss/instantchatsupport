@@ -38,8 +38,8 @@ export default function NotFound() {
 
       {/* Ambient blobs + background decorative icons */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-1/4 left-1/4 w-80 h-80 bg-brand-blue/5 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-brand-violet/5 rounded-full blur-3xl" />
+        <div className="absolute top-1/4 left-1/4 w-80 h-80 bg-brand-blue/5 rounded-md blur-3xl" />
+        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-brand-violet/5 rounded-md blur-3xl" />
 
         {decorativeIcons.map(({ icon: Icon, top, left, right, color, size }, i) => (
           <div key={i} className="absolute" style={{ top, left, right }}>
@@ -61,7 +61,7 @@ export default function NotFound() {
           </span>
 
           {/* Bot in circle — replaces the zero */}
-          <div className="relative w-28 h-28 sm:w-36 sm:h-36 rounded-full border-[3px] border-brand-pink bg-transparent flex items-center justify-center">
+          <div className="relative w-28 h-28 sm:w-36 sm:h-36 rounded-md border-[3px] border-brand-pink bg-transparent flex items-center justify-center">
             <div className="absolute top-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-brand-pink" />
             <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-brand-pink" />
             <div className="absolute left-1.5 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-brand-pink" />
@@ -78,7 +78,7 @@ export default function NotFound() {
         </div>
 
         {/* Badge */}
-        <div className="mb-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full border-2 border-brand-pink/40 bg-transparent">
+        <div className="mb-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-md border-2 border-brand-pink/40 bg-transparent">
           <AlertTriangle className="h-3.5 w-3.5 text-brand-pink" />
           <span className="text-xs font-semibold tracking-wider uppercase text-brand-pink">Oops! Page Not Found</span>
         </div>
@@ -94,7 +94,7 @@ export default function NotFound() {
         {/* CTAs */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link href="/">
-            <Button className="rounded-full h-11 px-6 font-semibold bg-gradient-to-r from-brand-cyan-dark to-brand-blue text-white hover:opacity-90 transition-opacity shadow-[0_0_16px_3px_rgba(59,130,246,0.2)]">
+            <Button className="rounded-md h-11 px-6 font-semibold bg-gradient-to-r from-brand-cyan-dark to-brand-blue text-white hover:opacity-90 transition-opacity shadow-[0_0_16px_3px_rgba(59,130,246,0.2)]">
               <Home className="mr-2 h-4 w-4" />
               Go to Homepage
             </Button>
@@ -102,7 +102,7 @@ export default function NotFound() {
           <Link href="/dashboard">
             <Button
               variant="ghost"
-              className="rounded-full h-11 px-6 font-semibold bg-white text-brand-blue border-2 border-brand-blue/25 hover:bg-brand-blue/8 hover:border-brand-blue/60 transition-all"
+              className="rounded-md h-11 px-6 font-semibold bg-white text-brand-blue border-2 border-brand-blue/25 hover:bg-brand-blue/8 hover:border-brand-blue/60 transition-all"
             >
               <LayoutGrid className="mr-2 h-4 w-4" />
               Open Dashboard
@@ -122,7 +122,7 @@ export default function NotFound() {
               <Link
                 key={href}
                 href={href}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-500 border border-gray-200 bg-white hover:text-brand-blue hover:border-brand-blue/25 hover:bg-brand-blue/5 transition-all"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-gray-500 border border-gray-200 bg-white hover:text-brand-blue hover:border-brand-blue/25 hover:bg-brand-blue/5 transition-all"
               >
                 <Icon className="h-3.5 w-3.5" />
                 {label}
@@ -134,3 +134,5 @@ export default function NotFound() {
     </div>
   );
 }
+
+

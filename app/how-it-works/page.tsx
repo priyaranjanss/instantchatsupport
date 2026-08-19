@@ -29,7 +29,7 @@ export default function HowItWorksPage() {
           <div
             className={`transition-all duration-700 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-violet/50 bg-brand-violet/5 mb-6">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand-violet/50 bg-brand-violet/5 mb-6">
               <Zap className="h-3.5 w-3.5 text-brand-violet" />
               <span className="text-[11px] text-brand-violet">
                 How It Works
@@ -57,7 +57,7 @@ export default function HowItWorksPage() {
                 {/* Phase header */}
                 <div className="mb-8 space-y-3">
                   <div
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border ${phase.badgeClass}`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border ${phase.badgeClass}`}
                   >
                     <PhaseIcon className={`h-3.5 w-3.5 ${phase.iconColor}`} />
                     <span className={`text-[11px] ${phase.accent}`}>
@@ -76,12 +76,12 @@ export default function HowItWorksPage() {
                     return (
                       <div
                         key={step.number}
-                        className="rounded-2xl border-2 border-gray-300 bg-white p-4 shadow-brand hover:shadow-brand-lg transition-shadow"
+                        className="rounded-md border-2 border-gray-300 bg-white p-4 shadow-brand hover:shadow-brand-lg transition-shadow"
                       >
                         {/* Step number + title */}
                         <div className="flex items-center gap-2.5 mb-1.5">
                           <div
-                            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${phase.badgeClass} border`}
+                            className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${phase.badgeClass} border`}
                           >
                             <span className={`text-xs font-black ${phase.accent}`}>{step.number}</span>
                           </div>
@@ -137,7 +137,7 @@ export default function HowItWorksPage() {
             <Link href="/register" className="inline-block">
               <Button
                 variant="ghost"
-                className="rounded-full h-11 px-7 text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue text-white"
+                className="rounded-md h-11 px-7 text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue text-white"
               >
                 Start Free Trial
                 <ArrowRight className="ml-2 h-4 w-4" />
@@ -146,7 +146,7 @@ export default function HowItWorksPage() {
             <Link href="/features" className="inline-block">
               <Button
                 variant="ghost"
-                className="rounded-full h-11 px-7 text-sm font-semibold bg-white text-brand-blue border-2 border-brand-blue/30 transition-all hover:bg-brand-blue/10 hover:border-brand-blue/70"
+                className="rounded-md h-11 px-7 text-sm font-semibold bg-white text-brand-blue border-2 border-brand-blue/30 transition-all hover:bg-brand-blue/10 hover:border-brand-blue/70"
               >
                 Explore Features
               </Button>
@@ -159,3 +159,5 @@ export default function HowItWorksPage() {
     </div>
   );
 }
+
+

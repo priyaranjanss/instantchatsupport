@@ -125,7 +125,7 @@ export default function ContactPage() {
           <div
             className={`transition-all duration-700 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-violet/50 bg-brand-violet/5 mb-6">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand-violet/50 bg-brand-violet/5 mb-6">
               <MessageCircle className="h-3.5 w-3.5 text-brand-violet" />
               <span className="text-[11px] text-brand-violet">
                 Contact Us
@@ -150,7 +150,7 @@ export default function ContactPage() {
           {/* Get in Touch */}
           <div id="get-in-touch" className="scroll-mt-24">
             <div className="mb-8 space-y-3">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-blue/50 bg-brand-blue/5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand-blue/50 bg-brand-blue/5">
                 <Mail className="h-3.5 w-3.5 text-brand-blue" />
                 <span className="text-[11px] text-brand-blue">
                   Get in Touch
@@ -170,7 +170,7 @@ export default function ContactPage() {
                 return (
                   <div
                     key={card.title}
-                    className={`rounded-2xl border-2 border-gray-300 bg-white p-4 shadow-brand hover:shadow-brand-lg transition-all duration-300 ${card.hoverBorder}`}
+                    className={`rounded-md border-2 border-gray-300 bg-white p-4 shadow-brand hover:shadow-brand-lg transition-all duration-300 ${card.hoverBorder}`}
                   >
                     <div className="flex items-start gap-2.5">
                       <CheckCircle2 className={`h-4 w-4 shrink-0 mt-0.5 ${card.iconColor}`} />
@@ -181,7 +181,7 @@ export default function ContactPage() {
                           <a href={card.href}>
                             <Button
                               variant="ghost"
-                              className={`h-9 px-4 rounded-full text-xs font-semibold transition-all hover:opacity-90 flex items-center gap-2 ${
+                              className={`h-9 px-4 rounded-md text-xs font-semibold transition-all hover:opacity-90 flex items-center gap-2 ${
                                 card.iconColor === "text-brand-blue"   ? "bg-brand-blue text-white" :
                                 card.iconColor === "text-brand-teal"   ? "bg-brand-teal text-white" :
                                 card.iconColor === "text-brand-violet" ? "bg-brand-violet text-white" : "bg-brand-blue text-white"
@@ -205,7 +205,7 @@ export default function ContactPage() {
           {/* Support options */}
           <div id="support" className="scroll-mt-24">
             <div className="mb-8 space-y-3">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-teal/50 bg-brand-teal/5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand-teal/50 bg-brand-teal/5">
                 <HeadphonesIcon className="h-3.5 w-3.5 text-brand-teal" />
                 <span className="text-[11px] text-brand-teal">
                   Support Channels
@@ -223,9 +223,9 @@ export default function ContactPage() {
               {supportOptions.map((option) => {
                 const Icon = option.icon;
                 const content = (
-                  <div className="rounded-2xl border-2 border-gray-300 bg-white p-4 shadow-brand hover:shadow-brand-lg transition-shadow h-full">
+                  <div className="rounded-md border-2 border-gray-300 bg-white p-4 shadow-brand hover:shadow-brand-lg transition-shadow h-full">
                     <div className="flex items-start gap-2.5">
-                      <div className={`inline-flex items-center justify-center w-8 h-8 rounded-lg shrink-0 ${option.badgeClass} border-2 ${option.badgeClass.replace("bg-", "border-").replace("/5", "/30")}`}>
+                      <div className={`inline-flex items-center justify-center w-8 h-8 rounded-full shrink-0 ${option.badgeClass} border-2 ${option.badgeClass.replace("bg-", "border-").replace("/5", "/30")}`}>
                         <Icon className={`h-3.5 w-3.5 ${option.iconColor}`} />
                       </div>
                       <div>
@@ -258,7 +258,7 @@ export default function ContactPage() {
           {/* Social Media */}
           <div id="social" className="scroll-mt-24">
             <div className="mb-8 space-y-3">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-purple/50 bg-brand-purple/5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand-purple/50 bg-brand-purple/5">
                 <Sparkles className="h-3.5 w-3.5 text-brand-purple" />
                 <span className="text-[11px] text-brand-purple">
                   Social Media
@@ -276,11 +276,11 @@ export default function ContactPage() {
               {socialLinks.map(({ label, href, icon: Icon, action, buttonClass, bg, border, color, hoverBorder }) => (
                 <div
                   key={label}
-                  className={`rounded-2xl border-2 border-gray-300 bg-white p-4 shadow-brand hover:shadow-brand-lg transition-all duration-300 ${hoverBorder}`}
+                  className={`rounded-md border-2 border-gray-300 bg-white p-4 shadow-brand hover:shadow-brand-lg transition-all duration-300 ${hoverBorder}`}
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className={`w-8 h-8 rounded-lg ${bg} border-2 ${border} flex items-center justify-center shrink-0`}>
+                      <div className={`w-8 h-8 rounded-full ${bg} border-2 ${border} flex items-center justify-center shrink-0`}>
                         <Icon className={`h-3.5 w-3.5 ${color}`} />
                       </div>
                       <p className="text-base">{label}</p>
@@ -288,7 +288,7 @@ export default function ContactPage() {
                     <a href={href} target="_blank" rel="noopener noreferrer" className="shrink-0">
                       <Button
                         variant="ghost"
-                        className={`h-9 px-4 rounded-full text-xs font-semibold transition-all hover:opacity-90 flex items-center gap-2 ${buttonClass}`}
+                        className={`h-9 px-4 rounded-md text-xs font-semibold transition-all hover:opacity-90 flex items-center gap-2 ${buttonClass}`}
                       >
                         {action}
                         <ArrowRight className="h-3.5 w-3.5 shrink-0" />
@@ -307,3 +307,5 @@ export default function ContactPage() {
     </div>
   );
 }
+
+

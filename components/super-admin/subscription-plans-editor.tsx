@@ -37,7 +37,7 @@ export default function SubscriptionPlansEditor({ settings, onChange }: Props) {
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      <div className="space-y-4 rounded-lg border-2 border-primary/20 bg-brand-mesh p-4 sm:p-6">
+      <div className="space-y-4 rounded-md border-2 border-primary/20 bg-brand-mesh p-4 sm:p-6">
         <div className="border-b border-primary/20 pb-3 sm:pb-4">
           <h3 className="text-base font-bold sm:text-lg">Free Trial Configuration</h3>
           <p className="mt-1 text-[11px] text-primary sm:text-xs">
@@ -102,7 +102,7 @@ export default function SubscriptionPlansEditor({ settings, onChange }: Props) {
         return (
           <div
             key={plan}
-            className="space-y-4 rounded-lg border-2 bg-muted/20 p-4 sm:space-y-6 sm:p-6"
+            className="space-y-4 rounded-md border-2 bg-muted/20 p-4 sm:space-y-6 sm:p-6"
           >
             <h3 className="border-b pb-3 text-base font-bold sm:pb-4 sm:text-lg">{plan} Plan</h3>
 
@@ -221,3 +221,4 @@ export default function SubscriptionPlansEditor({ settings, onChange }: Props) {
     </div>
   );
 }
+

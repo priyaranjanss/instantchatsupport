@@ -13,14 +13,14 @@ function FeatureVisual({ type }: { type: LandingFeature["visual"] }) {
         <div className="flex h-full w-full flex-col justify-center gap-1.5 px-3">
           <div className="flex items-start gap-1.5">
             <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-violet to-brand-violet-dark">
-              <div className="h-2 w-2 rounded-sm bg-white/90" />
+              <div className="h-2 w-2 rounded-full bg-white/90" />
             </div>
-            <div className="rounded-xl rounded-tl-sm bg-white px-2 py-1 text-[9px] text-gray-600 shadow-sm border border-gray-100 max-w-[78%]">
+            <div className="rounded-md rounded-md bg-white px-2 py-1 text-[9px] text-gray-600 shadow-sm border border-gray-100 max-w-[78%]">
               Hi! How can I help?
             </div>
           </div>
           <div className="flex justify-end">
-            <div className="rounded-xl rounded-tr-sm bg-brand-violet px-2 py-1 text-[9px] text-white max-w-[70%]">
+            <div className="rounded-md rounded-md bg-brand-violet px-2 py-1 text-[9px] text-white max-w-[70%]">
               Where is my order?
             </div>
           </div>
@@ -32,7 +32,7 @@ function FeatureVisual({ type }: { type: LandingFeature["visual"] }) {
         <div className="flex h-full w-full flex-col justify-center gap-1.5 px-3">
           <div className="rounded-md bg-white border border-gray-100 shadow-sm p-1.5 flex items-center gap-1.5">
             <div className="h-2.5 w-2.5 rounded-full border-2 border-brand-blue/40" />
-            <div className="h-1.5 flex-1 rounded-full bg-gray-100" />
+            <div className="h-1.5 flex-1 rounded-md bg-gray-100" />
           </div>
           {["Shipping policy", "Return process"].map((label, i) => (
             <div
@@ -45,7 +45,7 @@ function FeatureVisual({ type }: { type: LandingFeature["visual"] }) {
               />
               <div className="min-w-0 flex-1">
                 <div className="text-[9px] font-semibold text-gray-800 truncate">{label}</div>
-                <div className="mt-0.5 h-1 w-2/3 rounded-full bg-gray-100" />
+                <div className="mt-0.5 h-1 w-2/3 rounded-md bg-gray-100" />
               </div>
             </div>
           ))}
@@ -55,12 +55,12 @@ function FeatureVisual({ type }: { type: LandingFeature["visual"] }) {
     case "widget":
       return (
         <div className="relative flex h-full w-full items-center justify-center px-3">
-          <div className="w-[75%] rounded-lg border border-gray-200 bg-white shadow-sm overflow-hidden">
+          <div className="w-[75%] rounded-md border border-gray-200 bg-white shadow-sm overflow-hidden">
             <div className="flex items-center gap-1 border-b border-gray-100 bg-gray-50 px-2 py-1">
               <span className="h-1 w-1 rounded-full bg-gray-300" />
               <span className="h-1 w-1 rounded-full bg-gray-300" />
               <span className="h-1 w-1 rounded-full bg-gray-300" />
-              <div className="ml-1.5 h-1 flex-1 rounded-full bg-gray-200" />
+              <div className="ml-1.5 h-1 flex-1 rounded-md bg-gray-200" />
             </div>
             <div className="h-10 bg-gradient-to-br from-gray-50 to-brand-teal/5" />
           </div>
@@ -73,7 +73,7 @@ function FeatureVisual({ type }: { type: LandingFeature["visual"] }) {
     case "inbox":
       return (
         <div className="flex h-full w-full items-center justify-center px-3">
-          <div className="w-full max-w-[160px] rounded-lg border border-gray-200 bg-white shadow-sm overflow-hidden">
+          <div className="w-full max-w-[160px] rounded-md border border-gray-200 bg-white shadow-sm overflow-hidden">
             <div className="border-b border-gray-100 px-2 py-1 text-[8px] font-semibold text-gray-500 uppercase tracking-wider">
               Live chats
             </div>
@@ -87,7 +87,7 @@ function FeatureVisual({ type }: { type: LandingFeature["visual"] }) {
                   }`}
               >
                 <div
-                  className={`h-5 w-5 shrink-0 rounded-full flex items-center justify-center text-[8px] font-bold ${row.active
+                  className={`h-5 w-5 shrink-0 rounded-md flex items-center justify-center text-[8px] font-bold ${row.active
                     ? "bg-brand-violet/15 text-brand-violet"
                     : "bg-gray-100 text-gray-500"
                     }`}
@@ -114,7 +114,7 @@ function FeatureVisual({ type }: { type: LandingFeature["visual"] }) {
           ].map((product) => (
             <div
               key={product.label}
-              className="w-[44%] rounded-lg border border-gray-200 bg-white shadow-sm overflow-hidden"
+              className="w-[44%] rounded-md border border-gray-200 bg-white shadow-sm overflow-hidden"
             >
               <div className="h-8 bg-gradient-to-br from-brand-orange/15 to-brand-violet/10" />
               <div className="p-1.5">
@@ -144,7 +144,7 @@ function FeatureVisual({ type }: { type: LandingFeature["visual"] }) {
                 <div className="text-[9px] font-semibold text-gray-800 truncate">{lead.name}</div>
                 <div className="text-[8px] text-gray-400 truncate">from chat · just now</div>
               </div>
-              <span className={`text-[8px] font-semibold px-1.5 py-0.5 rounded-full ${lead.color}`}>
+              <span className={`text-[8px] font-semibold px-1.5 py-0.5 rounded-md ${lead.color}`}>
                 {lead.status}
               </span>
             </div>
@@ -155,7 +155,7 @@ function FeatureVisual({ type }: { type: LandingFeature["visual"] }) {
     case "tickets":
       return (
         <div className="flex h-full w-full items-center justify-center px-3">
-          <div className="w-full max-w-[160px] rounded-lg border border-gray-200 bg-white shadow-sm overflow-hidden">
+          <div className="w-full max-w-[160px] rounded-md border border-gray-200 bg-white shadow-sm overflow-hidden">
             <div className="border-b border-gray-100 px-2 py-1 text-[8px] font-semibold text-gray-500 uppercase tracking-wider">
               Tickets
             </div>
@@ -172,7 +172,7 @@ function FeatureVisual({ type }: { type: LandingFeature["visual"] }) {
                   <div className="text-[8px] text-gray-400 truncate">{ticket.label}</div>
                 </div>
                 <span
-                  className={`text-[8px] font-semibold px-1.5 py-0.5 rounded-full ${ticket.status === "Open"
+                  className={`text-[8px] font-semibold px-1.5 py-0.5 rounded-md ${ticket.status === "Open"
                     ? "bg-brand-orange/15 text-brand-orange"
                     : "bg-brand-emerald/15 text-brand-emerald"
                     }`}
@@ -192,7 +192,7 @@ function FeatureVisual({ type }: { type: LandingFeature["visual"] }) {
             {[40, 65, 45, 80, 55, 90, 70].map((h, i) => (
               <div
                 key={i}
-                className="flex-1 rounded-t-sm bg-brand-blue/25"
+                className="flex-1 rounded-md bg-brand-blue/25"
                 style={{ height: `${h}%` }}
               />
             ))}
@@ -243,7 +243,7 @@ export default function LandingFeaturesSection({
               <br />
               automate{" "}
               <span className="relative inline-block align-baseline">
-                <span className="mt-1 inline-flex items-center justify-center rounded-lg bg-brand-violet-dark/80 px-2.5 pb-2.5 text-white font-bold tracking-normal leading-none [color:#fff] [-webkit-text-fill-color:#fff]">
+                <span className="mt-1 inline-flex items-center justify-center rounded-md bg-brand-violet-dark/80 px-2.5 pb-2.5 text-white font-bold tracking-normal leading-none [color:#fff] [-webkit-text-fill-color:#fff]">
                   support
                 </span>
                 <span
@@ -257,7 +257,7 @@ export default function LandingFeaturesSection({
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8 lg:gap-x-6 lg:gap-y-10">
             {landingFeatures.map((feature) => (
               <div key={feature.id} className="min-w-0 flex flex-col">
-                <div className="relative mb-3 aspect-[5/3] w-full overflow-hidden rounded-xl bg-gray-100">
+                <div className="relative mb-3 aspect-[5/3] w-full overflow-hidden rounded-md bg-gray-100">
                   <FeatureVisual type={feature.visual} />
                 </div>
                 <h3 className="landing-h3 text-gray-900 mb-0.5">
@@ -274,7 +274,7 @@ export default function LandingFeaturesSection({
             <Link href="/features" className="inline-block">
               <Button
                 variant="ghost"
-                className="rounded-xl h-11 px-6 text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-violet to-brand-violet-dark text-white"
+                className="rounded-md h-11 px-6 text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-violet to-brand-violet-dark text-white"
               >
                 Explore all features
                 <ArrowRight className="ml-2 h-4 w-4" />
@@ -286,3 +286,5 @@ export default function LandingFeaturesSection({
     </section>
   );
 }
+
+

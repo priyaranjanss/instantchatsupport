@@ -162,9 +162,9 @@ export default function ChatbotsPage() {
       >
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-lg font-semibold tracking-tight">
-              All Chatbots ({chatbots.length})
-            </h2>
+              <h2 className="text-sm font-semibold tracking-tight">
+                All Chatbots ({chatbots.length})
+              </h2>
             <Dialog
               open={open}
               onOpenChange={(isOpen) => {
@@ -250,7 +250,7 @@ export default function ChatbotsPage() {
                   )}
 
                   {limitInfo && limitInfo.maxAllowed !== -1 && (
-                    <div className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3">
+                    <div className="flex items-start gap-2 rounded-md border border-primary/20 bg-primary/5 p-3">
                       <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                       <div className="text-sm">
                         <p className="font-medium text-primary">Limit Info</p>
@@ -415,7 +415,7 @@ export default function ChatbotsPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex shrink-0">
                           <div
-                            className="flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-sm ring-1 ring-black/5"
+                            className="flex h-10 w-10 items-center justify-center rounded-full text-white shadow-sm ring-1 ring-black/5"
                             style={{
                               backgroundColor:
                                 chatbot.primaryColor ||
@@ -498,8 +498,8 @@ export default function ChatbotsPage() {
         </div>
 
         {previewChatbot && previewSettings && (
-          <div className="fixed bottom-4 right-4 z-50 hidden h-[500px] w-[320px] overflow-hidden rounded-lg border-2 border-gray-300 bg-gray-100 shadow-2xl md:block md:h-[550px] md:w-[350px] lg:bottom-6 lg:right-6 lg:h-[600px] lg:w-[400px]">
-            <div className="absolute left-2 top-2 z-10 flex w-[calc(100%-16px)] items-center justify-between gap-2 rounded-lg bg-white/90 px-2 py-1 text-xs font-semibold shadow-md backdrop-blur-sm sm:px-3 sm:py-1.5">
+          <div className="fixed bottom-4 right-4 z-50 hidden h-[500px] w-[320px] overflow-hidden rounded-md border-2 border-gray-300 bg-gray-100 shadow-2xl md:block md:h-[550px] md:w-[350px] lg:bottom-6 lg:right-6 lg:h-[600px] lg:w-[400px]">
+            <div className="absolute left-2 top-2 z-10 flex w-[calc(100%-16px)] items-center justify-between gap-2 rounded-md bg-white/90 px-2 py-1 text-xs font-semibold shadow-md backdrop-blur-sm sm:px-3 sm:py-1.5">
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <Eye className="h-3 w-3" />
                 <span className="text-[10px] sm:text-xs">Live Preview</span>
@@ -509,7 +509,7 @@ export default function ChatbotsPage() {
                   setPreviewChatbot(null);
                   setPreviewSettings(null);
                 }}
-                className="rounded-full p-0.5 transition-colors hover:bg-gray-200 sm:p-1"
+                className="rounded-md p-0.5 transition-colors hover:bg-gray-200 sm:p-1"
                 aria-label="Close preview"
               >
                 <svg
@@ -539,3 +539,6 @@ export default function ChatbotsPage() {
     </PremiumProtection>
   );
 }
+
+
+

@@ -176,13 +176,13 @@ export default function LimitsPage() {
               {[...Array(5)].map((_, i) => (
                 <div
                   key={i}
-                  className="h-32 animate-pulse rounded-lg border border-gray-100 bg-white"
+                  className="h-32 animate-pulse rounded-md border border-gray-100 bg-white"
                 />
               ))}
             </div>
           ) : limits ? (
             <>
-              <div className="w-full rounded-lg border border-dashed border-brand-orange/60 bg-brand-orange/10 px-4 py-3">
+              <div className="w-full rounded-md border border-dashed border-brand-orange/60 bg-brand-orange/10 px-4 py-3">
                 <p className="truncate text-sm font-semibold text-black">
                   Plan: <span className="uppercase tracking-wide">{limits.plan.name}</span>
                 </p>
@@ -246,14 +246,14 @@ export default function LimitsPage() {
                           </div>
                         )}
                         {!limit.canUse && (
-                          <div className="rounded-lg border border-red-200 bg-red-50/50 p-3">
+                          <div className="rounded-md border border-red-200 bg-red-50/50 p-3">
                             <p className="text-sm font-medium text-red-700">
                               Limit reached! Please upgrade your plan to continue.
                             </p>
                           </div>
                         )}
                         {limit.canUse && limit.percentage >= 90 && (
-                          <div className="rounded-lg border border-yellow-200 bg-yellow-50/50 p-3">
+                          <div className="rounded-md border border-yellow-200 bg-yellow-50/50 p-3">
                             <p className="text-sm font-medium text-yellow-700">
                               You&apos;re approaching your limit. Consider upgrading
                               your plan.
@@ -278,3 +278,4 @@ export default function LimitsPage() {
     </PremiumProtection>
   );
 }
+

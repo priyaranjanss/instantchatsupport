@@ -271,7 +271,7 @@ export default function AdminsManagerPage() {
     >
       <SuperAdminPageBody>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-base sm:text-lg font-semibold tracking-tight">
+          <h2 className="text-base sm:text-sm font-semibold tracking-tight">
             All Admins ({total})
           </h2>
           <div className="relative w-full sm:w-64">
@@ -581,9 +581,9 @@ export default function AdminsManagerPage() {
               </div>
             ) : selectedUser ? (
               <div className="space-y-4 mt-4">
-                <h2 className="text-base sm:text-lg font-semibold tracking-tight">Admin Details</h2>
+                <h2 className="text-base sm:text-sm font-semibold tracking-tight">Admin Details</h2>
                 {/* User Info */}
-                <Card className="rounded-sm">
+                <Card className="rounded-md">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
                       <User className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -674,7 +674,7 @@ export default function AdminsManagerPage() {
                 </Card>
 
                 {/* Statistics */}
-                <Card className="rounded-sm">
+                <Card className="rounded-md">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
                       <BarChart3 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -683,17 +683,17 @@ export default function AdminsManagerPage() {
                   </CardHeader>
                   <CardContent>
                     <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                      <div className="text-center p-2 sm:p-4 border rounded-sm">
+                      <div className="text-center p-2 sm:p-4 border rounded-md">
                         <Bot className="h-6 w-6 sm:h-8 sm:w-8 mx-auto mb-1 sm:mb-2 text-blue-500" />
                         <div className="text-lg sm:text-xl font-bold">{selectedUser._count?.chatbots || 0}</div>
                         <div className="text-[11px] sm:text-xs text-muted-foreground">Chatbots</div>
                       </div>
-                      <div className="text-center p-2 sm:p-4 border rounded-sm">
+                      <div className="text-center p-2 sm:p-4 border rounded-md">
                         <MessageCircle className="h-6 w-6 sm:h-8 sm:w-8 mx-auto mb-1 sm:mb-2 text-green-500" />
                         <div className="text-lg sm:text-xl font-bold">{selectedUser._count?.conversations || 0}</div>
                         <div className="text-[11px] sm:text-xs text-muted-foreground">Conversations</div>
                       </div>
-                      <div className="text-center p-2 sm:p-4 border rounded-sm">
+                      <div className="text-center p-2 sm:p-4 border rounded-md">
                         <UserCheck className="h-6 w-6 sm:h-8 sm:w-8 mx-auto mb-1 sm:mb-2 text-primary" />
                         <div className="text-lg sm:text-xl font-bold">{selectedUser._count?.leads || 0}</div>
                         <div className="text-[11px] sm:text-xs text-muted-foreground">Leads</div>
@@ -704,7 +704,7 @@ export default function AdminsManagerPage() {
 
                 {/* Chatbots List */}
                 {selectedUser.chatbots && selectedUser.chatbots.length > 0 && (
-                  <Card className="rounded-sm">
+                  <Card className="rounded-md">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
                         <Bot className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -716,7 +716,7 @@ export default function AdminsManagerPage() {
                         {selectedUser.chatbots.map((chatbot) => (
                           <div
                             key={chatbot.id}
-                            className="flex items-center justify-between p-3 border rounded-sm"
+                            className="flex items-center justify-between p-3 border rounded-md"
                           >
                             <div>
                               <p className="font-semibold">{chatbot.name}</p>
@@ -743,7 +743,7 @@ export default function AdminsManagerPage() {
 
                 {/* Recent Conversations */}
                 {selectedUser.conversations && selectedUser.conversations.length > 0 && (
-                  <Card className="rounded-sm">
+                  <Card className="rounded-md">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
                         <MessageCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -755,7 +755,7 @@ export default function AdminsManagerPage() {
                         {selectedUser.conversations.map((conversation) => (
                           <div
                             key={conversation.id}
-                            className="flex items-center justify-between p-3 border rounded-sm"
+                            className="flex items-center justify-between p-3 border rounded-md"
                           >
                             <div>
                               <p className="text-xs font-semibold">Conversation #{conversation.id.slice(0, 8)}</p>
@@ -773,7 +773,7 @@ export default function AdminsManagerPage() {
 
                 {/* Recent Leads */}
                 {selectedUser.leads && selectedUser.leads.length > 0 && (
-                  <Card className="rounded-sm">
+                  <Card className="rounded-md">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
                         <UserCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -785,7 +785,7 @@ export default function AdminsManagerPage() {
                         {selectedUser.leads.map((lead) => (
                           <div
                             key={lead.id}
-                            className="flex items-center justify-between p-3 border rounded-sm"
+                            className="flex items-center justify-between p-3 border rounded-md"
                           >
                             <div>
                               <p className="text-xs font-semibold">Lead #{lead.id.slice(0, 8)}</p>
@@ -808,4 +808,7 @@ export default function AdminsManagerPage() {
     </SuperAdminLayout>
   );
 }
+
+
+
 

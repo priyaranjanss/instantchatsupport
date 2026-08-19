@@ -93,7 +93,7 @@ function ResetPasswordContent() {
           ) : (
             <div className="relative">
               <MessageSquare className="h-10 w-10 text-brand-blue transition-transform group-hover:scale-110" />
-              <div className="absolute inset-0 bg-brand-blue/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
+              <div className="absolute inset-0 bg-brand-blue/20 blur-xl rounded-md opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
           )}
           <span className="text-base bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">{siteSettings.siteName}</span>
@@ -131,8 +131,8 @@ function ResetPasswordContent() {
           <CardContent>
             {success ? (
               <div className="space-y-5">
-                <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
-                  <h3 className="text-lg font-semibold text-green-900 mb-2">Success!</h3>
+                <div className="bg-green-50 border border-green-200 rounded-md p-6 text-center">
+                  <h3 className="text-sm font-semibold text-green-900 mb-2">Success!</h3>
                   <p className="text-sm text-green-800 mb-4">
                     Your password has been reset successfully. You can now login with your new password.
                   </p>
@@ -230,3 +230,6 @@ export default function ResetPasswordPage() {
     </Suspense>
   );
 }
+
+
+

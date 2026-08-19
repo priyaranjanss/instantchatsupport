@@ -139,7 +139,7 @@ export default function DashboardPage() {
           {loading ? (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {[...Array(4)].map((_, i) => (
-                <div key={i} className="h-28 animate-pulse rounded-xl bg-white border border-gray-100" />
+                <div key={i} className="h-28 animate-pulse rounded-md bg-white border border-gray-100" />
               ))}
             </div>
           ) : (
@@ -151,12 +151,12 @@ export default function DashboardPage() {
                     key={stat.title}
                     type="button"
                     onClick={() => router.push(stat.href)}
-                    className="group rounded-lg border border-gray-200/80 bg-white p-4 text-left shadow-sm transition-all hover:border-brand-blue/20 hover:shadow-md"
+                    className="group rounded-md border border-gray-200/80 bg-white p-4 text-left shadow-sm transition-all hover:border-brand-blue/20 hover:shadow-md"
                   >
                     <div className="flex items-start justify-between">
                       <p className="text-sm font-medium text-gray-500">{stat.title}</p>
                       <div
-                        className="flex h-9 w-9 items-center justify-center rounded-lg"
+                        className="flex h-9 w-9 items-center justify-center rounded-md"
                         style={{ backgroundColor: `${stat.color}30` }}
                       >
                         <Icon className="h-[18px] w-[18px]" style={{ color: stat.color }} />
@@ -244,7 +244,7 @@ export default function DashboardPage() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="shrink-0 h-8 rounded-lg border-gray-200 text-xs"
+                          className="shrink-0 h-8 rounded-md border-gray-200 text-xs"
                           onClick={() =>
                             router.push(`/dashboard/conversations?id=${conv.id}`)
                           }
@@ -276,7 +276,7 @@ export default function DashboardPage() {
                     key={href}
                     type="button"
                     onClick={() => router.push(href)}
-                    className="flex w-full items-center gap-3 rounded-lg border border-gray-100 px-3 py-2.5 text-left text-sm font-medium text-gray-700 transition-colors hover:border-brand-blue/20 hover:bg-brand-blue/5 hover:text-brand-blue"
+                    className="flex w-full items-center gap-3 rounded-md border border-gray-100 px-3 py-2.5 text-left text-sm font-medium text-gray-700 transition-colors hover:border-brand-blue/20 hover:bg-brand-blue/5 hover:text-brand-blue"
                   >
                     <Icon className="h-4 w-4 text-gray-400" />
                     {label}
@@ -291,3 +291,5 @@ export default function DashboardPage() {
     </PremiumProtection>
   );
 }
+
+

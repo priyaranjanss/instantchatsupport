@@ -76,7 +76,7 @@ const BaseNode = ({ children, selected, colorClass = "border-gray-200", handleSo
 export const StartNode = memo(({ data, selected }: NodeProps) => {
     return (
         <div className={`relative group transition-all duration-200 ${selected ? "scale-105" : ""}`}>
-            <div className={`px-6 py-3 rounded-full shadow-md bg-emerald-600 text-white font-semibold flex items-center gap-2 border-2 border-emerald-700 ${selected ? "ring-2 ring-emerald-400 ring-offset-2" : ""}`}>
+            <div className={`px-6 py-3 rounded-md shadow-md bg-emerald-600 text-white font-semibold flex items-center gap-2 border-2 border-emerald-700 ${selected ? "ring-2 ring-emerald-400 ring-offset-2" : ""}`}>
                 <Play className="h-4 w-4 fill-current" />
                 <span>Start</span>
             </div>
@@ -155,3 +155,4 @@ export const ActionNode = memo(({ data, selected }: NodeProps) => {
 StartNode.displayName = "StartNode";
 TriggerNode.displayName = "TriggerNode";
 ActionNode.displayName = "ActionNode";
+
