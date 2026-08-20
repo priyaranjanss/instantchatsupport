@@ -5,7 +5,6 @@ export type { PlanKey };
 export type PlanConfig = {
   price: number;
   features: string[];
-  stripePriceId?: string;
   name?: string;
   description?: string;
   limits?: {
@@ -31,7 +30,6 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
   FREE: {
     price: 0,
     features: ["1 Chatbot", "50 Conversations/month", "Basic AI"],
-    stripePriceId: "",
     name: "Free",
     description: "Get started with basic features",
     limits: {
@@ -50,9 +48,8 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
     secondaryHref: "/features",
   },
   STARTER: {
-    price: 29,
+    price: 599,
     features: ["Advanced AI", "Live Support", "Basic Reports"],
-    stripePriceId: "",
     name: "Starter",
     description: "Great for small businesses",
     limits: {
@@ -71,9 +68,8 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
     secondaryHref: "/register",
   },
   PROFESSIONAL: {
-    price: 79,
+    price: 2999,
     features: ["Premium AI", "Priority Support", "Advanced Reports", "Custom Training"],
-    stripePriceId: "",
     name: "Professional",
     description: "For growing teams",
     limits: {
@@ -92,9 +88,8 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
     secondaryHref: "/register",
   },
   ENTERPRISE: {
-    price: 199,
+    price: 6999,
     features: ["Custom AI Model", "VIP Support", "API Access", "Custom Integration"],
-    stripePriceId: "",
     name: "Enterprise",
     description: "For large organizations",
     limits: {

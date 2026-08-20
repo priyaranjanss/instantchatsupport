@@ -47,7 +47,6 @@ function SettingsContent() {
   const [loading, setLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<string>("STARTER");
-  const [globalPriceIds, setGlobalPriceIds] = useState<Record<string, string>>({});
 
   const trialDays = siteSettings.trialDays ?? 14;
   const trialEnabled = siteSettings.trialEnabled ?? true;
@@ -55,34 +54,10 @@ function SettingsContent() {
   useEffect(() => {
     const success = searchParams.get("success");
     const canceled = searchParams.get("canceled");
-    const sessionId = searchParams.get("session_id");
-
-    const verifyPayment = async (sessionId: string) => {
-      try {
-        const token = localStorage.getItem("token");
-        const res = await fetch(`/api/stripe/verify-session?session_id=${sessionId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const data = await res.json();
-        if (res.ok && data.success) {
-          alert("Subscription successful! Your plan has been updated.");
-          router.replace("/dashboard/settings");
-        } else {
-          alert("Could not verify payment. Please contact support.");
-        }
-      } catch (error) {
-        console.error("Payment verification error:", error);
-        alert("Error verifying payment. Please contact support.");
-      }
-    };
 
     if (success) {
-      if (sessionId) {
-        verifyPayment(sessionId);
-      } else {
-        alert("Invalid payment verification. Missing session ID.");
-        router.replace("/dashboard/settings");
-      }
+      alert("Subscription successful! Your plan has been updated.");
+      router.replace("/dashboard/settings");
     } else if (canceled) {
       alert("Subscription canceled. You can try again later.");
       router.replace("/dashboard/settings");
@@ -109,24 +84,6 @@ function SettingsContent() {
     fetchSubscription();
   }, []);
 
-  useEffect(() => {
-    const fetchPriceIds = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        const res = await fetch("/api/dashboard/settings", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setGlobalPriceIds(data.stripePriceIds || {});
-        }
-      } catch (error) {
-        console.error("Error fetching price IDs:", error);
-      }
-    };
-    fetchPriceIds();
-  }, []);
-
   const fetchSubscription = async () => {
     try {
       const token = localStorage.getItem("token");
@@ -150,29 +107,31 @@ function SettingsContent() {
       const price = plan?.price || 0;
 
       const token = localStorage.getItem("token");
-      const res = await fetch("/api/upgrade", {
+
+      // Create a payment session and redirect to the checkout page
+      const sessionRes = await fetch("/api/payment-session", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ plan: planName, price, priceId: globalPriceIds[planName] }),
+        body: JSON.stringify({ plan: planName, price }),
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        if (data.url) {
-          window.location.href = data.url;
-        } else {
-          alert("Upgrade successful!");
-          fetchSubscription();
-        }
-      } else {
-        throw new Error("Upgrade failed");
+      if (!sessionRes.ok) {
+        const errData = await sessionRes.json();
+        throw new Error(errData.error || "Failed to create payment session");
       }
-    } catch (error) {
+
+      const sessionData = await sessionRes.json();
+      if (sessionData.token) {
+        window.location.href = `/payment?session=${sessionData.token}`;
+      } else {
+        throw new Error("No session token returned");
+      }
+    } catch (error: any) {
       console.error("Upgrade error:", error);
-      alert("Failed to upgrade. Please try again.");
+      alert(error.message || "Failed to upgrade. Please try again.");
     } finally {
       setCheckoutLoading(false);
     }

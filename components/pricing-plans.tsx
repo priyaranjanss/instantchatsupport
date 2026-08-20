@@ -82,21 +82,24 @@ export default function PricingPlans({
         description: remote?.description ?? defaults.description,
         limits: remote?.limits ?? defaults.limits,
         features: remote?.features?.length ? remote.features : defaults.features,
+        isCustom: typeof remote?.isCustom === "boolean" ? remote.isCustom : defaults.isCustom,
+        popular: typeof remote?.popular === "boolean" ? remote.popular : defaults.popular,
+        badge: remote?.badge !== undefined ? remote.badge : defaults.badge,
       };
     });
   }, [pricingPlans]);
 
   const billingSwitch = (
     <div className="flex flex-col items-end gap-2 shrink-0 relative z-10">
-      <div className="inline-flex items-center rounded-md border-2 border-gray-200 bg-white p-1 shadow-brand">
+      <div className="inline-flex items-center rounded-md border border-gray-200 bg-white p-0.5 shadow-sm">
         <button
           type="button"
           onClick={() => setBillingCycle("monthly")}
           className={cn(
-            "rounded-md px-6 py-2.5 text-sm font-semibold transition-all",
+            "rounded-md px-3 py-1.5 text-xs font-semibold transition-all",
             billingCycle === "monthly"
-              ? "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_2px_8px_rgba(245,158,11,0.25)]"
-              : "text-gray-600 hover:text-brand-orange"
+              ? "bg-gradient-to-r from-brand-blue to-brand-blue-dark text-white shadow-[0_2px_8px_rgba(59,130,246,0.25)]"
+              : "text-gray-600 hover:text-brand-blue"
           )}
         >
           Monthly
@@ -105,14 +108,13 @@ export default function PricingPlans({
           type="button"
           onClick={() => setBillingCycle("yearly")}
           className={cn(
-            "rounded-md px-6 py-2.5 text-sm font-semibold transition-all flex items-center gap-2",
+            "rounded-md px-3 py-1.5 text-xs font-semibold transition-all flex items-center gap-1.5",
             billingCycle === "yearly"
-              ? "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_2px_8px_rgba(245,158,11,0.25)]"
-              : "text-gray-600 hover:text-brand-orange"
+              ? "bg-gradient-to-r from-brand-blue to-brand-blue-dark text-white shadow-[0_2px_8px_rgba(59,130,246,0.25)]"
+              : "text-gray-600 hover:text-brand-blue"
           )}
         >
-          Yearly
-          <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md bg-brand-emerald/10 text-brand-emerald">
+          Yearly            <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-md bg-brand-emerald/10 text-brand-emerald">
             Save {YEARLY_DISCOUNT_PERCENT}%
           </span>
         </button>
@@ -131,15 +133,15 @@ export default function PricingPlans({
       )}
     >
       {!embedded && (
-        <SectionAmbientGlow primary="bg-brand-orange/10" secondary="bg-brand-amber/10" />
+        <SectionAmbientGlow primary="bg-brand-blue/10" secondary="bg-brand-cyan/10" />
       )}
       <div className="container mx-auto px-4 relative z-10 w-full">
         {showSectionHeader ? (
           <div className="w-full mb-8 md:mb-10 max-w-7xl mx-auto">
-            <div className="mb-5">
-              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-md border border-brand-orange/50 bg-brand-orange/5">
-                <CreditCard className="h-5 w-5 text-brand-orange" />
-                <span className="text-sm font-semibold tracking-wider uppercase text-brand-amber-dark">
+            <div className="mb-2.5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-brand-blue/10 border border-brand-blue/30">
+                <CreditCard className="h-4 w-4 text-brand-blue" />
+                <span className="text-xs font-semibold tracking-wider uppercase text-brand-blue-dark">
                   Pricing
                 </span>
               </div>
@@ -148,7 +150,7 @@ export default function PricingPlans({
               <h2
                 className={cn(
                   "font-bold tracking-tight leading-tight text-left text-gray-900 whitespace-nowrap shrink min-w-0",
-                  "text-[clamp(0.95rem,2.4vw,2.625rem)]"
+                  "text-[clamp(0.95rem,2.4vw,2.1875rem)]"
                 )}
               >
                 Choose the best plan for your business
@@ -174,12 +176,7 @@ export default function PricingPlans({
           ))}
         </div>
 
-        {trialSettings.enabled && (
-          <p className="text-center text-xs text-gray-500 mt-8 max-w-2xl mx-auto">
-            All plans include a {trialSettings.days}-day free trial. No credit card required to get
-            started.
-          </p>
-        )}
+
       </div>
     </section>
   );

@@ -94,5 +94,6 @@ export function getDisplayPrice(monthlyPrice: number, cycle: BillingCycle) {
 }
 
 export function formatPrice(amount: number) {
-  return amount % 1 === 0 ? amount.toFixed(0) : amount.toFixed(2);
+  const formatted = amount.toLocaleString("en-IN");
+  return amount % 1 === 0 ? formatted : amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }

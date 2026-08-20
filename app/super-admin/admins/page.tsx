@@ -45,8 +45,6 @@ interface User {
     id: string;
     plan: string;
     status: string;
-    stripeCustomerId?: string | null;
-    stripeSubscriptionId?: string | null;
     currentPeriodStart?: string | null;
     currentPeriodEnd?: string | null;
     createdAt: string;
@@ -82,8 +80,6 @@ interface UserDetails extends Omit<User, 'subscription'> {
     id: string;
     plan: string;
     status: string;
-    stripeCustomerId: string | null;
-    stripeSubscriptionId: string | null;
     currentPeriodStart: string | null;
     currentPeriodEnd: string | null;
     createdAt: string;
@@ -648,22 +644,6 @@ export default function AdminsManagerPage() {
                               <label className="text-xs font-medium text-muted-foreground">Period End</label>
                               <p className="text-xs">
                                 {new Date(selectedUser.subscription.currentPeriodEnd).toLocaleDateString()}
-                              </p>
-                            </div>
-                          )}
-                          {selectedUser.subscription?.stripeCustomerId && (
-                            <div>
-                              <label className="text-xs font-medium text-muted-foreground">Stripe Customer ID</label>
-                              <p className="text-xs font-mono break-all">
-                                {selectedUser.subscription.stripeCustomerId}
-                              </p>
-                            </div>
-                          )}
-                          {selectedUser.subscription?.stripeSubscriptionId && (
-                            <div>
-                              <label className="text-xs font-medium text-muted-foreground">Stripe Subscription ID</label>
-                              <p className="text-xs font-mono break-all">
-                                {selectedUser.subscription.stripeSubscriptionId}
                               </p>
                             </div>
                           )}

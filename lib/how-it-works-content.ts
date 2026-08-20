@@ -66,14 +66,14 @@ export const howItWorksPhases: WorkPhase[] = [
         number: "02",
         title: "Choose your subscription plan",
         description:
-          "Select from Starter, Professional, or Enterprise — each with clearly defined chatbot, conversation, and AI response limits. Pay via Stripe or PayPal.",
+          "Select from Starter, Professional, or Enterprise — each with clearly defined chatbot, conversation, and AI response limits. Pay via Razorpay.",
         icon: Sparkles,
         accent: "text-brand-violet",
         iconColor: "text-brand-violet",
         badgeClass: "border-brand-violet/50 bg-brand-violet/5",
         details: [
           "Tiered plans with transparent feature limits",
-          "Secure Stripe checkout or PayPal payment",
+          "Secure Razorpay checkout for fast, reliable payments",
           "Free trial available — no credit card required to start",
         ],
       },

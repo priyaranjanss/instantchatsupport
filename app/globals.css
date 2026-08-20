@@ -106,7 +106,7 @@
   }
 
   .landing-section {
-    @apply relative py-16 md:py-24 scroll-mt-20;
+    @apply relative py-14 scroll-mt-20;
     background: transparent;
   }
 
@@ -139,8 +139,7 @@
   }
 
   .landing-section+.landing-section {
-    margin-top: -7rem;
-    padding-top: 7rem;
+    margin-top: 0;
   }
 
   @media (min-width: 768px) {
@@ -150,8 +149,7 @@
     }
 
     .landing-section+.landing-section {
-      margin-top: -9rem;
-      padding-top: 9rem;
+      margin-top: 0;
     }
   }
 
@@ -398,20 +396,20 @@ html {
   }
 
   .mobile-padding {
-    @apply p-4 sm:p-6 lg:p-8 xl:p-10;
+    @apply p-4 sm:p-6 lg:p-8 xl:p-14;
   }
 
   .mobile-padding-x {
-    @apply px-4 sm:px-6 lg:px-8 xl:px-10;
+    @apply px-4 sm:px-6 lg:px-8 xl:px-14;
   }
 
   .mobile-padding-y {
-    @apply py-4 sm:py-6 lg:py-8 xl:py-10;
+    @apply py-4 sm:py-6 lg:py-8 xl:py-14;
   }
 
   /* Responsive text utilities — Features section scale */
   .responsive-title {
-    @apply text-[1.6875rem] sm:text-[2.0625rem] md:text-[2.625rem];
+    @apply text-[1.6875rem] sm:text-[2.0625rem] md:text-[2.5rem];
   }
 
   .responsive-subtitle {
@@ -436,11 +434,11 @@ html {
    * H1 ~30/36/44 · H2 ~27/33/42 · H3 16/18 · body 14 · label/CTA 14
    */
   .landing-h1 {
-    @apply text-[1.875rem] sm:text-[2.25rem] md:text-[2.75rem] font-extrabold tracking-tight leading-[1.15];
+    @apply text-[1.875rem] sm:text-[2.25rem] md:text-[2.5rem] font-extrabold tracking-tight leading-[1.15];
   }
 
   .landing-h2 {
-    @apply text-[1.6875rem] sm:text-[2.0625rem] md:text-[2.625rem] font-bold tracking-tight leading-[1.15];
+    @apply text-[1.6875rem] sm:text-[2.0625rem] md:text-[2.0625rem] lg:text-[2.1875rem] font-bold tracking-tight leading-[1.15];
   }
 
   .landing-h3 {

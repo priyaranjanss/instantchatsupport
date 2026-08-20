@@ -2,13 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { jsonError } from "@/lib/api-route";
 import { prisma } from "@/lib/prisma";
-import { getStripe } from "@/lib/stripe-client";
 import { isDemoEmail } from "@/lib/demo-credentials";
 import { refreshDemoAccess } from "@/lib/demo-sync";
 
 export async function GET(request: NextRequest) {
   try {
-    const stripe = getStripe();
     const user = await requireAuth(request);
     const demoAccount = isDemoEmail(user.email);
 
@@ -39,43 +37,7 @@ export async function GET(request: NextRequest) {
     const isExpired = subscription.currentPeriodEnd &&
       new Date() > new Date(subscription.currentPeriodEnd);
 
-    // If expired and has Stripe subscription, check with Stripe
-    // Skip for demo accounts — their Pro plan is always admin-granted
-    if (
-      !demoAccount &&
-      isExpired &&
-      subscription.stripeSubscriptionId &&
-      subscription.status === "ACTIVE"
-    ) {
-      try {
-        const stripeSubscription = await stripe.subscriptions.retrieve(subscription.stripeSubscriptionId);
-
-        // If expired on Stripe or payment failed
-        if (stripeSubscription.status === "past_due" || stripeSubscription.status === "canceled" ||
-          stripeSubscription.status === "unpaid" || stripeSubscription.status === "incomplete_expired") {
-
-          // Downgrade subscription to FREE plan
-          subscription = await prisma.subscription.update({
-            where: { id: subscription.id },
-            data: { status: "CANCELED", plan: "FREE" },
-          });
-        }
-      } catch (error) {
-        console.error("Stripe subscription check error:", error);
-
-        // If Stripe info unavailable, cancel subscription
-        if (subscription.status === "ACTIVE") {
-          subscription = await prisma.subscription.update({
-            where: { id: subscription.id },
-            data: { status: "CANCELED", plan: "FREE" },
-          });
-        }
-      }
-    }
-
     // Check subscription status
-    // If CANCELED but not expired, still active (Grace Period)
-    // New date check (for updated subscription)
     const finalIsExpired = subscription.currentPeriodEnd &&
       new Date() > new Date(subscription.currentPeriodEnd);
 
@@ -83,15 +45,14 @@ export async function GET(request: NextRequest) {
       subscription.status === "TRIALING" ||
       (subscription.status === "CANCELED" && !finalIsExpired);
 
-    // Check if real payment was made (should have Stripe subscription ID)
-    // Admin-granted subscriptions may not have stripeSubscriptionId
-    const hasRealPayment = !!subscription.stripeSubscriptionId;
+    // Check if real payment was made (should have Razorpay order ID)
+    // Admin-granted subscriptions may not have razorpayOrderId
+    const hasRealPayment = !!subscription.razorpayOrderId;
 
     // All non-FREE plans should be paid
     const isPaidPlan = subscription.plan !== "FREE";
 
     // Admin-granted subscription check
-    // If status ACTIVE, plan not FREE, and no stripeSubscriptionId, it was granted by admin
     const isAdminGranted = isActive && isPaidPlan && !hasRealPayment;
 
     // Access control:
@@ -123,7 +84,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("Subscription check error:", error);
-    // Always 401 so the client re-authenticates rather than showing a hard failure.
     return jsonError(error.message || "Failed to check subscription", 401);
   }
 }

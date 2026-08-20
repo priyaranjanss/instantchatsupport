@@ -237,8 +237,8 @@ export default function LandingFeaturesSection({
       <SectionAmbientGlow primary="bg-brand-violet/14" secondary="bg-brand-purple/12" />
       <div className="container mx-auto px-4 relative z-10 w-full">
         <div className="max-w-7xl mx-auto w-full">
-          <div className="mb-8 sm:mb-10 max-w-3xl">
-            <h2 className="landing-h2 text-gray-900">
+          <div className="mb-8 sm:mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 w-full">
+            <h2 className="landing-h2 text-gray-900 max-w-3xl">
               Everything you need to
               <br />
               automate{" "}
@@ -252,6 +252,16 @@ export default function LandingFeaturesSection({
                 />
               </span>
             </h2>
+            <Link href="/features" className="shrink-0">
+              <Button
+                variant="ghost"
+                size="default"
+                className="rounded-md font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-violet to-brand-violet-dark text-white group"
+              >
+                Explore all features
+                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </Button>
+            </Link>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8 lg:gap-x-6 lg:gap-y-10">
@@ -270,17 +280,7 @@ export default function LandingFeaturesSection({
             ))}
           </div>
 
-          <div className="mt-10 sm:mt-12">
-            <Link href="/features" className="inline-block">
-              <Button
-                variant="ghost"
-                className="rounded-md h-11 px-6 text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-violet to-brand-violet-dark text-white"
-              >
-                Explore all features
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
+
         </div>
       </div>
     </section>

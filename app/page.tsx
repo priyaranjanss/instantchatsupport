@@ -122,22 +122,22 @@ export default function HomePage() {
       <PublicHeader />
 
       {/* Hero Section */}
-      <section id="hero" className="section-zone-blue landing-section pt-12 pb-16 lg:pt-16 lg:pb-24 min-h-[90vh] flex flex-col justify-center">
+      <section id="hero" className="section-zone-blue landing-section flex flex-col justify-center">
         <SectionAmbientGlow primary="bg-brand-blue/10" secondary="bg-brand-cyan/10" />
         <div className="absolute inset-x-0 -top-40 -bottom-40 z-0 pointer-events-none" aria-hidden="true">
-          <div className="absolute top-[10%] left-[5%] w-[20rem] h-[20rem] bg-brand-green/20 rounded-md blur-[80px] opacity-[0.6]" />
-          <div className="absolute top-[5%] right-[12%] w-[25rem] h-[25rem] bg-brand-pink/20 rounded-md blur-[90px] opacity-[0.4]" />
-          <div className="absolute top-[40%] left-[40%] w-[18rem] h-[18rem] bg-brand-green/20 rounded-md blur-[70px] opacity-[0.5]" />
-          <div className="absolute bottom-[10%] right-[8%] w-[28rem] h-[28rem] bg-brand-blue/20 rounded-md blur-[90px] opacity-[0.4]" />
+          <div className="absolute top-[10%] left-[5%] w-[20rem] h-[20rem] bg-brand-green/10 rounded-md blur-[80px] opacity-[0.6]" />
+          <div className="absolute top-[5%] right-[12%] w-[25rem] h-[25rem] bg-brand-pink/10 rounded-md blur-[90px] opacity-[0.4]" />
+          <div className="absolute top-[40%] left-[40%] w-[18rem] h-[18rem] bg-brand-green/10 rounded-md blur-[70px] opacity-[0.5]" />
+          <div className="absolute bottom-[10%] right-[8%] w-[28rem] h-[28rem] bg-brand-blue/10 rounded-md blur-[90px] opacity-[0.4]" />
         </div>
 
         <div className="container mx-auto px-4 relative z-10 w-full">
           <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-12 lg:gap-16 xl:gap-20 items-center max-w-7xl mx-auto w-full">
             {/* Left — copy */}
             <div className="min-w-0 flex flex-col items-start text-left space-y-6 sm:space-y-8">
-              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-md bg-brand-blue/10 border border-brand-blue/20">
-                <span className="flex h-2.5 w-2.5 rounded-full bg-brand-emerald animate-pulse" />
-                <span className="text-sm font-medium tracking-wide uppercase text-gray-800">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-brand-blue/10 border border-brand-blue/30">
+                <span className="flex h-2 w-2 rounded-full bg-brand-emerald animate-pulse" />
+                <span className="text-xs font-semibold tracking-wide uppercase text-gray-900">
                   {heroContent?.badgeText || "New v2.0 Released"}
                 </span>
               </div>
@@ -173,18 +173,18 @@ export default function HomePage() {
                 <Link href={heroContent?.ctaPrimary?.url || "/register"} className="w-full sm:w-auto">
                   <Button
                     variant="ghost"
-                    size="lg"
-                    className="w-full h-11 sm:h-12 px-7 text-sm rounded-md font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue-dark text-white shadow-brand-glow"
+                    size="default"
+                    className="w-full sm:w-auto rounded-md font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue-dark text-white shadow-brand-glow group"
                   >
                     {heroContent?.ctaPrimary?.text || "Start Free Trial"}
-                    <ArrowRight className="ml-2 h-5 w-5" />
+                    <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 </Link>
                 <Link href="/login" className="w-full sm:w-auto">
                   <Button
                     variant="ghost"
-                    size="lg"
-                    className="w-full h-11 sm:h-12 px-7 text-sm font-medium rounded-md bg-white text-brand-blue border-2 border-brand-blue/30 transition-all hover:bg-brand-blue/10 hover:border-brand-blue/70 hover:text-brand-blue"
+                    size="default"
+                    className="w-full sm:w-auto rounded-md font-medium bg-white text-brand-blue border-2 border-brand-blue/30 transition-all hover:bg-brand-blue/10 hover:border-brand-blue/70 hover:text-brand-blue"
                   >
                     Try Demo Mode
                     <Play className="ml-2 h-4 w-4 fill-current" />
@@ -207,22 +207,6 @@ export default function HomePage() {
             {/* Right — stacked product cards */}
             <div className="min-w-0 relative w-full max-w-xl mx-auto lg:max-w-none lg:mx-0">
               <div className="flex flex-col gap-3 sm:gap-4">
-                {/* Top peek card */}
-                <div className="rounded-3xl border border-brand-blue/15 bg-gradient-to-br from-brand-blue/10 via-white to-brand-cyan/10 shadow-brand px-5 py-4 opacity-80">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-blue to-brand-purple flex items-center justify-center shrink-0">
-                      <BarChart3 className="w-4 h-4 text-white" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="h-2.5 w-28 rounded-full bg-brand-blue/20 mb-1.5" />
-                      <div className="h-2 w-40 rounded-full bg-gray-200" />
-                    </div>
-                    <div className="text-xs font-semibold text-brand-blue bg-white/80 border border-brand-blue/15 rounded-md px-3 py-1">
-                      Analytics
-                    </div>
-                  </div>
-                </div>
-
                 {/* Main card */}
                 <div className="relative rounded-3xl border border-brand-blue/25 bg-gradient-to-br from-brand-blue via-brand-blue-dark to-brand-purple shadow-brand-lg overflow-hidden p-5 sm:p-6 min-h-[280px] sm:min-h-[320px]">
                   <div className="absolute -top-10 -right-10 w-40 h-40 bg-brand-cyan/30 rounded-md blur-3xl pointer-events-none" />
@@ -303,21 +287,6 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                {/* Bottom peek card */}
-                <div className="rounded-3xl border border-brand-emerald/20 bg-gradient-to-br from-brand-emerald/10 via-white to-brand-teal/10 shadow-brand px-5 py-4 opacity-80">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-green to-brand-teal flex items-center justify-center shrink-0">
-                      <MessageCircle className="w-4 h-4 text-white" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-gray-900">Inbox · 12 open</div>
-                      <div className="h-1.5 w-32 rounded-full bg-gray-200 mt-1.5" />
-                    </div>
-                    <div className="text-xs font-semibold text-brand-teal bg-white/80 border border-brand-teal/20 rounded-md px-3 py-1">
-                      Agents
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
@@ -386,10 +355,10 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-            <div className="min-w-0 order-1 lg:order-2 space-y-5 text-left lg:pl-4">
-              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-md border border-brand-emerald/50 bg-brand-emerald/5">
-                <Play className="h-5 w-5 text-brand-teal" />
-                <span className="text-sm font-semibold tracking-wider uppercase text-brand-teal">Product Demo</span>
+            <div className="min-w-0 order-1 lg:order-2 space-y-2.5 text-left lg:pl-4">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-brand-emerald/10 border border-brand-emerald/30">
+                <Play className="h-4 w-4 text-brand-teal" />
+                <span className="text-xs font-semibold tracking-wider uppercase text-brand-teal-dark">Product Demo</span>
               </div>
               <h2 className="landing-h2">
                 See AI Support in Action
@@ -400,10 +369,11 @@ export default function HomePage() {
               <Link href="/register" className="inline-block">
                 <Button
                   variant="ghost"
-                  className="rounded-md h-11 px-7 text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-green to-brand-teal text-white"
+                  size="default"
+                  className="rounded-md font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-green to-brand-teal text-white group"
                 >
                   {heroContent?.ctaPrimary?.text || "Start Free Trial"}
-                  <ArrowRight className="ml-2 h-4 w-4" />
+                  <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </Link>
             </div>
@@ -434,10 +404,10 @@ export default function HomePage() {
                   </div>
                 </div>
               </div>
-              <div className="min-w-0 order-1 lg:order-2 space-y-5 text-left">
-                <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-md border border-brand-blue/25 bg-brand-blue/5">
-                  <BarChart3 className="h-5 w-5 text-brand-blue" />
-                  <span className="text-sm font-semibold tracking-wider uppercase text-brand-blue">Stats</span>
+              <div className="min-w-0 order-1 lg:order-2 space-y-2.5 text-left">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-brand-blue/10 border border-brand-blue/30">
+                  <BarChart3 className="h-4 w-4 text-brand-blue" />
+                  <span className="text-xs font-semibold tracking-wider uppercase text-brand-blue-dark">Stats</span>
                 </div>
                 <h2 className="landing-h2">
                   {statsContent?.title || "Trusted at Scale"}
@@ -457,10 +427,10 @@ export default function HomePage() {
           <SectionAmbientGlow primary="bg-brand-violet/10" secondary="bg-brand-purple/10" />
           <div className="container mx-auto px-4 relative z-10 w-full">
             <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-start max-w-7xl mx-auto w-full">
-              <div className="min-w-0 space-y-5 text-left">
-                <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-md border border-brand-violet/25 bg-brand-violet/5">
-                  <Star className="h-5 w-5 text-brand-violet" />
-                  <span className="text-sm font-semibold tracking-wider uppercase text-brand-violet">Testimonials</span>
+              <div className="min-w-0 space-y-2.5 text-left">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-brand-violet/10 border border-violet-500/30">
+                  <Star className="h-4 w-4 text-brand-violet" />
+                  <span className="text-xs font-semibold tracking-wider uppercase text-violet-700">Testimonials</span>
                 </div>
                 <h2 className="landing-h2">
                   {testimonialsContent?.title || "Loved by Businesses"}
@@ -499,189 +469,84 @@ export default function HomePage() {
 
       <PricingPlans />
 
-      {/* Trust — exploded cards connected by lines */}
-      <section id="stats-section" className="section-zone-trust landing-section">
+      {/* Trust — staggered masonry cards */}
+      <section id="stats-section" className="section-zone-trust landing-section overflow-hidden">
         <SectionAmbientGlow primary="bg-brand-pink/10" secondary="bg-brand-violet/10" />
         <div className="container mx-auto px-4 relative z-10 w-full">
-          <div className="max-w-6xl mx-auto w-full">
-            <div className="text-center mb-8 sm:mb-12 space-y-3 max-w-3xl mx-auto">
-              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-md border border-brand-pink/50 bg-brand-pink/5">
-                <Heart className="h-5 w-5 text-brand-pink" />
-                <span className="text-sm font-semibold tracking-wider uppercase text-brand-pink">Trust</span>
+            <div className="max-w-7xl mx-auto w-full">
+            <div className="mb-10 sm:mb-14 w-full">
+              <div className="mb-2.5">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-brand-pink/10 border border-pink-500/30 backdrop-blur-sm">
+                  <Heart className="h-4 w-4 text-brand-pink" />
+                  <span className="text-xs font-semibold tracking-wider uppercase text-pink-700">Trust</span>
+                </div>
               </div>
               <h2 className="landing-h2">
                 Thousands of Businesses Trust Us
               </h2>
             </div>
 
-            {/* Mobile: simple stack */}
-            <div className="grid grid-cols-2 gap-3 lg:hidden">
-              <div className="col-span-2 rounded-[1.75rem] bg-gradient-to-br from-brand-pink to-brand-pink-dark p-5 text-white min-h-[130px] flex flex-col justify-between">
-                <div className="flex items-center gap-2">
-                  <Heart className="h-5 w-5 text-white/30 shrink-0" />
-                  <p className="text-sm text-white/90">Teams Connected Worldwide</p>
-                </div>
-                <div className="text-3xl font-extrabold">
-                  {stats.teamsConnected > 0 ? `${(stats.teamsConnected / 1000).toFixed(1)}K+` : "3.5K+"}
-                </div>
-              </div>
-              <div className="col-span-2 rounded-[1.75rem] bg-gradient-to-b from-brand-violet to-brand-violet-dark p-5 text-white min-h-[180px] flex flex-col justify-between">
-                <div className="flex items-center gap-2">
-                  <Users className="h-5 w-5 text-white/30 shrink-0" />
-                  <p className="text-sm text-white/90">Active Users</p>
-                </div>
-                <div className="text-3xl sm:text-4xl font-extrabold">
-                  {stats.users > 0 ? `${(stats.users / 1000).toFixed(0)}K+` : "0K+"}
-                </div>
-              </div>
-              <div className="rounded-[1.75rem] bg-gradient-to-br from-brand-emerald to-brand-teal p-4 text-white min-h-[140px] flex flex-col justify-between">
-                <div className="flex items-center gap-2">
-                  <MessageCircle className="h-5 w-5 text-white/30 shrink-0" />
-                  <p className="text-sm text-white/90">Chats</p>
-                </div>
-                <div className="text-3xl font-extrabold">
-                  {stats.chats > 0 ? `${(stats.chats / 1000000).toFixed(1)}M+` : "0M+"}
-                </div>
-              </div>
-              <div className="rounded-[1.75rem] bg-gradient-to-br from-brand-orange to-brand-amber-dark p-4 text-white min-h-[110px] flex flex-col justify-between">
-                <div className="flex items-center gap-2">
-                  <Star className="h-5 w-5 text-white/30 fill-current shrink-0" />
-                  <p className="text-sm text-white/90">Satisfaction</p>
-                </div>
-                <div className="text-3xl font-extrabold">{stats.satisfaction}%</div>
-              </div>
-              <div className="col-span-2 rounded-[1.75rem] bg-gradient-to-br from-brand-blue to-brand-blue-dark p-4 text-white min-h-[100px] flex flex-col justify-between">
-                <div className="flex items-center gap-2">
-                  <Zap className="h-5 w-5 text-white/30 shrink-0" />
-                  <p className="text-sm text-white/90">Avg. Response</p>
-                </div>
-                <div className="text-3xl font-extrabold">
-                  {stats.responseTime > 0 ? `${stats.responseTime.toFixed(1)}s` : "0.8s"}
-                </div>
-              </div>
-              <div className="col-span-2 flex justify-center pt-1 pb-2">
-                <Link href="/register">
-                  <Button
-                    variant="ghost"
-                    className="rounded-md h-11 px-6 font-semibold bg-gradient-to-r from-brand-pink to-brand-pink-dark text-white hover:bg-transparent hover:opacity-95"
-                  >
-                    Get Started Free
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                </Link>
-              </div>
-            </div>
-
-            {/* Desktop: side cards + center, connectors in flow */}
-            <div className="relative hidden lg:grid grid-cols-[minmax(200px,1fr)_minmax(280px,360px)_minmax(200px,1fr)] gap-x-0 items-center max-w-5xl mx-auto">
-              {/* LEFT column */}
-              <div className="flex flex-col justify-center gap-10 pr-0 z-[2]">
-                {/* Teams — wide / shorter */}
-                <div className="flex items-center gap-0 -rotate-[-2deg] origin-left">
-                  <div className="w-[230px] shrink-0 rounded-[1.75rem] bg-gradient-to-br from-brand-pink to-brand-pink-dark p-5 text-white shadow-brand-lg min-h-[110px] flex flex-col justify-between">
-                    <div className="flex items-center gap-2">
-                      <Heart className="h-5 w-5 text-white/30 shrink-0" />
-                      <p className="text-sm text-white/90">Teams Connected Worldwide</p>
-                    </div>
-                    <div className="text-3xl font-extrabold tracking-tight">
-                      {stats.teamsConnected > 0
-                        ? `${(stats.teamsConnected / 1000).toFixed(1)}K+`
-                        : "3.5K+"}
-                    </div>
+            {/* Masonry grid — CSS columns for natural stagger */}
+            <div className="columns-1 sm:columns-2 lg:columns-3 gap-5 sm:gap-6 max-w-5xl mx-auto">
+              {/* Teams — large, more padding */}
+              <div className="break-inside-avoid mb-4 sm:mb-5">
+                <div className="rounded-md border border-white/40 bg-white/15 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.1)] p-7 sm:p-8 hover:bg-white/25 transition-all hover:scale-[1.02]">
+                  <Heart className="h-8 w-8 text-brand-pink mb-3" />
+                  <div className="text-4xl sm:text-[2.5rem] font-extrabold text-gray-900 leading-none">
+                    {stats.teamsConnected > 0 ? `${(stats.teamsConnected / 1000).toFixed(1)}K+` : "3.5K+"}
                   </div>
-                  <div className="flex-1 flex items-center min-w-[28px] -mr-5 relative z-0">
-                    <span className="w-2.5 h-2.5 rounded-full bg-brand-pink ring-2 ring-white shrink-0" />
-                    <span className="flex-1 h-px bg-brand-pink/70" />
-                  </div>
-                </div>
-
-                {/* Active Users — taller */}
-                <div className="flex items-center gap-0 rotate-[-5deg] origin-left">
-                  <div className="w-[200px] shrink-0 rounded-[1.75rem] bg-gradient-to-b from-brand-violet to-brand-violet-dark p-5 text-white shadow-brand-lg min-h-[180px] flex flex-col justify-between">
-                    <div className="flex items-center gap-2">
-                      <Users className="h-5 w-5 text-white/30 shrink-0" />
-                      <p className="text-sm text-white/90">Active Users</p>
-                    </div>
-                    <div className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-none">
-                      {stats.users > 0 ? `${(stats.users / 1000).toFixed(0)}K+` : "0K+"}
-                    </div>
-                  </div>
-                  <div className="flex-1 flex items-center min-w-[28px] -mr-5 relative z-0">
-                    <span className="w-2.5 h-2.5 rounded-full bg-brand-violet ring-2 ring-white shrink-0" />
-                    <span className="flex-1 h-px bg-brand-violet/70" />
-                  </div>
+                  <div className="text-sm text-gray-600 mt-2 font-medium">Teams Connected Worldwide</div>
                 </div>
               </div>
 
-              {/* CENTER black copy + CTA at bottom center */}
-              <div className="relative z-[3] flex items-center justify-center pb-6">
-                <div className="relative w-full rounded-[2rem] border border-brand-pink/30 bg-brand-pink/5 backdrop-blur-xl px-7 py-8 shadow-brand-lg">
-                  <p className="landing-body text-gray-700">
-                    Thousands of businesses are transforming their customer support with {siteName} — cutting response times, resolving more conversations automatically, and giving their teams room to focus on what actually needs a human touch. Try it free today and see the difference within minutes.
-                  </p>
-                  <div className="absolute left-1/2 -translate-x-1/2 bottom-0 translate-y-1/2 z-10">
-                    <Link href="/register">
-                      <Button
-                        variant="ghost"
-                        className="rounded-md h-11 px-6 font-semibold bg-gradient-to-r from-brand-pink to-brand-pink-dark text-white hover:bg-transparent hover:opacity-95 shadow-brand-lg"
-                      >
-                        Get Started Free
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                      </Button>
-                    </Link>
+              {/* Chats — compact */}
+              <div className="break-inside-avoid mb-4 sm:mb-5">
+                <div className="rounded-md border border-white/40 bg-white/15 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.1)] p-5 sm:p-6 hover:bg-white/25 transition-all hover:scale-[1.02]">
+                  <MessageCircle className="h-6 w-6 text-brand-teal mb-2" />
+                  <div className="text-3xl sm:text-4xl font-extrabold text-gray-900 leading-none">
+                    {stats.chats > 0 ? `${(stats.chats / 1000000).toFixed(1)}M+` : "0M+"}
                   </div>
+                  <div className="text-xs text-gray-600 mt-1.5 font-medium">Conversations Handled</div>
                 </div>
               </div>
 
-              {/* RIGHT column */}
-              <div className="flex flex-col justify-center gap-10 pl-0 z-[2]">
-                {/* Chats — compact */}
-                <div className="flex items-center gap-0 rotate-[-10deg] origin-right">
-                  <div className="flex-1 flex items-center min-w-[28px] -ml-5 relative z-0">
-                    <span className="flex-1 h-px bg-brand-emerald/70" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-brand-emerald ring-2 ring-white shrink-0" />
-                  </div>
-                  <div className="w-[175px] shrink-0 rounded-[1.75rem] bg-gradient-to-br from-brand-emerald to-brand-teal p-5 text-white shadow-brand-lg min-h-[105px] flex flex-col justify-between">
-                    <div className="flex items-center gap-2">
-                      <MessageCircle className="h-5 w-5 text-white/30 shrink-0" />
-                      <p className="text-sm text-white/90">Chats</p>
-                    </div>
-                    <div className="text-3xl font-extrabold">
-                      {stats.chats > 0 ? `${(stats.chats / 1000000).toFixed(1)}M+` : "0M+"}
-                    </div>
-                  </div>
+              {/* Satisfaction — tall, prominent */}
+              <div className="break-inside-avoid mb-4 sm:mb-5">
+                <div className="rounded-md border border-white/40 bg-white/15 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.1)] p-7 sm:p-9 hover:bg-white/25 transition-all hover:scale-[1.02]">
+                  <Star className="h-8 w-8 text-brand-orange mb-3 fill-brand-orange/30" />
+                  <div className="text-[2.5rem] font-extrabold text-gray-900 leading-none">{stats.satisfaction}%</div>
+                  <div className="text-sm text-gray-600 mt-2 font-medium">Customer Satisfaction</div>
                 </div>
+              </div>
 
-                {/* Satisfaction — wider */}
-                <div className="flex items-center gap-0 -rotate-[1deg] origin-right">
-                  <div className="flex-1 flex items-center min-w-[28px] -ml-5 relative z-0">
-                    <span className="flex-1 h-px bg-brand-orange/70" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-brand-orange ring-2 ring-white shrink-0" />
+              {/* Active Users — medium */}
+              <div className="break-inside-avoid mb-4 sm:mb-5">
+                <div className="rounded-md border border-white/40 bg-white/15 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.1)] p-6 sm:p-7 hover:bg-white/25 transition-all hover:scale-[1.02]">
+                  <Users className="h-7 w-7 text-brand-violet mb-2.5" />
+                  <div className="text-3xl sm:text-4xl font-extrabold text-gray-900 leading-none">
+                    {stats.users > 0 ? `${(stats.users / 1000).toFixed(0)}K+` : "0K+"}
                   </div>
-                  <div className="w-[215px] shrink-0 rounded-[1.75rem] bg-gradient-to-br from-brand-orange to-brand-amber-dark p-5 text-white shadow-brand-lg min-h-[120px] flex flex-col justify-between">
-                    <div className="flex items-center gap-2">
-                      <Star className="h-5 w-5 text-white/30 fill-current shrink-0" />
-                      <p className="text-sm text-white/90">Satisfaction</p>
-                    </div>
-                    <div className="text-3xl font-extrabold">{stats.satisfaction}%</div>
-                  </div>
+                  <div className="text-xs text-gray-600 mt-1.5 font-medium">Active Users</div>
                 </div>
+              </div>
 
-                {/* Avg. Response — smaller */}
-                <div className="flex items-center gap-0 rotate-[9.5deg] origin-right">
-                  <div className="flex-1 flex items-center min-w-[28px] -ml-5 relative z-0">
-                    <span className="flex-1 h-px bg-brand-blue/70" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-brand-blue ring-2 ring-white shrink-0" />
+              {/* Response Time — wide, landscape-ish */}
+              <div className="break-inside-avoid mb-4 sm:mb-5">
+                <div className="rounded-md border border-white/40 bg-white/15 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.1)] p-6 sm:p-7 hover:bg-white/25 transition-all hover:scale-[1.02]">
+                  <Zap className="h-6 w-6 text-brand-blue mb-2" />
+                  <div className="text-3xl sm:text-4xl font-extrabold text-gray-900 leading-none">
+                    {stats.responseTime > 0 ? `${stats.responseTime.toFixed(1)}s` : "0.8s"}
                   </div>
-                  <div className="w-[165px] shrink-0 rounded-[1.75rem] bg-gradient-to-br from-brand-blue to-brand-blue-dark p-4 text-white shadow-brand-lg min-h-[95px] flex flex-col justify-between">
-                    <div className="flex items-center gap-2">
-                      <Zap className="h-5 w-5 text-white/30 shrink-0" />
-                      <p className="text-sm text-white/90">Avg. Response</p>
-                    </div>
-                    <div className="text-3xl font-extrabold">
-                      {stats.responseTime > 0 ? `${stats.responseTime.toFixed(1)}s` : "0.8s"}
-                    </div>
-                  </div>
+                  <div className="text-xs text-gray-600 mt-1.5 font-medium">Average Response Time</div>
+                </div>
+              </div>
+
+              {/* Uptime — compact */}
+              <div className="break-inside-avoid mb-4 sm:mb-5">
+                <div className="rounded-md border border-white/40 bg-white/15 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.1)] p-5 sm:p-6 hover:bg-white/25 transition-all hover:scale-[1.02]">
+                  <CheckCircle2 className="h-6 w-6 text-brand-emerald mb-2" />
+                  <div className="text-3xl sm:text-4xl font-extrabold text-gray-900 leading-none">99.9%</div>
+                  <div className="text-xs text-gray-600 mt-1.5 font-medium">Uptime Guarantee</div>
                 </div>
               </div>
             </div>

@@ -30,7 +30,7 @@ export async function GET() {
       });
     }
 
-    // Public plan info — Stripe Price IDs are client-facing (used by Checkout)
+    // Public plan info
     const publicSubscriptionPlans = settings.subscriptionPlans
       ? Object.entries(settings.subscriptionPlans as Record<string, any>).reduce(
           (acc, [key, value]) => {
@@ -47,16 +47,6 @@ export async function GET() {
         )
       : null;
 
-    let stripePriceIds = settings.stripePriceIds as Record<string, string> | null;
-
-    if (!stripePriceIds && settings.subscriptionPlans) {
-      stripePriceIds = {};
-      const plans = settings.subscriptionPlans as Record<string, any>;
-      if (plans.STARTER?.stripePriceId) stripePriceIds.STARTER = plans.STARTER.stripePriceId;
-      if (plans.PROFESSIONAL?.stripePriceId) stripePriceIds.PROFESSIONAL = plans.PROFESSIONAL.stripePriceId;
-      if (plans.ENTERPRISE?.stripePriceId) stripePriceIds.ENTERPRISE = plans.ENTERPRISE.stripePriceId;
-    }
-
     return NextResponse.json({
       siteName: resolveSiteName(settings.siteName),
       siteDescription: settings.siteDescription || "",
@@ -71,7 +61,6 @@ export async function GET() {
       contactWebsite: settings.contactWebsite || null,
       socialMedia: settings.socialMedia || null,
       subscriptionPlans: publicSubscriptionPlans,
-      stripePriceIds: stripePriceIds || null,
       trialEnabled: settings.trialEnabled,
       trialDays: settings.trialDays,
       homepageContent: settings.homepageContent || null,

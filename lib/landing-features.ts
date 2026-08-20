@@ -13,7 +13,7 @@ export type LandingFeature = {
     | "tickets";
 };
 
-/** Eight standout platform capabilities for the landing features grid. */
+/** Four standout platform capabilities for the landing features grid. */
 export const landingFeatures: LandingFeature[] = [
   {
     id: "chatbots",
@@ -30,39 +30,11 @@ export const landingFeatures: LandingFeature[] = [
     visual: "knowledge",
   },
   {
-    id: "widget",
-    title: "Chat Widget",
-    description:
-      "One-line embed with colors, greeting, position, and pre-chat forms — no custom CSS.",
-    visual: "widget",
-  },
-  {
-    id: "inbox",
-    title: "Agent Inbox",
-    description:
-      "Live chats, human takeover, assignments, and quick replies in one workspace.",
-    visual: "inbox",
-  },
-  {
-    id: "commerce",
-    title: "E-Commerce",
-    description:
-      "WooCommerce product search, order lookup, and rich product cards in chat.",
-    visual: "commerce",
-  },
-  {
     id: "leads",
     title: "Lead Capture",
     description:
       "Auto-extract leads from conversations and track them in a simple pipeline.",
     visual: "leads",
-  },
-  {
-    id: "tickets",
-    title: "Ticketing",
-    description:
-      "Create and manage support tickets from chat with status and reply threads.",
-    visual: "tickets",
   },
   {
     id: "analytics",

@@ -58,14 +58,15 @@ export default function FaqSection({ email }: FaqSectionProps) {
 
                 <Button
                   variant="ghost"
-                  className="w-full rounded-md h-11 text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-green to-brand-teal text-white group"
+                  size="default"
+                  className="w-full rounded-md font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-green to-brand-teal text-white group"
                   onClick={() => {
                     window.location.href = `mailto:${supportEmail}`;
                   }}
                 >
                   <Mail className="mr-2 h-4 w-4" />
                   Email us
-                  <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+                  <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </div>
             </div>

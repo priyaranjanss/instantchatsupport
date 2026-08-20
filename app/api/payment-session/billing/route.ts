@@ -16,22 +16,19 @@ export async function POST(request: NextRequest) {
     if (!country || !country.trim()) {
       return jsonError("Country is required", 400);
     }
-    if (!address || !address.trim()) {
-      return jsonError("Address is required", 400);
-    }
 
     await prisma.subscription.upsert({
       where: { userId: user.userId },
       update: {
         billingCountry: country.trim(),
-        billingAddress: address.trim(),
+        billingAddress: address?.trim() || "",
       },
       create: {
         userId: user.userId,
         plan: "FREE",
         status: "TRIALING",
         billingCountry: country.trim(),
-        billingAddress: address.trim(),
+        billingAddress: address?.trim() || "",
       },
     });
 

@@ -23,18 +23,12 @@ export default function HowItWorksPage() {
       <PublicHeader />
 
       {/* Hero */}
-      <section className="relative section-zone-violet landing-section pt-12 pb-16 md:pb-20 overflow-hidden">
+      <section className="relative section-zone-violet landing-section py-14 overflow-hidden">
         <SectionAmbientGlow primary="bg-brand-violet/14" secondary="bg-brand-purple/12" />
         <div className="container mx-auto px-4 relative z-10 text-center max-w-6xl">
           <div
             className={`transition-all duration-700 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand-violet/50 bg-brand-violet/5 mb-6">
-              <Zap className="h-3.5 w-3.5 text-brand-violet" />
-              <span className="text-[11px] text-brand-violet">
-                How It Works
-              </span>
-            </div>
             <h1 className="text-[38px] mb-5">
               Simple Steps. Powerful Results.
             </h1>
@@ -47,7 +41,7 @@ export default function HowItWorksPage() {
       </section>
 
       {/* Phase timeline */}
-      <section className="relative py-8 px-4">
+      <section className="relative py-14 px-4">
         <div className="container mx-auto max-w-6xl space-y-8">
           {howItWorksPhases.map((phase, phaseIndex) => {
             const PhaseIcon = phase.icon;
@@ -55,15 +49,7 @@ export default function HowItWorksPage() {
             return (
               <div key={phase.id} id={phase.id} className="scroll-mt-24">
                 {/* Phase header */}
-                <div className="mb-8 space-y-3">
-                  <div
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border ${phase.badgeClass}`}
-                  >
-                    <PhaseIcon className={`h-3.5 w-3.5 ${phase.iconColor}`} />
-                    <span className={`text-[11px] ${phase.accent}`}>
-                      {phase.phase}
-                    </span>
-                  </div>
+                <div className="mb-8">
                   <h2 className="text-2xl text-gray-900">
                     {phase.title}
                   </h2>
@@ -121,10 +107,7 @@ export default function HowItWorksPage() {
       </section>
 
       {/* CTA */}
-      <section
-        className="relative section-zone-blue scroll-mt-20"
-        style={{ paddingTop: "5rem", paddingBottom: "5rem" }}
-      >
+      <section className="relative section-zone-blue py-14 scroll-mt-20">
         <SectionAmbientGlow primary="bg-brand-blue/10" secondary="bg-brand-cyan/10" />
         <div className="container mx-auto px-4 relative z-10 text-center max-w-3xl">
           <h2 className="text-2xl text-gray-900 mb-4">
@@ -135,18 +118,20 @@ export default function HowItWorksPage() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link href="/register" className="inline-block">
-              <Button
+<Button
                 variant="ghost"
-                className="rounded-md h-11 px-7 text-sm font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue text-white"
+                size="default"
+                className="rounded-md font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue text-white group"
               >
                 Start Free Trial
-                <ArrowRight className="ml-2 h-4 w-4" />
+                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
               </Button>
             </Link>
             <Link href="/features" className="inline-block">
               <Button
                 variant="ghost"
-                className="rounded-md h-11 px-7 text-sm font-semibold bg-white text-brand-blue border-2 border-brand-blue/30 transition-all hover:bg-brand-blue/10 hover:border-brand-blue/70"
+                size="default"
+                className="rounded-md font-semibold bg-white text-brand-blue border-2 border-brand-blue/30 transition-all hover:bg-brand-blue/10 hover:border-brand-blue/70"
               >
                 Explore Features
               </Button>

@@ -11,7 +11,7 @@ export default function PrivacyPolicyPage() {
       <PublicHeader />
 
       {/* Content */}
-      <div className="container mx-auto px-4 py-8 sm:py-12 md:py-16 lg:py-20 max-w-4xl">
+      <div className="container mx-auto px-4 py-14 max-w-4xl">
         <div className="mb-6 sm:mb-8">
           <h1 className="landing-h1 mb-3 sm:mb-4">Privacy Policy</h1>
           <p className="text-muted-foreground">
@@ -40,7 +40,7 @@ export default function PrivacyPolicyPage() {
                 </p>
                 <ul className="list-disc pl-6 text-muted-foreground space-y-2 mb-6">
                   <li><strong>Account Information:</strong> Name, email address, password, and phone number.</li>
-                  <li><strong>Billing Information:</strong> Credit card details and billing address (processed securely by our payment providers, Stripe/PayPal).</li>
+                  <li><strong>Billing Information:</strong> Credit card details and billing address (processed securely by our payment provider, Razorpay).</li>
                   <li><strong>Business Information:</strong> Company name, website URL, industry, and size.</li>
                 </ul>
 
@@ -85,7 +85,7 @@ export default function PrivacyPolicyPage() {
                 <ul className="list-disc pl-6 text-muted-foreground space-y-2">
                   <li><strong>AI Service Providers:</strong> We transmit chat context to providers like OpenAI and Google to generate AI responses. These providers are bound by strict data processing agreements.</li>
                   <li><strong>Service Providers:</strong> Hosting (Vercel/AWS), database (MongoDB/Prisma), and analytics providers who assist our operations.</li>
-                  <li><strong>Payment Processors:</strong> Stripe and PayPal for secure payment processing. We do not store full credit card numbers.</li>
+                  <li><strong>Payment Processors:</strong> Razorpay for secure payment processing. We do not store full credit card numbers.</li>
                   <li><strong>Legal Compliance:</strong> If required by law, court order, or government regulation.</li>
                 </ul>
               </section>

@@ -63,9 +63,9 @@ export default function PlanCard({
         "relative flex flex-col rounded-md border-2 bg-white shadow-brand transition-all duration-300",
         mode === "select" && "cursor-pointer hover:shadow-brand-lg",
         isPopular
-          ? "border-brand-orange/45 bg-gradient-to-b from-brand-orange/[0.05] to-white ring-1 ring-brand-orange/15"
-          : "border-gray-300 hover:border-brand-orange/35",
-        isSelected && !isPopular && "border-brand-orange/45",
+          ? "border-brand-blue/45 bg-gradient-to-b from-brand-blue/[0.05] to-white ring-1 ring-brand-blue/15"
+          : "border-gray-300 hover:border-brand-blue/35",
+        isSelected && !isPopular && "border-brand-blue/45",
         mode === "payment" && isCurrentPlan && "border-brand-blue/45",
         className
       )}
@@ -74,7 +74,7 @@ export default function PlanCard({
       {/* Badge */}
       {(plan.badge || isPopular) && (
         <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
-          <span className="inline-flex items-center rounded-md bg-gradient-to-r from-brand-orange to-brand-amber-dark px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-[0_2px_8px_rgba(245,158,11,0.3)]">
+          <span className="inline-flex items-center rounded-md bg-gradient-to-r from-brand-blue to-brand-blue-dark px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-[0_2px_8px_rgba(59,130,246,0.3)]">
             {plan.badge || "Most Popular"}
           </span>
         </div>
@@ -83,41 +83,47 @@ export default function PlanCard({
       <div className="p-5 sm:p-6 flex flex-col flex-1">
         {/* Name */}
         <div className="mb-4 pt-1">
-          <h3 className="text-sm font-bold text-gray-900 mb-3">
-            {plan.name || plan.id}
-          </h3>
-
-          {/* Price */}
-          <div className="mb-1">
-            {plan.isCustom ? (
-              <span className="text-2xl text-gray-900">Custom</span>
-            ) : (
-              <div className="flex items-end gap-2 flex-wrap">
-                {priceDisplay.original !== null && (
-                  <span className="text-xs text-gray-400 line-through pb-1">
-                    ${formatPrice(priceDisplay.original)}
+          <div className="mb-3">
+            {mode === "link" && billingCycle === "yearly" && priceDisplay.original !== null ? (
+              <>
+                <div className="flex items-baseline justify-between">
+                  <h3 className="text-sm font-bold text-gray-900">
+                    {plan.name || plan.id}
+                  </h3>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-xs text-gray-400 line-through">
+                      ₹{formatPrice(priceDisplay.original)}
+                    </span>
+                    <span className="text-xs text-gray-500">/ mo</span>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="flex items-baseline justify-end gap-1.5">
+                    <span className="text-2xl font-bold text-gray-900">
+                      ₹{formatPrice(Math.round(priceDisplay.price * 12))}
+                    </span>
+                    <span className="text-xs text-gray-500">/ year</span>
+                  </div>
+                  <span className="text-xs text-gray-500">
+                    ₹{formatPrice(Math.round(priceDisplay.price))} / month
                   </span>
-                )}
-                <span className="text-2xl text-gray-900">
-                  ${formatPrice(priceDisplay.price)}
-                </span>
+                </div>
+              </>
+            ) : (
+              <div className="flex items-baseline justify-between">
+                <h3 className="text-sm font-bold text-gray-900">
+                  {plan.name || plan.id}
+                </h3>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-2xl font-bold text-gray-900">
+                    ₹{formatPrice(priceDisplay.price)}
+                  </span>
+                  <span className="text-xs text-gray-500">/ mo</span>
+                </div>
               </div>
             )}
           </div>
 
-          {!plan.isCustom && (
-            <p className="text-xs text-gray-500">
-              per month
-              {mode === "link" && billingCycle === "yearly" ? ", billed annually" : ""}
-              {mode === "payment" ? "/mo" : ""}
-            </p>
-          )}
-
-          {plan.description && (
-            <p className="mt-3 text-xs text-gray-500 leading-relaxed">
-              {plan.description}
-            </p>
-          )}
         </div>
 
         {/* CTA area */}
@@ -126,17 +132,18 @@ export default function PlanCard({
             <>
               <Button
                 variant="ghost"
+                size="sm"
                 className={cn(
-                  "w-full h-10 rounded-md font-semibold text-sm transition-all hover:bg-transparent hover:opacity-95",
+                  "w-full h-9 rounded-md text-xs font-semibold transition-all hover:bg-transparent hover:opacity-95",
                   plan.isCustom
-                    ? "bg-white text-brand-orange border-2 border-brand-orange hover:bg-brand-orange/5"
-                    : "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_4px_14px_rgba(245,158,11,0.2)]"
+                    ? "bg-white text-brand-blue border-2 border-brand-blue hover:bg-brand-blue/5"
+                    : "bg-gradient-to-r from-brand-blue to-brand-blue-dark text-white shadow-[0_4px_14px_rgba(59,130,246,0.2)]"
                 )}
               >
                 {plan.primaryCta}
               </Button>
               {plan.secondaryCta && plan.secondaryHref && (
-                <p className="block text-center text-xs font-semibold text-brand-orange hover:text-brand-amber-dark transition-colors py-1">
+                <p className="block text-center text-xs font-semibold text-brand-blue hover:text-brand-blue-dark transition-colors py-1">
                   {plan.secondaryCta}
                 </p>
               )}
@@ -146,11 +153,12 @@ export default function PlanCard({
           {mode === "select" && (
             <Button
               variant="ghost"
+              size="sm"
               className={cn(
-                "w-full h-10 rounded-md font-semibold text-sm transition-all hover:bg-transparent hover:opacity-95",
+                "w-full h-9 rounded-md text-xs font-semibold transition-all hover:bg-transparent hover:opacity-95",
                 isSelected
-                  ? "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_4px_14px_rgba(245,158,11,0.2)]"
-                  : "bg-white text-brand-orange border-2 border-brand-orange/40 hover:bg-brand-orange/5"
+                  ? "bg-gradient-to-r from-brand-blue to-brand-blue-dark text-white shadow-[0_4px_14px_rgba(59,130,246,0.2)]"
+                  : "bg-white text-brand-blue border-2 border-brand-blue/40 hover:bg-brand-blue/5"
               )}
             >
               {isSelected ? "Selected" : "Select"}
@@ -161,11 +169,12 @@ export default function PlanCard({
           {mode === "payment" && (
             <Button
               variant="ghost"
+              size="sm"
               className={cn(
-                "w-full h-10 rounded-md font-semibold text-sm transition-all hover:bg-transparent hover:opacity-95",
+                "w-full h-9 rounded-md text-xs font-semibold transition-all hover:bg-transparent hover:opacity-95",
                 isCurrentPlan
                   ? "bg-gray-100 text-gray-400 border-2 border-gray-200 cursor-not-allowed"
-                  : "bg-gradient-to-r from-brand-orange to-brand-amber-dark text-white shadow-[0_4px_14px_rgba(245,158,11,0.2)]"
+                  : "bg-gradient-to-r from-brand-blue to-brand-blue-dark text-white shadow-[0_4px_14px_rgba(59,130,246,0.2)]"
               )}
               disabled={isCurrentPlan || isPaymentLoading}
               onClick={onPaymentAction}
@@ -178,7 +187,6 @@ export default function PlanCard({
             </Button>
           )}
 
-          {/* Custom content slot (e.g., PayPal buttons) */}
           {children}
         </div>
 
@@ -187,8 +195,8 @@ export default function PlanCard({
           <ul className="space-y-2">
             {features.map((feature, i) => (
               <li key={i} className="flex items-start gap-2">
-                <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-amber/15">
-                  <Check className="h-2.5 w-2.5 text-brand-amber-dark stroke-[3]" />
+                <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded bg-brand-blue/10">
+                  <Check className="h-2.5 w-2.5 text-brand-blue stroke-[3]" />
                 </span>
                 <span className="text-xs text-gray-600 leading-snug">{feature}</span>
               </li>

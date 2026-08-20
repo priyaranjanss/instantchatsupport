@@ -7,7 +7,6 @@ const DEFAULT_PLANS = {
   FREE: {
     price: 0,
     features: ["1 Chatbot", "50 Conversations/month", "Basic AI"],
-    stripePriceId: "",
     name: "Free",
     description: null,
     limits: { maxChatbots: 1, maxConversationsPerMonth: 50, maxMessagesPerConversation: 100, maxAiResponsesPerMonth: 200, maxLeadsPerMonth: 25 },
@@ -15,7 +14,6 @@ const DEFAULT_PLANS = {
   STARTER: {
     price: 29,
     features: ["Advanced AI", "Live Support", "Basic Reports"],
-    stripePriceId: "",
     name: "Starter",
     description: null,
     limits: { maxChatbots: 3, maxConversationsPerMonth: 500, maxMessagesPerConversation: 500, maxAiResponsesPerMonth: 2000, maxLeadsPerMonth: 250 },
@@ -23,7 +21,6 @@ const DEFAULT_PLANS = {
   PROFESSIONAL: {
     price: 79,
     features: ["Premium AI", "Priority Support", "Advanced Reports", "Custom Training"],
-    stripePriceId: "",
     name: "Professional",
     description: null,
     limits: { maxChatbots: 10, maxConversationsPerMonth: 2000, maxMessagesPerConversation: 1000, maxAiResponsesPerMonth: 10000, maxLeadsPerMonth: 1000 },
@@ -31,7 +28,6 @@ const DEFAULT_PLANS = {
   ENTERPRISE: {
     price: 199,
     features: ["Custom AI Model", "VIP Support", "API Access", "Custom Integration"],
-    stripePriceId: "",
     name: "Enterprise",
     description: null,
     limits: { maxChatbots: -1, maxConversationsPerMonth: -1, maxMessagesPerConversation: -1, maxAiResponsesPerMonth: -1, maxLeadsPerMonth: -1 },

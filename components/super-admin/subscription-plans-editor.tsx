@@ -143,14 +143,19 @@ export default function SubscriptionPlansEditor({ settings, onChange }: Props) {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor={`${plan}-stripe`}>Stripe Price ID</Label>
-                <Input
-                  id={`${plan}-stripe`}
-                  value={planData.stripePriceId || ""}
-                  onChange={(e) => updatePlan(plan, (c) => ({ ...c, stripePriceId: e.target.value }))}
-                  placeholder="price_xxxxx"
-                  className="h-11 font-mono"
-                />
+                <Label htmlFor={`${plan}-custom`}>Custom Pricing</Label>
+                <label className="flex items-center gap-3 rounded border bg-white p-3">
+                  <input
+                    type="checkbox"
+                    id={`${plan}-custom`}
+                    checked={planData.isCustom || false}
+                    onChange={(e) =>
+                      updatePlan(plan, (c) => ({ ...c, isCustom: e.target.checked }))
+                    }
+                    className="h-4 w-4"
+                  />
+                  <span className="text-xs">Show &ldquo;Custom&rdquo; instead of price</span>
+                </label>
               </div>
             </div>
 

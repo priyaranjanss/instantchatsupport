@@ -10,7 +10,7 @@ const ACTIVE_ADMIN_SUBSCRIPTION = {
   user: { role: ROLES.ADMIN },
 } as const;
 
-// Mock pricing until revenue is pulled from Stripe.
+// Plan pricing for revenue calculation.
 const PLAN_PRICES: Record<string, number> = {
   FREE: 0,
   STARTER: 29,

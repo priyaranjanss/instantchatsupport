@@ -4,14 +4,11 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   ArrowLeft,
   Check,
-  ChevronDown,
   CreditCard,
   ShieldCheck,
-  Smartphone,
   Zap,
   AlertCircle,
   Clock,
@@ -19,40 +16,30 @@ import {
 import SectionAmbientGlow from "@/components/section-ambient-glow";
 import { siteConfig } from "@/lib/site-settings";
 import { cn } from "@/lib/utils";
-import { loadStripe } from "@stripe/stripe-js";
-import {
-  Elements,
-  CardNumberElement,
-  CardExpiryElement,
-  CardCvcElement,
-  useStripe,
-  useElements,
-} from "@stripe/react-stripe-js";
 
-const STRIPE_PUBLISHABLE_KEY =
-  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
+declare global {
+  interface Window {
+    Razorpay: any;
+  }
+}
 
-const stripePromise = STRIPE_PUBLISHABLE_KEY
-  ? loadStripe(STRIPE_PUBLISHABLE_KEY)
-  : null;
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (document.getElementById("razorpay-script")) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement("script");
+    script.id = "razorpay-script";
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
-const CARD_ELEMENT_OPTIONS = {
-  style: {
-    base: {
-      fontSize: "14px",
-      fontFamily: "inherit",
-      color: "#1f2937",
-      "::placeholder": { color: "#9ca3af" },
-      ":-webkit-autofill": { color: "#1f2937" },
-    },
-    invalid: {
-      color: "#dc2626",
-      "::placeholder": { color: "#fca5a5" },
-    },
-  },
-};
-
-type PaymentMethod = "STRIPE" | "PAYPAL" | "UPI";
+const RAZORPAY_KEY_ID =
+  process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "";
 
 interface PlanInfo {
   name?: string | null;
@@ -74,56 +61,8 @@ const PLAN_NAMES: Record<string, string> = {
   ENTERPRISE: "Enterprise",
 };
 
-const COUNTRIES = [
-  "United States",
-  "United Kingdom",
-  "Canada",
-  "Australia",
-  "India",
-  "Germany",
-  "France",
-  "Netherlands",
-  "Spain",
-  "Italy",
-  "Ireland",
-  "Sweden",
-  "Norway",
-  "Denmark",
-  "Switzerland",
-  "Austria",
-  "Belgium",
-  "Poland",
-  "Portugal",
-  "United Arab Emirates",
-  "Saudi Arabia",
-  "Singapore",
-  "Malaysia",
-  "Japan",
-  "South Korea",
-  "New Zealand",
-  "South Africa",
-  "Brazil",
-  "Mexico",
-  "Other",
-];
-
-
 function formatMoney(value: number) {
   return `$${value.toFixed(2)}`;
-}
-
-function ComingSoonCard({ method }: { method: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-10 text-center">
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gray-100">
-        <Clock className="h-7 w-7 text-gray-400" />
-      </div>
-      <p className="text-sm font-semibold text-gray-900">{method} is coming soon</p>
-      <p className="mt-1 text-xs text-gray-500">
-        We&apos;re working on adding this payment method. Please use Card to continue.
-      </p>
-    </div>
-  );
 }
 
 function formatLimit(value: number | undefined | null): string | null {
@@ -154,279 +93,6 @@ function buildFeaturesList(plan: PlanInfo | null): string[] {
   return list;
 }
 
-/* ─── Inline card form using Stripe Elements ─── */
-interface CardPaymentFormProps {
-  plan: string;
-  price: number;
-  planLabel: string;
-  cardholderName: string;
-  setCardholderName: (v: string) => void;
-  address: string;
-  setAddress: (v: string) => void;
-  addressLine: string;
-  setAddressLine: (v: string) => void;
-  addressFocus: boolean;
-  setAddressFocus: (v: boolean) => void;
-  addressLineFocus: boolean;
-  setAddressLineFocus: (v: boolean) => void;
-  onError: (msg: string | null) => void;
-}
-
-function CardPaymentForm({
-  plan,
-  price,
-  planLabel,
-  cardholderName,
-  setCardholderName,
-  address,
-  setAddress,
-  addressLine,
-  setAddressLine,
-  addressFocus,
-  setAddressFocus,
-  addressLineFocus,
-  setAddressLineFocus,
-  onError,
-}: CardPaymentFormProps) {
-  const stripe = useStripe();
-  const elements = useElements();
-  const router = useRouter();
-  const [loading, setLoading] = useState(false);
-  const [cardComplete, setCardComplete] = useState({
-    number: false,
-    expiry: false,
-    cvc: false,
-  });
-
-  const [focusState, setFocusState] = useState({
-    number: false,
-    expiry: false,
-    cvc: false,
-  });
-
-  const allCardFieldsComplete =
-    cardComplete.number && cardComplete.expiry && cardComplete.cvc;
-
-  const getPriceId = (planName: string): string => {
-    switch (planName) {
-      case "STARTER": return process.env.NEXT_PUBLIC_STRIPE_STARTER_PRICE_ID || "price_1SMwhVRQaURCYhnIHfj20Uli";
-      case "PROFESSIONAL": return process.env.NEXT_PUBLIC_STRIPE_PROFESSIONAL_PRICE_ID || "price_1SK4HCRQaURCYhnIbSRN9Qqh";
-      case "ENTERPRISE": return process.env.NEXT_PUBLIC_STRIPE_ENTERPRISE_PRICE_ID || "price_1SK4HcRQaURCYhnIZxKbXVFs";
-      default: return "";
-    }
-  };
-
-  const handleSubmit = async () => {
-    if (!stripe || !elements) return;
-
-    if (!cardholderName.trim()) {
-      onError("Please enter the cardholder name.");
-      return;
-    }
-    if (!address.trim()) {
-      onError("Please select your country.");
-      return;
-    }
-    if (!addressLine.trim()) {
-      onError("Please enter your billing address.");
-      return;
-    }
-
-    onError(null);
-    setLoading(true);
-
-    try {
-      const token = localStorage.getItem("token");
-
-      // Save billing address first
-      const billingRes = await fetch("/api/payment-session/billing", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ country: address, address: addressLine }),
-      });
-
-      if (!billingRes.ok) {
-        throw new Error("Failed to save billing address");
-      }
-
-      const priceId = getPriceId(plan);
-
-      if (!priceId) {
-        throw new Error("Price ID not configured for this plan. Please contact support.");
-      }
-
-      // Simple Checkout Session — redirects to Stripe's hosted page
-      const res = await fetch("/api/stripe/create-checkout", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ priceId, planName: plan }),
-      });
-
-      if (!res.ok) {
-        const errData = await res.json();
-        throw new Error(errData.error || "Failed to create checkout session");
-      }
-
-      const { url } = await res.json();
-
-      if (url) {
-        window.location.href = url;
-      } else {
-        throw new Error("No checkout URL returned");
-      }
-    } catch (err: any) {
-      console.error("Card payment error:", err);
-      onError(err.message || "Payment failed. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      {/* Cardholder name */}
-      <div className="space-y-1.5">
-        <label htmlFor="stripe-cardholder" className="text-xs font-medium text-gray-600">
-          Cardholder Name
-        </label>
-        <Input
-          id="stripe-cardholder"
-          value={cardholderName}
-          onChange={(e) => setCardholderName(e.target.value)}
-          placeholder="Full name on card"
-          className="border-gray-300 placeholder:text-gray-400 focus-visible:border-brand-orange/60 focus-visible:ring-brand-orange/25"
-        />
-      </div>
-
-      {/* Card information label + combined fields */}
-      <div className="space-y-1.5">
-        <label className="text-xs font-medium text-gray-600">Card Information</label>
-        <div className="rounded-md bg-white">
-          {/* Row 1: Card Number */}
-          <div
-            className={cn(
-              "relative rounded-md border-2 transition-all",
-              focusState.number
-                ? "border-brand-orange/60 ring-2 ring-brand-orange/25"
-                : "border-gray-300"
-            )}
-          >
-            <CardNumberElement
-              options={{
-                ...CARD_ELEMENT_OPTIONS,
-                placeholder: "1234 5678 9012 3456",
-                showIcon: true,
-              }}
-              onChange={(e) =>
-                setCardComplete((prev) => ({ ...prev, number: e.complete }))
-              }
-              onFocus={() => setFocusState((prev) => ({ ...prev, number: true }))}
-              onBlur={() => setFocusState((prev) => ({ ...prev, number: false }))}
-              className="px-3 py-2.5"
-            />
-          </div>
-          {/* Row 2: Expiry + CVC */}
-          <div className="flex">
-            <div
-              className={cn(
-                "relative flex-1 rounded-bl-sm border-2 transition-all",
-                focusState.expiry
-                  ? "border-brand-orange/60 ring-2 ring-brand-orange/25"
-                  : "border-gray-300 border-t-transparent"
-              )}
-            >
-              <CardExpiryElement
-                options={CARD_ELEMENT_OPTIONS}
-                onChange={(e) =>
-                  setCardComplete((prev) => ({ ...prev, expiry: e.complete }))
-                }
-                onFocus={() => setFocusState((prev) => ({ ...prev, expiry: true }))}
-                onBlur={() => setFocusState((prev) => ({ ...prev, expiry: false }))}
-                className="px-3 py-2.5"
-              />
-            </div>
-            <div
-              className={cn(
-                "relative w-[120px] rounded-br-sm border-2 transition-all",
-                focusState.cvc
-                  ? "border-brand-orange/60 ring-2 ring-brand-orange/25"
-                  : "border-gray-300 border-t-transparent border-l-transparent"
-              )}
-            >
-              <CardCvcElement
-                options={CARD_ELEMENT_OPTIONS}
-                onChange={(e) =>
-                  setCardComplete((prev) => ({ ...prev, cvc: e.complete }))
-                }
-                onFocus={() => setFocusState((prev) => ({ ...prev, cvc: true }))}
-                onBlur={() => setFocusState((prev) => ({ ...prev, cvc: false }))}
-                className="px-3 py-2.5" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Billing Details */}
-      <div className="space-y-1.5">
-        <label className="text-xs font-medium text-gray-600">Billing Details</label>
-        <div className="rounded-md bg-white">
-          {/* Row 1: Country dropdown */}
-          <div className={cn(
-            "relative rounded-md border-2 transition-all",
-            addressFocus ? "border-brand-orange/60 ring-2 ring-brand-orange/25" : "border-gray-300"
-          )}>
-            <select
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              onFocus={() => setAddressFocus(true)}
-              onBlur={() => setAddressFocus(false)}
-              className="w-full appearance-none bg-transparent px-3 py-2.5 pr-8 text-sm text-gray-900 outline-none"
-            >
-              <option value="" disabled>Select Country</option>
-              {COUNTRIES.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          </div>
-          {/* Row 2: Address text (single full-width field) */}
-          <div className={cn(
-            "relative rounded-md border-2 transition-all",
-            addressLineFocus ? "border-brand-orange/60 ring-2 ring-brand-orange/25" : "border-gray-300 border-t-transparent"
-          )}>
-            <input
-              value={addressLine}
-              onChange={(e) => setAddressLine(e.target.value)}
-              placeholder="Address"
-              onFocus={() => setAddressLineFocus(true)}
-              onBlur={() => setAddressLineFocus(false)}
-              className="w-full bg-transparent px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Submit button */}
-      <Button
-        size="lg"
-        onClick={handleSubmit}
-        disabled={loading || !stripe || !elements}
-        className="h-12 w-full rounded-md bg-gradient-to-r from-brand-orange to-brand-amber-dark text-sm font-semibold text-white shadow-[0_4px_14px_rgba(245,158,11,0.25)] hover:opacity-90 disabled:opacity-50"
-      >
-        {loading ? "Processing..." : "Pay Now"}
-      </Button>
-    </div>
-  );
-}
-
 function PaymentContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -434,21 +100,14 @@ function PaymentContent() {
   const [price, setPrice] = useState<number>(0);
   const [sessionValidating, setSessionValidating] = useState(true);
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("STRIPE");
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const [planInfo, setPlanInfo] = useState<PlanInfo | null>(null);
-
-  const [cardholderName, setCardholderName] = useState("");
-  const [address, setAddress] = useState("");
-  const [addressLine, setAddressLine] = useState("");
-  const [addressFocus, setAddressFocus] = useState(false);
-  const [addressLineFocus, setAddressLineFocus] = useState(false);
   const [sessionCountdown, setSessionCountdown] = useState<number | null>(null);
 
   const planLabel = planInfo?.name || PLAN_NAMES[plan] || plan;
   const features = buildFeaturesList(planInfo).slice(0, 5);
 
-  // Validate session token — only accept ?session=xxx
   useEffect(() => {
     const sessionToken = searchParams.get("session");
 
@@ -500,7 +159,6 @@ function PaymentContent() {
     validate();
   }, [searchParams, router]);
 
-  // Session countdown timer — ticks down every second
   useEffect(() => {
     if (sessionCountdown === null || sessionCountdown <= 0) return;
 
@@ -508,7 +166,6 @@ function PaymentContent() {
       setSessionCountdown((prev) => {
         if (prev === null || prev <= 1) {
           clearInterval(interval);
-          router.replace("/payment/status?reason=expired");
           return 0;
         }
         return prev - 1;
@@ -516,6 +173,12 @@ function PaymentContent() {
     }, 1000);
 
     return () => clearInterval(interval);
+  }, [sessionCountdown]);
+
+  useEffect(() => {
+    if (sessionCountdown === 0) {
+      router.replace("/payment/status?reason=expired");
+    }
   }, [sessionCountdown, router]);
 
   useEffect(() => {
@@ -563,23 +226,112 @@ function PaymentContent() {
     loadPlan();
   }, [plan, sessionValidating]);
 
-  const methods: { id: PaymentMethod; label: string; icon: React.ReactNode }[] = [
-    {
-      id: "STRIPE",
-      label: "Card",
-      icon: <CreditCard className="h-6 w-6 text-brand-amber-dark" />,
-    },
-    {
-      id: "PAYPAL",
-      label: "PayPal",
-      icon: <Smartphone className="h-6 w-6 text-[#003087]" />,
-    },
-    {
-      id: "UPI",
-      label: "UPI",
-      icon: <Smartphone className="h-6 w-6 text-brand-emerald" />,
-    },
-  ];
+  const handlePayment = async () => {
+    if (!RAZORPAY_KEY_ID) {
+      setError("Razorpay is not configured. Please set NEXT_PUBLIC_RAZORPAY_KEY_ID.");
+      return;
+    }
+
+    setError(null);
+    setLoading(true);
+
+    try {
+      const scriptLoaded = await loadRazorpayScript();
+      if (!scriptLoaded) {
+        throw new Error("Failed to load Razorpay checkout. Please check your internet connection.");
+      }
+
+      const token = localStorage.getItem("token");
+
+      // Save billing info (country/address handled by Razorpay internally)
+      await fetch("/api/payment-session/billing", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ country: "India", address: "N/A" }),
+      }).catch(() => {});
+
+      const amountInPaise = Math.round(price * 100);
+
+      const orderRes = await fetch("/api/razorpay/create-order", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          amount: amountInPaise,
+          currency: "INR",
+          receipt: `rcpt_${plan}_${Date.now()}`,
+        }),
+      });
+
+      if (!orderRes.ok) {
+        const errData = await orderRes.json();
+        throw new Error(errData.error || "Failed to create payment order");
+      }
+
+      const { order_id, amount, currency } = await orderRes.json();
+
+      const options = {
+        key: RAZORPAY_KEY_ID,
+        amount,
+        currency,
+        name: siteConfig.siteName,
+        description: `${planLabel} Plan - ${formatMoney(price)}/month`,
+        order_id,
+        handler: async function (response: any) {
+          try {
+            const verifyRes = await fetch("/api/razorpay/verify-payment", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                plan,
+              }),
+            });
+
+            if (!verifyRes.ok) {
+              const errData = await verifyRes.json();
+              throw new Error(errData.error || "Payment verification failed");
+            }
+
+            router.push("/payment/status?reason=success");
+          } catch (err: any) {
+            console.error("Payment verification error:", err);
+            setError(err.message || "Payment was processed but verification failed. Please contact support.");
+          } finally {
+            setLoading(false);
+          }
+        },
+        theme: { color: "#f59e0b" },
+        modal: {
+          ondismiss: function () {
+            setLoading(false);
+            setError("Payment was cancelled. You can try again.");
+          },
+        },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.on("payment.failed", function (response: any) {
+        setLoading(false);
+        setError(response.error?.description || "Payment failed. Please try again.");
+      });
+      rzp.open();
+    } catch (err: any) {
+      console.error("Payment error:", err);
+      setError(err.message || "Payment failed. Please try again.");
+      setLoading(false);
+    }
+  };
 
   if (sessionValidating) {
     return (
@@ -617,7 +369,7 @@ function PaymentContent() {
                   </span>
                   <div className="text-center">
                     <h1 className="text-lg font-extrabold tracking-tight text-gray-900 sm:text-xl">Secure Checkout</h1>
-                    <p className="text-xs text-gray-500">Choose your preferred payment method</p>
+                    <p className="text-xs text-gray-500">Pay securely with Razorpay</p>
                   </div>
                   {sessionCountdown !== null ? (
                     <span
@@ -640,114 +392,56 @@ function PaymentContent() {
                 </div>
               </div>
 
-              {/* Payment method grid: left sidebar (method buttons) + right form */}
-              <div className="flex flex-col gap-0 md:flex-row md:divide-x md:divide-gray-200">
-                {/* Left sidebar — method buttons */}
-                <div className="flex shrink-0 flex-row gap-2 overflow-x-auto p-4 sm:p-5 md:w-[15rem] md:flex-col md:overflow-visible md:bg-gray-50/60">
-                  {methods.map((method) => {
-                    const isSelected = paymentMethod === method.id;
-                    return (
-                      <button
-                        key={method.id}
-                        type="button"
-                        onClick={() => {
-                          setPaymentMethod(method.id);
-                          setError(null);
-
-                        }}
-                        className={cn(
-                          "relative flex shrink-0 items-center gap-3 rounded-md border-2 p-3 transition-all",
-                          "md:w-full md:rounded-md",
-                          isSelected
-                            ? "border-brand-orange bg-brand-orange/[0.06] shadow-[0_4px_14px_rgba(245,158,11,0.18)]"
-                            : "border-gray-300 hover:border-brand-orange/40 bg-white"
-                        )}
-                      >
-                        {isSelected && (
-                          <span className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand-orange text-white shadow-sm">
-                            <Check className="h-2.5 w-2.5 stroke-[3]" />
-                          </span>
-                        )}
-                        {method.icon}
-                        <span className="text-sm font-semibold text-gray-700">{method.label}</span>
-                      </button>
-                    );
-                  })}
-
-                  {paymentMethod === "STRIPE" && (
-                    <div className="flex flex-col items-start gap-0.5 md:mt-auto">
-                      <p className="text-[11px] text-gray-500 whitespace-nowrap">We accept all major debit &amp; credit cards</p>
-                      <div className="flex items-center gap-1.5">
-                        {["VISA", "Mastercard", "Amex", "UPI"].map((brandName) => (
-                          <span
-                            key={brandName}
-                            className="rounded border border-gray-200 bg-white px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-gray-500 shadow-sm"
-                          >
-                            {brandName}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+              <div className="space-y-4 p-4 sm:p-6">
+                <div className="flex items-center gap-3 rounded-md border border-gray-200 bg-gray-50 p-4">
+                  <CreditCard className="h-6 w-6 text-brand-amber-dark" />
+                  <div>
+                    <p className="text-sm font-semibold text-gray-900">Razorpay Secure Payment</p>
+                    <p className="text-xs text-gray-500">
+                      Supports Cards, UPI, NetBanking, Wallets &amp; more
+                    </p>
+                  </div>
                 </div>
 
-                {/* Right side — form body */}
-                <div className="flex-1 space-y-4 p-4 sm:p-6">
-                  {paymentMethod === "STRIPE" && stripePromise && (
-                    <Elements stripe={stripePromise}>
-                      <CardPaymentForm
-                        plan={plan}
-                        price={price}
-                        planLabel={planLabel}
-                        cardholderName={cardholderName}
-                        setCardholderName={setCardholderName}
-                        address={address}
-                        setAddress={setAddress}
-                        addressLine={addressLine}
-                        setAddressLine={setAddressLine}
-                        addressFocus={addressFocus}
-                        setAddressFocus={setAddressFocus}
-                        addressLineFocus={addressLineFocus}
-                        setAddressLineFocus={setAddressLineFocus}
-                        onError={setError}
-                      />
-                    </Elements>
-                  )}
+                <Button
+                  size="lg"
+                  onClick={handlePayment}
+                  disabled={loading || !RAZORPAY_KEY_ID}
+                  className="h-12 w-full rounded-md bg-gradient-to-r from-brand-orange to-brand-amber-dark text-sm font-semibold text-white shadow-[0_4px_14px_rgba(245,158,11,0.25)] hover:opacity-90 disabled:opacity-50"
+                >
+                  {loading ? "Processing..." : `Pay ${formatMoney(price)}`}
+                </Button>
 
-                  {paymentMethod === "STRIPE" && !stripePromise && (
-                    <div className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-4 text-center">
-                      <AlertCircle className="mx-auto mb-2 h-8 w-8 text-destructive" />
-                      <p className="text-sm font-semibold text-gray-900">Stripe not configured</p>
-                      <p className="mt-0.5 text-[11px] text-gray-500">
-                        Please set NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY in your environment variables.
-                      </p>
-                    </div>
-                  )}
-
-                  {paymentMethod === "UPI" && (
-                    <ComingSoonCard method="UPI" />
-                  )}
-
-                  {paymentMethod === "PAYPAL" && (
-                    <ComingSoonCard method="PayPal" />
-                  )}
-
-                  {error && (
-                    <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs font-medium text-destructive">
-                      {error}
+                {!RAZORPAY_KEY_ID && (
+                  <div className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-center">
+                    <AlertCircle className="mx-auto mb-2 h-6 w-6 text-destructive" />
+                    <p className="text-sm font-semibold text-gray-900">Razorpay not configured</p>
+                    <p className="mt-0.5 text-[11px] text-gray-500">
+                      Please set NEXT_PUBLIC_RAZORPAY_KEY_ID in your environment variables.
                     </p>
-                  )}
+                  </div>
+                )}
 
+                {error && (
+                  <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs font-medium text-destructive">
+                    {error}
+                  </p>
+                )}
 
-
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <span className="flex items-center gap-1 text-[11px] text-gray-500">
+                    <ShieldCheck className="h-3.5 w-3.5 text-brand-emerald" /> 256-bit SSL
+                  </span>
+                  <span className="flex items-center gap-1 text-[11px] text-gray-500">
+                    <Zap className="h-3.5 w-3.5 text-brand-emerald" /> Instant access
+                  </span>
+                  <span className="text-[11px] text-gray-400">Cancel anytime</span>
                 </div>
               </div>
-
             </div>
 
-            {/* Order summary — right sidebar */}
+            {/* Order summary */}
             <aside className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-brand lg:sticky lg:top-6">
-
               <div className="px-5 pt-5 pb-5 sm:px-8 bg-gray-100/70 border-b-2 border-gray-200/70">
                 <div className="flex items-center justify-between gap-3">
                   <div>
@@ -823,9 +517,7 @@ function PaymentContent() {
                 <span className="text-[11px] text-gray-400">Cancel anytime</span>
               </div>
             </aside>
-
           </div>
-
         </div>
       </section>
     </div>
@@ -846,7 +538,3 @@ export default function PaymentPage() {
     </Suspense>
   );
 }
-
-
-
-

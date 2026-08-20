@@ -55,24 +55,18 @@ model Subscription {
   userId               String             @unique
   plan                 SubscriptionPlan   @default(FREE)
   status               SubscriptionStatus @default(TRIALING)
-  // Optional payment IDs must NOT be @unique on MongoDB — null collides across rows.
-  stripeCustomerId     String?
-  stripeSubscriptionId String?
-  stripePriceId        String?
+  // Razorpay payment IDs
+  razorpayOrderId     String?
+  razorpayPaymentId   String?
   currentPeriodStart   DateTime?
   currentPeriodEnd     DateTime?
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
-  paypalSubscriptionId String?
-  paypalCustomerId     String?
   billingCountry       String?
   billingAddress       String?
   user                 User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([stripeCustomerId])
-  @@index([stripeSubscriptionId])
-  @@index([paypalSubscriptionId])
-  @@index([paypalCustomerId])
+  @@index([razorpayOrderId])
   @@map("subscriptions")
 }
 
@@ -270,10 +264,8 @@ model SiteSettings {
   textColor            String?
   designSettings       Json?
   subscriptionPlans    Json?
-  stripeSecretKey      String?
-  stripePublishableKey String?
-  stripeWebhookSecret  String?
-  stripePriceIds       Json?
+  razorpayKeyId        String?
+  razorpayKeySecret    String?
   openaiApiKey         String?
   geminiApiKey         String?
   otherApiKeys         Json?

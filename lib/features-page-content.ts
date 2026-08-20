@@ -349,12 +349,8 @@ export const featureCategories: FeatureCategory[] = [
         description: "Starter, Professional, and Enterprise tiers with configurable limits and feature sets.",
       },
       {
-        title: "Stripe checkout",
-        description: "Secure subscription checkout, session verification, webhooks, and cancellation flows.",
-      },
-      {
-        title: "PayPal payments",
-        description: "Alternative payment path with order creation and capture for global customers.",
+        title: "Razorpay checkout",
+        description: "Secure subscription checkout with order creation, payment verification, and cancellation flows.",
       },
       {
         title: "Free trial",

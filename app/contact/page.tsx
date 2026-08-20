@@ -119,18 +119,12 @@ export default function ContactPage() {
       <PublicHeader />
 
       {/* Hero */}
-      <section className="relative section-zone-violet landing-section pt-12 pb-16 md:pb-20 overflow-hidden">
+      <section className="relative section-zone-violet landing-section py-14 overflow-hidden">
         <SectionAmbientGlow primary="bg-brand-violet/14" secondary="bg-brand-purple/12" />
         <div className="container mx-auto px-4 relative z-10 text-center max-w-6xl">
           <div
             className={`transition-all duration-700 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand-violet/50 bg-brand-violet/5 mb-6">
-              <MessageCircle className="h-3.5 w-3.5 text-brand-violet" />
-              <span className="text-[11px] text-brand-violet">
-                Contact Us
-              </span>
-            </div>
             <h1 className="text-[38px] mb-5">
               {contactPageContent.heroTitle}
             </h1>
@@ -142,20 +136,12 @@ export default function ContactPage() {
       </section>
 
       {/* Contact info cards */}
-      <section className="relative py-8 px-4"
-        style={{paddingBottom: "5rem" }}
-      >
+      <section className="relative py-14 px-4">
         <div className="container mx-auto max-w-6xl space-y-16">
 
           {/* Get in Touch */}
           <div id="get-in-touch" className="scroll-mt-24">
-            <div className="mb-8 space-y-3">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand-blue/50 bg-brand-blue/5">
-                <Mail className="h-3.5 w-3.5 text-brand-blue" />
-                <span className="text-[11px] text-brand-blue">
-                  Get in Touch
-                </span>
-              </div>
+            <div className="mb-8">
               <h2 className="text-2xl text-gray-900">
                 Reach Us Directly
               </h2>
@@ -181,7 +167,8 @@ export default function ContactPage() {
                           <a href={card.href}>
                             <Button
                               variant="ghost"
-                              className={`h-9 px-4 rounded-md text-xs font-semibold transition-all hover:opacity-90 flex items-center gap-2 ${
+                              size="default"
+                              className={`rounded-md font-semibold transition-all hover:opacity-90 flex items-center gap-2 ${
                                 card.iconColor === "text-brand-blue"   ? "bg-brand-blue text-white" :
                                 card.iconColor === "text-brand-teal"   ? "bg-brand-teal text-white" :
                                 card.iconColor === "text-brand-violet" ? "bg-brand-violet text-white" : "bg-brand-blue text-white"
@@ -204,13 +191,7 @@ export default function ContactPage() {
 
           {/* Support options */}
           <div id="support" className="scroll-mt-24">
-            <div className="mb-8 space-y-3">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand-teal/50 bg-brand-teal/5">
-                <HeadphonesIcon className="h-3.5 w-3.5 text-brand-teal" />
-                <span className="text-[11px] text-brand-teal">
-                  Support Channels
-                </span>
-              </div>
+            <div className="mb-8">
               <h2 className="text-2xl text-gray-900">
                 Multiple Ways to Get Help
               </h2>
@@ -257,13 +238,7 @@ export default function ContactPage() {
 
           {/* Social Media */}
           <div id="social" className="scroll-mt-24">
-            <div className="mb-8 space-y-3">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-brand-purple/50 bg-brand-purple/5">
-                <Sparkles className="h-3.5 w-3.5 text-brand-purple" />
-                <span className="text-[11px] text-brand-purple">
-                  Social Media
-                </span>
-              </div>
+            <div className="mb-8">
               <h2 className="text-2xl text-gray-900">
                 Follow & Connect
               </h2>
@@ -288,7 +263,8 @@ export default function ContactPage() {
                     <a href={href} target="_blank" rel="noopener noreferrer" className="shrink-0">
                       <Button
                         variant="ghost"
-                        className={`h-9 px-4 rounded-md text-xs font-semibold transition-all hover:opacity-90 flex items-center gap-2 ${buttonClass}`}
+                        size="default"
+                        className={`rounded-md font-semibold transition-all hover:opacity-90 flex items-center gap-2 ${buttonClass}`}
                       >
                         {action}
                         <ArrowRight className="h-3.5 w-3.5 shrink-0" />
