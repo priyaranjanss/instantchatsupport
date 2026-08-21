@@ -7,16 +7,9 @@ import {
   Mail,
   Phone,
   MapPin,
-  MessageCircle,
   Facebook,
-  Twitter,
   Instagram,
   Linkedin,
-  HeadphonesIcon,
-  Ticket,
-  Clock,
-  CheckCircle2,
-  Sparkles,
 } from "lucide-react";
 import PublicHeader from "@/components/public-header";
 import Footer from "@/components/footer";
@@ -33,249 +26,147 @@ export default function ContactPage() {
 
   const contactCards = [
     {
-      icon: Mail,
-      title: "Email Us",
       description: "Send us a message and we will get back to you within 24 hours on business days.",
       value: contactPageContent.email,
       href: `mailto:${contactPageContent.email}`,
-      accent: "text-brand-blue",
-      badgeClass: "border-brand-blue/50 bg-brand-blue/5",
+      icon: Mail,
       iconColor: "text-brand-blue",
-      hoverBorder: "hover:border-brand-blue/50",
+      borderClass: "border-brand-blue/30",
+      hoverClass: "hover:border-brand-blue/60 hover:bg-brand-blue/5",
     },
     {
-      icon: Phone,
-      title: "Call Us",
       description: "Speak directly with a member of our team during business hours.",
       value: contactPageContent.phone,
       href: `tel:${contactPageContent.phone}`,
-      accent: "text-brand-teal",
-      badgeClass: "border-brand-teal/50 bg-brand-teal/5",
+      icon: Phone,
       iconColor: "text-brand-teal",
-      hoverBorder: "hover:border-brand-teal/50",
+      borderClass: "border-brand-teal/30",
+      hoverClass: "hover:border-brand-teal/60 hover:bg-brand-teal/5",
     },
     {
-      icon: MapPin,
-      title: "Our Address",
       description: "Find us at our office — walk-ins welcome during business hours.",
       value: contactPageContent.address,
-      href: null,
-      accent: "text-brand-violet",
-      badgeClass: "border-brand-violet/50 bg-brand-violet/5",
+      href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(contactPageContent.address)}`,
+      icon: MapPin,
       iconColor: "text-brand-violet",
-      hoverBorder: "hover:border-brand-violet/50",
-    },
-  ];
-
-  const supportOptions = [
-    {
-      icon: MessageCircle,
-      title: "Live Chat Support",
-      description: "Chat with our AI assistant instantly — available 24/7 with agent handoff during business hours.",
-      details: ["Instant AI responses", "Human agent escalation", "No wait time"],
-      accent: "text-brand-cyan",
-      badgeClass: "border-brand-cyan/50 bg-brand-cyan/5",
-      iconColor: "text-brand-cyan",
-    },
-    {
-      icon: Ticket,
-      title: "Submit a Ticket",
-      description: "Open a support ticket for detailed issues — track progress and receive updates by email.",
-      details: ["Priority-based routing", "Email notifications", "Full conversation thread"],
-      accent: "text-brand-orange",
-      badgeClass: "border-brand-orange/50 bg-brand-orange/5",
-      iconColor: "text-brand-orange",
-      href: "/submit-ticket",
-    },
-    {
-      icon: HeadphonesIcon,
-      title: "Dedicated Support",
-      description: "Enterprise customers get a dedicated support contact and guaranteed response SLAs.",
-      details: ["Named support contact", "SLA guarantees", "Priority queue"],
-      accent: "text-brand-purple",
-      badgeClass: "border-brand-purple/50 bg-brand-purple/5",
-      iconColor: "text-brand-purple",
-    },
-    {
-      icon: Clock,
-      title: "Business Hours",
-      description: "Our support team is available Monday through Friday for live assistance.",
-      details: ["Mon–Fri: 9am – 6pm", "AI available 24/7", "Response within 24h"],
-      accent: "text-brand-pink",
-      badgeClass: "border-brand-pink/50 bg-brand-pink/5",
-      iconColor: "text-brand-pink",
+      borderClass: "border-brand-violet/30",
+      hoverClass: "hover:border-brand-violet/60 hover:bg-brand-violet/5",
     },
   ];
 
   const socialLinks = [
-    { label: "Facebook",  href: "https://facebook.com",  icon: Facebook,  action: "Follow",  buttonClass: "bg-blue-600 text-white",   bg: "bg-blue-600/10",   border: "border-blue-600/30",   color: "text-blue-600",   hoverBorder: "hover:border-blue-600/50"   },
-    { label: "Twitter",   href: "https://twitter.com",   icon: Twitter,   action: "Follow",  buttonClass: "bg-sky-500 text-white",    bg: "bg-sky-500/10",    border: "border-sky-500/30",    color: "text-sky-500",    hoverBorder: "hover:border-sky-500/50"    },
-    { label: "Instagram", href: "https://instagram.com", icon: Instagram, action: "Follow",  buttonClass: "bg-brand-pink text-white", bg: "bg-brand-pink/10", border: "border-brand-pink/30", color: "text-brand-pink", hoverBorder: "hover:border-brand-pink/50" },
-    { label: "LinkedIn",  href: "https://linkedin.com",  icon: Linkedin,  action: "Connect", buttonClass: "bg-blue-700 text-white",   bg: "bg-blue-700/10",   border: "border-blue-700/30",   color: "text-blue-700",   hoverBorder: "hover:border-blue-700/50"   },
+    { label: "Facebook",  href: "https://facebook.com",  icon: Facebook,  iconColor: "text-blue-600",   borderClass: "border-blue-600/30", hoverClass: "hover:border-blue-600/60 hover:bg-blue-600/5" },
+    { label: "X",         href: "https://x.com",         icon: (props: any) => (
+      <svg viewBox="0 0 24 24" aria-hidden="true" className={props.className} fill="currentColor">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+      </svg>
+    ), iconColor: "text-slate-900", borderClass: "border-slate-900/30", hoverClass: "hover:border-slate-900/60 hover:bg-slate-900/5" },
+    { label: "Instagram", href: "https://instagram.com", icon: Instagram, iconColor: "text-brand-pink", borderClass: "border-brand-pink/30", hoverClass: "hover:border-brand-pink/60 hover:bg-brand-pink/5" },
+    { label: "LinkedIn",  href: "https://linkedin.com",  icon: Linkedin,  iconColor: "text-blue-700",   borderClass: "border-blue-700/30", hoverClass: "hover:border-blue-700/60 hover:bg-blue-700/5" },
   ];
 
   return (
     <div className="min-h-screen bg-background">
       <PublicHeader />
 
-      {/* Hero */}
-      <section className="relative section-zone-violet landing-section py-14 overflow-hidden">
-        <SectionAmbientGlow primary="bg-brand-violet/14" secondary="bg-brand-purple/12" />
-        <div className="container mx-auto px-4 relative z-10 text-center max-w-6xl">
+            {/* Contact info cards */}
+      <section className="relative py-12">
+        <div className="container mx-auto px-4 max-w-7xl">
+          {/* Top div: heading */}
           <div
-            className={`transition-all duration-700 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}
+            className={`transition-all duration-700 ${isVisible ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-8"} mb-8 md:mb-10 max-w-7xl mx-auto`}
           >
-            <h1 className="text-[38px] mb-5">
+            <h2 className="text-[30px] font-semibold text-gray-900 whitespace-nowrap">
               {contactPageContent.heroTitle}
-            </h1>
-            <p className="text-base max-w-5xl mx-auto">
-              {contactPageContent.heroDescription}
-            </p>
+            </h2>
+          </div>
+
+          {/* Bottom div: grid two columns */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 max-w-7xl mx-auto">
+            {/* Get in Touch */}
+            <div id="get-in-touch" className="scroll-mt-24">
+              <div className="mb-8">
+                <h2 className="text-2xl text-gray-900">
+                  Contact
+                </h2>
+              </div>
+
+              <div className="flex flex-col items-stretch gap-4 w-full max-w-md">
+                {contactCards.map(({ description, value, href, icon: Icon, iconColor, borderClass, hoverClass }) => (
+                  <a
+                    key={value}
+                    href={href}
+                    target={href.startsWith("http") ? "_blank" : undefined}
+                    rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
+                    className={`flex items-center justify-between p-4 rounded-md border bg-white shadow-sm transition-all text-sm ${borderClass} ${hoverClass}`}
+                  >
+                    <div className="flex items-start gap-3 min-w-0 pr-2">
+                      <Icon className={`h-5 w-5 shrink-0 mt-0.5 ${iconColor}`} />
+                      <div className="min-w-0">
+                        <div className="text-slate-900 font-semibold truncate">{value}</div>
+                        <div className="text-xs text-muted-foreground mt-0.5">{description}</div>
+                      </div>
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-slate-400 shrink-0 self-center" />
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            {/* Social Media */}
+            <div id="social" className="scroll-mt-24">
+              <div className="mb-8">
+                <h2 className="text-2xl text-gray-900">
+                  Social Media
+                </h2>
+              </div>
+
+              <div className="flex flex-col items-stretch gap-3 w-72">
+                {socialLinks.map(({ label, href, icon: Icon, iconColor, borderClass, hoverClass }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`inline-flex items-center justify-between px-4 py-2.5 rounded-md border bg-white shadow-sm transition-all text-sm font-medium text-slate-700 ${borderClass} ${hoverClass}`}
+                  >
+                    <span className="inline-flex items-center gap-3">
+                      <Icon className={`h-4 w-4 shrink-0 ${iconColor}`} />
+                      <span>{label}</span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-slate-400 shrink-0" />
+                  </a>
+                ))}
+              </div>
+            </div>
+
           </div>
         </div>
       </section>
 
-      {/* Contact info cards */}
-      <section className="relative py-14 px-4">
-        <div className="container mx-auto max-w-6xl space-y-16">
-
-          {/* Get in Touch */}
-          <div id="get-in-touch" className="scroll-mt-24">
-            <div className="mb-8">
-              <h2 className="text-2xl text-gray-900">
-                Reach Us Directly
-              </h2>
-              <p className="text-base max-w-3xl">
-                Choose the contact method that works best for you — email, phone, or visit us in person.
-              </p>
-            </div>
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {contactCards.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <div
-                    key={card.title}
-                    className={`rounded-md border-2 border-gray-300 bg-white p-4 shadow-brand hover:shadow-brand-lg transition-all duration-300 ${card.hoverBorder}`}
-                  >
-                    <div className="flex items-start gap-2.5">
-                      <CheckCircle2 className={`h-4 w-4 shrink-0 mt-0.5 ${card.iconColor}`} />
-                      <div className="min-w-0">
-                        <h3 className="text-base mb-1">{card.title}</h3>
-                        <p className="text-sm mb-2.5">{card.description}</p>
-                        {card.href ? (
-                          <a href={card.href}>
-                            <Button
-                              variant="ghost"
-                              size="default"
-                              className={`rounded-md font-semibold transition-all hover:opacity-90 flex items-center gap-2 ${
-                                card.iconColor === "text-brand-blue"   ? "bg-brand-blue text-white" :
-                                card.iconColor === "text-brand-teal"   ? "bg-brand-teal text-white" :
-                                card.iconColor === "text-brand-violet" ? "bg-brand-violet text-white" : "bg-brand-blue text-white"
-                              }`}
-                            >
-                              <card.icon className="h-3.5 w-3.5 shrink-0" />
-                              {card.value}
-                            </Button>
-                          </a>
-                        ) : (
-                          <p className={`text-sm font-medium ${card.iconColor}`}>{card.value}</p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+      {/* CTA Section */}
+      <section className="relative pt-0 py-14 overflow-hidden border-t border-gray-100">
+        <div className="container mx-auto px-4 relative z-10 text-center max-w-3xl">
+          <h2 className="text-2xl text-gray-900 mb-4">
+            Ready to get started?
+          </h2>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Link href="/register">
+              <Button size="sm" className="rounded-md font-semibold bg-brand-blue hover:bg-brand-blue-dark text-white shadow-brand group">
+                Start Free Trial
+                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </Button>
+            </Link>
+            <Link href="/pricing">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="rounded-md font-semibold bg-white text-brand-blue border-2 border-brand-blue/30 hover:bg-brand-blue/5"
+              >
+                View Plans
+              </Button>
+            </Link>
           </div>
-
-          {/* Support options */}
-          <div id="support" className="scroll-mt-24">
-            <div className="mb-8">
-              <h2 className="text-2xl text-gray-900">
-                Multiple Ways to Get Help
-              </h2>
-              <p className="text-base max-w-3xl">
-                From instant AI chat to dedicated enterprise support — choose the channel that fits your needs.
-              </p>
-            </div>
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-2 gap-4">
-              {supportOptions.map((option) => {
-                const Icon = option.icon;
-                const content = (
-                  <div className="rounded-md border-2 border-gray-300 bg-white p-4 shadow-brand hover:shadow-brand-lg transition-shadow h-full">
-                    <div className="flex items-start gap-2.5">
-                      <div className={`inline-flex items-center justify-center w-8 h-8 rounded-full shrink-0 ${option.badgeClass} border-2 ${option.badgeClass.replace("bg-", "border-").replace("/5", "/30")}`}>
-                        <Icon className={`h-3.5 w-3.5 ${option.iconColor}`} />
-                      </div>
-                      <div>
-                        <h3 className="text-base mb-1">{option.title}</h3>
-                        <p className="text-sm mb-2.5">{option.description}</p>
-                        <ul className="space-y-1">
-                          {option.details.map((d) => (
-                            <li key={d} className="flex items-center gap-1.5">
-                              <CheckCircle2 className={`h-3.5 w-3.5 shrink-0 ${option.iconColor}`} />
-                              <span className="text-sm">{d}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
-                );
-
-                return option.href ? (
-                  <Link key={option.title} href={option.href} className="block">
-                    {content}
-                  </Link>
-                ) : (
-                  <div key={option.title}>{content}</div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Social Media */}
-          <div id="social" className="scroll-mt-24">
-            <div className="mb-8">
-              <h2 className="text-2xl text-gray-900">
-                Follow & Connect
-              </h2>
-              <p className="text-base max-w-3xl">
-                Stay up to date with the latest news, product updates, and insights.
-              </p>
-            </div>
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-2 gap-4">
-              {socialLinks.map(({ label, href, icon: Icon, action, buttonClass, bg, border, color, hoverBorder }) => (
-                <div
-                  key={label}
-                  className={`rounded-md border-2 border-gray-300 bg-white p-4 shadow-brand hover:shadow-brand-lg transition-all duration-300 ${hoverBorder}`}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className={`w-8 h-8 rounded-full ${bg} border-2 ${border} flex items-center justify-center shrink-0`}>
-                        <Icon className={`h-3.5 w-3.5 ${color}`} />
-                      </div>
-                      <p className="text-base">{label}</p>
-                    </div>
-                    <a href={href} target="_blank" rel="noopener noreferrer" className="shrink-0">
-                      <Button
-                        variant="ghost"
-                        size="default"
-                        className={`rounded-md font-semibold transition-all hover:opacity-90 flex items-center gap-2 ${buttonClass}`}
-                      >
-                        {action}
-                        <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-                      </Button>
-                    </a>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
         </div>
       </section>
 

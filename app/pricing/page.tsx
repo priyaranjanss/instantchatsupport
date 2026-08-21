@@ -22,39 +22,19 @@ export default function PricingPage() {
     <div className="min-h-screen flex flex-col bg-background overflow-x-clip">
       <PublicHeader />
 
-      <section className="relative section-zone-pricing py-14 overflow-hidden scroll-mt-24">
-        <SectionAmbientGlow primary="bg-brand-orange/12" secondary="bg-brand-amber/10" />
-        <div className="container mx-auto px-4 relative z-10 text-center max-w-6xl">
-          <div
-            className={`transition-all duration-700 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}
-          >
-            <h1 className="text-[38px] mb-5">
-              Simple pricing that scales with you
-            </h1>
-            <p className="text-base max-w-5xl mx-auto">
-              Start with the essentials or unlock advanced AI support, analytics, and integrations.
-              Every plan includes core chatbot features with clear usage limits.
-            </p>
-          </div>
-        </div>
-      </section>
+      <div className="py-12">
+        <PricingPlans
+          showSectionHeader={false}
+          embedded
+          className="pb-2 md:pb-4"
+        />
+      </div>
 
-      <PricingPlans
-        showSectionHeader={false}
-        embedded
-        className="pb-2 md:pb-4"
-      />
-
-      <section className="relative section-zone-blue py-14 overflow-hidden">
-        <SectionAmbientGlow primary="bg-brand-blue/10" secondary="bg-brand-cyan/10" />
+      <section className="relative pt-0 py-14 overflow-hidden">
         <div className="container mx-auto px-4 relative z-10 text-center max-w-3xl">
           <h2 className="text-2xl text-gray-900 mb-4">
             Not sure which plan fits?
           </h2>
-          <p className="text-base mb-8">
-            Our team can help you choose the right tier for your chat volume, team size, and
-            integration needs.
-          </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link href="/register">
             <Button size="sm" className="rounded-md font-semibold bg-brand-blue hover:bg-brand-blue-dark text-white shadow-brand group">

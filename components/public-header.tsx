@@ -22,6 +22,7 @@ export default function PublicHeader() {
   const logoUrl = siteConfig.logoUrl;
 
   const navItems = [
+    { href: "/", label: "Home" },
     { href: "/features", label: "Features" },
     { href: "/how-it-works", label: "How It Works" },
     { href: "/use-cases", label: "Use Cases" },

@@ -50,6 +50,11 @@ export default function PricingPlans({
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [pricingPlans, setPricingPlans] = useState<Record<string, any> | null>(null);
   const [trialSettings, setTrialSettings] = useState({ enabled: true, days: 14 });
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    setIsVisible(true);
+  }, []);
 
   useEffect(() => {
     const fetchPricing = async () => {
@@ -127,7 +132,7 @@ export default function PricingPlans({
       id={id}
       className={cn(
         embedded
-          ? "relative scroll-mt-24 pt-2 md:pt-4"
+          ? "relative scroll-mt-24"
           : "section-zone-pricing landing-section scroll-mt-24",
         className
       )}
@@ -135,7 +140,7 @@ export default function PricingPlans({
       {!embedded && (
         <SectionAmbientGlow primary="bg-brand-blue/10" secondary="bg-brand-cyan/10" />
       )}
-      <div className="container mx-auto px-4 relative z-10 w-full">
+      <div className="container mx-auto px-4 relative z-10 w-full max-w-7xl">
         {showSectionHeader ? (
           <div className="w-full mb-8 md:mb-10 max-w-7xl mx-auto">
             <div className="mb-2.5">
@@ -159,7 +164,14 @@ export default function PricingPlans({
             </div>
           </div>
         ) : (
-          <div className="flex justify-end mb-8 md:mb-10 max-w-7xl mx-auto">
+          <div className="flex flex-nowrap items-center justify-between gap-4 mb-8 md:mb-10 max-w-7xl mx-auto">
+            <div
+              className={`transition-all duration-700 ${isVisible ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-8"}`}
+            >
+              <h2 className="text-[30px] font-semibold text-gray-900 whitespace-nowrap">
+                Simple pricing that scales with you
+              </h2>
+            </div>
             {billingSwitch}
           </div>
         )}

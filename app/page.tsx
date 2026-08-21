@@ -172,23 +172,22 @@ export default function HomePage() {
               <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto">
                 <Link href={heroContent?.ctaPrimary?.url || "/register"} className="w-full sm:w-auto">
                   <Button
-                    variant="ghost"
                     size="default"
-                    className="w-full sm:w-auto rounded-md font-semibold transition-all hover:bg-transparent hover:opacity-95 bg-gradient-to-r from-brand-cyan-dark to-brand-blue-dark text-white shadow-brand-glow group"
+                    className="w-full sm:w-auto rounded-md font-semibold bg-brand-blue hover:bg-brand-blue-dark text-white shadow-brand-glow group transition-all"
                   >
                     {heroContent?.ctaPrimary?.text || "Start Free Trial"}
                     <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 </Link>
                 <Link href="/login" className="w-full sm:w-auto">
-                  <Button
-                    variant="ghost"
-                    size="default"
-                    className="w-full sm:w-auto rounded-md font-medium bg-white text-brand-blue border-2 border-brand-blue/30 transition-all hover:bg-brand-blue/10 hover:border-brand-blue/70 hover:text-brand-blue"
-                  >
-                    Try Demo Mode
-                    <Play className="ml-2 h-4 w-4 fill-current" />
-                  </Button>
+                <Button
+                  variant="ghost"
+                  size="default"
+                  className="w-full sm:w-auto rounded-md font-semibold bg-white text-brand-blue border-2 border-brand-blue/30 hover:bg-brand-blue/5 transition-all"
+                >
+                  Try Demo Mode
+                  <Play className="ml-2 h-4 w-4 fill-current" />
+                </Button>
                 </Link>
               </div>
 
