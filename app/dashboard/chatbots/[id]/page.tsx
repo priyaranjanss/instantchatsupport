@@ -8,8 +8,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Code, Save, Eye, Palette, Type, Layout, MessageSquare, Download, Package, Ticket } from "lucide-react";
-import { DEFAULT_CHATBOT_APPEARANCE, DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib/chatbot-defaults";
+import { Code, Save, Eye, MessageSquare, Download, Package } from "lucide-react";
 
 export default function ChatbotSettingsPage() {
   const params = useParams();
@@ -22,11 +21,7 @@ export default function ChatbotSettingsPage() {
   const [knowledgeEntries, setKnowledgeEntries] = useState<any[]>([]);
   const [newKnowledge, setNewKnowledge] = useState({ title: '', content: '', category: '' });
   const [editingKnowledge, setEditingKnowledge] = useState<any>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
   const [appBaseUrl, setAppBaseUrl] = useState<string>('');
-
-  // Appearance settings
-  const [appearance, setAppearance] = useState<Record<string, string | number>>({ ...DEFAULT_CHATBOT_APPEARANCE });
 
   useEffect(() => {
     fetchChatbot();
@@ -72,21 +67,6 @@ export default function ChatbotSettingsPage() {
         mode: data.mode || 'auto',
         responseStyle: data.responseStyle || 'balanced',
       });
-
-      // Load appearance settings
-      if (data.appearanceSettings) {
-        setAppearance({
-          ...appearance,
-          ...data.appearanceSettings,
-        });
-      } else {
-        // Initialize with chatbot defaults
-        setAppearance({
-          ...appearance,
-          primaryColor: data.primaryColor || DEFAULT_CHATBOT_PRIMARY_COLOR,
-          position: data.position || 'bottom-right',
-        });
-      }
     } catch (error) {
       console.error("Chatbot fetch error:", error);
       // Redirect silently
@@ -199,9 +179,6 @@ export default function ChatbotSettingsPage() {
         },
         body: JSON.stringify({
           ...chatbot,
-          appearanceSettings: appearance,
-          primaryColor: appearance.primaryColor,
-          position: appearance.position,
           storeConnectorEnabled: !!chatbot.storeConnectorEnabled,
           storeBaseUrl: chatbot.storeBaseUrl || null,
           storeApiUsername: chatbot.storeApiUsername || null,
@@ -247,26 +224,13 @@ export default function ChatbotSettingsPage() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout
+      title={`Chatbot: ${chatbot?.name || ""}`}
+      description="Manage and customize your chatbot settings"
+    >
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex-1 min-w-0">
-            <h1 className="text-lg text-primary">
-              {chatbot.name}
-            </h1>
-            <p className="text-muted-foreground mt-1 sm:mt-2 text-sm sm:text-base lg:text-lg">
-              Manage and customize your chatbot settings
-            </p>
-          </div>
           <div className="flex items-center gap-2">
-            <Button
-              onClick={() => router.push(`/dashboard/chatbots/${chatbotId}/tickets`)}
-              variant="outline"
-              className="font-semibold"
-            >
-              <Ticket className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
-              Support Tickets
-            </Button>
             <Button onClick={handleSave} disabled={saving} className="font-semibold shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all whitespace-nowrap">
               <Save className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
               {saving ? "Saving..." : "Save"}
@@ -274,27 +238,23 @@ export default function ChatbotSettingsPage() {
           </div>
         </div>
 
-        <Tabs defaultValue="general" className="space-y-4">
-          <div className="w-full overflow-x-auto pb-1">
-            <TabsList className="inline-flex w-auto min-w-full sm:grid sm:w-full sm:grid-cols-6 h-auto">
-              <TabsTrigger value="general" className="whitespace-nowrap text-xs sm:text-sm">General</TabsTrigger>
-              <TabsTrigger value="appearance" className="whitespace-nowrap text-xs sm:text-sm">Appearance</TabsTrigger>
-              <TabsTrigger value="ai" className="whitespace-nowrap text-xs sm:text-sm">AI Settings</TabsTrigger>
-              <TabsTrigger value="training" className="whitespace-nowrap text-xs sm:text-sm">Training</TabsTrigger>
-              <TabsTrigger value="integrations" className="whitespace-nowrap text-xs sm:text-sm">Integrations</TabsTrigger>
-              <TabsTrigger value="embed" className="whitespace-nowrap text-xs sm:text-sm">Widget</TabsTrigger>
-            </TabsList>
-          </div>
-
-          <TabsContent value="general" className="space-y-4">
-            <section className="space-y-4 border-b border-gray-200 pb-6">
-              <div>
-                <h2 className="text-sm font-semibold">General Settings</h2>
-                <p className="text-sm text-muted-foreground">
-                  Configure your chatbot's basic settings
-                </p>
-              </div>
-              <div className="space-y-4">
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="space-y-4">
+            <Tabs defaultValue="general">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="general" className="flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                  General
+                </TabsTrigger>
+                <TabsTrigger value="training" className="flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                  Training
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="general">
+                <section className="space-y-4">
+                  <div>
+                    <h2 className="text-sm font-semibold">General Settings</h2>
+                    <p className="text-sm text-muted-foreground">Configure your chatbot's basic settings</p>
+                  </div>
                 <div className="space-y-2">
                   <Label htmlFor="name">Chatbot Name</Label>
                   <Input
@@ -342,527 +302,14 @@ export default function ChatbotSettingsPage() {
                   />
                   <Label htmlFor="active">Chatbot Active</Label>
                 </div>
-              </div>
-            </section>
-          </TabsContent>
-
-          <TabsContent value="appearance" className="space-y-4">
-            {/* Settings Panel */}
-            <div className="space-y-4">
-              {/* Colors */}
-              <section className="space-y-4 border-b border-gray-200 pb-6">
-                <h2 className="text-sm font-semibold flex items-center gap-2">
-                  <Palette className="h-5 w-5" />
-                  Colors
-                </h2>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Primary Color</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        type="color"
-                        value={appearance.primaryColor}
-                        onChange={(e) => setAppearance({ ...appearance, primaryColor: e.target.value })}
-                        className="w-16 h-10"
-                      />
-                      <Input
-                        type="text"
-                        value={appearance.primaryColor}
-                        onChange={(e) => setAppearance({ ...appearance, primaryColor: e.target.value })}
-                        className="flex-1"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Secondary Color</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        type="color"
-                        value={appearance.secondaryColor}
-                        onChange={(e) => setAppearance({ ...appearance, secondaryColor: e.target.value })}
-                        className="w-16 h-10"
-                      />
-                      <Input
-                        type="text"
-                        value={appearance.secondaryColor}
-                        onChange={(e) => setAppearance({ ...appearance, secondaryColor: e.target.value })}
-                        className="flex-1"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Background</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        type="color"
-                        value={appearance.backgroundColor}
-                        onChange={(e) => setAppearance({ ...appearance, backgroundColor: e.target.value })}
-                        className="w-16 h-10"
-                      />
-                      <Input
-                        type="text"
-                        value={appearance.backgroundColor}
-                        onChange={(e) => setAppearance({ ...appearance, backgroundColor: e.target.value })}
-                        className="flex-1"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Text Color</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        type="color"
-                        value={appearance.textColor}
-                        onChange={(e) => setAppearance({ ...appearance, textColor: e.target.value })}
-                        className="w-16 h-10"
-                      />
-                      <Input
-                        type="text"
-                        value={appearance.textColor}
-                        onChange={(e) => setAppearance({ ...appearance, textColor: e.target.value })}
-                        className="flex-1"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              {/* Header Colors */}
-              <section className="space-y-4 border-b border-gray-200 pb-6">
-                <h2 className="text-sm font-semibold flex items-center gap-2">
-                  <Layout className="h-5 w-5" />
-                  Header Colors
-                </h2>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Header Background</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        type="color"
-                        value={appearance.headerColor}
-                        onChange={(e) => setAppearance({ ...appearance, headerColor: e.target.value })}
-                        className="w-16 h-10"
-                      />
-                      <Input
-                        type="text"
-                        value={appearance.headerColor}
-                        onChange={(e) => setAppearance({ ...appearance, headerColor: e.target.value })}
-                        className="flex-1"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Header Text</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        type="color"
-                        value={appearance.headerTextColor}
-                        onChange={(e) => setAppearance({ ...appearance, headerTextColor: e.target.value })}
-                        className="w-16 h-10"
-                      />
-                      <Input
-                        type="text"
-                        value={appearance.headerTextColor}
-                        onChange={(e) => setAppearance({ ...appearance, headerTextColor: e.target.value })}
-                        className="flex-1"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              {/* Message Colors */}
-              <section className="space-y-4 border-b border-gray-200 pb-6">
-                <h2 className="text-sm font-semibold flex items-center gap-2">
-                  <MessageSquare className="h-5 w-5" />
-                  Message Colors
-                </h2>
-                <div className="space-y-4">
+                </section>
+              </TabsContent>
+              <TabsContent value="training">
+                <section className="space-y-4">
                   <div>
-                    <Label className="mb-2 block">User Messages</Label>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label className="text-xs">Background</Label>
-                        <div className="flex gap-2">
-                          <Input
-                            type="color"
-                            value={appearance.messageUserBg}
-                            onChange={(e) => setAppearance({ ...appearance, messageUserBg: e.target.value })}
-                            className="w-16 h-10"
-                          />
-                          <Input
-                            type="text"
-                            value={appearance.messageUserBg}
-                            onChange={(e) => setAppearance({ ...appearance, messageUserBg: e.target.value })}
-                            className="flex-1"
-                          />
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label className="text-xs">Text</Label>
-                        <div className="flex gap-2">
-                          <Input
-                            type="color"
-                            value={appearance.messageUserText}
-                            onChange={(e) => setAppearance({ ...appearance, messageUserText: e.target.value })}
-                            className="w-16 h-10"
-                          />
-                          <Input
-                            type="text"
-                            value={appearance.messageUserText}
-                            onChange={(e) => setAppearance({ ...appearance, messageUserText: e.target.value })}
-                            className="flex-1"
-                          />
-                        </div>
-                      </div>
-                    </div>
+                    <h2 className="text-sm font-semibold">Knowledge Base</h2>
+                    <p className="text-sm text-muted-foreground">Manage training data and knowledge for your chatbot</p>
                   </div>
-                  <div>
-                    <Label className="mb-2 block">Bot Messages</Label>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label className="text-xs">Background</Label>
-                        <div className="flex gap-2">
-                          <Input
-                            type="color"
-                            value={appearance.messageBotBg}
-                            onChange={(e) => setAppearance({ ...appearance, messageBotBg: e.target.value })}
-                            className="w-16 h-10"
-                          />
-                          <Input
-                            type="text"
-                            value={appearance.messageBotBg}
-                            onChange={(e) => setAppearance({ ...appearance, messageBotBg: e.target.value })}
-                            className="flex-1"
-                          />
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label className="text-xs">Text</Label>
-                        <div className="flex gap-2">
-                          <Input
-                            type="color"
-                            value={appearance.messageBotText}
-                            onChange={(e) => setAppearance({ ...appearance, messageBotText: e.target.value })}
-                            className="w-16 h-10"
-                          />
-                          <Input
-                            type="text"
-                            value={appearance.messageBotText}
-                            onChange={(e) => setAppearance({ ...appearance, messageBotText: e.target.value })}
-                            className="flex-1"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              {/* Input Area */}
-              <section className="space-y-4 border-b border-gray-200 pb-6">
-                <h2 className="text-sm font-semibold">Input Area</h2>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Background</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        type="color"
-                        value={appearance.inputBg}
-                        onChange={(e) => setAppearance({ ...appearance, inputBg: e.target.value })}
-                        className="w-16 h-10"
-                      />
-                      <Input
-                        type="text"
-                        value={appearance.inputBg}
-                        onChange={(e) => setAppearance({ ...appearance, inputBg: e.target.value })}
-                        className="flex-1"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Border Color</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        type="color"
-                        value={appearance.inputBorder}
-                        onChange={(e) => setAppearance({ ...appearance, inputBorder: e.target.value })}
-                        className="w-16 h-10"
-                      />
-                      <Input
-                        type="text"
-                        value={appearance.inputBorder}
-                        onChange={(e) => setAppearance({ ...appearance, inputBorder: e.target.value })}
-                        className="flex-1"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              {/* Typography & Styling */}
-              <section className="space-y-4 border-b border-gray-200 pb-6">
-                <h2 className="text-sm font-semibold flex items-center gap-2">
-                  <Type className="h-5 w-5" />
-                  Typography & Styling
-                </h2>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Font Family</Label>
-                    <select
-                      value={appearance.fontFamily}
-                      onChange={(e) => setAppearance({ ...appearance, fontFamily: e.target.value })}
-                      className="w-full h-10 px-3 rounded-md border border-input bg-background"
-                    >
-                      <option value="Inter">Inter</option>
-                      <option value="Roboto">Roboto</option>
-                      <option value="Open Sans">Open Sans</option>
-                      <option value="Poppins">Poppins</option>
-                      <option value="Montserrat">Montserrat</option>
-                      <option value="Lato">Lato</option>
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Font Size: {appearance.fontSize}px</Label>
-                    <input
-                      type="range"
-                      min="12"
-                      max="18"
-                      value={appearance.fontSize}
-                      onChange={(e) => setAppearance({ ...appearance, fontSize: parseInt(e.target.value) })}
-                      className="w-full"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Button Radius: {appearance.buttonRadius}px</Label>
-                    <input
-                      type="range"
-                      min="0"
-                      max="30"
-                      value={appearance.buttonRadius}
-                      onChange={(e) => setAppearance({ ...appearance, buttonRadius: parseInt(e.target.value) })}
-                      className="w-full"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Message Radius: {appearance.messageRadius}px</Label>
-                    <input
-                      type="range"
-                      min="0"
-                      max="30"
-                      value={appearance.messageRadius}
-                      onChange={(e) => setAppearance({ ...appearance, messageRadius: parseInt(e.target.value) })}
-                      className="w-full"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Widget Radius: {appearance.widgetRadius}px</Label>
-                    <input
-                      type="range"
-                      min="0"
-                      max="30"
-                      value={appearance.widgetRadius}
-                      onChange={(e) => setAppearance({ ...appearance, widgetRadius: parseInt(e.target.value) })}
-                      className="w-full"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Shadow Intensity: {Math.round(Number(appearance.shadowIntensity) * 100)}%</Label>
-                    <input
-                      type="range"
-                      min="0"
-                      max="50"
-                      value={Number(appearance.shadowIntensity) * 100}
-                      onChange={(e) => setAppearance({ ...appearance, shadowIntensity: parseInt(e.target.value) / 100 })}
-                      className="w-full"
-                    />
-                  </div>
-                </div>
-              </section>
-
-              {/* Position & Behavior */}
-              <section className="space-y-4 border-b border-gray-200 pb-6">
-                <h2 className="text-sm font-semibold">Position & Behavior</h2>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Widget Position</Label>
-                    <select
-                      value={appearance.position}
-                      onChange={(e) => setAppearance({ ...appearance, position: e.target.value })}
-                      className="w-full h-10 px-3 rounded-md border border-input bg-background"
-                    >
-                      <option value="bottom-right">Bottom Right</option>
-                      <option value="bottom-left">Bottom Left</option>
-                      <option value="top-right">Top Right</option>
-                      <option value="top-left">Top Left</option>
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Button Style</Label>
-                    <select
-                      value={appearance.buttonStyle}
-                      onChange={(e) => setAppearance({ ...appearance, buttonStyle: e.target.value })}
-                      className="w-full h-10 px-3 rounded-md border border-input bg-background"
-                    >
-                      <option value="gradient">Gradient</option>
-                      <option value="solid">Solid</option>
-                      <option value="outline">Outline</option>
-                    </select>
-                  </div>
-                </div>
-              </section>
-            </div>
-
-            {/* Preview Toggle Button */}
-            {!previewOpen && (
-              <div className="fixed bottom-6 right-6 z-50">
-                <Button
-                  onClick={() => setPreviewOpen(true)}
-                  className="shadow-lg"
-                  size="lg"
-                >
-                  <Eye className="h-4 w-4 mr-2" />
-                  Show Live Preview
-                </Button>
-              </div>
-            )}
-
-            {/* Fixed Preview Widget - Bottom Right */}
-            {previewOpen && (
-              <div className="fixed bottom-6 right-6 z-50 w-[400px] h-[600px] shadow-2xl border-2 border-gray-300 rounded-lg overflow-hidden bg-gray-100" style={{ maxWidth: 'calc(100vw - 48px)' }}>
-                <div className="absolute top-2 left-2 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-lg shadow-md flex items-center justify-between gap-2 text-xs font-semibold z-10 w-[calc(100%-16px)]">
-                  <div className="flex items-center gap-2">
-                    <Eye className="h-3 w-3" />
-                    Live Preview
-                  </div>
-                  <button
-                    onClick={() => setPreviewOpen(false)}
-                    className="hover:bg-gray-200 rounded-full p-1 transition-colors"
-                    aria-label="Close preview"
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <line x1="18" y1="6" x2="6" y2="18"></line>
-                      <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                  </button>
-                </div>
-                <iframe
-                  key={JSON.stringify(appearance)}
-                  id="widget-preview-iframe"
-                  src={`/widget-preview?chatbotId=${chatbotId}&settings=${encodeURIComponent(JSON.stringify(appearance))}`}
-                  className="w-full h-full border-0"
-                  style={{ pointerEvents: 'auto' }}
-                  title="Widget Preview"
-                />
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="ai" className="space-y-4">
-            <section className="space-y-4 border-b border-gray-200 pb-6">
-              <div>
-                <h2 className="text-sm font-semibold">AI Settings</h2>
-                <p className="text-sm text-muted-foreground">
-                  Configure artificial intelligence settings
-                </p>
-              </div>
-              <div className="space-y-4">
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="aiEnabled"
-                    checked={chatbot.aiEnabled}
-                    onChange={(e) =>
-                      setChatbot({ ...chatbot, aiEnabled: e.target.checked })
-                    }
-                    className="h-4 w-4"
-                  />
-                  <Label htmlFor="aiEnabled">AI Enabled</Label>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="model">AI Model</Label>
-                  <select
-                    id="model"
-                    value={chatbot.aiModel}
-                    onChange={(e) =>
-                      setChatbot({ ...chatbot, aiModel: e.target.value })
-                    }
-                    className="w-full h-10 px-3 rounded-md border border-input bg-background"
-                  >
-                    <option value="openai/gpt-oss-120b">GPT-OSS 120B (Groq)</option>
-                    <option value="openai/gpt-oss-20b">GPT-OSS 20B (Groq)</option>
-                    <option value="qwen/qwen3.6-27b">Qwen 3.6 27B (Groq)</option>
-                  </select>
-                </div>
-
-                <div className="space-y-3">
-                  <Label>Response Style</Label>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div
-                      className={`cursor-pointer border rounded-lg p-3 transition-all ${chatbot.responseStyle === 'strict'
-                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 ring-1 ring-blue-500'
-                        : 'hover:border-gray-400'
-                        }`}
-                      onClick={() => setChatbot({ ...chatbot, responseStyle: 'strict' })}
-                    >
-                      <div className="font-medium text-sm mb-1">Strict</div>
-                      <div className="text-xs text-muted-foreground">
-                        Uses ONLY the knowledge base. Says "I don't know" if no info is found.
-                      </div>
-                    </div>
-
-                    <div
-                      className={`cursor-pointer border rounded-lg p-3 transition-all ${chatbot.responseStyle === 'balanced'
-                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 ring-1 ring-blue-500'
-                        : 'hover:border-gray-400'
-                        }`}
-                      onClick={() => setChatbot({ ...chatbot, responseStyle: 'balanced' })}
-                    >
-                      <div className="font-medium text-sm mb-1">Balanced</div>
-                      <div className="text-xs text-muted-foreground">
-                        Prioritizes knowledge base but can chat about general topics. (Recommended)
-                      </div>
-                    </div>
-
-                    <div
-                      className={`cursor-pointer border rounded-lg p-3 transition-all ${chatbot.responseStyle === 'creative'
-                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 ring-1 ring-blue-500'
-                        : 'hover:border-gray-400'
-                        }`}
-                      onClick={() => setChatbot({ ...chatbot, responseStyle: 'creative' })}
-                    >
-                      <div className="font-medium text-sm mb-1">Creative</div>
-                      <div className="text-xs text-muted-foreground">
-                        Uses knowledge flexibly, adds commentary, and chats creatively.
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="instructions">AI Instructions</Label>
-                  <textarea
-                    id="instructions"
-                    value={chatbot.aiInstructions}
-                    onChange={(e) =>
-                      setChatbot({ ...chatbot, aiInstructions: e.target.value })
-                    }
-                    className="w-full min-h-[120px] px-3 py-2 rounded-md border border-input bg-background"
-                    placeholder="Describe how the AI should behave..."
-                  />
-                </div>
-              </div>
-            </section>
-          </TabsContent>
-
-          <TabsContent value="training" className="space-y-4">
-            <section className="space-y-4 border-b border-gray-200 pb-6">
-              <div>
-                <h2 className="text-sm font-semibold">Knowledge Base</h2>
-                <p className="text-sm text-muted-foreground">
-                  Train your chatbot with custom knowledge
-                </p>
-              </div>
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="kb-title">Entry Title</Label>
@@ -1002,22 +449,123 @@ export default function ChatbotSettingsPage() {
                   💡 Tip: The more specific information you provide, the better your chatbot will respond to customer questions.
                 </div>
               </div>
-            </section>
+                </section>
+              </TabsContent>
+            </Tabs>
+          </div>
+          <div className="space-y-4">
+            <Tabs defaultValue="ai">
+<TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="ai" className="flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                  AI Settings
+                </TabsTrigger>
+                <TabsTrigger value="integration" className="flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                  Integration
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="ai">
+                <section className="space-y-4">
+                  <div>
+                    <h2 className="text-sm font-semibold">AI Settings</h2>
+                    <p className="text-sm text-muted-foreground">Configure artificial intelligence settings</p>
+                  </div>
+              <div className="space-y-4">
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    id="aiEnabled"
+                    checked={chatbot.aiEnabled}
+                    onChange={(e) =>
+                      setChatbot({ ...chatbot, aiEnabled: e.target.checked })
+                    }
+                    className="h-4 w-4"
+                  />
+                  <Label htmlFor="aiEnabled">AI Enabled</Label>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="model">AI Model</Label>
+                  <select
+                    id="model"
+                    value={chatbot.aiModel}
+                    onChange={(e) =>
+                      setChatbot({ ...chatbot, aiModel: e.target.value })
+                    }
+                    className="w-full h-10 px-3 rounded-md border border-input bg-background"
+                  >
+                    <option value="openai/gpt-oss-120b">GPT-OSS 120B (Groq)</option>
+                    <option value="openai/gpt-oss-20b">GPT-OSS 20B (Groq)</option>
+                    <option value="qwen/qwen3.6-27b">Qwen 3.6 27B (Groq)</option>
+                  </select>
+                </div>
 
-          </TabsContent>
+                <div className="space-y-3">
+                  <Label>Response Style</Label>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div
+                      className={`cursor-pointer border rounded-lg p-3 transition-all ${chatbot.responseStyle === 'strict'
+                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 ring-1 ring-blue-500'
+                        : 'hover:border-gray-400'
+                        }`}
+                      onClick={() => setChatbot({ ...chatbot, responseStyle: 'strict' })}
+                    >
+                      <div className="font-medium text-sm mb-1">Strict</div>
+                      <div className="text-xs text-muted-foreground">
+                        Uses ONLY the knowledge base. Says "I don't know" if no info is found.
+                      </div>
+                    </div>
 
-          <TabsContent value="integrations" className="space-y-4">
-            <section className="space-y-4 border-b border-gray-200 pb-6">
-              <div>
-                <h2 className="text-sm font-semibold flex items-center gap-2">
-                  <Package className="h-5 w-5" />
-                  Optional Store Connector
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  Optional. Most chatbots should rely on the Training / Knowledge Base tab.
-                  Enable this only if you want the bot to look up products or orders from your store API.
-                </p>
+                    <div
+                      className={`cursor-pointer border rounded-lg p-3 transition-all ${chatbot.responseStyle === 'balanced'
+                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 ring-1 ring-blue-500'
+                        : 'hover:border-gray-400'
+                        }`}
+                      onClick={() => setChatbot({ ...chatbot, responseStyle: 'balanced' })}
+                    >
+                      <div className="font-medium text-sm mb-1">Balanced</div>
+                      <div className="text-xs text-muted-foreground">
+                        Prioritizes knowledge base but can chat about general topics. (Recommended)
+                      </div>
+                    </div>
+
+                    <div
+                      className={`cursor-pointer border rounded-lg p-3 transition-all ${chatbot.responseStyle === 'creative'
+                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 ring-1 ring-blue-500'
+                        : 'hover:border-gray-400'
+                        }`}
+                      onClick={() => setChatbot({ ...chatbot, responseStyle: 'creative' })}
+                    >
+                      <div className="font-medium text-sm mb-1">Creative</div>
+                      <div className="text-xs text-muted-foreground">
+                        Uses knowledge flexibly, adds commentary, and chats creatively.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="instructions">AI Instructions</Label>
+                  <textarea
+                    id="instructions"
+                    value={chatbot.aiInstructions}
+                    onChange={(e) =>
+                      setChatbot({ ...chatbot, aiInstructions: e.target.value })
+                    }
+                    className="w-full min-h-[120px] px-3 py-2 rounded-md border border-input bg-background"
+                    placeholder="Describe how the AI should behave..."
+                  />
+                </div>
               </div>
+                </section>
+              </TabsContent>
+              <TabsContent value="integration">
+                <section className="space-y-4">
+                  <div>
+                    <h2 className="text-sm font-semibold flex items-center gap-2">
+                      <Package className="h-5 w-5" />
+                      Integrations
+                    </h2>
+                    <p className="text-sm text-muted-foreground">Optional. Connect your store and embed the widget</p>
+                  </div>
               <div className="space-y-4">
                 <div className="space-y-2">
                   <div className="flex items-center space-x-2">
@@ -1083,14 +631,15 @@ export default function ChatbotSettingsPage() {
                   </>
                 )}
               </div>
-            </section>
-          </TabsContent>
-
-          <TabsContent value="embed" className="space-y-4">
+                  <div className="border-t border-gray-200 pt-4">
             <Tabs defaultValue="html" className="w-full">
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="html">HTML Integration</TabsTrigger>
-                <TabsTrigger value="wordpress">WordPress Plugin</TabsTrigger>
+                <TabsTrigger value="html" className="flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                  HTML Integration
+                </TabsTrigger>
+                <TabsTrigger value="wordpress" className="flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                  WordPress Plugin
+                </TabsTrigger>
               </TabsList>
 
               <TabsContent value="html" className="space-y-4">
@@ -1202,8 +751,12 @@ export default function ChatbotSettingsPage() {
                 </section>
               </TabsContent>
             </Tabs>
-          </TabsContent>
-        </Tabs>
+                  </div>
+                </section>
+              </TabsContent>
+            </Tabs>
+          </div>
+          </div>
       </div>
     </DashboardLayout>
   );

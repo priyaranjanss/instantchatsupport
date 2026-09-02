@@ -4,17 +4,18 @@ import { requireAuth } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
 import { handleOptionsWithChatbot, handleCorsWithChatbot } from "@/lib/cors";
 import { mergeDomains } from "@/lib/utils";
+import { DEFAULT_CHATBOT_APPEARANCE, DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib/chatbot-defaults";
 
 const DASHBOARD_FIELDS = [
-  "id", "name", "websiteUrl", "welcomeMessage", "primaryColor", "position", "aiEnabled",
-  "aiModel", "aiInstructions", "mode", "isActive", "domains", "appearanceSettings",
+  "id", "name", "websiteUrl", "welcomeMessage", "aiEnabled",
+  "aiModel", "aiInstructions", "mode", "isActive", "domains",
   "createdAt", "updatedAt",
 ] as const;
 
 // Public widget config — knowledge base only (no store-platform flags, no timestamps)
 const WIDGET_FIELDS = [
-  "id", "name", "welcomeMessage", "primaryColor", "position", "aiEnabled", "aiModel",
-  "aiInstructions", "mode", "isActive", "domains", "appearanceSettings",
+  "id", "name", "welcomeMessage", "aiEnabled", "aiModel",
+  "aiInstructions", "mode", "isActive", "domains",
 ] as const;
 
 /** Copies only the whitelisted fields, preserving their declared key order. */
@@ -50,11 +51,10 @@ export async function GET(
         const chatbot = await prisma.chatbot.findFirst({
           where: { id, userId: user.userId },
           select: {
-            id: true, name: true, websiteUrl: true, welcomeMessage: true, primaryColor: true,
-            position: true, aiEnabled: true, aiModel: true, aiInstructions: true, mode: true,
-            isActive: true, domains: true, appearanceSettings: true, woocommerceDomain: true,
-            woocommerceUsername: true, woocommerceAppPassword: true, woocommerceEnabled: true,
-            createdAt: true, updatedAt: true,
+            id: true, name: true, websiteUrl: true, welcomeMessage: true, aiEnabled: true,
+            aiModel: true, aiInstructions: true, mode: true, isActive: true, domains: true,
+            woocommerceDomain: true, woocommerceUsername: true, woocommerceAppPassword: true,
+            woocommerceEnabled: true, createdAt: true, updatedAt: true,
           },
         });
 
@@ -65,6 +65,10 @@ export async function GET(
         const { toStoreConnector } = await import("@/lib/store-connector");
         return NextResponse.json({
           ...pick(chatbot, DASHBOARD_FIELDS),
+          // Appearance is defined in code only — no DB involvement
+          primaryColor: DEFAULT_CHATBOT_PRIMARY_COLOR,
+          position: DEFAULT_CHATBOT_APPEARANCE.position,
+          appearanceSettings: DEFAULT_CHATBOT_APPEARANCE,
           ...toStoreConnector(chatbot),
         });
       } catch (authError) {
@@ -88,7 +92,16 @@ export async function GET(
       return handleCorsWithChatbot(jsonError("Chatbot not found", 404), request, id);
     }
 
-    const response = NextResponse.json(pick(chatbot, WIDGET_FIELDS));
+    // Widget config with code-defined appearance (no DB involvement)
+    const widgetConfig = {
+      ...pick(chatbot, WIDGET_FIELDS),
+      // Appearance is defined in code only — always use these defaults
+      primaryColor: DEFAULT_CHATBOT_PRIMARY_COLOR,
+      position: DEFAULT_CHATBOT_APPEARANCE.position,
+      appearanceSettings: DEFAULT_CHATBOT_APPEARANCE,
+    };
+
+    const response = NextResponse.json(widgetConfig);
     return handleCorsWithChatbot(response, request, id);
   } catch (error: any) {
     const response = NextResponse.json(
@@ -125,8 +138,6 @@ export async function PUT(
         name: data.name,
         websiteUrl,
         welcomeMessage: data.welcomeMessage,
-        primaryColor: data.primaryColor,
-        position: data.position,
         aiEnabled: data.aiEnabled,
         aiModel: data.aiModel,
         aiInstructions: data.aiInstructions,
@@ -145,7 +156,6 @@ export async function PUT(
         mode: data.mode,
         domains: mergeDomains(websiteUrl, existingDomains),
         isActive: data.isActive,
-        appearanceSettings: data.appearanceSettings || null,
       },
     });
 

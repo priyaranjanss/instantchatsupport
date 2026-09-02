@@ -453,22 +453,16 @@ export default function AdminNotificationsPage() {
       <SuperAdminPageBody>
         <Tabs defaultValue="send" className="space-y-4">
           {/* Horizontal tabs styled like left sidebar nav */}
-          <TabsList className="grid h-auto w-full grid-cols-2 gap-0.5 rounded-md border border-gray-200 bg-white p-0.5">
-            <TabsTrigger
-              value="send"
-              className="inline-flex w-full items-center justify-center gap-3 rounded-md px-3 py-2.5 text-xs font-medium shadow-none transition-colors text-gray-700 hover:bg-gray-100 hover:text-gray-900 data-[state=active]:bg-none data-[state=active]:bg-brand-blue/10 data-[state=active]:from-transparent data-[state=active]:to-transparent data-[state=active]:text-brand-blue-dark data-[state=active]:shadow-none"
-            >
-              <Send className="h-3.5 w-3.5 shrink-0" />
-              <span>Send Notification</span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="templates"
-              className="inline-flex w-full items-center justify-center gap-3 rounded-md px-3 py-2.5 text-xs font-medium shadow-none transition-colors text-gray-700 hover:bg-gray-100 hover:text-gray-900 data-[state=active]:bg-none data-[state=active]:bg-brand-blue/10 data-[state=active]:from-transparent data-[state=active]:to-transparent data-[state=active]:text-brand-blue-dark data-[state=active]:shadow-none"
-            >
-              <FileText className="h-3.5 w-3.5 shrink-0" />
-              <span>Manage Templates</span>
-            </TabsTrigger>
-          </TabsList>
+<TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="send" className="inline-flex w-full items-center justify-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                <Send className="h-3.5 w-3.5 shrink-0" />
+                <span>Send Notification</span>
+              </TabsTrigger>
+              <TabsTrigger value="templates" className="inline-flex w-full items-center justify-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+                <FileText className="h-3.5 w-3.5 shrink-0" />
+                <span>Manage Templates</span>
+              </TabsTrigger>
+            </TabsList>
 
           {/* Send Notification Tab */}
           <TabsContent value="send" className="space-y-4">

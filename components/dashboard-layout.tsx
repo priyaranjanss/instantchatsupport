@@ -19,7 +19,6 @@ import {
   Gauge,
   Ticket,
   GraduationCap,
-  Palette,
   Zap,
   HelpCircle,
   Menu,
@@ -141,7 +140,6 @@ export default function DashboardLayout({
       items: [
         { href: "/dashboard/chatbots", label: "Chatbots", icon: Bot },
         { href: "/dashboard/training", label: "Knowledge Base", icon: GraduationCap },
-        { href: "/dashboard/customization", label: "Widget", icon: Palette },
       ],
     },
     {
@@ -186,7 +184,6 @@ export default function DashboardLayout({
     "/dashboard/chatbots",
     "/dashboard/chatbot-tickets",
     "/dashboard/training",
-    "/dashboard/customization",
     "/dashboard/conversations",
     "/dashboard/leads",
     "/dashboard/workflows",

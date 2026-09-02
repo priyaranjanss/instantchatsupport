@@ -1114,7 +1114,7 @@ Return ONLY the JSON object, nothing else.`;
           chatbot.woocommerceEnabled,
           groq, // Pass Groq instance for keyword extraction
           chatbot.aiModel, // Pass chatbot's AI model
-          genAI, // Pass Gemini instance for keyword extraction
+          undefined, // Gemini instance (not used by stub)
           validHistory // Pass conversation history for context
         );
         productContext = typeof productResult === 'string' ? productResult : productResult.context;

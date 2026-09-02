@@ -52,13 +52,14 @@ export async function POST(request: NextRequest) {
         name: data.name,
         websiteUrl,
         welcomeMessage: data.welcomeMessage || "Hello! How can I help you?",
-        primaryColor: data.primaryColor || DEFAULT_CHATBOT_PRIMARY_COLOR,
-        position: data.position || "bottom-right",
+        // Appearance is defined in code only — always store the code defaults
+        primaryColor: DEFAULT_CHATBOT_PRIMARY_COLOR,
+        position: String(DEFAULT_CHATBOT_APPEARANCE.position),
         aiEnabled: data.aiEnabled ?? true,
         aiModel: data.aiModel || "openai/gpt-oss-120b",
         aiInstructions: data.aiInstructions || "You are a helpful customer support assistant.",
         domains: mergeDomains(websiteUrl, data.domains),
-        appearanceSettings: data.appearanceSettings || DEFAULT_CHATBOT_APPEARANCE,
+        appearanceSettings: DEFAULT_CHATBOT_APPEARANCE,
       },
     });
 

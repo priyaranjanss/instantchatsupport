@@ -616,12 +616,12 @@ export default function ConversationsPage() {
             <div className={`${selectedConversation ? 'hidden md:flex' : 'flex'} w-full md:w-72 flex-col`}>
               <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "live" | "history")} className="h-full flex flex-col">
                 <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="live" className="gap-1.5 text-sm">
+                  <TabsTrigger value="live" className="flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
                     <CircleDot className="h-3.5 w-3.5 text-green-500" />
                     Live
                     <Badge variant="secondary" className="ml-1 text-xs">{liveConversations.length}</Badge>
                   </TabsTrigger>
-                  <TabsTrigger value="history" className="gap-1.5 text-sm">
+                  <TabsTrigger value="history" className="flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
                     <HistoryIcon className="h-3.5 w-3.5" />
                     History
                     <Badge variant="secondary" className="ml-1 text-xs">{historyConversations.length}</Badge>

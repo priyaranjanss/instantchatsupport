@@ -269,7 +269,6 @@ export default function DashboardPage() {
                 {[
                   { label: "Manage chatbots", href: "/dashboard/chatbots", icon: Bot },
                   { label: "Train knowledge base", href: "/dashboard/training", icon: TrendingUp },
-                  { label: "Customize widget", href: "/dashboard/customization", icon: MessageCircle },
                   { label: "View analytics", href: "/dashboard/analytics", icon: TrendingUp },
                 ].map(({ label, href, icon: Icon }) => (
                   <button

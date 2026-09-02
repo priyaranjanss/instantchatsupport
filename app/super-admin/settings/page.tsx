@@ -115,15 +115,15 @@ export default function SuperAdminSettingsPage() {
       <SuperAdminPageBody>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="contact">
+            <TabsTrigger value="contact" className="flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <Mail className="mr-2 h-4 w-4" />
-                Contact
-              </TabsTrigger>
-            <TabsTrigger value="subscriptions">
+              Contact
+            </TabsTrigger>
+            <TabsTrigger value="subscriptions" className="flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
               <CreditCard className="mr-2 h-4 w-4" />
-                Subscriptions
-              </TabsTrigger>
-            </TabsList>
+              Subscriptions
+            </TabsTrigger>
+          </TabsList>
 
           <TabsContent value="contact" className="space-y-4">
             <div>

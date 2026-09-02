@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Plus, Bot, Settings, Trash2, Eye, AlertCircle, Info } from "lucide-react";
+import { Plus, Bot, Settings, Trash2, Eye, Ticket, AlertCircle, Info } from "lucide-react";
 import { PremiumProtection } from "@/components/route-protection";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -378,6 +378,16 @@ export default function ChatbotsPage() {
                               <Settings className="h-4 w-4" />
                             </Button>
                           </Link>
+                          <Link href={`/dashboard/chatbots/${chatbot.id}/tickets`}>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 hover:bg-gray-200/80 hover:text-foreground"
+                              title="Support Tickets"
+                            >
+                              <Ticket className="h-4 w-4" />
+                            </Button>
+                          </Link>
                           <Button
                             variant="ghost"
                             size="icon"
@@ -439,6 +449,11 @@ export default function ChatbotsPage() {
                           <Link href={`/dashboard/chatbots/${chatbot.id}`}>
                             <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-gray-200/80 hover:text-foreground">
                               <Settings className="h-4 w-4" />
+                            </Button>
+                          </Link>
+                          <Link href={`/dashboard/chatbots/${chatbot.id}/tickets`}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-gray-200/80 hover:text-foreground" aria-label="Support Tickets">
+                              <Ticket className="h-4 w-4" />
                             </Button>
                           </Link>
                           <Button
