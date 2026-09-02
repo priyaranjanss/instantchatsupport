@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
 
-function replaceVariables(text: string, user: any, siteName: string = "LaconAI"): string {
+function replaceVariables(text: string, user: any, siteName: string = "ICS"): string {
   const now = new Date();
 
   return text
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
       return jsonError("No valid users found", 400);
     }
 
-    const siteName = siteSettings?.siteName || "LaconAI";
+    const siteName = siteSettings?.siteName || "ICS";
 
     const notifications = await Promise.all(
       users.map((user) =>

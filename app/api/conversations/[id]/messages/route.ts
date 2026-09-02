@@ -185,6 +185,26 @@ export async function POST(
       return handleCorsWithChatbot(jsonError("Invalid sender type", 400), request, chatbotId);
     }
 
+    // Prevent duplicate messages (double-submits, retries, save/poll races):
+    // an identical message from the same sender within the last 10 seconds
+    // returns the existing record instead of creating a new one
+    const existingMessage = await prisma.message.findFirst({
+      where: {
+        conversationId: id,
+        sender,
+        content: content || '',
+        createdAt: { gte: new Date(Date.now() - 10000) },
+        ...(fileUrl ? { fileUrl } : {}),
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (existingMessage) {
+      console.log("Duplicate message prevented, returning existing:", existingMessage.id);
+      const response = NextResponse.json(existingMessage);
+      return handleCorsWithChatbot(response, request, chatbotId);
+    }
+
     const message = await prisma.message.create({
       data: {
         conversationId: id,

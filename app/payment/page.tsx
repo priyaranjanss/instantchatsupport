@@ -303,7 +303,7 @@ function PaymentContent() {
               throw new Error(errData.error || "Payment verification failed");
             }
 
-            router.push("/payment/status?reason=success");
+            router.push("/dashboard/settings");
           } catch (err: any) {
             console.error("Payment verification error:", err);
             setError(err.message || "Payment was processed but verification failed. Please contact support.");

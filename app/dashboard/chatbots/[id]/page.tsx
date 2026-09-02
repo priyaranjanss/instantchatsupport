@@ -789,21 +789,9 @@ export default function ChatbotSettingsPage() {
                     }
                     className="w-full h-10 px-3 rounded-md border border-input bg-background"
                   >
-                    <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
-                    <option value="gpt-4">GPT-4</option>
-                    <option value="gpt-4-turbo">GPT-4 Turbo</option>
-                    <option value="gpt-4o">GPT-4o</option>
-                    <option value="gpt-4o-mini">GPT-4o Mini</option>
-                    <option value="gpt-5">GPT-5</option>
-                    <option value="gpt-5-turbo">GPT-5 Turbo</option>
-                    <option value="gpt-5o">GPT-5o</option>
-                    <option value="gpt-5o-mini">GPT-5o Mini</option>
-                    <option value="o1">O1</option>
-                    <option value="o1-preview">O1 Preview</option>
-                    <option value="o1-mini">O1 Mini</option>
-                    <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
-                    <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
-                    <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
+                    <option value="openai/gpt-oss-120b">GPT-OSS 120B (Groq)</option>
+                    <option value="openai/gpt-oss-20b">GPT-OSS 20B (Groq)</option>
+                    <option value="qwen/qwen3.6-27b">Qwen 3.6 27B (Groq)</option>
                   </select>
                 </div>
 
@@ -1183,7 +1171,7 @@ export default function ChatbotSettingsPage() {
                             const url = window.URL.createObjectURL(blob);
                             const a = document.createElement("a");
                             a.href = url;
-                            a.download = `laconai-widget-${chatbotId}.zip`;
+                            a.download = `ics-widget-${chatbotId}.zip`;
                             document.body.appendChild(a);
                             a.click();
                             window.URL.revokeObjectURL(url);
@@ -1206,7 +1194,7 @@ export default function ChatbotSettingsPage() {
                         <li>Go to WordPress Admin → Plugins → Add New</li>
                         <li>Click "Upload Plugin" and select the downloaded ZIP file</li>
                         <li>Click "Install Now" and then "Activate Plugin"</li>
-                        <li>Go to Settings → LaconAI and verify your Chatbot ID is pre-filled</li>
+                        <li>Go to Settings → {process.env.NEXT_PUBLIC_NAVBAR_NAME || "ICS"} and verify your Chatbot ID is pre-filled</li>
                         <li>Enable the widget and save settings</li>
                       </ol>
                     </div>

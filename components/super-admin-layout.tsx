@@ -103,18 +103,18 @@ export default function SuperAdminLayout({
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(true);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-  let siteSettings = { siteName: "LaconAI", logoUrl: null as string | null };
+  let siteSettings = { siteName: "ICS", logoUrl: null as string | null };
   try {
     const ctx = useSiteSettings();
     siteSettings = {
-      siteName: ctx.settings.siteName || "LaconAI",
+      siteName: ctx.settings.siteName || "ICS",
       logoUrl: ctx.settings.logoUrl || null,
     };
   } catch {
     /* defaults */
   }
 
-  const siteName = siteSettings.siteName;
+  const siteName = process.env.NEXT_PUBLIC_NAVBAR_NAME || siteSettings.siteName;
 
   useEffect(() => {
     const mobile = window.innerWidth < 768;

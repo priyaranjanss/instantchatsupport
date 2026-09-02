@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import { prisma } from "@/lib/prisma";
 import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
@@ -14,11 +13,10 @@ import pdfParse from "pdf-parse";
 import { readFile } from "fs/promises";
 import path from "path";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
+const groq = new OpenAI({
+  apiKey: process.env.GROQ_API_KEY,
+  baseURL: "https://api.groq.com/openai/v1",
 });
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
 // Parse products from AI response (JSON format) to JSON
 function parseProductsFromResponse(text: string): { products: any[], cleanedText: string } {
@@ -631,8 +629,12 @@ function processPDFTextForSupport(pdfText: string, pageCount: number): string {
 }
 
 export async function POST(request: NextRequest) {
+  // Kept outside try/catch so the error handler can still access ids after
+  // the request body has been consumed
+  let requestContext: { chatbotId?: string; conversationId?: string; sentimentAnalysis?: boolean } = {};
   try {
     const { chatbotId, conversationId, message, sentimentAnalysis, imageUrl, pdfUrl } = await request.json();
+    requestContext = { chatbotId, conversationId, sentimentAnalysis };
 
     if (!chatbotId || (!message && !imageUrl && !pdfUrl)) {
       const response = NextResponse.json(
@@ -966,20 +968,8 @@ Return ONLY the JSON object, nothing else.`;
 
         let detectionResult: any = { isOrderQuery: false, email: null, orderNumber: null };
 
-        if (chatbot.aiModel.startsWith("gemini-") && genAI) {
-          const model = genAI.getGenerativeModel({ model: chatbot.aiModel });
-          const result = await model.generateContent(orderDetectionPrompt);
-          const responseText = result.response.text();
-          try {
-            const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-            if (jsonMatch) {
-              detectionResult = JSON.parse(jsonMatch[0]);
-            }
-          } catch (e) {
-            console.error('[WooCommerce Order] Failed to parse Gemini detection response:', e);
-          }
-        } else if (openai && chatbot.aiModel && !chatbot.aiModel.startsWith("gemini-")) {
-          const response = await openai.chat.completions.create({
+        if (groq && chatbot.aiModel) {
+          const response = await groq.chat.completions.create({
             model: chatbot.aiModel,
             messages: [
               { role: "system", content: "You are a JSON extractor. Return only valid JSON." },
@@ -1122,7 +1112,7 @@ Return ONLY the JSON object, nothing else.`;
           chatbot.woocommerceAppPassword,
           message,
           chatbot.woocommerceEnabled,
-          openai, // Pass OpenAI instance for keyword extraction
+          groq, // Pass Groq instance for keyword extraction
           chatbot.aiModel, // Pass chatbot's AI model
           genAI, // Pass Gemini instance for keyword extraction
           validHistory // Pass conversation history for context
@@ -1139,7 +1129,7 @@ Return ONLY the JSON object, nothing else.`;
       console.log('[E-commerce DEBUG] ⏭️ Skipping product search - order query detected');
     }
 
-    // Build OpenAI messages (optimized)
+    // Build Groq messages (optimized)
     // Minimal system prompt for sentiment analysis
     let productWarning = '';
     if (productSearchAttempted && !productContext) {
@@ -1255,7 +1245,7 @@ Return ONLY the JSON object, nothing else.`;
       ? "You are a sentiment analysis tool. Respond ONLY with JSON."
       : (chatbot.aiInstructions || "You are a helpful customer support assistant.") + knowledgeContext + productContext + productWarning + productInstruction + orderContext + orderInstruction + conversationEndingInstruction;
 
-    const openaiMessages: any[] = [
+    const groqMessages: any[] = [
       {
         role: "system",
         content: systemPrompt,
@@ -1263,7 +1253,7 @@ Return ONLY the JSON object, nothing else.`;
     ];
 
     // Add only valid history (already formatted)
-    openaiMessages.push(...validHistory);
+    groqMessages.push(...validHistory);
 
     // Extract PDF text if PDF URL is provided
     let pdfText = '';
@@ -1306,49 +1296,11 @@ Return ONLY the JSON object, nothing else.`;
 
     // Add current user message (with image or PDF if provided)
     if (imageUrl) {
-      // For OpenAI vision models
-      if (!chatbot.aiModel.startsWith("gemini-")) {
-        // Check if model supports vision (gpt-4, gpt-5, etc. - most modern models support vision)
-        const visionModels = [
-          'gpt-4-vision-preview', 'gpt-4o', 'gpt-4-turbo', 'gpt-4o-mini',
-          'gpt-5', 'gpt-5-turbo', 'gpt-5o', 'gpt-5o-mini',
-          'o1', 'o1-preview', 'o1-mini'
-        ];
-        const supportsVision = visionModels.some(vm => chatbot.aiModel.includes(vm)) ||
-          chatbot.aiModel.startsWith('gpt-4') ||
-          chatbot.aiModel.startsWith('gpt-5');
-
-        if (supportsVision) {
-          // Get full image URL
-          const fullImageUrl = imageUrl.startsWith('http') ? imageUrl : `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}${imageUrl}`;
-
-          openaiMessages.push({
-            role: "user",
-            content: [
-              { type: "text", text: message || "Can you analyze this image?" },
-              {
-                type: "image_url",
-                image_url: {
-                  url: fullImageUrl,
-                },
-              },
-            ],
-          });
-        } else {
-          // Model doesn't support vision, just send text with image URL
-          openaiMessages.push({
-            role: "user",
-            content: `${message || "Can you analyze this image?"}\n\n[Image: ${imageUrl}]`,
-          });
-        }
-      } else {
-        // Gemini models natively support images - no special handling needed in message format
-        // Image will be sent separately in Gemini section
-        openaiMessages.push({
-          role: "user",
-          content: message || "Can you analyze this image?",
-        });
-      }
+      // Send image URL as text (Groq models don't support vision yet)
+      groqMessages.push({
+        role: "user",
+        content: `${message || "Can you analyze this image?"}\n\n[Image: ${imageUrl}]`,
+      });
     } else if (pdfUrl && pdfText) {
       // Create message for PDF analysis - Customer Support optimized
       const pdfInfo = pdfPageCount > 0
@@ -1360,14 +1312,14 @@ Return ONLY the JSON object, nothing else.`;
       // PDF text is already optimized with processPDFTextForSupport
       const fullPdfMessage = `${pdfAnalysisPrompt}\n\n--- PDF Content Start ---\n${pdfText}\n--- PDF Content End ---`;
 
-      console.log('Preparing PDF message for OpenAI, text length:', pdfText.length, 'pages:', pdfPageCount);
+      console.log('Preparing PDF message for Groq, text length:', pdfText.length, 'pages:', pdfPageCount);
 
-      openaiMessages.push({
+      groqMessages.push({
         role: "user",
         content: fullPdfMessage,
       });
     } else {
-      openaiMessages.push({
+      groqMessages.push({
         role: "user",
         content: message,
       });
@@ -1375,337 +1327,19 @@ Return ONLY the JSON object, nothing else.`;
 
     let aiResponse = "";
 
-    // Check if products or orders were found (for both Gemini and OpenAI)
+    // Check if products or orders were found
     const hasProducts = productContext && productContext.includes('STORE PRODUCTS');
     const hasOrders = orderContext && orderContext.includes('ORDER INFORMATION');
 
-    // For Gemini models
-    if (chatbot.aiModel.startsWith("gemini-")) {
-      try {
-        // Gemini 2.5 Flash support: gemini-2.5-flash, gemini-1.5-flash, etc.
-        // Build system instruction with priority warnings
-        let priorityWarning = '';
-        if (hasOrders) {
-          priorityWarning = '\n\n🚨🚨🚨 HIGHEST PRIORITY: ORDER INFORMATION IS AVAILABLE 🚨🚨🚨\n';
-          priorityWarning += 'You MUST respond. Order information is provided above. DO NOT say "Sorry, I cannot respond".\n';
-          priorityWarning += 'Just write a friendly 1-2 sentence confirmation message. The order details will be shown automatically.\n\n';
-        } else if (hasProducts) {
-          priorityWarning = '\n\n🚨🚨🚨 HIGHEST PRIORITY: PRODUCTS ARE AVAILABLE 🚨🚨🚨\n';
-          priorityWarning += 'You MUST respond with JSON format. Products are provided above. DO NOT say "Sorry, I cannot respond".\n\n';
-        }
-
-        const geminiSystemInstruction = sentimentAnalysis
-          ? "You are a sentiment analysis tool. Respond ONLY with JSON."
-          : priorityWarning + (chatbot.aiInstructions || "You are a helpful customer support assistant.") + knowledgeContext + productContext + productWarning + productInstruction + orderContext + orderInstruction + conversationEndingInstruction + (!sentimentAnalysis ? `
-
-HUMAN AGENT REQUEST DETECTION:
-- If the customer requests to speak with a human agent, real person, live support, or human representative, add the tag [HUMAN_AGENT_REQUESTED] at the very end of your response.
-- Examples: "I want to talk to a real person", "Can I speak with a human?", "I need human support", "Connect me to an agent"
-- When you add this tag, let the customer know that you're connecting them to a human agent who will assist them shortly.
-
-LEAD CAPTURE DETECTION:
-- If the customer provides contact information (email, phone, company name, or shows interest in products/services), add the tag [LEAD_CAPTURED] at the very end of your response.
-- Examples of when to add [LEAD_CAPTURED]:
-  - Customer provides email: "my email is john@example.com"
-  - Customer provides phone: "call me at 555-1234"
-  - Customer mentions company: "I work at Acme Corp"
-  - Customer shows purchase interest: "I want to buy", "I'm interested in pricing", "Tell me about your products"
-  - Customer asks for quote or demo: "Can I get a quote?", "I'd like a demo"
-- When you add this tag, continue the conversation naturally. The system will automatically capture the lead information.` : '');
-
-        const geminiTools: any[] = [];
-
-        if (!sentimentAnalysis) {
-          geminiTools.push({
-            functionDeclarations: [{
-              name: "create_return_ticket",
-              description: "Creates a product return ticket. Call this when the customer explicitly asks to return or cancel a product. IMPORTANT: If there are customer orders in the context, you MUST first list the products from their past orders and ask them specifically which product they want to return BEFORE calling this tool. Since you already know the conversation context, you ONLY need to ask for the Product Name and the Return Reason. DO NOT ask for their name and email.",
-              parameters: {
-                type: "OBJECT",
-                properties: {
-                  customerName: {
-                    type: "STRING",
-                    description: "Customer's full name (Optional, system will auto-fill)"
-                  },
-                  customerEmail: {
-                    type: "STRING",
-                    description: "Customer's email address (Optional, system will auto-fill)"
-                  },
-                  productName: {
-                    type: "STRING",
-                    description: "Name of the product to return"
-                  },
-                  returnReason: {
-                    type: "STRING",
-                    description: "Customer's reason for returning"
-                  }
-                },
-                required: ["productName", "returnReason"]
-              }
-            }]
-          });
-        }
-
-        const model = genAI.getGenerativeModel({
-          model: chatbot.aiModel,
-          systemInstruction: geminiSystemInstruction,
-          ...(geminiTools.length > 0 ? { tools: geminiTools } : {})
-        });
-
-        // Message format for Gemini (optimized: use validHistory)
-        // Ensure first message is from user (Gemini requirement)
-        let geminiHistory = validHistory.map((msg) => ({
-          role: msg.role === "user" ? "user" : "model",
-          parts: [{ text: msg.content }],
-        }));
-
-        if (geminiHistory.length > 0 && geminiHistory[0].role === "model") {
-          const firstUserIndex = geminiHistory.findIndex(msg => msg.role === "user");
-          if (firstUserIndex > 0) {
-            geminiHistory = geminiHistory.slice(firstUserIndex);
-            console.log("Warning: Removed leading model messages for Gemini compatibility");
-          } else {
-            geminiHistory = [];
-            console.log("Warning: No user messages in history, starting fresh for Gemini");
-          }
-        }
-
-        if (geminiHistory.length > 0 && geminiHistory[0].role === "model") {
-          geminiHistory = [];
-          console.log("Warning: First message is still model, clearing history for Gemini");
-        }
-
-        // Higher token limit for PDF analysis, product search, or order tracking
-        const maxOutputTokens = pdfUrl && pdfText
-          ? 4000  // Sufficient tokens for PDF analysis
-          : hasProducts
-            ? 2000  // Sufficient tokens for product JSON response
-            : hasOrders
-              ? 1500  // Sufficient tokens for order information response
-              : (sentimentAnalysis ? 100 : 1000);
-
-        // For product search, force JSON response format
-        const generationConfig: any = {
-          temperature: sentimentAnalysis ? 0.3 : 0.7, // More deterministic for sentiment
-          maxOutputTokens: maxOutputTokens,
-        };
-
-        // If products found, force JSON response format for Gemini
-        if (hasProducts && !sentimentAnalysis) {
-          generationConfig.responseMimeType = 'application/json';
-        }
-
-        const chat = model.startChat({
-          history: geminiHistory.length > 0 ? geminiHistory : undefined,
-          generationConfig: generationConfig,
-        });
-
-        // For Gemini, if imageUrl or pdfUrl is provided, handle it
-        if (imageUrl) {
-          try {
-            let imageBase64: string;
-            let contentType: string = 'image/jpeg';
-
-            // Try to read from local file system first (if it's a local path)
-            if (imageUrl.startsWith('/uploads/')) {
-              try {
-                const fs = await import('fs/promises');
-                const path = await import('path');
-                const imagePath = path.join(process.cwd(), 'public', imageUrl);
-                const imageBuffer = await fs.readFile(imagePath);
-                imageBase64 = imageBuffer.toString('base64');
-
-                // Detect MIME type from file extension
-                const ext = imageUrl.split('.').pop()?.toLowerCase();
-                const mimeTypes: Record<string, string> = {
-                  'jpg': 'image/jpeg',
-                  'jpeg': 'image/jpeg',
-                  'png': 'image/png',
-                  'gif': 'image/gif',
-                  'webp': 'image/webp',
-                };
-                contentType = mimeTypes[ext || ''] || 'image/jpeg';
-              } catch (fsError) {
-                // Fallback to HTTP fetch
-                const fullImageUrl = imageUrl.startsWith('http') ? imageUrl : `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}${imageUrl}`;
-                const imageResponse = await fetch(fullImageUrl);
-                if (!imageResponse.ok) {
-                  throw new Error(`Failed to fetch image: ${imageResponse.statusText}`);
-                }
-                const imageBuffer = await imageResponse.arrayBuffer();
-                imageBase64 = Buffer.from(imageBuffer).toString('base64');
-                contentType = imageResponse.headers.get('content-type') || 'image/jpeg';
-              }
-            } else {
-              // HTTP URL, fetch it
-              const fullImageUrl = imageUrl.startsWith('http') ? imageUrl : `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}${imageUrl}`;
-              const imageResponse = await fetch(fullImageUrl);
-              if (!imageResponse.ok) {
-                throw new Error(`Failed to fetch image: ${imageResponse.statusText}`);
-              }
-              const imageBuffer = await imageResponse.arrayBuffer();
-              imageBase64 = Buffer.from(imageBuffer).toString('base64');
-              contentType = imageResponse.headers.get('content-type') || 'image/jpeg';
-            }
-
-            const imageMessage = message || "Can you analyze this image?";
-
-            // Gemini requires base64 encoded images with inlineData
-            const result = await chat.sendMessage([
-              { text: imageMessage },
-              {
-                inlineData: {
-                  data: imageBase64,
-                  mimeType: contentType,
-                },
-              },
-            ]);
-            aiResponse = result.response.text() || "Sorry, I cannot analyze the image.";
-          } catch (imageError: any) {
-            console.error("Gemini image processing error:", imageError);
-            // Fallback to text-only
-            const result = await chat.sendMessage(message || "Can you analyze this image?");
-            aiResponse = result.response.text() || "Sorry, I cannot analyze the image.";
-          }
-        } else if (pdfUrl && pdfText) {
-          // Send to Gemini for PDF analysis - Token optimized
-          try {
-            const pdfInfo = pdfPageCount > 0
-              ? ` (${pdfPageCount} pages, ${Math.round(pdfFileSize / 1024)}KB)`
-              : '';
-
-            const pdfAnalysisPrompt = message || `Can you analyze this PDF file${pdfInfo}? Please provide important points, main headings, and summary information.`;
-
-            // PDF text is already optimized with processPDFTextForSupport
-            const fullPdfMessage = `${pdfAnalysisPrompt}\n\n--- PDF Content Start ---\n${pdfText}\n--- PDF Content End ---`;
-
-            console.log('Sending PDF to Gemini, text length:', pdfText.length, 'pages:', pdfPageCount);
-            console.log('PDF message preview (first 500 chars):', fullPdfMessage.substring(0, 500));
-
-            const result = await chat.sendMessage(fullPdfMessage);
-            const responseText = result.response.text();
-
-            console.log('Gemini response received, length:', responseText?.length || 0);
-
-            if (!responseText || responseText.trim().length === 0) {
-              console.error('Gemini returned empty response for PDF');
-              // Retry with shorter content
-              const shortPdfMessage = `${pdfAnalysisPrompt}\n\nPDF content is being analyzed... (${pdfPageCount} pages)`;
-              const retryResult = await chat.sendMessage(shortPdfMessage);
-              aiResponse = retryResult.response.text() || "PDF was analyzed but a detailed response could not be generated. The PDF content may be too long.";
-            } else {
-              aiResponse = responseText;
-            }
-          } catch (pdfError: any) {
-            console.error('Error sending PDF to Gemini:', pdfError);
-            console.error('Error details:', {
-              message: pdfError.message,
-              stack: pdfError.stack,
-              name: pdfError.name
-            });
-            aiResponse = `An error occurred during PDF analysis: ${pdfError.message || 'Unknown error'}. The PDF may be too long or the format may not be supported.`;
-          }
-        } else {
-          const result = await chat.sendMessage(message);
-
-          // Check if Gemini called a function
-          const functionCall = result.response.functionCalls()?.[0];
-
-          if (functionCall && functionCall.name === 'create_return_ticket') {
-            console.log('[Gemini Tool] AI called create_return_ticket');
-            try {
-              const args = functionCall.args as any;
-              const customerName = args?.customerName || conversationCustomerName || "Unknown Customer";
-              const customerEmail = args?.customerEmail || conversationCustomerEmail || "unknown@example.com";
-              const { productName, returnReason } = args;
-
-              const ticket = await prisma.chatbotTicket.create({
-                data: {
-                  chatbotId,
-                  name: customerName,
-                  email: customerEmail,
-                  subject: `Product Return: ${productName}`,
-                  description: `Return Request for ${productName}.\nReason: ${returnReason}`,
-                  status: 'OPEN',
-                  priority: 'HIGH'
-                }
-              });
-
-              const { sendReturnTicketEmail } = await import('@/lib/email');
-              try {
-                await sendReturnTicketEmail(customerEmail, customerName, ticket.id, productName, returnReason, chatbotId);
-              } catch (e) { console.error('Email send failed', e); }
-
-              const { getSiteSettings } = await import('@/lib/site-settings.server');
-              const siteSettings = await getSiteSettings();
-              const appUrl = siteSettings.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-              const queryParams = new URLSearchParams({
-                chatbot: chatbotId,
-                email: customerEmail,
-                name: customerName
-              }).toString();
-
-              const functionResponse = {
-                name: 'create_return_ticket',
-                response: {
-                  success: true,
-                  ticketId: ticket.id,
-                  message: `Return ticket created successfully. The customer will receive an email confirmation. Provide this ticket link to the customer: ${appUrl}/my-tickets?${queryParams}`
-                }
-              };
-
-              const followUpResult = await chat.sendMessage([{
-                functionResponse: functionResponse
-              }]);
-
-              aiResponse = followUpResult.response.text() || "Your return request has been submitted successfully.";
-            } catch (error: any) {
-              console.error('[Gemini Tool] Error:', error);
-              aiResponse = "I encountered an error while processing your return request. Please try again.";
-            }
-          } else {
-            // No function call, check for regular response
-            let responseText = result.response.text() || "Sorry, I cannot respond.";
-
-            // If products were found and response is JSON format, parse it
-            if (hasProducts && generationConfig.responseMimeType === 'application/json') {
-              try {
-                const jsonResponse = JSON.parse(responseText);
-                if (jsonResponse.products && Array.isArray(jsonResponse.products)) {
-                  // Store products directly for backend response
-                  directProductsFromAI = jsonResponse.products;
-                  // Extract message for display
-                  const messageText = jsonResponse.message || "I found these products for you:";
-                  // Format response as: message + JSON code block (for widget parsing)
-                  aiResponse = messageText + '\n\n```json\n' + JSON.stringify({ products: jsonResponse.products }, null, 2) + '\n```';
-                  console.log('[Gemini JSON Response] Parsed products directly:', jsonResponse.products.length);
-                } else {
-                  aiResponse = responseText;
-                }
-              } catch (parseError) {
-                console.error('[Gemini JSON Response] Failed to parse JSON response:', parseError);
-                // If JSON parse fails, use text as is
-                aiResponse = responseText;
-              }
-            } else {
-              aiResponse = responseText;
-            }
-          }
-        }
-      } catch (geminiError: any) {
-        // OpenAI fallback is disabled by request; surface the Gemini error
-        throw geminiError;
-      }
-    }
-    // For OpenAI models
-    else {
+    // For Groq models
+    {
       try {
         // Increase max_tokens for PDF (PDF content may be long)
         const maxTokens = pdfUrl && pdfText ? 4000 : (sentimentAnalysis ? 100 : 1000);
 
-        console.log('Sending to OpenAI, model:', chatbot.aiModel, 'max_tokens:', maxTokens, 'messages count:', openaiMessages.length);
+        console.log('Sending to Groq, model:', chatbot.aiModel, 'max_tokens:', maxTokens, 'messages count:', groqMessages.length);
         if (pdfUrl) {
-          console.log('PDF message length:', openaiMessages[openaiMessages.length - 1]?.content?.length || 0);
+          console.log('PDF message length:', groqMessages[groqMessages.length - 1]?.content?.length || 0);
         }
 
         const tools: any[] = [];
@@ -1742,9 +1376,9 @@ LEAD CAPTURE DETECTION:
           });
         }
 
-        const completion = await openai.chat.completions.create({
+        const completion = await groq.chat.completions.create({
           model: chatbot.aiModel,
-          messages: openaiMessages,
+          messages: groqMessages,
           temperature: sentimentAnalysis ? 0.3 : 0.7, // More deterministic for sentiment
           max_tokens: maxTokens,
           ...(tools.length > 0 && !sentimentAnalysis ? { tools, tool_choice: "auto" } : {})
@@ -1759,7 +1393,7 @@ LEAD CAPTURE DETECTION:
           // Handle each tool call
           for (const toolCall of responseMessage.tool_calls) {
             if (toolCall.function.name === 'create_return_ticket') {
-              console.log('[OpenAI Tool] AI called create_return_ticket');
+              console.log('[Groq Tool] AI called create_return_ticket');
               try {
                 const args = JSON.parse(toolCall.function.arguments);
                 const customerName = args.customerName || conversationCustomerName || "Unknown Customer";
@@ -1794,7 +1428,7 @@ LEAD CAPTURE DETECTION:
                   name: customerName
                 }).toString();
 
-                openaiMessages.push({
+                groqMessages.push({
                   role: "tool",
                   tool_call_id: toolCall.id,
                   name: toolCall.function.name,
@@ -1805,25 +1439,25 @@ LEAD CAPTURE DETECTION:
                   })
                 });
 
-                const followUpCompletion = await openai.chat.completions.create({
+                const followUpCompletion = await groq.chat.completions.create({
                   model: chatbot.aiModel,
-                  messages: openaiMessages
+                  messages: groqMessages
                 });
 
                 aiResponse = followUpCompletion.choices[0]?.message.content || "Your return request has been submitted successfully.";
 
               } catch (error: any) {
-                console.error('[OpenAI Tool] create_return_ticket Error:', error);
-                openaiMessages.push({
+                console.error('[Groq Tool] create_return_ticket Error:', error);
+                groqMessages.push({
                   role: "tool",
                   tool_call_id: toolCall.id,
                   name: toolCall.function.name,
                   content: JSON.stringify({ error: error.message || "Failed to create return ticket" })
                 });
 
-                const followUpCompletion = await openai.chat.completions.create({
+                const followUpCompletion = await groq.chat.completions.create({
                   model: chatbot.aiModel,
-                  messages: openaiMessages
+                  messages: groqMessages
                 });
 
                 aiResponse = followUpCompletion.choices[0]?.message.content || "I encountered an error while processing your return request.";
@@ -1836,27 +1470,27 @@ LEAD CAPTURE DETECTION:
           aiResponse = completion.choices[0]?.message?.content || "";
         }
 
-        console.log('OpenAI response received, length:', aiResponse.length);
+        console.log('Groq response received, length:', aiResponse.length);
 
         if (!aiResponse || aiResponse.trim().length === 0) {
           if (pdfUrl) {
-            console.error('OpenAI returned empty response for PDF');
+            console.error('Groq returned empty response for PDF');
             aiResponse = "PDF was analyzed but a response could not be generated. The PDF content may be too long or the model could not generate a response. Please try with a shorter PDF.";
           } else {
             aiResponse = "Sorry, I cannot respond.";
           }
         }
-      } catch (openaiError: any) {
-        console.error('OpenAI error:', openaiError);
+      } catch (groqError: any) {
+        console.error('Groq error:', groqError);
         console.error('Error details:', {
-          message: openaiError.message,
-          status: openaiError.status,
-          code: openaiError.code
+          message: groqError.message,
+          status: groqError.status,
+          code: groqError.code
         });
         if (pdfUrl) {
-          aiResponse = `An error occurred during PDF analysis: ${openaiError.message || 'Unknown error'}. The PDF may be too long or the format may not be supported.`;
+          aiResponse = `An error occurred during PDF analysis: ${groqError.message || 'Unknown error'}. The PDF may be too long or the format may not be supported.`;
         } else {
-          throw openaiError;
+          throw groqError;
         }
       }
     }
@@ -2095,17 +1729,55 @@ LEAD CAPTURE DETECTION:
     return handleCorsWithChatbot(response, request, chatbotId);
   } catch (error: any) {
     console.error("AI chat error:", error);
+
+    // Record the failure in the conversation transcript so it is visible in
+    // the dashboard (skipped for internal sentiment analysis calls)
+    try {
+      const { chatbotId: errChatbotId, conversationId: errConversationId, sentimentAnalysis: isSentimentAnalysis } = requestContext;
+      if (!isSentimentAnalysis && errChatbotId && errConversationId) {
+        const conversation = await prisma.conversation.findUnique({
+          where: { id: errConversationId },
+          select: { id: true, chatbotId: true },
+        });
+
+        if (conversation && conversation.chatbotId === errChatbotId) {
+          const errorContent = "⚠️ System: AI response failed — " + (error.message || "unknown error");
+
+          const duplicateError = await prisma.message.findFirst({
+            where: {
+              conversationId: errConversationId,
+              sender: "BOT",
+              content: errorContent,
+              createdAt: { gte: new Date(Date.now() - 10000) },
+            },
+          });
+
+          if (!duplicateError) {
+            await prisma.message.create({
+              data: {
+                conversationId: errConversationId,
+                content: errorContent,
+                sender: "BOT",
+              },
+            });
+            await prisma.conversation.update({
+              where: { id: errConversationId },
+              data: { updatedAt: new Date() },
+            });
+          }
+        }
+      }
+    } catch (recordError) {
+      console.error("Failed to record AI error message:", recordError);
+    }
+
     const response = NextResponse.json(
       { error: "AI response could not be retrieved: " + error.message },
       { status: 500 }
     );
-    try {
-      const body = await request.json().catch(() => ({}));
-      const chatbotId = body.chatbotId;
-      if (chatbotId) {
-        return handleCorsWithChatbot(response, request, chatbotId);
-      }
-    } catch { }
+    if (requestContext.chatbotId) {
+      return handleCorsWithChatbot(response, request, requestContext.chatbotId);
+    }
     return handleCors(response);
   }
 }

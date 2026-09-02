@@ -50,7 +50,7 @@ const socialLinks = [
 
 export default function Footer() {
   const socialMedia = siteConfig.socialMedia || {};
-  const siteName = siteConfig.siteName;
+  const siteName = process.env.NEXT_PUBLIC_FOOTER_NAME || siteConfig.siteName;
   const logoUrl = siteConfig.logoUrl;
   const year = new Date().getFullYear();
   const visibleSocial = socialLinks.filter((link) => socialMedia[link.key]);
@@ -120,7 +120,7 @@ export default function Footer() {
           <div className="flex flex-col md:flex-row justify-between items-center gap-3">
             <p className="text-sm text-muted-foreground">
               {siteConfig.copyright ||
-                `© ${year} ${siteName || "LaconAI"}. All rights reserved.`}
+                `© ${year} ${siteName || "ICS"}. All rights reserved.`}
             </p>
             <div className="flex flex-wrap gap-4 text-sm">
               <Link

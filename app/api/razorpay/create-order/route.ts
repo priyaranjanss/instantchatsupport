@@ -40,10 +40,12 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error("Razorpay create order error:", error);
 
+    // 401 from Razorpay means bad API keys on the server, not an unauthenticated
+    // user. Return 502 so FetchAuthGuard doesn't treat this as a session expiry.
     if (error.statusCode === 401) {
       return NextResponse.json(
         { error: "Razorpay authentication failed. Check your API keys." },
-        { status: 401 }
+        { status: 502 }
       );
     }
 

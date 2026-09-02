@@ -244,15 +244,15 @@
           right: 24px;
           width: 60px;
           height: 60px;
-          border-radius: 50%;
+          border-radius: 12px;
           border: none;
           cursor: pointer;
-          box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3), 0 8px 32px rgba(99, 102, 241, 0.2);
+          box-shadow: 0 4px 12px rgba(67, 108, 244, 0.3), 0 8px 32px rgba(67, 108, 244, 0.2);
           display: flex;
           align-items: center;
           justify-content: center;
           transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-          background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+          background: linear-gradient(135deg, #436CF4 0%, #2D4FD6 55%, #885DF6 100%);
           z-index: 999999;
           opacity: 1;
           transform: scale(1);
@@ -267,7 +267,7 @@
         }
         #laconai-button:hover:not(.hidden) {
           transform: translateY(-4px) scale(1.05);
-          box-shadow: 0 12px 32px rgba(7, 94, 84, 0.5);
+          box-shadow: 0 12px 32px rgba(45, 79, 214, 0.5);
         }
         #laconai-button:active:not(.hidden) {
           transform: translateY(-2px) scale(1.02);
@@ -289,7 +289,7 @@
           background: #ffffff;
           backdrop-filter: none;
           -webkit-backdrop-filter: none;
-          border-radius: 20px;
+          border-radius: 12px;
           box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
           display: none;
           flex-direction: column;
@@ -312,12 +312,12 @@
           }
         }
         #laconai-header {
-          padding: 20px 24px;
+          padding: 14px 16px;
           color: white;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+          background: linear-gradient(135deg, #436CF4 0%, #2D4FD6 55%, #885DF6 100%);
           border-bottom: none;
           position: relative;
           flex-shrink: 0;
@@ -332,7 +332,7 @@
           padding: 0;
           width: 36px;
           height: 36px;
-          border-radius: 50%;
+          border-radius: 12px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -347,7 +347,7 @@
         #laconai-menu-dropdown {
           position: absolute;
           top: calc(100% + 8px);
-          right: 24px;
+          right: 16px;
           background: white;
           border-radius: 12px;
           box-shadow: 0 8px 24px rgba(0,0,0,0.15);
@@ -381,8 +381,8 @@
         .laconai-menu-item {
           display: flex;
           align-items: center;
-          gap: 12px;
-          padding: 12px 16px;
+          gap: 10px;
+          padding: 10px 14px;
           color: #1f2937;
           font-size: 14px;
           cursor: pointer;
@@ -426,7 +426,7 @@
         #laconai-header-content {
           display: flex;
           align-items: center;
-          gap: 14px;
+          gap: 10px;
           position: relative;
           z-index: 1;
           flex: 1;
@@ -493,7 +493,7 @@
           padding: 0;
           width: 32px;
           height: 32px;
-          border-radius: 8px;
+          border-radius: 12px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -512,7 +512,7 @@
           padding: 0;
           width: 32px;
           height: 32px;
-          border-radius: 8px;
+          border-radius: 12px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -527,7 +527,7 @@
         #laconai-messages {
           flex: 1;
           overflow-y: auto;
-          padding: 24px;
+          padding: 14px 16px;
           background: transparent;
           scroll-behavior: smooth;
         }
@@ -575,7 +575,7 @@
           display: inline-block;
           max-width: 82%;
           min-width: 40px;
-          padding: 14px 20px;
+          padding: 10px 16px;
           border-radius: 22px;
           font-size: 14px;
           line-height: 1.6;
@@ -586,17 +586,17 @@
           transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
         .laconai-message.bot .laconai-message-content {
-          background: #f1f5f9;
-          color: #374151;
-          border: 1px solid #e2e8f0;
-          box-shadow: none;
+          background: #ffffff;
+          color: #1f2937;
+          border: 1px solid rgba(67, 108, 244, 0.18);
+          box-shadow: 0 2px 8px rgba(67, 108, 244, 0.06);
           border-radius: 18px 18px 18px 4px;
         }
         .laconai-message.user .laconai-message-content {
-          background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+          background: linear-gradient(135deg, #436CF4 0%, #2D4FD6 55%, #885DF6 100%);
           color: #ffffff;
           border: none;
-          box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+          box-shadow: 0 4px 12px rgba(67, 108, 244, 0.15);
           border-radius: 18px 18px 4px 18px;
         }
         .laconai-message-content span,
@@ -616,7 +616,7 @@
           opacity: 0.8;
         }
         .laconai-message.bot .laconai-message-content a {
-          color: #075E54;
+          color: #436CF4;
         }
         .laconai-message.user .laconai-message-content a {
           color: #ffffff;
@@ -636,7 +636,7 @@
           margin-top: 8px;
         }
         #laconai-input-area {
-          padding: 0 20px 24px 20px;
+          padding: 0 16px 16px 16px;
           background: transparent;
           border-top: none;
           flex-shrink: 0;
@@ -647,8 +647,8 @@
           box-sizing: border-box;
           background: #f8fafc;
           border: 1px solid #e2e8f0;
-          border-radius: 16px;
-          padding: 12px 16px;
+          border-radius: 12px;
+          padding: 10px 14px;
           transition: all 0.2s ease;
           display: flex;
           flex-direction: column;
@@ -657,8 +657,8 @@
         }
         #laconai-input-container:focus-within {
           background: #ffffff;
-          border-color: #6366f1;
-          box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.1), 0 4px 6px -2px rgba(99, 102, 241, 0.05);
+          border-color: #436CF4;
+          box-shadow: 0 10px 15px -3px rgba(67, 108, 244, 0.1), 0 4px 6px -2px rgba(67, 108, 244, 0.05);
         }
         #laconai-input {
           width: 100%;
@@ -695,7 +695,7 @@
           background: transparent;
           border: none;
           cursor: pointer;
-          border-radius: 8px;
+          border-radius: 12px;
           transition: all 0.2s ease;
           display: flex;
           align-items: center;
@@ -708,16 +708,16 @@
         #laconai-file-btn:hover,
         #laconai-mic-btn:hover {
           background: #e0e7ff;
-          color: #6366f1;
+          color: #436CF4;
         }
         #laconai-send-btn {
           padding: 8px;
           border: none;
-          border-radius: 8px;
+          border-radius: 12px;
           color: white;
           cursor: pointer;
           transition: all 0.2s ease;
-          background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+          background: linear-gradient(135deg, #436CF4 0%, #2D4FD6 55%, #885DF6 100%);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -726,7 +726,7 @@
         }
         #laconai-send-btn:hover:not(:disabled) {
           transform: translateY(-1px);
-          box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);
+          box-shadow: 0 4px 10px rgba(67, 108, 244, 0.3);
         }
         #laconai-send-btn:disabled {
           opacity: 0.5;
@@ -753,7 +753,7 @@
           font-size: 24px;
           cursor: pointer;
           padding: 6px;
-          border-radius: 8px;
+          border-radius: 12px;
           transition: background 0.2s;
           line-height: 1;
         }
@@ -773,7 +773,7 @@
           gap: 8px;
           padding: 8px 12px;
           background: rgba(0,0,0,0.05);
-          border-radius: 8px;
+          border-radius: 12px;
           margin-top: 8px;
         }
         .laconai-message-file svg {
@@ -782,7 +782,7 @@
         .laconai-product-card {
           margin-top: 12px;
           border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 14px;
+          border-radius: 12px;
           overflow: hidden;
           background: #1A1A1A;
           box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
@@ -878,7 +878,7 @@
         .laconai-product-stock {
           font-size: 13px;
           padding: 6px 12px;
-          border-radius: 6px;
+          border-radius: 12px;
           font-weight: 600;
           display: inline-flex;
           align-items: center;
@@ -914,7 +914,7 @@
         .laconai-product-button {
           width: 100%;
           padding: 14px 20px;
-          background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+          background: linear-gradient(135deg, #436CF4 0%, #2D4FD6 55%, #885DF6 100%);
           color: #ffffff;
           border: none;
           border-radius: 12px;
@@ -926,15 +926,15 @@
           align-items: center;
           justify-content: center;
           gap: 8px;
-          box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+          box-shadow: 0 4px 12px rgba(67, 108, 244, 0.2);
         }
         .laconai-product-button::before {
           display: none;
         }
         .laconai-product-button:hover {
-          background: linear-gradient(135deg, #5568d3 0%, #6b3fa0 100%);
+          background: linear-gradient(135deg, #2D4FD6 0%, #6A3FD4 100%);
           transform: translateY(-2px);
-          box-shadow: 0 8px 20px rgba(7, 94, 84, 0.4);
+          box-shadow: 0 8px 20px rgba(45, 79, 214, 0.4);
         }
         .laconai-product-button:hover::before {
           display: none;
@@ -959,7 +959,7 @@
         .laconai-order-card {
           margin-top: 16px;
           border: 1px solid #e2e8f0;
-          border-radius: 16px;
+          border-radius: 12px;
           overflow: hidden;
           background: #ffffff;
           box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
@@ -977,7 +977,7 @@
           color: #ffffff;
           position: relative;
           overflow: hidden;
-          background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+          background: linear-gradient(135deg, #436CF4 0%, #2D4FD6 55%, #885DF6 100%);
         }
         .laconai-order-header::before {
           content: '';
@@ -1033,7 +1033,7 @@
           padding-right: 6px;
           margin-left: -6px;
           margin-right: -6px;
-          border-radius: 6px;
+          border-radius: 12px;
         }
         .laconai-order-info-row:last-of-type {
           border-bottom: none;
@@ -1092,7 +1092,7 @@
           width: 80px;
           height: 80px;
           object-fit: cover;
-          border-radius: 10px;
+          border-radius: 12px;
           background: #f3f4f6;
           border: 1px solid #e5e7eb;
           transition: all 0.25s ease;
@@ -1105,12 +1105,12 @@
           position: absolute;
           top: -4px;
           right: -4px;
-          background: #075E54;
+          background: #436CF4;
           color: #ffffff;
           font-size: 10px;
           font-weight: 700;
           padding: 3px 6px;
-          border-radius: 8px;
+          border-radius: 12px;
           box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
           z-index: 2;
           border: 1.5px solid #ffffff;
@@ -1142,7 +1142,7 @@
           margin-top: 6px;
           padding: 6px 10px;
           background: #f9fafb;
-          border-radius: 6px;
+          border-radius: 12px;
           border-left: 2px solid #d1d5db;
         }
         .laconai-order-item-details {
@@ -1164,7 +1164,7 @@
           padding: 4px 8px;
           background: #f9fafb;
           border: 1px solid #e5e7eb;
-          border-radius: 6px;
+          border-radius: 12px;
           font-size: 11px;
           transition: all 0.2s ease;
         }
@@ -1195,7 +1195,7 @@
           margin-top: 18px;
           padding: 14px;
           background: #f0fdf4;
-          border-radius: 10px;
+          border-radius: 12px;
           border: 1px solid #bbf7d0;
           position: relative;
         }
@@ -1217,7 +1217,7 @@
           font-weight: 700;
           background: #ffffff;
           padding: 8px 12px;
-          border-radius: 6px;
+          border-radius: 12px;
           letter-spacing: 0.3px;
           border: 1px solid #bbf7d0;
         }
@@ -1234,7 +1234,7 @@
         .laconai-product-card {
           animation: productCardSlide 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
           background: #1A1A1A;
-          border-radius: 14px;
+          border-radius: 12px;
           overflow: hidden;
           box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
           transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -1249,7 +1249,7 @@
           left: 0;
           right: 0;
           height: 4px;
-          background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 50%, #f472b6 100%);
+          background: linear-gradient(90deg, #436CF4 0%, #885DF6 50%, #22D2EE 100%);
           opacity: 0;
           transition: opacity 0.3s ease;
           z-index: 1;
@@ -1295,7 +1295,7 @@
           width: 8px;
           height: 8px;
           border-radius: 50%;
-          background: #6366f1;
+          background: #436CF4;
           animation: typingBounce 1.4s infinite ease-in-out;
         }
         .laconai-typing-dot:nth-child(1) {
@@ -1325,7 +1325,7 @@
           margin-top: 12px;
           margin-bottom: 8px;
           background: #f8fafc;
-          border-radius: 16px;
+          border-radius: 12px;
           border: 1px solid #e2e8f0;
           animation: fadeIn 0.3s ease-out;
           box-shadow: none;
@@ -1334,7 +1334,7 @@
           padding: 10px 18px;
           background: white;
           border: 1.5px solid #e5e7eb;
-          border-radius: 24px;
+          border-radius: 12px;
           color: #374151;
           font-size: 13px;
           font-weight: 500;
@@ -1348,10 +1348,10 @@
         }
         .laconai-quick-reply-btn:hover {
           background: #f3f4f6;
-          border-color: #6366f1;
-          color: #6366f1;
+          border-color: #436CF4;
+          color: #436CF4;
           transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+          box-shadow: 0 4px 12px rgba(67, 108, 244, 0.15);
         }
         .laconai-quick-reply-btn:active {
           transform: translateY(0);
@@ -1371,7 +1371,7 @@
           padding: 12px;
           background: #fee;
           border: 1px solid #fcc;
-          border-radius: 8px;
+          border-radius: 12px;
           color: #c33;
           font-size: 13px;
           margin-bottom: 12px;
@@ -1395,10 +1395,10 @@
             max-width: 90%;
           }
           #laconai-header {
-            padding: 16px 20px;
+            padding: 12px 16px;
           }
           #laconai-input-area {
-            padding: 12px 16px;
+            padding: 10px 14px;
           }
           .laconai-product-card {
             max-width: 100%;
@@ -1428,7 +1428,7 @@
               id="laconai-back-btn" 
               aria-label="Back to conversations" 
               title="Back to conversations"
-              style="display: none; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.1); color: white; cursor: pointer; font-size: 20px; padding: 0; width: 38px; height: 38px; border-radius: 12px; align-items: center; justify-content: center; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); margin-right: 12px; position: relative; z-index: 1;"
+              style="display: none; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.1); color: white; cursor: pointer; font-size: 20px; padding: 0; width: 34px; height: 34px; border-radius: 12px; align-items: center; justify-content: center; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); margin-right: 8px; position: relative; z-index: 1;"
               onmouseover="this.style.background='rgba(255,255,255,0.25)'; this.style.transform='translateX(-2px)';"
               onmouseout="this.style.background='rgba(255,255,255,0.15)'; this.style.transform='translateX(0)';"
             >
@@ -1450,10 +1450,10 @@
           </div>
           <div id="laconai-header-actions">
             <button id="laconai-menu-btn" aria-label="Menu" title="Menu">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="3" y1="12" x2="21" y2="12"></line>
-                <line x1="3" y1="6" x2="21" y2="6"></line>
-                <line x1="3" y1="18" x2="21" y2="18"></line>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <circle cx="12" cy="5" r="1.2" fill="currentColor" stroke="none"></circle>
+                <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"></circle>
+                <circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"></circle>
               </svg>
             </button>
             <button id="laconai-minimize" aria-label="Minimize chat" style="display: none;">
@@ -1461,7 +1461,12 @@
                 <line x1="5" y1="12" x2="19" y2="12"></line>
               </svg>
             </button>
-            <button id="laconai-close" aria-label="Close chat">×</button>
+            <button id="laconai-close" aria-label="Close chat">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
             
             <!-- Dropdown Menu -->
             <div id="laconai-menu-dropdown">
@@ -1519,22 +1524,22 @@
         </div>
         
         <!-- Conversation List View -->
-        <div id="laconai-conversations-list" style="display: none; flex: 1; overflow-y: auto; background: transparent; padding: 24px;">
+        <div id="laconai-conversations-list" style="display: none; flex: 1; overflow-y: auto; background: transparent; padding: 16px;">
           <!-- Start New Chat Section -->
           <div style="margin-bottom: 24px;">
             <h4 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #1f2937;">Start New Conversation</h4>
           <button 
               id="laconai-start-new-chat" 
               type="button"
-              style="width: 100%; padding: 18px; background: white; border: 1px solid #e2e8f0; border-radius: 16px; text-align: left; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.02);"
-              onmouseover="this.style.borderColor='#6366f1'; this.style.boxShadow='0 4px 12px rgba(99, 102, 241, 0.08)';"
+              style="width: 100%; padding: 14px; background: white; border: 1px solid #e2e8f0; border-radius: 12px; text-align: left; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.02);"
+              onmouseover="this.style.borderColor='#436CF4'; this.style.boxShadow='0 4px 12px rgba(67, 108, 244, 0.08)';"
               onmouseout="this.style.borderColor='#e2e8f0'; this.style.boxShadow='0 2px 8px rgba(0,0,0,0.02)';"
             >
               <div style="flex: 1;">
                 <div style="font-weight: 600; color: #1f2937; margin-bottom: 4px;">New Conversation</div>
                 <div style="font-size: 13px; color: #6b7280;">You can send us a message from here.</div>
               </div>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#436CF4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="22" y1="2" x2="11" y2="13"></line>
                 <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
             </svg>
@@ -1556,9 +1561,9 @@
         <div id="laconai-messages" style="display: none;"></div>
         
         <!-- User Info Form (shown first time) -->
-        <div id="laconai-user-form" style="display: none; padding: 24px; background: transparent; height: 100%; overflow-y: auto;">
-          <div style="text-align: center; margin-bottom: 24px; padding-top: 10px;">
-            <div style="width: 60px; height: 60px; margin: 0 auto 16px; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border-radius: 18px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 25px rgba(99, 102, 241, 0.3); transform: rotate(-5deg);">
+        <div id="laconai-user-form" style="display: none; padding: 16px; background: transparent; height: 100%; overflow-y: auto;">
+          <div style="text-align: center; margin-bottom: 16px; padding-top: 10px;">
+            <div style="width: 60px; height: 60px; margin: 0 auto 16px; background: linear-gradient(135deg, #436CF4 0%, #2D4FD6 55%, #885DF6 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 25px rgba(67, 108, 244, 0.3); transform: rotate(-5deg);">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
               </svg>
@@ -1576,8 +1581,8 @@
                 id="laconai-form-name" 
                 required
                 placeholder="John Doe"
-                style="width: 100%; padding: 10px 14px; border: 1.5px solid #e5e7eb; border-radius: 10px; font-size: 14px; outline: none; transition: all 0.2s; box-sizing: border-box;"
-                onfocus="this.style.borderColor='#6366f1'; this.style.boxShadow='0 0 0 3px rgba(99, 102, 241, 0.1)';"
+                style="width: 100%; padding: 10px 14px; border: 1.5px solid #e5e7eb; border-radius: 12px; font-size: 14px; outline: none; transition: all 0.2s; box-sizing: border-box;"
+                onfocus="this.style.borderColor='#436CF4'; this.style.boxShadow='0 0 0 3px rgba(67, 108, 244, 0.1)';"
                 onblur="this.style.borderColor='#e5e7eb'; this.style.boxShadow='none';"
               />
             </div>
@@ -1590,8 +1595,8 @@
                 id="laconai-form-email" 
                 required
                 placeholder="john@example.com"
-                style="width: 100%; padding: 10px 14px; border: 1.5px solid #e5e7eb; border-radius: 10px; font-size: 14px; outline: none; transition: all 0.2s; box-sizing: border-box;"
-                onfocus="this.style.borderColor='#6366f1'; this.style.boxShadow='0 0 0 3px rgba(99, 102, 241, 0.1)';"
+                style="width: 100%; padding: 10px 14px; border: 1.5px solid #e5e7eb; border-radius: 12px; font-size: 14px; outline: none; transition: all 0.2s; box-sizing: border-box;"
+                onfocus="this.style.borderColor='#436CF4'; this.style.boxShadow='0 0 0 3px rgba(67, 108, 244, 0.1)';"
                 onblur="this.style.borderColor='#e5e7eb'; this.style.boxShadow='none';"
               />
             </div>
@@ -1603,17 +1608,17 @@
                 type="text" 
                 id="laconai-form-subject" 
                 placeholder="How can we help you?"
-                style="width: 100%; padding: 10px 14px; border: 1.5px solid #e5e7eb; border-radius: 10px; font-size: 14px; outline: none; transition: all 0.2s; box-sizing: border-box;"
-                onfocus="this.style.borderColor='#6366f1'; this.style.boxShadow='0 0 0 3px rgba(99, 102, 241, 0.1)';"
+                style="width: 100%; padding: 10px 14px; border: 1.5px solid #e5e7eb; border-radius: 12px; font-size: 14px; outline: none; transition: all 0.2s; box-sizing: border-box;"
+                onfocus="this.style.borderColor='#436CF4'; this.style.boxShadow='0 0 0 3px rgba(67, 108, 244, 0.1)';"
                 onblur="this.style.borderColor='#e5e7eb'; this.style.boxShadow='none';"
               />
             </div>
             <button 
               type="submit" 
               id="laconai-form-submit"
-              style="width: 100%; padding: 13px; background: linear-gradient(135deg, #075E54 0%, #39CB6E 100%); color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px rgba(7, 94, 84, 0.3);"
-              onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 6px 16px rgba(7, 94, 84, 0.4)';"
-              onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(7, 94, 84, 0.3)';"
+              style="width: 100%; padding: 13px; background: linear-gradient(135deg, #436CF4 0%, #22D2EE 100%); color: white; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px rgba(45, 79, 214, 0.3);"
+              onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 6px 16px rgba(45, 79, 214, 0.4)';"
+              onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(45, 79, 214, 0.3)';"
             >
               Start Chat 💬
             </button>
@@ -1624,7 +1629,7 @@
         </div>
         
         <!-- Conversation Footer (Rating) - Only shown when conversation is closed -->
-        <div id="laconai-footer" style="display: none; padding: 12px 16px; background: #f9fafb; border-top: 1px solid #e5e7eb; flex-shrink: 0;">
+        <div id="laconai-footer" style="display: none; padding: 10px 14px; background: #f9fafb; border-top: 1px solid #e5e7eb; flex-shrink: 0;">
           <!-- Rating Section -->
           <div id="laconai-rating-section" style="margin-bottom: 10px;">
             <p style="margin: 0 0 6px 0; font-size: 12px; color: #6b7280; font-weight: 500; text-align: center;">
@@ -1636,7 +1641,7 @@
           </div>
           
           <!-- Thank You Message (shown after rating) -->
-          <div id="laconai-thank-you" style="display: none; text-align: center; padding: 10px; background: #ecfdf5; border-radius: 6px; margin-top: 10px;">
+          <div id="laconai-thank-you" style="display: none; text-align: center; padding: 10px; background: #ecfdf5; border-radius: 12px; margin-top: 10px;">
             <p style="margin: 0; font-size: 13px; color: #059669; font-weight: 500;">
               ✓ Thank you for your feedback!
             </p>
@@ -1681,7 +1686,7 @@
         </div>
         
         <!-- Emoji Picker -->
-        <div id="laconai-emoji-picker" style="display: none; position: absolute; bottom: 70px; left: 10px; background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; max-width: 320px;">
+        <div id="laconai-emoji-picker" style="display: none; position: absolute; bottom: 70px; left: 10px; background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; max-width: 320px;">
           <div style="display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; max-height: 200px; overflow-y: auto;">
             <!-- Emojis will be populated here -->
           </div>
@@ -1691,7 +1696,12 @@
         <div id="laconai-file-preview" style="display: none; padding: 8px 16px; background: #f3f4f6; border-top: 1px solid #e5e7eb;">
           <div style="display: flex; align-items: center; gap: 8px;">
             <div id="laconai-file-info" style="flex: 1; font-size: 13px; color: #374151;"></div>
-            <button id="laconai-file-remove" style="background: transparent; border: none; color: #ef4444; cursor: pointer; font-size: 18px; padding: 0; width: 24px; height: 24px;">×</button>
+            <button id="laconai-file-remove" style="background: transparent; border: none; color: #ef4444; cursor: pointer; padding: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
           </div>
         </div>
       </div>
@@ -1966,7 +1976,7 @@
       chatbotConfig = {
         name: 'Support',
         welcomeMessage: 'Hello! How can I help you?',
-        primaryColor: window.laconaiPreviewSettings.primaryColor || '#075E54',
+        primaryColor: window.laconaiPreviewSettings.primaryColor || '#436CF4',
         position: window.laconaiPreviewSettings.position || 'bottom-right',
         aiEnabled: true,
         appearanceSettings: window.laconaiPreviewSettings,
@@ -2008,7 +2018,7 @@
         chatbotConfig = {
           name: 'Support',
           welcomeMessage: 'Hello! How can I help you?',
-          primaryColor: '#075E54',
+          primaryColor: '#436CF4',
           position: 'bottom-right',
           aiEnabled: true,
         };
@@ -2047,19 +2057,19 @@
 
     const css = `
       #laconai-chat-window {
-        font-family: ${appearance.fontFamily || 'Inter'}, sans-serif !important;
+        font-family: ${appearance.fontFamily || "'Plus Jakarta Sans', 'Inter'"}, sans-serif !important;
       }
       #laconai-chat-window.open {
         background: ${appearance.backgroundColor || '#ffffff'} !important;
-        border-radius: ${appearance.widgetRadius || 16}px !important;
+        border-radius: ${appearance.widgetRadius || 12}px !important;
         box-shadow: 0 4px 20px rgba(0,0,0,${appearance.shadowIntensity || 0.15}) !important;
       }
       #laconai-header {
-        background: ${appearance.headerColor || chatbotConfig.primaryColor || '#075E54'} !important;
+        background: ${appearance.headerColor || chatbotConfig.primaryColor || '#436CF4'} !important;
         color: ${appearance.headerTextColor || '#ffffff'} !important;
       }
       .laconai-message.user .laconai-message-content {
-        background: ${appearance.messageUserBg || chatbotConfig.primaryColor || '#075E54'} !important;
+        background: ${appearance.messageUserBg || chatbotConfig.primaryColor || '#436CF4'} !important;
         color: ${appearance.messageUserText || '#ffffff'} !important;
         border-radius: ${appearance.messageRadius || 18}px ${appearance.messageRadius || 18}px 6px ${appearance.messageRadius || 18}px !important;
       }
@@ -2069,42 +2079,42 @@
         border-radius: ${appearance.messageRadius || 18}px ${appearance.messageRadius || 18}px ${appearance.messageRadius || 18}px 6px !important;
         border: 1px solid ${appearance.messageBotBorder || '#e5e7eb'} !important;
       }
-      #laconai-input-area {
-        background: transparent !important;
-        border-top: none !important;
-        padding-bottom: 24px !important;
-        display: block !important;
-        width: 100% !important;
-        box-sizing: border-box !important;
-      }
-      #laconai-input-container {
-        background: ${appearance.inputBg || '#ffffff'} !important;
-        border: 1px solid ${appearance.inputBorder || '#e2e8f0'} !important;
-        width: 100% !important;
-        box-sizing: border-box !important;
-      }
+        #laconai-input-area {
+          background: transparent !important;
+          border-top: none !important;
+          padding-bottom: 16px !important;
+          display: block !important;
+          width: 100% !important;
+          box-sizing: border-box !important;
+        }
+        #laconai-input-container {
+          background: ${appearance.inputBg || '#ffffff'} !important;
+          border: 1px solid ${appearance.inputBorder || '#e2e8f0'} !important;
+          width: 100% !important;
+          box-sizing: border-box !important;
+        }
       #laconai-input {
         background: white !important;
         border-color: ${appearance.inputBorder || '#e5e7eb'} !important;
-        border-radius: ${appearance.buttonRadius || 18}px !important;
+        border-radius: ${appearance.buttonRadius || 12}px !important;
         font-size: ${appearance.fontSize || 14}px !important;
         color: ${appearance.inputText || appearance.textColor || '#1f2937'} !important;
       }
       #laconai-send-btn {
         background: ${appearance.buttonStyle === 'gradient'
-        ? `linear-gradient(135deg, ${appearance.primaryColor || chatbotConfig.primaryColor || '#075E54'} 0%, ${appearance.secondaryColor || '#39CB6E'} 100%)`
+        ? `linear-gradient(135deg, ${appearance.primaryColor || chatbotConfig.primaryColor || '#436CF4'} 0%, ${appearance.secondaryColor || '#22D2EE'} 100%)`
         : appearance.buttonStyle === 'solid'
-          ? (appearance.primaryColor || chatbotConfig.primaryColor || '#075E54')
+          ? (appearance.primaryColor || chatbotConfig.primaryColor || '#436CF4')
           : 'transparent'
       } !important;
-        border: ${appearance.buttonStyle === 'outline' ? `2px solid ${appearance.primaryColor || chatbotConfig.primaryColor || '#075E54'}` : 'none'} !important;
+        border: ${appearance.buttonStyle === 'outline' ? `2px solid ${appearance.primaryColor || chatbotConfig.primaryColor || '#436CF4'}` : 'none'} !important;
       }
       #laconai-send-btn:hover:not(:disabled) {
         background: ${appearance.buttonStyle === 'gradient'
-        ? `linear-gradient(135deg, ${appearance.primaryColor || chatbotConfig.primaryColor || '#075E54'}dd 0%, ${appearance.secondaryColor || '#39CB6E'}dd 100%)`
+        ? `linear-gradient(135deg, ${appearance.primaryColor || chatbotConfig.primaryColor || '#436CF4'}dd 0%, ${appearance.secondaryColor || '#22D2EE'}dd 100%)`
         : appearance.buttonStyle === 'solid'
-          ? `${appearance.primaryColor || chatbotConfig.primaryColor || '#075E54'}dd`
-          : (appearance.primaryColor || chatbotConfig.primaryColor || '#075E54')
+          ? `${appearance.primaryColor || chatbotConfig.primaryColor || '#436CF4'}dd`
+          : (appearance.primaryColor || chatbotConfig.primaryColor || '#436CF4')
       } !important;
       }
     `;
@@ -3764,10 +3774,10 @@
 
     recentConversations.forEach(function (conv) {
       const convItem = document.createElement('div');
-      convItem.style.cssText = 'padding: 12px; background: white; border-radius: 8px; margin-bottom: 8px; cursor: pointer; transition: all 0.2s; border: 1px solid #e5e7eb;';
+      convItem.style.cssText = 'padding: 12px; background: white; border-radius: 12px; margin-bottom: 8px; cursor: pointer; transition: all 0.2s; border: 1px solid #e5e7eb;';
       convItem.onmouseover = function () {
-        this.style.borderColor = '#075E54';
-        this.style.boxShadow = '0 2px 8px rgba(7, 94, 84, 0.15)';
+        this.style.borderColor = '#436CF4';
+        this.style.boxShadow = '0 2px 8px rgba(45, 79, 214, 0.15)';
       };
       convItem.onmouseout = function () {
         this.style.borderColor = '#e5e7eb';
@@ -4292,7 +4302,7 @@
     }
 
     card.innerHTML = `
-      <div class="laconai-product-image-wrapper" style="aspect-ratio: 4 / 5; width: 100%; overflow: hidden; background: #f9fafb; border-radius: 14px 14px 0 0;">
+      <div class="laconai-product-image-wrapper" style="aspect-ratio: 4 / 5; width: 100%; overflow: hidden; background: #f9fafb; border-radius: 12px 12px 0 0;">
         <img src="${sanitizeUrl(productImage || fallbackImage)}" alt="${escapeHtml(decodedName)}" class="laconai-product-image" onerror="this.src='${fallbackImage}'" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; display: block;">
       </div>
       <div class="laconai-product-info" style="padding: 16px; background: #1A1A1A;">
@@ -4303,7 +4313,7 @@
           <div class="laconai-product-stock" style="font-size: 12px; color: ${isInStock ? '#6ECF80' : '#ef4444'}; margin: 0;">${escapeHtml(stockDisplay)}</div>
         </div>
         <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px;">
-          <button class="laconai-product-button" onclick="window.open('${sanitizeUrl(productLink)}', '_blank')" aria-label="View Product" style="width: 100%; background: transparent; color: #e5e7eb; border: 1.5px solid #4b5563; padding: 12px 16px; border-radius: 10px; font-weight: 500; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; height: 44px;" onmouseover="this.style.background='rgba(255,255,255,0.1)'; this.style.borderColor='#6b7280'" onmouseout="this.style.background='transparent'; this.style.borderColor='#4b5563'">
+          <button class="laconai-product-button" onclick="window.open('${sanitizeUrl(productLink)}', '_blank')" aria-label="View Product" style="width: 100%; background: transparent; color: #e5e7eb; border: 1.5px solid #4b5563; padding: 12px 16px; border-radius: 12px; font-weight: 500; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; height: 44px;" onmouseover="this.style.background='rgba(255,255,255,0.1)'; this.style.borderColor='#6b7280'" onmouseout="this.style.background='transparent'; this.style.borderColor='#4b5563'">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px;">
               <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>
             </svg>
@@ -4705,7 +4715,7 @@
 
     // Status color mapping
     const statusColors = {
-      'Processing': '#075E54',
+      'Processing': '#436CF4',
       'Completed': '#10b981',
       'Pending Payment': '#f59e0b',
       'On Hold': '#f59e0b',

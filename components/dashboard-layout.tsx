@@ -208,7 +208,7 @@ export default function DashboardLayout({
   // Home keeps multi-card overview on the gray canvas.
   // Every other dashboard page uses one white body card.
   const useBodyCard = !isHomePage;
-  const siteName = siteSettings.siteName || "LaconAI";
+  const siteName = process.env.NEXT_PUBLIC_NAVBAR_NAME || siteSettings.siteName || "ICS";
   const planLabel = subscription.hasAccess ? subscription.plan : "Free";
 
   const isActive = (href: string) =>

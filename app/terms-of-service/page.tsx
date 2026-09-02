@@ -4,6 +4,8 @@ import { siteConfig } from "@/lib/site-settings";
 import PublicHeader from "@/components/public-header";
 import Footer from "@/components/footer";
 
+const SITE_NAME = process.env.NEXT_PUBLIC_NAVBAR_NAME || siteConfig.siteName || "ICS";
+
 export default function TermsOfServicePage() {
 
 
@@ -25,14 +27,14 @@ export default function TermsOfServicePage() {
               <section className="mb-8">
                 <h2 className="text-xl mb-4">1. Acceptance of Terms</h2>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  By accessing or using {siteConfig.siteName || "LaconAI"} ("the Service"), you agree to be bound by these Terms of Service ("Terms"). These Terms constitute a legally binding agreement between you and {siteConfig.siteName || "LaconAI"}. If you do not agree to these Terms, you may not access or use the Service.
+                  By accessing or using {SITE_NAME} ("the Service"), you agree to be bound by these Terms of Service ("Terms"). These Terms constitute a legally binding agreement between you and {SITE_NAME}. If you do not agree to these Terms, you may not access or use the Service.
                 </p>
               </section>
 
               <section className="mb-8">
                 <h2 className="text-xl mb-4">2. Description of Service</h2>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  {siteConfig.siteName || "LaconAI"} provides an AI-powered customer support chatbot platform that allows businesses to automate customer interactions. We reserve the right to modify, suspend, or discontinue the Service at any time, with or without notice.
+                  {SITE_NAME} provides an AI-powered customer support chatbot platform that allows businesses to automate customer interactions. We reserve the right to modify, suspend, or discontinue the Service at any time, with or without notice.
                 </p>
               </section>
 
@@ -79,7 +81,7 @@ export default function TermsOfServicePage() {
               <section className="mb-8">
                 <h2 className="text-xl mb-4">6. Intellectual Property</h2>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  The Service and its original content (excluding content provided by users), features, and functionality are and will remain the exclusive property of {siteConfig.siteName || "LaconAI"}.
+                  The Service and its original content (excluding content provided by users), features, and functionality are and will remain the exclusive property of {SITE_NAME}.
                 </p>
                 <p className="text-muted-foreground leading-relaxed">
                   Your Content: You retain ownership of any data, text, or files you upload to the Service ("User Content"). By uploading content, you grant us a license to use it strictly for providing and improving the Service.
@@ -89,7 +91,7 @@ export default function TermsOfServicePage() {
               <section className="mb-8">
                 <h2 className="text-xl mb-4">7. Limitation of Liability</h2>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  To the maximum extent permitted by law, {siteConfig.siteName || "LaconAI"} shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including loss of profits, data, or goodwill, arising out of your use or inability to use the Service.
+                  To the maximum extent permitted by law, {SITE_NAME} shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including loss of profits, data, or goodwill, arising out of your use or inability to use the Service.
                 </p>
               </section>
 
@@ -110,7 +112,7 @@ export default function TermsOfServicePage() {
               <section className="mb-8">
                 <h2 className="text-xl mb-4">10. Governing Law</h2>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  These Terms shall be governed by and construed in accordance with the laws of the jurisdiction where {siteConfig.siteName || "LaconAI"} is established, without regard to its conflict of law provisions.
+                  These Terms shall be governed by and construed in accordance with the laws of the jurisdiction where {SITE_NAME} is established, without regard to its conflict of law provisions.
                 </p>
               </section>
 

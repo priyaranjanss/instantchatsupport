@@ -15,26 +15,11 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  try {
-    const settings = await getSiteSettings();
-
-    return {
-      title: settings.siteName || getDefaultSiteName(),
-      description: settings.siteDescription || "AI-powered customer support chatbot platform",
-      keywords: settings.keywords ? settings.keywords.split(',').map(k => k.trim()) : undefined,
-      icons: settings.faviconUrl ? {
-        icon: settings.faviconUrl,
-        shortcut: settings.faviconUrl,
-        apple: settings.faviconUrl,
-      } : undefined,
-    };
-  } catch (error) {
-    console.error("Error generating metadata:", error);
-    return {
-      title: getDefaultSiteName(),
-      description: "AI-powered customer support chatbot platform",
-    };
-  }
+  const tabName = process.env.NEXT_PUBLIC_TAB_NAME || getDefaultSiteName();
+  return {
+    title: tabName,
+    description: "AI-powered customer support chatbot platform",
+  };
 }
 
 export default async function RootLayout({
@@ -91,6 +76,16 @@ export default async function RootLayout({
           <PublicPathTracker />
           {children}
           <Toaster />
+          <Script id="chatbot-widget" strategy="afterInteractive">
+            {`
+              (function() {
+                var script = document.createElement('script');
+                script.src = 'http://localhost:3000/widget.js';
+                script.setAttribute('data-chatbot-id', 'cmt37zi8c000pihdscwlrzdme');
+                document.body.appendChild(script);
+              })();
+            `}
+          </Script>
         </SiteSettingsProvider>
       </body>
     </html>

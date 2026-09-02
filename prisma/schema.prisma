@@ -76,7 +76,7 @@ model Chatbot {
   name                         String
   websiteUrl                   String?
   welcomeMessage               String          @default("Hello! How can I help you?")
-  primaryColor                 String          @default("#075E54")
+  primaryColor                 String          @default("#436CF4")
   position                     String          @default("bottom-right")
   aiEnabled                    Boolean         @default(true)
   aiModel                      String          @default("gpt-3.5-turbo")

@@ -129,11 +129,7 @@ export function getDefaultEmbeddingModel(chatbotAiModel?: string): EmbeddingMode
     return envModel;
   }
 
-  if (chatbotAiModel?.startsWith("gemini-")) {
-    return "gemini";
-  }
-
-  return "openai";
+  return "openrouter";
 }
 
 /** Dispatches to the selected provider. Every branch returns 1536 dimensions. */

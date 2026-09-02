@@ -3,13 +3,11 @@ import { prisma } from "@/lib/prisma";
 import { verifyToken } from "@/lib/auth";
 import { jsonError, routeError } from "@/lib/api-route";
 import OpenAI from "openai";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
+const groq = new OpenAI({
+  apiKey: process.env.GROQ_API_KEY,
+  baseURL: "https://api.groq.com/openai/v1",
 });
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
 // Analyze conversation and extract lead information using AI
 export async function POST(
@@ -106,19 +104,10 @@ If NOT a lead (just asking general questions, complaining, or no interest), set 
 
     let aiResponse = "";
 
-    // Use the chatbot's AI model
-    if (conversation.chatbot.aiModel?.startsWith("gemini-")) {
-      const model = genAI.getGenerativeModel({
-        model: conversation.chatbot.aiModel,
-        systemInstruction:
-          "You are a lead analysis AI. Extract information and respond ONLY with valid JSON.",
-      });
-
-      const result = await model.generateContent(analysisPrompt);
-      aiResponse = result.response.text();
-    } else {
-      const completion = await openai.chat.completions.create({
-        model: conversation.chatbot.aiModel || "gpt-3.5-turbo",
+    // Use Groq for lead analysis
+    {
+      const completion = await groq.chat.completions.create({
+        model: conversation.chatbot.aiModel || "openai/gpt-oss-120b",
         messages: [
           {
             role: "system",

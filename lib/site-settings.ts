@@ -97,7 +97,7 @@ export const defaultSiteSettings: SiteSettings = {
   logoUrl: null,
   faviconUrl: null,
   copyright: null,
-  contactEmail: "support@laconai.com",
+  contactEmail: "support@ics.com",
   contactPhone: "+1 (555) 123-4567",
   contactAddress: "123 Innovation Drive, Suite 100\nSan Francisco, CA 94105",
   contactWebsite: null,

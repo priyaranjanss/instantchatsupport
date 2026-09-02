@@ -9,6 +9,8 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { getClientPostLoginPath } from "@/lib/client-auth";
 
+const NAVBAR_NAME = process.env.NEXT_PUBLIC_NAVBAR_NAME || siteConfig.siteName;
+
 export default function PublicHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [appHome, setAppHome] = useState<string | null>(null);
@@ -18,7 +20,7 @@ export default function PublicHeader() {
     setAppHome(getClientPostLoginPath());
   }, [pathname]);
   
-  const siteName = siteConfig.siteName;
+  const siteName = NAVBAR_NAME;
   const logoUrl = siteConfig.logoUrl;
 
   const navItems = [

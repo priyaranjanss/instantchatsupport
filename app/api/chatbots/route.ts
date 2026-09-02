@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
         primaryColor: data.primaryColor || DEFAULT_CHATBOT_PRIMARY_COLOR,
         position: data.position || "bottom-right",
         aiEnabled: data.aiEnabled ?? true,
-        aiModel: data.aiModel || "gpt-3.5-turbo",
+        aiModel: data.aiModel || "openai/gpt-oss-120b",
         aiInstructions: data.aiInstructions || "You are a helpful customer support assistant.",
         domains: mergeDomains(websiteUrl, data.domains),
         appearanceSettings: data.appearanceSettings || DEFAULT_CHATBOT_APPEARANCE,
