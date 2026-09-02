@@ -25,7 +25,7 @@ npm run create-admin <email> <password> <name>
 
 **Example:**
 ```bash
-npm run create-admin admin@laconai.com MySecurePassword123 "Admin User"
+npm run create-admin admin@ICS.com MySecurePassword123 "Admin User"
 ```
 
 ### Method 2: Make Existing User Admin

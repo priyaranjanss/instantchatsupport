@@ -39,12 +39,12 @@ export async function GET(
     const appBaseUrl = settings?.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || 'https://your-app.com';
 
     // Plugin directory path
-    const pluginDir = join(process.cwd(), "wordpress-plugin", "laconai-widget");
+    const pluginDir = join(process.cwd(), "wordpress-plugin", "ics-widget");
 
     if (!existsSync(pluginDir)) return jsonError("Plugin files not found", 404);
 
     // Create a temporary ZIP file
-    const tempZipPath = join(process.cwd(), "tmp", `laconai-widget-${id}.zip`);
+    const tempZipPath = join(process.cwd(), "tmp", `ics-widget-${id}.zip`);
     const tempDir = join(process.cwd(), "tmp");
 
     // Ensure tmp directory exists
@@ -62,7 +62,7 @@ export async function GET(
 
     // Read plugin files and add to ZIP
     const pluginFiles = [
-      "laconai-widget.php",
+      "ics-widget.php",
       "readme.txt",
       "README.md",
     ];
@@ -73,7 +73,7 @@ export async function GET(
         const fileContent = readFileSync(filePath, "utf-8");
 
         // Replace chatbot ID and API URL placeholders in PHP file
-        if (file === "laconai-widget.php") {
+        if (file === "ics-widget.php") {
           let modifiedContent = fileContent;
           // Replace the activation hook to set chatbot ID automatically
           modifiedContent = modifiedContent.replace(
@@ -89,9 +89,9 @@ export async function GET(
             /'https:\/\/your-app\.com'/g,
             `'${appBaseUrl}'`
           );
-          zipfile.addBuffer(Buffer.from(modifiedContent), `laconai-widget/${file}`);
+          zipfile.addBuffer(Buffer.from(modifiedContent), `ics-widget/${file}`);
         } else {
-          zipfile.addBuffer(Buffer.from(fileContent), `laconai-widget/${file}`);
+          zipfile.addBuffer(Buffer.from(fileContent), `ics-widget/${file}`);
         }
       }
     }
@@ -114,7 +114,7 @@ export async function GET(
     return new NextResponse(zipBuffer, {
       headers: {
         "Content-Type": "application/zip",
-        "Content-Disposition": `attachment; filename="laconai-widget-${id}.zip"`,
+        "Content-Disposition": `attachment; filename="ics-widget-${id}.zip"`,
         "Content-Length": zipBuffer.length.toString(),
       },
     });

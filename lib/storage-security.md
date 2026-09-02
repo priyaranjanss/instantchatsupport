@@ -6,14 +6,14 @@
 1. **JWT Token** - `localStorage.getItem("token")`
    - ⚠️ **High Risk**: Vulnerable to XSS attacks
    
-2. **User Info** - `laconai_user_info_${chatbotId}`
+2. **User Info** - `ICS_user_info_${chatbotId}`
    - Name, Email, Subject
    - ⚠️ **Medium Risk**: GDPR sensitivity
    
-3. **Conversation ID** - `laconai_conversation_${chatbotId}`
+3. **Conversation ID** - `ICS_conversation_${chatbotId}`
    - ✅ **Low Risk**: IDs are generally not sensitive
    
-4. **Sound Setting** - `laconai_sound_${chatbotId}`
+4. **Sound Setting** - `ICS_sound_${chatbotId}`
    - ✅ **Low Risk**: Not sensitive
 
 ## Security Improvements

@@ -123,7 +123,7 @@ curl -X POST http://localhost:5001/embed \
 If you still see it:
 ```bash
 cd /root/aicustomez
-PGPASSWORD=laconai_password123 psql -U laconai_user -h localhost -d laconai -f scripts/fix-knowledge-base-columns.sql
+PGPASSWORD=ICS_password123 psql -U ICS_user -h localhost -d ICS -f scripts/fix-knowledge-base-columns.sql
 npx prisma generate
 ```
 

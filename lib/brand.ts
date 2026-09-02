@@ -3,13 +3,12 @@ export function getDefaultSiteName(): string {
   return (
     process.env.NEXT_PUBLIC_SITE_NAME ||
     process.env.SITE_NAME ||
-    "Support"
+    "ICS"
   );
 }
 
-/** Use env-based name when DB still has the old template default */
+/** Use env-based default only when DB value is empty */
 export function resolveSiteName(stored: string | null | undefined): string {
-  const custom = getDefaultSiteName();
-  if (!stored || stored.toLowerCase() === "laconai") return custom;
+  if (!stored) return getDefaultSiteName();
   return stored;
 }

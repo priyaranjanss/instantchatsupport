@@ -2,7 +2,7 @@
 
 ## Method 1: Upload as ZIP File (Recommended)
 
-1. Compress the `laconai-widget` folder as a ZIP file
+1. Compress the `ICS-widget` folder as a ZIP file
 2. Log in to the WordPress admin panel
 3. Go to **Plugins > Add New** page
 4. Click the **Upload Plugin** button
@@ -11,30 +11,30 @@
 
 ## Method 2: Upload via FTP
 
-1. Download the `laconai-widget` folder to your computer
+1. Download the `ICS-widget` folder to your computer
 2. Connect to your WordPress server using an FTP client
 3. Navigate to the `wp-content/plugins/` directory
-4. Upload the `laconai-widget` folder here
+4. Upload the `ICS-widget` folder here
 5. Go to the **Plugins** page in the WordPress admin panel
-6. Find the **LaconAI Widget** plugin and click **Activate**
+6. Find the **ICS Widget** plugin and click **Activate**
 
 ## Method 3: Installation via WordPress CLI
 
 ```bash
-wp plugin install /path/to/laconai-widget.zip --activate
+wp plugin install /path/to/ICS-widget.zip --activate
 ```
 
 ## After Initial Setup
 
-1. Go to **Settings > LaconAI** page
-2. Enter the **Chatbot ID** obtained from your LaconAI dashboard
+1. Go to **Settings > ICS** page
+2. Enter the **Chatbot ID** obtained from your ICS dashboard
 3. Check the **Enable Widget** option
 4. Click the **Save Settings** button
 5. The widget will automatically appear on your site!
 
 ## How to Find Chatbot ID
 
-1. Log in to your LaconAI dashboard: `https://your-app.com/dashboard/chatbots`
+1. Log in to your ICS dashboard: `https://your-app.com/dashboard/chatbots`
 2. Click the **Settings** button next to the chatbot you want to add the widget to
 3. Go to the **Widget** tab
 4. Copy the Chatbot ID (example: `cmhpc3ehw00052u1rjbyfdqdq`)

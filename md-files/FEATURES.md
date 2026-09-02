@@ -1,8 +1,8 @@
-# LaconAI - Features and Capabilities
+# ICS - Features and Capabilities
 
 ## 🎯 Overview
 
-LaconAI is a fully-featured SaaS customer support chatbot platform for modern websites. It combines artificial intelligence and live support features to deliver a seamless customer experience.
+ICS is a fully-featured SaaS customer support chatbot platform for modern websites. It combines artificial intelligence and live support features to deliver a seamless customer experience.
 
 ## 🚀 Core Features
 

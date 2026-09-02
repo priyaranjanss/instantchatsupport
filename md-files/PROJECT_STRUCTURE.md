@@ -1,7 +1,7 @@
-# LaconAI - Project Structure
+# ICS - Project Structure
 
 ```
-laconai-saas/
+ICS-saas/
 │
 ├── app/                          # Next.js 14 App Router
 │   ├── (auth)/                   # Authentication route group
