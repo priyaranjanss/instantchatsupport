@@ -15,7 +15,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Plus, Bot, Settings, Trash2, Eye, Ticket, AlertCircle, Info } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Plus, Bot, Settings, Eye, AlertCircle, Info, Search, Filter } from "lucide-react";
 import { PremiumProtection } from "@/components/route-protection";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -36,6 +37,8 @@ export default function ChatbotsPage() {
   const [previewSettings, setPreviewSettings] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [limitInfo, setLimitInfo] = useState<any>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
   const { guardAction } = useRequireSubscription();
 
   useEffect(() => {
@@ -108,21 +111,6 @@ export default function ChatbotsPage() {
     });
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this chatbot?")) return;
-
-    try {
-      const token = localStorage.getItem("token");
-      await fetch(`/api/chatbots/${id}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      fetchChatbots();
-    } catch (error) {
-      console.error("Delete chatbot error:", error);
-    }
-  };
-
   const handlePreview = async (chatbot: any) => {
     try {
       const token = localStorage.getItem("token");
@@ -154,363 +142,269 @@ export default function ChatbotsPage() {
     }
   };
 
+  const filteredChatbots = chatbots.filter((chatbot) => {
+    const matchesSearch = 
+      chatbot.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      chatbot.websiteUrl?.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    const matchesStatus = 
+      statusFilter === "all" ||
+      (statusFilter === "active" && chatbot.isActive) ||
+      (statusFilter === "inactive" && !chatbot.isActive);
+
+    return matchesSearch && matchesStatus;
+  });
+
   return (
     <PremiumProtection>
       <DashboardLayout
         title="My Chatbots"
-        description="Manage and customize your chatbots"
+        description="Create, manage, and configure your AI chatbots"
       >
-        <div className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="text-sm font-semibold tracking-tight">
-                All Chatbots ({chatbots.length})
-              </h2>
-            <Dialog
-              open={open}
-              onOpenChange={(isOpen) => {
-                setOpen(isOpen);
-                if (isOpen) {
-                  setNewChatbotName("");
-                  setNewChatbotWebsite("");
-                  setError(null);
-                  setLimitInfo(null);
-                }
-              }}
-            >
-              <DialogTrigger asChild>
-                <Button className="font-semibold text-xs sm:text-sm">
-                  <Plus className="mr-1 sm:mr-2 h-4 w-4" />
-                  <span className="hidden sm:inline">New Chatbot</span>
-                  <span className="sm:hidden">New</span>
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="w-[95vw] max-w-md sm:w-full">
-                <DialogHeader>
-                  <DialogTitle>Create New Chatbot</DialogTitle>
-                  <DialogDescription>
-                    Create a new chatbot and add it to your website
-                  </DialogDescription>
-                </DialogHeader>
-                <form onSubmit={handleCreate} className="space-y-5">
-                  <div className="space-y-2">
-                    <Label htmlFor="name" className="text-sm font-semibold">
-                      Chatbot Name
-                    </Label>
-                    <Input
-                      id="name"
-                      placeholder="e.g., Customer Support Bot"
-                      value={newChatbotName}
-                      onChange={(e) => setNewChatbotName(e.target.value)}
-                      required
-                      className="h-11"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="website" className="text-sm font-semibold">
-                      Website URL
-                    </Label>
-                    <Input
-                      id="website"
-                      type="url"
-                      placeholder="https://example.com"
-                      value={newChatbotWebsite}
-                      onChange={(e) => setNewChatbotWebsite(e.target.value)}
-                      className="h-11"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Specify which website this chatbot is for
-                    </p>
-                  </div>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent className="w-[95vw] max-w-md sm:w-full">
+            <DialogHeader>
+              <DialogTitle>Create New Chatbot</DialogTitle>
+              <DialogDescription>
+                Create a new chatbot and add it to your website
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleCreate} className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="name" className="text-sm font-semibold">
+                  Chatbot Name
+                </Label>
+                <Input
+                  id="name"
+                  placeholder="e.g., Customer Support Bot"
+                  value={newChatbotName}
+                  onChange={(e) => setNewChatbotName(e.target.value)}
+                  required
+                  className="h-11"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="website" className="text-sm font-semibold">
+                  Website URL
+                </Label>
+                <Input
+                  id="website"
+                  type="url"
+                  placeholder="https://example.com"
+                  value={newChatbotWebsite}
+                  onChange={(e) => setNewChatbotWebsite(e.target.value)}
+                  className="h-11"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Specify which website this chatbot is for
+                </p>
+              </div>
 
-                  {error && (
-                    <Alert variant="destructive">
-                      <AlertCircle />
-                      <div>
-                        <AlertDescription className="font-semibold">
-                          {error}
-                        </AlertDescription>
-                        {limitInfo && (
-                          <div className="mt-2 space-y-1 text-sm">
-                            <p>
-                              Current: {limitInfo.currentCount} /{" "}
-                              {limitInfo.maxAllowed === -1
-                                ? "Unlimited"
-                                : limitInfo.maxAllowed}
-                            </p>
-                            <p className="text-xs">Plan: {limitInfo.plan}</p>
-                            {limitInfo.maxAllowed !== -1 && (
-                              <p className="text-xs opacity-80">
-                                Upgrade your plan for more chatbots.
-                              </p>
-                            )}
-                          </div>
+              {error && (
+                <Alert variant="destructive">
+                  <AlertCircle />
+                  <div>
+                    <AlertDescription className="font-semibold">
+                      {error}
+                    </AlertDescription>
+                    {limitInfo && (
+                      <div className="mt-2 space-y-1 text-sm">
+                        <p>
+                          Current: {limitInfo.currentCount} /{" "}
+                          {limitInfo.maxAllowed === -1
+                            ? "Unlimited"
+                            : limitInfo.maxAllowed}
+                        </p>
+                        <p className="text-xs">Plan: {limitInfo.plan}</p>
+                        {limitInfo.maxAllowed !== -1 && (
+                          <p className="text-xs opacity-80">
+                            Upgrade your plan for more chatbots.
+                          </p>
                         )}
                       </div>
-                    </Alert>
-                  )}
+                    )}
+                  </div>
+                </Alert>
+              )}
 
-                  {limitInfo && limitInfo.maxAllowed !== -1 && (
-                    <div className="flex items-start gap-2 rounded-md border border-primary/20 bg-primary/5 p-3">
-                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                      <div className="text-sm">
-                        <p className="font-medium text-primary">Limit Info</p>
-                        <p className="mt-1 text-muted-foreground">
-                          {limitInfo.currentCount} / {limitInfo.maxAllowed}{" "}
-                          chatbots used.
-                        </p>
-                        <Link
-                          href="/plans"
-                          className="mt-1 inline-block text-xs font-medium text-primary hover:underline"
-                        >
-                          Upgrade Plan →
-                        </Link>
-                      </div>
-                    </div>
-                  )}
+              {limitInfo && limitInfo.maxAllowed !== -1 && (
+                <div className="flex items-start gap-2 rounded-md border border-primary/20 bg-primary/5 p-3">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <div className="text-sm">
+                    <p className="font-medium text-primary">Limit Info</p>
+                    <p className="mt-1 text-muted-foreground">
+                      {limitInfo.currentCount} / {limitInfo.maxAllowed}{" "}
+                      chatbots used.
+                    </p>
+                    <Link
+                      href="/plans"
+                      className="mt-1 inline-block text-xs font-medium text-primary hover:underline"
+                    >
+                      Upgrade Plan →
+                    </Link>
+                  </div>
+                </div>
+              )}
 
-                  <Button
-                    type="submit"
-                    className="h-11 w-full font-semibold"
-                    disabled={creating}
-                  >
-                    {creating ? "Creating..." : "Create"}
-                  </Button>
-                </form>
-              </DialogContent>
-            </Dialog>
+              <Button
+                type="submit"
+                className="h-11 w-full font-semibold"
+                disabled={creating}
+              >
+                {creating ? "Creating..." : "Create"}
+              </Button>
+            </form>
+          </DialogContent>
+          <div className="space-y-6">
+          {/* Search and Filter */}
+          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border-b border-gray-200 pb-4">
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="h-9 px-4 bg-gray-50 text-gray-700 border-gray-200 gap-1.5 rounded-md text-sm">
+                All
+                <span className="font-bold">{chatbots.length}</span>
+              </Badge>
+              <Badge variant="outline" className="h-9 px-4 bg-green-50 text-green-700 border-green-200 gap-1.5 rounded-md text-sm">
+                Active
+                <span className="font-bold">{chatbots.filter((c) => c.isActive).length}</span>
+              </Badge>
+              <Badge variant="outline" className="h-9 px-4 bg-gray-100 text-gray-600 border-gray-200 gap-1.5 rounded-md text-sm">
+                Inactive
+                <span className="font-bold">{chatbots.filter((c) => !c.isActive).length}</span>
+              </Badge>
+            </div>
+            <div className="relative w-full sm:w-80">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search chatbots..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-9 pl-10"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Filter className="h-4 w-4 text-gray-400" />
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-[180px] h-9">
+                  <SelectValue placeholder="All statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All statuses</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="inactive">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+              <DialogTrigger asChild>
+                <Button className="h-9 px-4 font-semibold">
+                  <Plus className="mr-2 h-4 w-4" />
+                  New Chatbot
+                </Button>
+              </DialogTrigger>
+            </div>
           </div>
 
+          {/* Chatbot Grid */}
           {loading ? (
-            <div className="flex items-center justify-center py-20">
-              <div className="space-y-3 text-center">
-                <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-                <p className="text-sm text-muted-foreground">Loading...</p>
-              </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="animate-pulse rounded-lg border border-gray-200 bg-white p-5" />
+              ))}
             </div>
           ) : (
-            <>
-              {/* Desktop table */}
-              <div className="hidden lg:block">
-                <div className="grid grid-cols-7 border-b">
-                  {[
-                    "Icon",
-                    "Name",
-                    "Website",
-                    "Status",
-                    "Conversations",
-                    "Created",
-                    "Actions",
-                  ].map((label) => (
-                    <div
-                      key={label}
-                      className="min-w-0 p-3 text-left text-sm font-semibold text-muted-foreground"
-                    >
-                      {label}
-                    </div>
-                  ))}
-                </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredChatbots.map((chatbot) => (
+                <div
+                  key={chatbot.id}
+                  className="relative rounded-lg border border-gray-200 bg-white p-5 transition-all hover:border-primary/20 hover:shadow-md flex flex-col"
+                >
 
-                {chatbots.length === 0 ? (
-                  <div className="py-12 text-center text-muted-foreground">
-                    No chatbots found
-                  </div>
-                ) : (
-                  chatbots.map((chatbot) => (
+                  {/* Bot Icon & Status */}
+                  <div className="flex items-start gap-3 mb-3">
                     <div
-                      key={chatbot.id}
-                      className="grid grid-cols-7 items-center border-b transition-colors hover:bg-muted/50"
+                      className="flex h-12 w-12 items-center justify-center rounded-md text-white flex-shrink-0"
+                      style={{
+                        backgroundColor:
+                          chatbot.primaryColor || DEFAULT_CHATBOT_PRIMARY_COLOR,
+                      }}
                     >
-                      <div className="min-w-0 p-3">
-                        <div
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-white"
-                          style={{
-                            backgroundColor:
-                              chatbot.primaryColor ||
-                              DEFAULT_CHATBOT_PRIMARY_COLOR,
-                          }}
-                        >
-                          <Bot className="h-4 w-4" />
-                        </div>
-                      </div>
-                      <div className="min-w-0 p-3">
-                        <p className="truncate text-sm font-semibold">
+                      <Bot className="h-6 w-6" />
+                    </div>
+                    <div className="flex-1 min-w-0 flex flex-col">
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <p className="truncate font-semibold text-gray-900 text-sm">
                           {chatbot.name}
                         </p>
-                      </div>
-                      <div className="min-w-0 p-3">
-                        <span className="block truncate text-sm text-muted-foreground">
-                          {websiteHost(chatbot.websiteUrl)}
-                        </span>
-                      </div>
-                      <div className="min-w-0 p-3">
-                        <Badge
-                          variant="outline"
-                          className={
-                            chatbot.isActive
-                              ? "border-transparent bg-green-200 text-green-800 font-medium"
-                              : ""
-                          }
-                        >
-                          {chatbot.isActive ? "ACTIVE" : "INACTIVE"}
-                        </Badge>
-                      </div>
-                      <div className="min-w-0 p-3">
-                        <span className="text-sm font-semibold">
-                          {chatbot._count?.conversations ?? 0}
-                        </span>
-                      </div>
-                      <div className="min-w-0 p-3">
-                        <span className="text-sm font-semibold">
-                          {chatbot.createdAt
-                            ? new Date(chatbot.createdAt).toLocaleDateString()
-                            : "—"}
-                        </span>
-                      </div>
-                      <div className="min-w-0 p-3">
-                        <div className="flex items-center gap-1">
-                          <Link href={`/dashboard/chatbots/${chatbot.id}`}>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 hover:bg-gray-200/80 hover:text-foreground"
-                              title="Settings"
-                            >
-                              <Settings className="h-4 w-4" />
-                            </Button>
-                          </Link>
-                          <Link href={`/dashboard/chatbots/${chatbot.id}/tickets`}>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 hover:bg-gray-200/80 hover:text-foreground"
-                              title="Support Tickets"
-                            >
-                              <Ticket className="h-4 w-4" />
-                            </Button>
-                          </Link>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 hover:bg-gray-200/80 hover:text-foreground"
-                            onClick={() => handlePreview(chatbot)}
-                            title="Preview"
+                        <div className="flex items-center gap-1.5">
+                          <Badge
+                            className={
+                              chatbot.isActive
+                                ? "bg-green-100 text-green-700 border-green-200"
+                                : "bg-gray-100 text-gray-500 border-gray-200"
+                            }
                           >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-red-600 hover:bg-red-50 hover:text-red-700"
-                            onClick={() => handleDelete(chatbot.id)}
-                            title="Delete"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                            {chatbot.isActive ? "ACTIVE" : "INACTIVE"}
+                          </Badge>
                         </div>
                       </div>
+                      <p className="truncate text-xs text-gray-500">
+                        {websiteHost(chatbot.websiteUrl)}
+                      </p>
                     </div>
-                  ))
-                )}
-              </div>
-
-              {/* Mobile list */}
-              <div className="divide-y divide-gray-200 border-t border-gray-200 lg:hidden">
-                {chatbots.length === 0 ? (
-                  <div className="py-12 text-center text-muted-foreground">
-                    No chatbots found
                   </div>
-                ) : (
-                  chatbots.map((chatbot) => (
-                    <div key={chatbot.id} className="space-y-3 py-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex shrink-0">
-                          <div
-                            className="flex h-10 w-10 items-center justify-center rounded-full text-white shadow-sm ring-1 ring-black/5"
-                            style={{
-                              backgroundColor:
-                                chatbot.primaryColor ||
-                                DEFAULT_CHATBOT_PRIMARY_COLOR,
-                            }}
-                          >
-                            <Bot className="h-5 w-5" />
-                          </div>
-                        </div>
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold">
-                              {chatbot.name}
-                            </p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              {websiteHost(chatbot.websiteUrl)}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex shrink-0 gap-1">
-                          <Link href={`/dashboard/chatbots/${chatbot.id}`}>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-gray-200/80 hover:text-foreground">
-                              <Settings className="h-4 w-4" />
-                            </Button>
-                          </Link>
-                          <Link href={`/dashboard/chatbots/${chatbot.id}/tickets`}>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-gray-200/80 hover:text-foreground" aria-label="Support Tickets">
-                              <Ticket className="h-4 w-4" />
-                            </Button>
-                          </Link>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 hover:bg-gray-200/80 hover:text-foreground"
-                            onClick={() => handlePreview(chatbot)}
-                          >
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-red-600 hover:bg-red-50 hover:text-red-700"
-                            onClick={() => handleDelete(chatbot.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Badge
-                          variant="outline"
-                          className={
-                            chatbot.isActive
-                              ? "border-transparent bg-green-200 text-green-800 font-medium"
-                              : ""
-                          }
-                        >
-                          {chatbot.isActive ? "ACTIVE" : "INACTIVE"}
-                        </Badge>
-                      </div>
-                      <div className="grid grid-cols-2 gap-3 border-t border-gray-100 pt-2 text-xs">
-                        <div>
-                          <p className="mb-0.5 text-muted-foreground">
-                            Conversations
-                          </p>
-                          <p className="font-semibold">
-                            {chatbot._count?.conversations ?? 0}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="mb-0.5 text-muted-foreground">Created</p>
-                          <p className="font-semibold">
-                            {chatbot.createdAt
-                              ? new Date(chatbot.createdAt).toLocaleDateString()
-                              : "—"}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </>
+
+                  {/* Stats */}
+                  <div className="text-sm text-gray-500 mb-2">
+                    {chatbot._count?.conversations ?? 0} conversations
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-gray-100">
+                    <Link href={`/dashboard/chatbots/${chatbot.id}`}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                      >
+                        <Settings className="mr-1 h-3.5 w-3.5" />
+                        Settings
+                      </Button>
+                    </Link>
+                    <Link href={`/dashboard/chatbots/${chatbot.id}/tickets`}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                      >
+                        <Eye className="mr-1 h-3.5 w-3.5" />
+                        Tickets
+                      </Button>
+                    </Link>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => handlePreview(chatbot)}
+                    >
+                      <Eye className="mr-1 h-3.5 w-3.5" />
+                      Preview
+                    </Button>
+                  </div>
+                </div>
+              ))}
+
+              {/* Add New Chatbot Card */}
+              <DialogTrigger asChild>
+                <div className="rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-5 flex flex-col items-center justify-center transition-all hover:border-primary hover:bg-primary/5 cursor-pointer">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary mb-3">
+                    <Plus className="h-6 w-6" />
+                  </div>
+                  <p className="font-medium text-gray-900">New chatbot</p>
+                  <p className="text-xs text-gray-500 mt-1">Create a new chatbot</p>
+                </div>
+              </DialogTrigger>
+            </div>
           )}
         </div>
+        </Dialog>
 
         {previewChatbot && previewSettings && (
           <div className="fixed bottom-4 right-4 z-50 hidden h-[500px] w-[320px] overflow-hidden rounded-md border-2 border-gray-300 bg-gray-100 shadow-2xl md:block md:h-[550px] md:w-[350px] lg:bottom-6 lg:right-6 lg:h-[600px] lg:w-[400px]">
@@ -554,6 +448,3 @@ export default function ChatbotsPage() {
     </PremiumProtection>
   );
 }
-
-
-

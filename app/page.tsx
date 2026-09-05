@@ -280,7 +280,7 @@ export default function HomePage() {
                       </div>
                       <span className="text-[10px] font-semibold text-gray-700">AI Assistant</span>
                     </div>
-                    <div className="rounded-md rounded-md bg-gray-50 text-[10px] text-gray-600 px-2 py-1.5 leading-snug">
+                    <div className="rounded-md bg-gray-50 text-[10px] text-gray-600 px-2 py-1.5 leading-snug">
                       Hi! How can I help you today?
                     </div>
                   </div>
@@ -325,12 +325,12 @@ export default function HomePage() {
                       <div className="w-6 h-6 rounded-full bg-gradient-to-br from-brand-green to-brand-teal p-1 shrink-0">
                         <Bot className="w-full h-full text-white" />
                       </div>
-                      <div className="bg-gray-50 rounded-md rounded-md px-3 py-2 text-xs text-gray-700 border border-brand-teal/20">
+                      <div className="bg-gray-50 rounded-md px-3 py-2 text-xs text-gray-700 border border-brand-teal/20">
                         Hi! How can I help you today?
                       </div>
                     </div>
                     <div className="flex justify-end animate-message-bubble" style={{ animationDelay: "0.4s" }}>
-                      <div className="bg-brand-teal rounded-md rounded-md px-3 py-2 text-xs text-white max-w-[85%]">
+                      <div className="bg-brand-teal rounded-md px-3 py-2 text-xs text-white max-w-[85%]">
                         My chat widget isn&apos;t showing on our website.
                       </div>
                     </div>
@@ -338,7 +338,7 @@ export default function HomePage() {
                       <div className="w-6 h-6 rounded-full bg-gradient-to-br from-brand-green to-brand-teal p-1 shrink-0">
                         <Bot className="w-full h-full text-white" />
                       </div>
-                      <div className="bg-gray-50 rounded-md rounded-md px-3 py-2 text-xs text-gray-700 border border-brand-teal/20">
+                      <div className="bg-gray-50 rounded-md px-3 py-2 text-xs text-gray-700 border border-brand-teal/20">
                         Sorry about that. Please check that the embed code is on your site and your API key is still active. That usually fixes it.
                       </div>
                     </div>

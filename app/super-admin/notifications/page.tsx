@@ -454,11 +454,11 @@ export default function AdminNotificationsPage() {
         <Tabs defaultValue="send" className="space-y-4">
           {/* Horizontal tabs styled like left sidebar nav */}
 <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="send" className="inline-flex w-full items-center justify-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+              <TabsTrigger value="send" className="flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
                 <Send className="h-3.5 w-3.5 shrink-0" />
                 <span>Send Notification</span>
               </TabsTrigger>
-              <TabsTrigger value="templates" className="inline-flex w-full items-center justify-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
+              <TabsTrigger value="templates" className="flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
                 <FileText className="h-3.5 w-3.5 shrink-0" />
                 <span>Manage Templates</span>
               </TabsTrigger>

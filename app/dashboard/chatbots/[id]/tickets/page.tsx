@@ -2,17 +2,16 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
-import { Ticket, Search, MessageSquare, Clock, User, ArrowLeft } from "lucide-react";
+import { Ticket, Search, MessageSquare, Clock, User } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import DashboardLayout from "@/components/dashboard-layout";
 import { PremiumProtection } from "@/components/route-protection";
@@ -77,18 +76,6 @@ export default function ChatbotTicketsPage() {
                 description="Manage tickets submitted to this chatbot"
             >
                 <div className="space-y-4">
-                    <div className="flex items-center gap-4">
-                        <Button variant="ghost" size="icon" onClick={() => router.back()}>
-                            <ArrowLeft className="h-4 w-4" />
-                        </Button>
-                        <div>
-                            <h2 className="text-sm font-semibold tracking-tight">Tickets</h2>
-                            <p className="text-sm text-muted-foreground">
-                                Submitted through this chatbot
-                            </p>
-                        </div>
-                    </div>
-
                     <div className="flex flex-wrap gap-4">
                         <div className="relative min-w-[200px] flex-1">
                             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

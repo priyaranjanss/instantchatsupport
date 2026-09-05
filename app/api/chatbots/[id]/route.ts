@@ -8,7 +8,7 @@ import { DEFAULT_CHATBOT_APPEARANCE, DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib
 
 const DASHBOARD_FIELDS = [
   "id", "name", "websiteUrl", "welcomeMessage", "aiEnabled",
-  "aiModel", "aiInstructions", "mode", "isActive", "domains",
+  "aiModel", "aiInstructions", "mode", "responseStyle", "isActive", "domains",
   "createdAt", "updatedAt",
 ] as const;
 
@@ -52,7 +52,7 @@ export async function GET(
           where: { id, userId: user.userId },
           select: {
             id: true, name: true, websiteUrl: true, welcomeMessage: true, aiEnabled: true,
-            aiModel: true, aiInstructions: true, mode: true, isActive: true, domains: true,
+            aiModel: true, aiInstructions: true, mode: true, responseStyle: true, isActive: true, domains: true,
             woocommerceDomain: true, woocommerceUsername: true, woocommerceAppPassword: true,
             woocommerceEnabled: true, createdAt: true, updatedAt: true,
           },
@@ -132,31 +132,26 @@ export async function PUT(
     const { storeConnectorToPrisma, toStoreConnector } = await import("@/lib/store-connector");
     const storeData = storeConnectorToPrisma(data);
 
+    const updateData = {
+      ...(data.name !== undefined && { name: data.name }),
+      ...(data.websiteUrl !== undefined && { websiteUrl }),
+      ...(data.welcomeMessage !== undefined && { welcomeMessage: data.welcomeMessage }),
+      ...(data.aiEnabled !== undefined && { aiEnabled: data.aiEnabled }),
+      ...(data.aiModel !== undefined && { aiModel: data.aiModel }),
+      ...(data.aiInstructions !== undefined && { aiInstructions: data.aiInstructions }),
+      ...(data.mode !== undefined && { mode: data.mode }),
+      ...(data.responseStyle !== undefined && { responseStyle: data.responseStyle }),
+      ...(data.isActive !== undefined && { isActive: data.isActive }),
+      ...(data.domains !== undefined && { domains: mergeDomains(websiteUrl, existingDomains) }),
+      ...(storeData.woocommerceDomain !== undefined && { woocommerceDomain: storeData.woocommerceDomain }),
+      ...(storeData.woocommerceUsername !== undefined && { woocommerceUsername: storeData.woocommerceUsername }),
+      ...(storeData.woocommerceAppPassword !== undefined && { woocommerceAppPassword: storeData.woocommerceAppPassword }),
+      ...(storeData.woocommerceEnabled !== undefined && { woocommerceEnabled: storeData.woocommerceEnabled }),
+    };
+
     const updated = await prisma.chatbot.update({
       where: { id },
-      data: {
-        name: data.name,
-        websiteUrl,
-        welcomeMessage: data.welcomeMessage,
-        aiEnabled: data.aiEnabled,
-        aiModel: data.aiModel,
-        aiInstructions: data.aiInstructions,
-        woocommerceDomain: storeData.woocommerceDomain !== undefined
-          ? storeData.woocommerceDomain
-          : chatbot.woocommerceDomain,
-        woocommerceUsername: storeData.woocommerceUsername !== undefined
-          ? storeData.woocommerceUsername
-          : chatbot.woocommerceUsername,
-        woocommerceAppPassword: storeData.woocommerceAppPassword !== undefined
-          ? storeData.woocommerceAppPassword
-          : chatbot.woocommerceAppPassword,
-        woocommerceEnabled: storeData.woocommerceEnabled !== undefined
-          ? storeData.woocommerceEnabled
-          : chatbot.woocommerceEnabled,
-        mode: data.mode,
-        domains: mergeDomains(websiteUrl, existingDomains),
-        isActive: data.isActive,
-      },
+      data: updateData,
     });
 
     return NextResponse.json({

@@ -22,7 +22,9 @@ import {
   Zap,
   HelpCircle,
   Menu,
+  ArrowLeft,
   ChevronDown,
+  Package,
 } from "lucide-react";
 import NotificationDropdown from "@/components/notification-dropdown";
 import Image from "next/image";
@@ -35,7 +37,7 @@ import { isSuperAdmin } from "@/lib/roles";
 
 interface DashboardLayoutProps {
   children: ReactNode;
-  title?: string;
+  title?: ReactNode;
   description?: string;
   actions?: ReactNode;
 }
@@ -140,6 +142,7 @@ export default function DashboardLayout({
       items: [
         { href: "/dashboard/chatbots", label: "Chatbots", icon: Bot },
         { href: "/dashboard/training", label: "Knowledge Base", icon: GraduationCap },
+        { href: "/dashboard/integrations", label: "Integrations", icon: Package },
       ],
     },
     {
@@ -184,6 +187,7 @@ export default function DashboardLayout({
     "/dashboard/chatbots",
     "/dashboard/chatbot-tickets",
     "/dashboard/training",
+    "/dashboard/integrations",
     "/dashboard/conversations",
     "/dashboard/leads",
     "/dashboard/workflows",
@@ -238,7 +242,7 @@ export default function DashboardLayout({
         ].join(" ")}
       >
         {/* Brand row — same height as top bar (h-14) */}
-        <div className="flex h-14 shrink-0 items-center gap-2 border-b border-gray-200 px-4">
+        <div className="flex h-14 shrink-0 items-center gap-2 border-b-2 border-slate-500/70 px-4">
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2">
             {siteSettings.logoUrl ? (
               <Image
@@ -363,17 +367,29 @@ export default function DashboardLayout({
       </aside>
 
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="relative flex h-14 shrink-0 items-center justify-between gap-3 border-b border-gray-300/70 bg-[#e8eaee] px-4 sm:px-6">
+        <header className="relative flex h-14 shrink-0 items-center justify-between gap-3 border-b-2 border-slate-500/70 bg-white px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 shrink-0 rounded-md"
-              onClick={() => setMobileSidebarOpen((open) => !open)}
-              aria-label="Toggle menu"
-            >
-              <Menu className="h-5 w-5" />
-            </Button>
+            {pathname.split("/").filter(Boolean).length >= 3 ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 shrink-0 rounded-md"
+                onClick={() => router.back()}
+                aria-label="Go back"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 shrink-0 rounded-md"
+                onClick={() => setMobileSidebarOpen((open) => !open)}
+                aria-label="Toggle menu"
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
+            )}
             <div className="min-w-0 leading-tight">
               {title ? (
                 <h1 className="truncate text-sm font-semibold tracking-tight text-gray-900">

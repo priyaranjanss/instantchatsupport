@@ -178,7 +178,7 @@ export default function DashboardPage() {
           {/* Secondary row */}
           <div className="grid gap-3 lg:grid-cols-3">
             <Card className="border-gray-200/80 bg-white shadow-sm lg:col-span-2">
-              <CardHeader className="flex flex-row items-center justify-between border-b border-gray-100 pb-4">
+              <CardHeader className="flex flex-row items-center justify-between border-b border-gray-100 pb-2">
                 <div>
                   <CardTitle className="font-semibold text-gray-900">
                     Recent conversations
@@ -210,7 +210,7 @@ export default function DashboardPage() {
                     {recentConversations.map((conv) => (
                       <li
                         key={conv.id}
-                        className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-gray-50/80"
+                        className="flex items-center gap-4 px-5 py-2 transition-colors hover:bg-gray-50/80"
                       >
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-sm font-semibold text-brand-blue">
                           {conv.visitorName?.[0]?.toUpperCase() ||
@@ -259,11 +259,13 @@ export default function DashboardPage() {
             </Card>
 
             <Card className="border-gray-200/80 bg-white shadow-sm">
-              <CardHeader className="border-b border-gray-100 pb-4">
-                <CardTitle className="font-semibold text-gray-900">
-                  Quick actions
-                </CardTitle>
-                <p className="mt-0.5 text-xs text-gray-500">Common tasks to get started</p>
+              <CardHeader className="flex flex-row items-center justify-between border-b border-gray-100 pb-2">
+                <div>
+                  <CardTitle className="font-semibold text-gray-900">
+                    Quick actions
+                  </CardTitle>
+                  <p className="mt-0.5 text-xs text-gray-500">Common tasks to get started</p>
+                </div>
               </CardHeader>
               <CardContent className="space-y-2 pt-4">
                 {[
