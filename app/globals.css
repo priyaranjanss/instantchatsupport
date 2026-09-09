@@ -4,55 +4,50 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%;
+    --background: 0 0% 100%;
     --foreground: 215 28% 17%;
     --card: 0 0% 100%;
     --card-foreground: 215 28% 17%;
     --popover: 0 0% 100%;
     --popover-foreground: 215 28% 17%;
-    --primary: 226 89% 61%;
+    --primary: 226 89% 55%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 188 85% 96%;
-    --secondary-foreground: 174 86% 20%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 215 28% 17%;
     --muted: 210 40% 96%;
     --muted-foreground: 215 16% 47%;
-    --accent: 188 85% 94%;
-    --accent-foreground: 174 86% 22%;
-    --destructive: 0 84% 60%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 215 28% 17%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 226 89% 61%;
-    --radius: 0.875rem;
-    --success: 160 84% 39%;
-    --warning: 25 95% 54%;
-
-    --shadow-soft-sm: 0 2px 8px rgba(67, 108, 244, 0.06);
-    --shadow-soft-md: 0 4px 20px rgba(67, 108, 244, 0.1);
-    --shadow-soft-lg: 0 12px 40px rgba(67, 108, 244, 0.12);
-    --shadow-soft-xl: 0 20px 50px rgba(45, 79, 214, 0.1);
+    --border: 215 20% 88%;
+    --input: 215 20% 88%;
+    --ring: 226 89% 55%;
+    --radius: 0.125rem;
+    --success: 160 84% 36%;
+    --warning: 25 95% 46%;
   }
 
   .dark {
-    --background: 215 28% 12%;
+    --background: 215 28% 10%;
     --foreground: 210 40% 98%;
-    --card: 215 28% 15%;
+    --card: 215 28% 12%;
     --card-foreground: 210 40% 98%;
-    --popover: 215 28% 15%;
+    --popover: 215 28% 12%;
     --popover-foreground: 210 40% 98%;
-    --primary: 226 89% 65%;
+    --primary: 226 89% 60%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 215 28% 20%;
+    --secondary: 215 28% 18%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 215 28% 20%;
+    --muted: 215 28% 18%;
     --muted-foreground: 215 16% 65%;
-    --accent: 215 28% 22%;
+    --accent: 215 28% 20%;
     --accent-foreground: 210 40% 98%;
-    --destructive: 0 62% 45%;
+    --destructive: 0 62% 42%;
     --destructive-foreground: 210 40% 98%;
-    --border: 215 28% 22%;
-    --input: 215 28% 22%;
-    --ring: 226 89% 65%;
+    --border: 215 28% 20%;
+    --input: 215 28% 20%;
+    --ring: 226 89% 60%;
   }
 }
 
@@ -65,12 +60,7 @@
     @apply bg-background text-foreground antialiased;
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
+  h1, h2, h3, h4, h5, h6 {
     @apply font-semibold tracking-tight;
   }
 }
@@ -458,7 +448,8 @@ html {
    * Marketing + auth pages keep the larger type and radii above.
    */
   .app-console {
-    --console-radius: 0.5rem; /* 8px — same as Tailwind lg */
+    --console-radius: 6px;
+    --radius: 6px;
     /* Shared line color for dividers + cards (between gray-200 and gray-300) */
     --console-line: #dde1e6;
     --border: 215 14% 86%;
@@ -489,25 +480,6 @@ html {
   .app-console .bg-white.shadow-sm:not([class*="border-primary"]):not([class*="border-red"]),
   .app-console .border-brand-blue\/10 {
     border-color: var(--console-line);
-  }
-
-  .app-console .rounded-sm,
-  .app-console .rounded,
-  .app-console .rounded-md,
-  .app-console .rounded-lg,
-  .app-console .rounded-xl,
-  .app-console .rounded-2xl,
-  .app-console .rounded-3xl {
-    border-radius: var(--console-radius) !important;
-  }
-
-  .app-console input:not([class*="rounded-full"]),
-  .app-console textarea:not([class*="rounded-full"]),
-  .app-console select:not([class*="rounded-full"]),
-  .app-console button:not([class*="rounded-full"]),
-  .app-console [role="button"]:not([class*="rounded-full"]),
-  .app-console [role="combobox"]:not([class*="rounded-full"]) {
-    border-radius: var(--console-radius) !important;
   }
 
   
@@ -608,4 +580,21 @@ button:hover svg path {
 
 .hover\:rotate-y-2:hover {
   transform: rotateY(2deg) rotateX(2deg);
+}
+
+.app-console,
+.app-console aside,
+.app-console header,
+.app-console main,
+.app-console * {
+  border-radius: 6px !important;
+}
+
+.app-console .rounded-full {
+  border-radius: 9999px !important;
+}
+
+.app-console svg,
+.app-console svg * {
+  border-radius: 0 !important;
 }

@@ -141,10 +141,10 @@ function AccountSettingsContent() {
           )}
         </section>
 
-        <section className="space-y-4 border-t border-gray-100 pt-6">
+        <section className="space-y-4 border-t border-border pt-6">
           <div>
             <h2 className="flex items-center gap-2 text-sm font-semibold tracking-tight">
-              <Lock className="h-5 w-5 text-brand-blue" />
+              <Lock className="h-5 w-5 text-primary" />
               Change Password
             </h2>
             <p className="mt-0.5 text-sm text-muted-foreground">
@@ -179,13 +179,13 @@ function AccountSettingsContent() {
           )}
         </section>
 
-        <section className="space-y-4 border-t border-red-200 pt-6">
+        <section className="space-y-4 border-t border-border pt-6">
           <div>
             <h2 className="flex items-center gap-2 text-sm font-semibold tracking-tight text-red-900">
               <Trash2 className="h-5 w-5" />
               Danger Zone
             </h2>
-            <p className="mt-0.5 text-sm text-red-700">
+            <p className="mt-0.5 text-sm text-destructive">
               Permanent actions - please be careful
             </p>
           </div>

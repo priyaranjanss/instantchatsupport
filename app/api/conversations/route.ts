@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
-import { checkConversationLimit } from "@/lib/subscription";
+import { checkConversationLimit, checkLeadLimit } from "@/lib/subscription";
 import { triggerWorkflows } from "@/lib/workflow/workflow-engine";
 import { jsonError, routeError } from "@/lib/api-route";
 
@@ -51,11 +51,25 @@ export async function GET(request: NextRequest) {
 // Create new conversation (for widget) - public, no session required
 export async function POST(request: NextRequest) {
   try {
-    const { chatbotId, visitorName, visitorEmail, visitorIp } = await request.json();
+    const { chatbotId, visitorName, visitorEmail, visitorIp, preview } = await request.json();
 
     if (!chatbotId) {
       // No chatbot to resolve an origin from, so fall back to wildcard CORS
       return handleCors(jsonError("Chatbot ID is required", 400), request);
+    }
+
+    if (preview === true) {
+      return handleCorsWithChatbot(
+        NextResponse.json({
+          id: `preview-${Date.now()}`,
+          chatbotId,
+          visitorName: visitorName || null,
+          visitorEmail: visitorEmail || null,
+          preview: true,
+        }),
+        request,
+        chatbotId
+      );
     }
 
     const { validateWidgetRequestWithResponse } = await import("@/lib/widget-security");
@@ -102,6 +116,47 @@ export async function POST(request: NextRequest) {
       visitorName: conversation.visitorName,
       visitorEmail: conversation.visitorEmail,
     }).catch(console.error);
+
+    if (visitorName) {
+      try {
+        const leadLimit = await checkLeadLimit(chatbot.userId);
+        if (leadLimit.canCreate) {
+          const lead = await prisma.lead.create({
+            data: {
+              userId: chatbot.userId,
+              chatbotId,
+              conversationId: conversation.id,
+              name: visitorName,
+              email: visitorEmail || null,
+              status: "NEW",
+              source: "CHATBOT",
+              tags: ["widget", "pre-chat"],
+            },
+          });
+
+          await prisma.notification.create({
+            data: {
+              userId: chatbot.userId,
+              type: "NEW_LEAD",
+              title: "New Lead Captured",
+              message: `${lead.name} started a conversation on ${chatbot.name}`,
+              leadId: lead.id,
+              conversationId: conversation.id,
+            },
+          }).catch((err) => {
+            console.error("Failed to create lead notification:", err);
+          });
+
+          triggerWorkflows("lead.created", {
+            chatbotId,
+            userId: chatbot.userId,
+            lead,
+          }).catch(console.error);
+        }
+      } catch (leadError) {
+        console.error("Failed to capture widget lead:", leadError);
+      }
+    }
 
     return handleCorsWithChatbot(NextResponse.json(conversation), request, chatbotId);
   } catch (error: any) {

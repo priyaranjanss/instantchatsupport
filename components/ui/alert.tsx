@@ -5,7 +5,7 @@ import { AlertCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const alertVariants = cva(
-  "relative grid w-full grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-md border p-4 text-sm [&>svg]:col-start-1 [&>svg]:row-start-1 [&>svg]:mt-0.5 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg~*]:col-start-2",
+  "relative grid w-full grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-sm border p-4 text-sm [&>svg]:col-start-1 [&>svg]:row-start-1 [&>svg]:mt-0.5 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg~*]:col-start-2",
   {
     variants: {
       variant: {

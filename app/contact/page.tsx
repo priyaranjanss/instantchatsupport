@@ -98,7 +98,7 @@ export default function ContactPage() {
                     href={href}
                     target={href.startsWith("http") ? "_blank" : undefined}
                     rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
-                    className={`flex items-center justify-between p-4 rounded-md border bg-white shadow-sm transition-all text-sm ${borderClass} ${hoverClass}`}
+                    className={`flex items-center justify-between p-4 rounded-xl border bg-white shadow-sm transition-all text-sm ${borderClass} ${hoverClass}`}
                   >
                     <div className="flex items-start gap-3 min-w-0 pr-2">
                       <Icon className={`h-5 w-5 shrink-0 mt-0.5 ${iconColor}`} />
@@ -128,7 +128,7 @@ export default function ContactPage() {
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`inline-flex items-center justify-between px-4 py-2.5 rounded-md border bg-white shadow-sm transition-all text-sm font-medium text-slate-700 ${borderClass} ${hoverClass}`}
+                    className={`inline-flex items-center justify-between px-4 py-2.5 rounded-lg border bg-white shadow-sm transition-all text-sm font-medium text-slate-700 ${borderClass} ${hoverClass}`}
                   >
                     <span className="inline-flex items-center gap-3">
                       <Icon className={`h-4 w-4 shrink-0 ${iconColor}`} />

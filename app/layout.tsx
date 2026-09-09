@@ -6,6 +6,7 @@ import { getDefaultSiteName } from "@/lib/brand";
 import Script from "next/script";
 import { SiteSettingsProvider } from "@/components/site-settings-provider";
 import { PublicPathTracker } from "@/components/public-path-tracker";
+import { SiteChatWidget } from "@/components/site-chat-widget";
 import { Toaster } from "@/components/ui/toaster";
 import FetchAuthGuard from "@/components/fetch-auth-guard";
 export const dynamic = 'force-dynamic';
@@ -76,16 +77,7 @@ export default async function RootLayout({
           <PublicPathTracker />
           {children}
           <Toaster />
-          <Script id="chatbot-widget" strategy="afterInteractive">
-            {`
-              (function() {
-                var script = document.createElement('script');
-                script.src = 'http://localhost:3000/widget.js';
-                script.setAttribute('data-chatbot-id', 'cmt37zi8c000pihdscwlrzdme');
-                document.body.appendChild(script);
-              })();
-            `}
-          </Script>
+          <SiteChatWidget />
         </SiteSettingsProvider>
       </body>
     </html>

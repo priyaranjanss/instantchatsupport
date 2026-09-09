@@ -60,21 +60,28 @@ export default function PlanCard({
   return (
     <div
       className={cn(
-        "relative flex flex-col rounded-md border-2 bg-white shadow-brand transition-all duration-300",
-        mode === "select" && "cursor-pointer hover:shadow-brand-lg",
-        isPopular
-          ? "border-brand-blue/45 bg-gradient-to-b from-brand-blue/[0.05] to-white ring-1 ring-brand-blue/15"
-          : "border-gray-300 hover:border-brand-blue/35",
-        isSelected && !isPopular && "border-brand-blue/45",
-        mode === "payment" && isCurrentPlan && "border-brand-blue/45",
+        "relative flex flex-col rounded-xl border-2 bg-card shadow-2xs transition-all duration-300",
+        mode === "select" && "cursor-pointer hover:shadow-md",
+        isCurrentPlan
+          ? "border-emerald-500 ring-1 ring-emerald-500/30"
+          : isPopular
+          ? "border-primary/50 ring-1 ring-primary/20"
+          : "border-border hover:border-primary/40",
+        isSelected && !isPopular && !isCurrentPlan && "border-primary",
         className
       )}
       onClick={mode === "select" ? onSelect : undefined}
     >
       {/* Badge */}
-      {(plan.badge || isPopular) && (
+      {isCurrentPlan ? (
         <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
-          <span className="inline-flex items-center rounded-md bg-gradient-to-r from-brand-blue to-brand-blue-dark px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-[0_2px_8px_rgba(59,130,246,0.3)]">
+          <span className="inline-flex items-center rounded-md bg-emerald-500 px-3.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs">
+            Active Plan
+          </span>
+        </div>
+      ) : (plan.badge || isPopular) && (
+        <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
+          <span className="inline-flex items-center rounded-md bg-primary px-3.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground shadow-xs">
             {plan.badge || "Most Popular"}
           </span>
         </div>
@@ -171,19 +178,24 @@ export default function PlanCard({
               variant="ghost"
               size="sm"
               className={cn(
-                "w-full h-9 rounded-md text-xs font-semibold transition-all hover:bg-transparent hover:opacity-95",
+                "w-full h-9 rounded-md text-xs transition-all",
                 isCurrentPlan
-                  ? "bg-gray-100 text-gray-400 border-2 border-gray-200 cursor-not-allowed"
-                  : "bg-gradient-to-r from-brand-blue to-brand-blue-dark text-white shadow-[0_4px_14px_rgba(59,130,246,0.2)]"
+                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 cursor-default shadow-none font-semibold disabled:opacity-100 hover:bg-emerald-500/10"
+                  : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-2xs font-bold"
               )}
               disabled={isCurrentPlan || isPaymentLoading}
               onClick={onPaymentAction}
             >
-              {isCurrentPlan
-                ? "Current Plan"
-                : isPaymentLoading
-                  ? "Processing..."
-                  : paymentActionLabel || `Upgrade to ${plan.name}`}
+              {isCurrentPlan ? (
+                <span className="flex items-center justify-center gap-1.5">
+                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 stroke-[2.5]" />
+                  Active Plan
+                </span>
+              ) : isPaymentLoading ? (
+                "Processing..."
+              ) : (
+                paymentActionLabel || `Upgrade to ${plan.name}`
+              )}
             </Button>
           )}
 
@@ -195,8 +207,22 @@ export default function PlanCard({
           <ul className="space-y-2">
             {features.map((feature, i) => (
               <li key={i} className="flex items-start gap-2">
-                <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded bg-brand-blue/10">
-                  <Check className="h-2.5 w-2.5 text-brand-blue stroke-[3]" />
+                <span
+                  className={cn(
+                    "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md transition-colors",
+                    isCurrentPlan
+                      ? "bg-emerald-500/15"
+                      : "bg-brand-blue/10"
+                  )}
+                >
+                  <Check
+                    className={cn(
+                      "h-2.5 w-2.5 stroke-[3]",
+                      isCurrentPlan
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-brand-blue"
+                    )}
+                  />
                 </span>
                 <span className="text-xs text-gray-600 leading-snug">{feature}</span>
               </li>

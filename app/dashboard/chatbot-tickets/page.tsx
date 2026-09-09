@@ -5,193 +5,269 @@ import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import { Ticket, Search, MessageSquare, User, Bot } from "lucide-react";
+  Ticket,
+  Search,
+  MessageSquare,
+  User,
+  Bot,
+  Clock,
+  ChevronRight,
+  Filter,
+  RefreshCw,
+  AlertCircle,
+  CheckCircle2,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { PremiumProtection } from "@/components/route-protection";
 
 export default function GlobalChatbotTicketsPage() {
-    const router = useRouter();
-    const [tickets, setTickets] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [searchQuery, setSearchQuery] = useState("");
-    const [statusFilter, setStatusFilter] = useState("ALL");
-    const [chatbotFilter, setChatbotFilter] = useState("ALL");
-    const [chatbots, setChatbots] = useState<any[]>([]);
+  const router = useRouter();
+  const [tickets, setTickets] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [chatbotFilter, setChatbotFilter] = useState("ALL");
+  const [chatbots, setChatbots] = useState<any[]>([]);
 
-    useEffect(() => {
-        fetchTickets();
-        fetchChatbots();
-    }, []);
+  useEffect(() => {
+    fetchTickets();
+    fetchChatbots();
+  }, []);
 
-    const fetchTickets = async () => {
-        try {
-            setLoading(true);
-            const token = localStorage.getItem("token");
-            if (!token) return;
+  const fetchTickets = async () => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem("token");
+      if (!token) return;
 
-            const res = await fetch("/api/chatbot-tickets", {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
-            if (res.ok) {
-                const data = await res.json();
-                setTickets(data);
-            }
-        } catch (error) {
-            console.error("Failed to fetch tickets:", error);
-        } finally {
-            setLoading(false);
-        }
-    };
+      const res = await fetch("/api/chatbot-tickets", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setTickets(Array.isArray(data) ? data : []);
+      }
+    } catch (error) {
+      console.error("Failed to fetch tickets:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    const fetchChatbots = async () => {
-        try {
-            const token = localStorage.getItem("token");
-            if (!token) return;
+  const fetchChatbots = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return;
 
-            const res = await fetch("/api/chatbots", {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
-            if (res.ok) {
-                const data = await res.json();
-                setChatbots(data);
-            }
-        } catch (error) {
-            console.error("Failed to fetch chatbots:", error);
-        }
-    };
+      const res = await fetch("/api/chatbots", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setChatbots(data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch chatbots:", error);
+    }
+  };
 
-    const filteredTickets = tickets.filter((ticket) => {
-        const matchesSearch =
-            ticket.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            ticket.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            ticket.email.toLowerCase().includes(searchQuery.toLowerCase());
+  const filteredTickets = tickets.filter((ticket) => {
+    const matchesSearch =
+      ticket.subject?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      ticket.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      ticket.email?.toLowerCase().includes(searchQuery.toLowerCase());
 
-        const matchesStatus = statusFilter === "ALL" || ticket.status === statusFilter;
-        const matchesChatbot = chatbotFilter === "ALL" || ticket.chatbotId === chatbotFilter;
+    const matchesStatus = statusFilter === "ALL" || ticket.status === statusFilter;
+    const matchesChatbot = chatbotFilter === "ALL" || ticket.chatbotId === chatbotFilter;
 
-        return matchesSearch && matchesStatus && matchesChatbot;
-    });
+    return matchesSearch && matchesStatus && matchesChatbot;
+  });
 
-    const getStatusColor = (status: string) => {
-        switch (status) {
-            case "OPEN": return "bg-blue-500";
-            case "IN_PROGRESS": return "bg-yellow-500";
-            case "CLOSED": return "bg-gray-500";
-            default: return "bg-gray-500";
-        }
-    };
+  const totalTickets = tickets.length;
+  const openCount = tickets.filter((t) => t.status === "OPEN").length;
+  const inProgressCount = tickets.filter((t) => t.status === "IN_PROGRESS").length;
+  const closedCount = tickets.filter((t) => t.status === "CLOSED").length;
 
-    return (
-        <DashboardLayout
-            title="Chatbot Tickets"
-            description="Manage tickets from all your chatbots"
-        >
-            <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row gap-4">
-                    <div className="flex-1 relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            placeholder="Search tickets..."
-                            className="pl-10"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                        />
-                    </div>
-                    <Select value={statusFilter} onValueChange={setStatusFilter}>
-                        <SelectTrigger className="w-[180px]">
-                            <SelectValue placeholder="Status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="ALL">All Statuses</SelectItem>
-                            <SelectItem value="OPEN">Open</SelectItem>
-                            <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                            <SelectItem value="CLOSED">Closed</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <Select value={chatbotFilter} onValueChange={setChatbotFilter}>
-                        <SelectTrigger className="w-[200px]">
-                            <SelectValue placeholder="All Chatbots" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="ALL">All Chatbots</SelectItem>
-                            {chatbots.map(bot => (
-                                <SelectItem key={bot.id} value={bot.id}>{bot.name}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+  return (
+    <PremiumProtection>
+      <DashboardLayout
+        title="Chatbot Customer Tickets"
+        description="View and resolve support tickets submitted by customers through your AI chatbots"
+      >
+        <div className="space-y-5">
+          {/* Top Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Total Customer Tickets</span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
+                  <Ticket className="h-4 w-4" />
                 </div>
-
-                <div className="divide-y border-t border-gray-200">
-                    {loading ? (
-                        <div className="text-center py-12">
-                            <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-md animate-spin mx-auto mb-2" />
-                            <p className="text-muted-foreground">Loading tickets...</p>
-                        </div>
-                    ) : filteredTickets.length === 0 ? (
-                        <div className="py-12 text-center text-muted-foreground">
-                            <Ticket className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                            <p>No tickets found</p>
-                        </div>
-                    ) : (
-                        filteredTickets.map((ticket) => (
-                            <div
-                                key={ticket.id}
-                                className="py-5 cursor-pointer hover:bg-muted/40 transition-colors -mx-1 px-1 border-l-2 border-l-primary pl-4"
-                                onClick={() => router.push(`/dashboard/chatbots/${ticket.chatbotId}/tickets/${ticket.id}`)}
-                            >
-                                <div className="space-y-2 w-full">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <Badge variant="outline" className="flex items-center gap-1">
-                                                <Bot className="h-3 w-3" />
-                                                {ticket.chatbot.name}
-                                            </Badge>
-                                            <span className="text-xs text-muted-foreground">
-                                                {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
-                                            </span>
-                                        </div>
-                                        <Badge className={getStatusColor(ticket.status)}>
-                                            {ticket.status}
-                                        </Badge>
-                                    </div>
-
-                                    <div>
-                                        <h3 className="font-semibold text-lg">{ticket.subject}</h3>
-                                        <p className="text-muted-foreground line-clamp-1 text-sm mt-1">
-                                            {ticket.description}
-                                        </p>
-                                    </div>
-
-                                    <div className="flex items-center gap-4 text-sm text-muted-foreground pt-2">
-                                        <div className="flex items-center gap-1">
-                                            <User className="h-3 w-3" />
-                                            {ticket.name}
-                                        </div>
-                                        <div className="flex items-center gap-1">
-                                            <MessageSquare className="h-3 w-3" />
-                                            {ticket._count.messages} messages
-                                        </div>
-                                        <Badge variant="secondary" className="text-xs">
-                                            {ticket.priority}
-                                        </Badge>
-                                    </div>
-                                </div>
-                            </div>
-                        ))
-                    )}
-                </div>
+              </div>
+              <div className="text-2xl font-extrabold tracking-tight text-foreground">{totalTickets}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Across all chatbots</p>
             </div>
-        </DashboardLayout>
-    );
-}
 
+            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Open Tickets</span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
+                  <AlertCircle className="h-4 w-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">{openCount}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Needs response</p>
+            </div>
+
+            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">In Progress</span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400">
+                  <Clock className="h-4 w-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-extrabold tracking-tight text-foreground">{inProgressCount}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Currently investigating</p>
+            </div>
+
+            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Resolved & Closed</span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
+                  <CheckCircle2 className="h-4 w-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">{closedCount}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Completed tickets</p>
+            </div>
+          </div>
+
+          {/* Action Toolbar */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-card shadow-2xs">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <Input
+                placeholder="Search ticket subject, customer name, email..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 h-9 text-xs"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="h-9 border border-border bg-background rounded-md px-3 py-1 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="OPEN">Open</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="CLOSED">Closed</option>
+              </select>
+
+              <select
+                value={chatbotFilter}
+                onChange={(e) => setChatbotFilter(e.target.value)}
+                className="h-9 border border-border bg-background rounded-md px-3 py-1 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none max-w-[160px] truncate"
+              >
+                <option value="ALL">All Chatbots</option>
+                {chatbots.map((bot) => (
+                  <option key={bot.id} value={bot.id}>
+                    {bot.name}
+                  </option>
+                ))}
+              </select>
+
+              <Button variant="outline" size="sm" onClick={fetchTickets} className="h-9 text-xs font-bold shrink-0">
+                <RefreshCw className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Ticket Items List */}
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-20 bg-card border border-border rounded-xl">
+              <RefreshCw className="h-8 w-8 text-primary animate-spin mb-3" />
+              <p className="text-sm font-medium text-muted-foreground">Loading tickets...</p>
+            </div>
+          ) : filteredTickets.length === 0 ? (
+            <div className="flex flex-col items-center justify-center p-12 border border-border rounded-xl bg-card text-center">
+              <Ticket className="h-12 w-12 text-muted-foreground/30 mb-3" />
+              <h3 className="text-base font-bold text-foreground">No Tickets Found</h3>
+              <p className="text-xs text-muted-foreground max-w-sm mt-1">
+                {tickets.length === 0
+                  ? "When customers submit support requests through your chatbot, they will appear here."
+                  : "No tickets match your search filters."}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredTickets.map((ticket) => (
+                <div
+                  key={ticket.id}
+                  onClick={() => router.push(`/dashboard/chatbots/${ticket.chatbotId}/tickets/${ticket.id}`)}
+                  className="group cursor-pointer rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="space-y-2 flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Badge variant="outline" className="text-[10px] font-bold bg-primary/5 text-primary border-primary/20 flex items-center gap-1">
+                        <Bot className="h-3 w-3" /> {ticket.chatbot?.name}
+                      </Badge>
+
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] font-bold ${
+                          ticket.status === "OPEN"
+                            ? "bg-amber-500/10 text-amber-600 border-amber-500/30"
+                            : ticket.status === "IN_PROGRESS"
+                            ? "bg-blue-500/10 text-blue-600 border-blue-500/30"
+                            : "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
+                        }`}
+                      >
+                        {ticket.status}
+                      </Badge>
+
+                      {ticket.priority && (
+                        <Badge variant="secondary" className="text-[10px] font-semibold">
+                          {ticket.priority}
+                        </Badge>
+                      )}
+                    </div>
+
+                    <div>
+                      <h3 className="font-bold text-base text-foreground group-hover:text-primary transition-colors">
+                        {ticket.subject}
+                      </h3>
+                      <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
+                        {ticket.description}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-4 text-xs text-muted-foreground pt-1">
+                      <span className="flex items-center gap-1">
+                        <User className="h-3.5 w-3.5" /> {ticket.name} ({ticket.email})
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <MessageSquare className="h-3.5 w-3.5" /> {ticket._count?.messages || 0} messages
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5" /> {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
+                      </span>
+                    </div>
+                  </div>
+
+                  <Button variant="ghost" size="sm" className="shrink-0 text-xs font-bold text-primary group-hover:bg-primary/10">
+                    Open Ticket <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </DashboardLayout>
+    </PremiumProtection>
+  );
+}

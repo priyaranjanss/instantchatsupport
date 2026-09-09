@@ -47,6 +47,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatDistanceToNow } from "date-fns";
+import { SlackMessageThread, SlackChatMessage } from "@/components/chat/slack-message-thread";
 
 interface TicketMessage {
   id: string;
@@ -655,38 +656,20 @@ export default function AdminTicketsPage() {
                 <label className="text-xs font-medium text-muted-foreground mb-2 block">
                   Messages
                 </label>
-                <div className="space-y-3 max-h-96 overflow-y-auto p-4 bg-muted/50 rounded-md">
-                  {selectedTicket.messages.map((message) => (
-                    <div
-                      key={message.id}
-                      className={`p-3 rounded-md ${
-                        message.isAdmin
-                          ? "bg-primary text-primary-foreground ml-8"
-                          : "bg-background border mr-8"
-                      } ${message.isInternal ? "opacity-70 border-dashed" : ""}`}
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-medium">
-                          {message.isAdmin ? "Admin" : message.userName || message.userEmail}
-                          {message.isInternal && " (Internal)"}
-                        </span>
-                        <span className="text-xs opacity-70">
-                          {formatDistanceToNow(new Date(message.createdAt), { addSuffix: true })}
-                        </span>
-                      </div>
-                      <p className="text-xs whitespace-pre-wrap">{message.content}</p>
-                      {message.fileUrl && (
-                        <a
-                          href={message.fileUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs underline mt-2 block"
-                        >
-                          📎 {message.fileName}
-                        </a>
-                      )}
-                    </div>
-                  ))}
+                <div className="max-h-96 overflow-y-auto border border-border rounded-sm bg-card">
+                  <SlackMessageThread
+                    messages={selectedTicket.messages.map((message: any): SlackChatMessage => ({
+                      id: message.id,
+                      content: message.content,
+                      createdAt: message.createdAt,
+                      role: message.isAdmin ? "support" : "customer",
+                      author: message.isAdmin
+                        ? `Admin${message.isInternal ? " (Internal)" : ""}`
+                        : message.userName || message.userEmail || "Customer",
+                      fileUrl: message.fileUrl,
+                      fileName: message.fileName,
+                    }))}
+                  />
                 </div>
               </div>
 

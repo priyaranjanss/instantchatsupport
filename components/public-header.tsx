@@ -52,7 +52,7 @@ export default function PublicHeader() {
     }`;
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-brand-blue/10 bg-white/80 backdrop-blur-xl shadow-brand">
+    <header className="sticky top-0 z-50 w-full border-b-2 border-brand-blue/20 bg-white/80 backdrop-blur-xl shadow-brand">
       <div className="container mx-auto px-4 lg:px-8 h-16 flex items-center justify-center gap-[200px]">
         <Link href="/" className="flex items-center gap-2 sm:gap-3 group relative z-10">
           {logoUrl ? (
@@ -74,7 +74,7 @@ export default function PublicHeader() {
             <>
               <div className="relative flex-shrink-0">
                 <MessageSquare className="h-6 sm:h-8 w-6 sm:w-8 text-brand-blue transition-all duration-300 group-hover:scale-110 group-hover:rotate-12" />
-                <div className="absolute inset-0 bg-brand-cyan/20 blur-xl rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-300 animate-pulse-glow" />
+                <div className="absolute inset-0 bg-brand-cyan/20 blur-xl rounded-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 animate-pulse-glow" />
               </div>
               <span className="text-base bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent bg-[length:200%_200%] animate-gradient whitespace-nowrap">
                 {siteName}

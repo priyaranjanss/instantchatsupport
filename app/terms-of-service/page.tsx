@@ -121,7 +121,7 @@ export default function TermsOfServicePage() {
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   If you have any questions about these Terms, please contact us:
                 </p>
-                <div className="bg-muted/50 p-6 rounded-md border">
+                <div className="bg-muted/50 p-6 rounded-xl border">
                   {siteConfig.contactEmail && (
                     <p className="text-muted-foreground mb-2">
                       <strong>Email:</strong> <a href={`mailto:${siteConfig.contactEmail}`} className="text-primary hover:underline">{siteConfig.contactEmail}</a>

@@ -12,12 +12,14 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { ArrowLeft, User, Clock, Send, Mail, Building2, Ticket, AlertCircle } from "lucide-react";
+import { Ticket, User, MessageSquare, Send, ArrowLeft, Clock, ShieldCheck, Mail, Globe, CheckCircle2, AlertCircle } from "lucide-react";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { formatDistanceToNow, format } from "date-fns";
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import DashboardLayout from "@/components/dashboard-layout";
 import { PremiumProtection } from "@/components/route-protection";
+import { SlackMessageThread, SlackChatMessage } from "@/components/chat/slack-message-thread";
 
 export default function TicketDetailPage() {
     const params = useParams();
@@ -146,33 +148,28 @@ export default function TicketDetailPage() {
 
     const getStatusColor = (status: string) => {
         switch (status) {
-            case "OPEN": return "bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-200";
-            case "IN_PROGRESS": return "bg-yellow-100 text-yellow-800 border-yellow-200 hover:bg-yellow-200";
-            case "CLOSED": return "bg-green-100 text-green-800 border-green-200 hover:bg-green-200";
-            default: return "bg-gray-100 text-gray-800 border-gray-200";
+            case "OPEN": return "bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 font-bold";
+            case "IN_PROGRESS": return "bg-amber-500/10 text-amber-600 border border-amber-500/30 font-bold";
+            case "CLOSED": return "bg-muted text-muted-foreground border border-border font-bold";
+            default: return "bg-muted text-foreground border border-border font-bold";
         }
     };
 
     const getPriorityColor = (priority: string) => {
         switch (priority) {
-            case "URGENT": return "bg-red-100 text-red-800 border-red-200";
-            case "HIGH": return "bg-orange-100 text-orange-800 border-orange-200";
-            case "MEDIUM": return "bg-blue-100 text-blue-800 border-blue-200";
-            case "LOW": return "bg-gray-100 text-gray-800 border-gray-200";
-            default: return "bg-gray-100 text-gray-800";
+            case "URGENT": return "bg-rose-500/10 text-rose-600 border border-rose-500/30 font-bold";
+            case "HIGH": return "bg-orange-500/10 text-orange-600 border border-orange-500/30 font-bold";
+            case "MEDIUM": return "bg-blue-500/10 text-blue-600 border border-blue-500/30 font-bold";
+            case "LOW": return "bg-muted text-muted-foreground border border-border font-bold";
+            default: return "bg-muted text-foreground border border-border font-bold";
         }
-    }
+    };
 
     if (loading) {
         return (
             <PremiumProtection>
                 <DashboardLayout title="Ticket" description="Support ticket details">
-                    <div className="flex h-full items-center justify-center p-8">
-                        <div className="flex flex-col items-center gap-2">
-                            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-                            <p className="text-muted-foreground">Loading ticket details...</p>
-                        </div>
-                    </div>
+                    <LoadingSpinner icon={Ticket} label="Loading ticket details..." />
                 </DashboardLayout>
             </PremiumProtection>
         );
@@ -205,12 +202,12 @@ export default function TicketDetailPage() {
             <div className="border-b sticky top-0 z-10 px-6 py-4">
                 <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
-                        <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-8 w-8 hover:bg-gray-100 rounded-full">
+                        <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-8 w-8 hover:bg-muted rounded-sm">
                             <ArrowLeft className="h-4 w-4" />
                         </Button>
                         <div>
                             <div className="flex items-center gap-2">
-                                <h1 className="text-xl font-bold text-gray-900 line-clamp-1">
+                                <h1 className="text-xl font-bold text-foreground line-clamp-1">
                                     #{ticket.id.slice(-6).toUpperCase()} - {ticket.subject}
                                 </h1>
                             </div>
@@ -256,78 +253,43 @@ export default function TicketDetailPage() {
 
             <div className="flex-1 overflow-hidden grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4">
                 {/* Main Content: Messages */}
-                <div className="md:col-span-2 lg:col-span-3 flex flex-col h-full border-r border-gray-200">
-                    <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                        {/* Original Ticket Description as First Message */}
-                        <div className="flex gap-4">
-                            <Avatar className="h-10 w-10 border bg-blue-50">
-                                <AvatarFallback className="text-blue-600 font-semibold">{ticket.name[0]?.toUpperCase()}</AvatarFallback>
-                            </Avatar>
-                            <div className="flex-1 space-y-1">
-                                <div className="flex items-center justify-between">
-                                    <div>
-                                        <span className="font-semibold text-sm text-gray-900">{ticket.name}</span>
-                                        <span className="text-xs text-muted-foreground ml-2">Ticket Opener</span>
-                                    </div>
-                                    <span className="text-xs text-muted-foreground">
-                                        {format(new Date(ticket.createdAt), "MMM d, yyyy 'at' h:mm a")}
-                                    </span>
-                                </div>
-                                <div className="bg-blue-50/50 p-4 rounded-xl rounded-tl-sm border border-blue-100 text-sm text-gray-800 shadow-sm leading-relaxed prose prose-sm max-w-none prose-p:my-1 prose-a:text-blue-600 hover:prose-a:text-blue-500">
-                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                        {ticket.description}
-                                    </ReactMarkdown>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Divider */}
-                        {ticket.messages.length > 0 && (
-                            <div className="relative py-2">
-                                <div className="absolute inset-0 flex items-center">
-                                    <span className="w-full border-t" />
-                                </div>
-                                <div className="relative flex justify-center text-xs uppercase">
-                                    <span className="bg-[#f4f7fb] px-2 text-muted-foreground font-medium">Messages</span>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Message History */}
-                        {ticket.messages.map((msg: any) => (
-                            <div key={msg.id} className={`flex gap-4 ${msg.isSupport ? "flex-row-reverse" : ""}`}>
-                                <Avatar className={`h-8 w-8 border ${msg.isSupport ? "bg-primary text-primary-foreground" : "bg-gray-100"}`}>
-                                    <AvatarFallback className={msg.isSupport ? "bg-primary text-white" : ""}>
-                                        {msg.isSupport ? "S" : ticket.name[0]?.toUpperCase()}
-                                    </AvatarFallback>
-                                </Avatar>
-                                <div className={`flex-1 space-y-1 max-w-[80%] ${msg.isSupport ? "items-end text-right" : ""}`}>
-                                    <div className={`flex items-center gap-2 ${msg.isSupport ? "justify-end" : ""}`}>
-                                        <span className="font-semibold text-sm text-gray-900">
-                                            {msg.isSupport ? "Support Agent" : ticket.name}
-                                        </span>
-                                        <span className="text-xs text-muted-foreground">
-                                            {formatDistanceToNow(new Date(msg.createdAt), { addSuffix: true })}
-                                        </span>
-                                    </div>
-                                    <div
-                                        className={`p-3 rounded-xl text-sm shadow-sm leading-relaxed border prose prose-sm max-w-none prose-p:my-1 prose-a:text-blue-600 hover:prose-a:text-blue-500 ${msg.isSupport
-                                            ? "bg-primary/5 border-primary/20 text-gray-900 rounded-tr-sm text-left" // Support bubbles
-                                            : "bg-white border-gray-200 text-gray-800 rounded-tl-sm" // User bubbles
-                                            }`}
-                                    >
-                                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                            {msg.content}
-                                        </ReactMarkdown>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
+                <div className="md:col-span-2 lg:col-span-3 flex flex-col h-full border-r border-border">
+                    <div className="flex-1 overflow-y-auto bg-card">
+                        <SlackMessageThread
+                            messages={[
+                                {
+                                    id: "opener",
+                                    role: "customer" as const,
+                                    author: ticket.name,
+                                    createdAt: ticket.createdAt,
+                                    content: (
+                                        <div className="prose prose-sm max-w-none prose-p:my-1 prose-a:text-primary">
+                                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                                {ticket.description}
+                                            </ReactMarkdown>
+                                        </div>
+                                    ),
+                                },
+                                ...ticket.messages.map((msg: any): SlackChatMessage => ({
+                                    id: msg.id,
+                                    role: msg.isSupport ? "support" : "customer",
+                                    author: msg.isSupport ? "Support Agent" : ticket.name,
+                                    createdAt: msg.createdAt,
+                                    content: (
+                                        <div className="prose prose-sm max-w-none prose-p:my-1 prose-a:text-primary">
+                                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                                {msg.content}
+                                            </ReactMarkdown>
+                                        </div>
+                                    ),
+                                })),
+                            ]}
+                        />
                         <div ref={messagesEndRef} />
                     </div>
 
                     {/* Reply Composer */}
-                    <div className="border-t border-gray-200 p-4">
+                    <div className="border-t border-border p-4">
                         <div className="space-y-3">
                             <div className="flex justify-between items-center mb-2">
                                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Public Reply</span>
@@ -336,9 +298,9 @@ export default function TicketDetailPage() {
                                 placeholder="Type your reply here..."
                                 value={reply}
                                 onChange={(e) => setReply(e.target.value)}
-                                className="min-h-[100px] resize-none text-base placeholder:text-gray-400"
+                                className="min-h-[100px] resize-none text-base placeholder:text-muted-foreground"
                             />
-                            <div className="flex justify-between items-center pt-2 border-t border-gray-200 mt-2">
+                            <div className="flex justify-between items-center pt-2 border-t border-border mt-2">
                                 <div className="text-xs text-muted-foreground">
                                     Use **bold** and *italic* for formatting
                                 </div>
@@ -358,7 +320,7 @@ export default function TicketDetailPage() {
                 {/* Sidebar */}
                 <div className="hidden md:flex flex-col h-full p-4 space-y-4 overflow-y-auto">
                     {/* Customer Info */}
-                    <section className="space-y-4 border-b border-gray-200 pb-6">
+                    <section className="space-y-4 border-b border-border pb-6">
                         <h2 className="text-sm font-semibold flex items-center gap-2">
                             <User className="w-4 h-4" />
                             Customer Info
@@ -368,17 +330,17 @@ export default function TicketDetailPage() {
                                 <AvatarFallback className="bg-primary/10 text-primary font-semibold text-lg">{ticket.name[0]?.toUpperCase()}</AvatarFallback>
                             </Avatar>
                             <div>
-                                <p className="font-semibold text-gray-900">{ticket.name}</p>
+                                <p className="font-semibold text-foreground">{ticket.name}</p>
                                 <p className="text-xs text-muted-foreground">Customer</p>
                             </div>
                         </div>
                         <div className="space-y-3">
-                            <div className="flex items-center gap-2 text-sm text-gray-600">
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                 <Mail className="w-4 h-4 text-muted-foreground" />
                                 <span>{ticket.email}</span>
                             </div>
                             {ticket.department && (
-                                <div className="flex items-center gap-2 text-sm text-gray-600">
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                     <Building2 className="w-4 h-4 text-muted-foreground" />
                                     <span>{ticket.department}</span>
                                 </div>
@@ -387,23 +349,23 @@ export default function TicketDetailPage() {
                     </section>
 
                     {/* Ticket Metadata */}
-                    <section className="space-y-4 border-b border-gray-200 pb-6">
+                    <section className="space-y-4 border-b border-border pb-6">
                         <h2 className="text-sm font-semibold flex items-center gap-2">
                             <Ticket className="w-4 h-4" />
                             Ticket Metadata
                         </h2>
                         <div className="flex flex-col gap-1">
                             <label className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1"><Ticket className="w-3 h-3" /> Ticket ID</label>
-                            <p className="text-sm font-mono font-medium text-gray-900">{ticket.id.slice(-6).toUpperCase()}</p>
+                            <p className="text-sm font-mono font-medium text-foreground">{ticket.id.slice(-6).toUpperCase()}</p>
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div>
                                 <label className="text-xs font-semibold text-muted-foreground uppercase">Created</label>
-                                <p className="text-sm mt-1 text-gray-700 font-medium">{format(new Date(ticket.createdAt), 'MMM d, yyyy')}</p>
+                                <p className="text-sm mt-1 text-foreground font-medium">{format(new Date(ticket.createdAt), 'MMM d, yyyy')}</p>
                             </div>
                             <div>
                                 <label className="text-xs font-semibold text-muted-foreground uppercase">Updated</label>
-                                <p className="text-sm mt-1 text-gray-700 font-medium flex items-center gap-1">
+                                <p className="text-sm mt-1 text-foreground font-medium flex items-center gap-1">
                                     <Clock className="w-3 h-3" />
                                     {formatDistanceToNow(new Date(ticket.updatedAt), { addSuffix: true })}
                                 </p>

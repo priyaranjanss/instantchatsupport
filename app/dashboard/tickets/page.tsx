@@ -15,13 +15,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Ticket,
   Plus,
   MessageSquare,
@@ -33,8 +26,14 @@ import {
   User,
   Search,
   Filter,
+  RefreshCw,
+  HelpCircle,
+  ChevronRight,
+  UserCheck,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { PremiumProtection } from "@/components/route-protection";
+import { SlackMessageThread, SlackChatMessage } from "@/components/chat/slack-message-thread";
 
 interface TicketMessage {
   id: string;
@@ -107,7 +106,7 @@ export default function TicketsPage() {
 
       if (res.ok) {
         const data = await res.json();
-        setTickets(data);
+        setTickets(Array.isArray(data) ? data : []);
       }
     } catch (error) {
       console.error("Failed to fetch tickets:", error);
@@ -186,9 +185,7 @@ export default function TicketsPage() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          content: newMessage,
-        }),
+        body: JSON.stringify({ content: newMessage }),
       });
 
       if (res.ok) {
@@ -226,392 +223,337 @@ export default function TicketsPage() {
     }
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "OPEN":
-        return "bg-blue-500";
-      case "IN_PROGRESS":
-        return "bg-yellow-500";
-      case "WAITING_RESPONSE":
-        return "bg-orange-500";
-      case "RESOLVED":
-        return "bg-green-500";
-      case "CLOSED":
-        return "bg-gray-500";
-      default:
-        return "bg-gray-500";
-    }
-  };
-
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case "LOW":
-        return "bg-gray-500";
-      case "MEDIUM":
-        return "bg-blue-500";
-      case "HIGH":
-        return "bg-orange-500";
-      case "URGENT":
-        return "bg-red-500";
-      default:
-        return "bg-gray-500";
-    }
-  };
-
-  const getStatusLabel = (status: string) => {
-    const labels: Record<string, string> = {
-      OPEN: "Open",
-      IN_PROGRESS: "In Progress",
-      WAITING_RESPONSE: "Waiting Response",
-      RESOLVED: "Resolved",
-      CLOSED: "Closed",
-    };
-    return labels[status] || status;
-  };
-
-  const getCategoryLabel = (category: string) => {
-    const labels: Record<string, string> = {
-      TECHNICAL: "Technical",
-      BILLING: "Billing",
-      FEATURE_REQUEST: "Feature Request",
-      BUG_REPORT: "Bug Report",
-      GENERAL: "General",
-      OTHER: "Other",
-    };
-    return labels[category] || category;
-  };
-
-  const getPriorityLabel = (priority: string) => {
-    const labels: Record<string, string> = {
-      LOW: "Low",
-      MEDIUM: "Medium",
-      HIGH: "High",
-      URGENT: "Urgent",
-    };
-    return labels[priority] || priority;
-  };
-
   const openTicketDetail = (ticket: TicketData) => {
     setSelectedTicket(ticket);
     setIsDetailOpen(true);
     fetchTicketDetails(ticket.id);
   };
 
-  if (loading) {
-    return (
-      <DashboardLayout>
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary mb-4"></div>
-            <p className="text-muted-foreground">Loading...</p>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
-  }
+  const totalTickets = tickets.length;
+  const openTickets = tickets.filter((t) => t.status === "OPEN").length;
+  const inProgressTickets = tickets.filter((t) => t.status === "IN_PROGRESS").length;
+  const closedTickets = tickets.filter((t) => t.status === "CLOSED" || t.status === "RESOLVED").length;
 
   return (
-    <DashboardLayout
-      title="Support Tickets"
-      description="Create and track your support tickets"
-      actions={
-        <Button onClick={() => setIsCreateOpen(true)} className="h-8 rounded-md bg-brand-blue px-3 text-xs text-white hover:bg-brand-blue-dark">
-          <Plus className="mr-1.5 h-3.5 w-3.5" />
-          New Ticket
-        </Button>
-      }
-    >
-      <div className="space-y-4">
+    <PremiumProtection>
+      <DashboardLayout
+        title="User Support Portal"
+        description="Submit inquiry tickets and communicate directly with Lacon AI technical support"
+      >
+        <div className="space-y-5">
+          {/* Top Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">My Support Tickets</span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
+                  <HelpCircle className="h-4 w-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-extrabold tracking-tight text-foreground">{totalTickets}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Total submitted tickets</p>
+            </div>
 
-        {/* Filters */}
-        <div className="flex flex-wrap gap-4">
-          <div className="flex-1 min-w-[200px]">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search tickets..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    fetchTickets();
-                  }
-                }}
-                className="pl-10"
-              />
+            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Open Tickets</span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
+                  <AlertCircle className="h-4 w-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">{openTickets}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Awaiting support review</p>
+            </div>
+
+            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">In Progress</span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400">
+                  <Clock className="h-4 w-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-extrabold tracking-tight text-foreground">{inProgressTickets}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Staff investigating</p>
+            </div>
+
+            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Resolved</span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
+                  <CheckCircle className="h-4 w-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">{closedTickets}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Resolved inquiries</p>
             </div>
           </div>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Statuses</SelectItem>
-              <SelectItem value="OPEN">Open</SelectItem>
-              <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-              <SelectItem value="WAITING_RESPONSE">Waiting Response</SelectItem>
-              <SelectItem value="RESOLVED">Resolved</SelectItem>
-              <SelectItem value="CLOSED">Closed</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
 
-        {/* Tickets List */}
-        <div className="divide-y border-t border-gray-200">
-          {tickets.length === 0 ? (
-            <div className="py-12 text-center">
-              <Ticket className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-              <p className="text-muted-foreground mb-4">No tickets yet</p>
-              <Button onClick={() => setIsCreateOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Create Your First Ticket
+          {/* Action Toolbar */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-card shadow-2xs">
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <Input
+                placeholder="Search ticket title or details..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 h-9 text-xs"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="h-9 border border-border bg-background rounded-md px-3 py-1 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+              >
+                <option value="all">All Statuses</option>
+                <option value="OPEN">Open</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="WAITING_RESPONSE">Waiting Response</option>
+                <option value="RESOLVED">Resolved</option>
+                <option value="CLOSED">Closed</option>
+              </select>
+
+              <Button
+                onClick={() => setIsCreateOpen(true)}
+                className="h-9 bg-primary hover:bg-primary/90 text-xs font-bold shrink-0"
+              >
+                <Plus className="h-4 w-4 mr-1.5" />
+                New Support Ticket
+              </Button>
+            </div>
+          </div>
+
+          {/* Ticket Card Items List */}
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-20 bg-card border border-border rounded-xl">
+              <RefreshCw className="h-8 w-8 text-primary animate-spin mb-3" />
+              <p className="text-sm font-medium text-muted-foreground">Loading support tickets...</p>
+            </div>
+          ) : tickets.length === 0 ? (
+            <div className="flex flex-col items-center justify-center p-12 border border-border rounded-xl bg-card text-center">
+              <HelpCircle className="h-12 w-12 text-muted-foreground/30 mb-3" />
+              <h3 className="text-base font-bold text-foreground">No Support Tickets</h3>
+              <p className="text-xs text-muted-foreground max-w-sm mt-1 mb-4">
+                Need help or found a bug? Submit a support ticket to reach our engineering team.
+              </p>
+              <Button onClick={() => setIsCreateOpen(true)} className="bg-primary text-xs font-bold">
+                <Plus className="h-4 w-4 mr-1.5" /> Create Ticket
               </Button>
             </div>
           ) : (
-            tickets.map((ticket) => (
-              <div
-                key={ticket.id}
-                className="py-5 cursor-pointer hover:bg-muted/40 transition-colors -mx-1 px-1"
-                onClick={() => openTicketDetail(ticket)}
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <h3 className="font-semibold text-lg">{ticket.title}</h3>
-                      <Badge className={getStatusColor(ticket.status)}>
-                        {getStatusLabel(ticket.status)}
+            <div className="space-y-3">
+              {tickets.map((ticket) => (
+                <div
+                  key={ticket.id}
+                  onClick={() => openTicketDetail(ticket)}
+                  className="group cursor-pointer rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="space-y-2 flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] font-bold ${
+                          ticket.status === "OPEN"
+                            ? "bg-amber-500/10 text-amber-600 border-amber-500/30"
+                            : ticket.status === "IN_PROGRESS"
+                            ? "bg-blue-500/10 text-blue-600 border-blue-500/30"
+                            : "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
+                        }`}
+                      >
+                        {ticket.status}
                       </Badge>
-                      <Badge variant="outline">
-                        {getCategoryLabel(ticket.category)}
+
+                      <Badge variant="outline" className="text-[10px] font-semibold bg-primary/5 text-primary border-primary/20">
+                        {ticket.category}
                       </Badge>
-                      <Badge variant="outline" className={getPriorityColor(ticket.priority)}>
-                        {getPriorityLabel(ticket.priority)}
+
+                      <Badge variant="secondary" className="text-[10px] font-semibold">
+                        Priority: {ticket.priority}
                       </Badge>
                     </div>
-                    <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
-                      {ticket.description}
-                    </p>
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+
+                    <div>
+                      <h3 className="font-bold text-base text-foreground group-hover:text-primary transition-colors">
+                        {ticket.title}
+                      </h3>
+                      <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
+                        {ticket.description}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-4 text-xs text-muted-foreground pt-1">
                       {ticket.assignedTo && (
-                        <div className="flex items-center gap-1">
-                          <User className="h-4 w-4" />
-                          {ticket.assignedTo.name || ticket.assignedTo.email}
-                        </div>
+                        <span className="flex items-center gap-1">
+                          <UserCheck className="h-3.5 w-3.5 text-primary" /> Staff: {ticket.assignedTo.name || ticket.assignedTo.email}
+                        </span>
                       )}
-                      <div className="flex items-center gap-1">
-                        <MessageSquare className="h-4 w-4" />
-                        {ticket._count.messages} message{ticket._count.messages !== 1 ? 's' : ''}
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Clock className="h-4 w-4" />
-                        {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
-                      </div>
+                      <span className="flex items-center gap-1">
+                        <MessageSquare className="h-3.5 w-3.5" /> {ticket._count?.messages || 0} messages
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5" /> {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
+                      </span>
                     </div>
                   </div>
+
+                  <Button variant="ghost" size="sm" className="shrink-0 text-xs font-bold text-primary group-hover:bg-primary/10">
+                    View Thread <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
                 </div>
-              </div>
-            ))
+              ))}
+            </div>
           )}
-        </div>
-      </div>
 
-      {/* Create Ticket Dialog */}
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>New Support Ticket</DialogTitle>
-            <DialogDescription>
-              Create a ticket to contact our support team
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="title">Title *</Label>
-              <Input
-                id="title"
-                value={newTicket.title}
-                onChange={(e) =>
-                  setNewTicket({ ...newTicket, title: e.target.value })
-                }
-                placeholder="Ticket title"
-              />
-            </div>
-            <div>
-              <Label htmlFor="category">Category</Label>
-              <Select
-                value={newTicket.category}
-                onValueChange={(value) =>
-                  setNewTicket({ ...newTicket, category: value })
-                }
-              >
-                <SelectTrigger id="category" className="w-full">
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="TECHNICAL">Technical</SelectItem>
-                  <SelectItem value="BILLING">Billing</SelectItem>
-                  <SelectItem value="FEATURE_REQUEST">Feature Request</SelectItem>
-                  <SelectItem value="BUG_REPORT">Bug Report</SelectItem>
-                  <SelectItem value="GENERAL">General</SelectItem>
-                  <SelectItem value="OTHER">Other</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="priority">Priority</Label>
-              <Select
-                value={newTicket.priority}
-                onValueChange={(value) =>
-                  setNewTicket({ ...newTicket, priority: value })
-                }
-              >
-                <SelectTrigger id="priority" className="w-full">
-                  <SelectValue placeholder="Select priority" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="LOW">Low</SelectItem>
-                  <SelectItem value="MEDIUM">Medium</SelectItem>
-                  <SelectItem value="HIGH">High</SelectItem>
-                  <SelectItem value="URGENT">Urgent</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="description">Description *</Label>
-              <Textarea
-                id="description"
-                value={newTicket.description}
-                onChange={(e) =>
-                  setNewTicket({ ...newTicket, description: e.target.value })
-                }
-                placeholder="Please describe your issue in detail..."
-                rows={6}
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
-                Cancel
-              </Button>
-              <Button onClick={createTicket}>
-                <Send className="mr-2 h-4 w-4" />
-                Submit
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+          {/* Create Ticket Modal Dialog */}
+          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+            <DialogContent className="max-w-xl">
+              <DialogHeader>
+                <DialogTitle className="text-lg font-bold">New Support Ticket</DialogTitle>
+                <DialogDescription className="text-xs">
+                  Describe your issue or feature request. Our support engineers will respond promptly.
+                </DialogDescription>
+              </DialogHeader>
 
-      {/* Ticket Detail Dialog */}
-      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Ticket className="h-5 w-5" />
-              {selectedTicket?.title}
-            </DialogTitle>
-            <DialogDescription>
-              Ticket details and message history
-            </DialogDescription>
-          </DialogHeader>
+              <div className="space-y-3 pt-2">
+                <div>
+                  <Label className="text-xs font-bold mb-1 block">Title *</Label>
+                  <Input
+                    value={newTicket.title}
+                    onChange={(e) => setNewTicket({ ...newTicket, title: e.target.value })}
+                    placeholder="e.g. Chatbot widget styling issue"
+                    className="text-xs"
+                  />
+                </div>
 
-          {selectedTicket && (
-            <div className="space-y-4">
-              {/* Ticket Info */}
-              <div className="flex items-center gap-2">
-                <Badge className={getStatusColor(selectedTicket.status)}>
-                  {getStatusLabel(selectedTicket.status)}
-                </Badge>
-                <Badge variant="outline">
-                  {getCategoryLabel(selectedTicket.category)}
-                </Badge>
-                {selectedTicket.assignedTo && (
-                  <Badge variant="outline">
-                    <User className="mr-1 h-3 w-3" />
-                    {selectedTicket.assignedTo.name || selectedTicket.assignedTo.email}
-                  </Badge>
-                )}
-                {selectedTicket.status !== "CLOSED" && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={closeTicket}
-                    className="ml-auto"
-                  >
-                    <XCircle className="mr-2 h-4 w-4" />
-                    Close
-                  </Button>
-                )}
-              </div>
-
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Description</label>
-                <p className="text-sm mt-1 p-3 bg-muted rounded-md whitespace-pre-wrap">
-                  {selectedTicket.description}
-                </p>
-              </div>
-
-              {/* Messages */}
-              <div>
-                <label className="text-sm font-medium text-muted-foreground mb-2 block">
-                  Messages
-                </label>
-                <div className="space-y-3 max-h-96 overflow-y-auto p-4 bg-muted/50 rounded-md">
-                  {selectedTicket.messages.map((message) => (
-                    <div
-                      key={message.id}
-                      className={`p-3 rounded-md ${message.isAdmin
-                          ? "bg-primary text-primary-foreground ml-8"
-                          : "bg-background border mr-8"
-                        }`}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-xs font-bold mb-1 block">Category</Label>
+                    <select
+                      value={newTicket.category}
+                      onChange={(e) => setNewTicket({ ...newTicket, category: e.target.value })}
+                      className="w-full border border-border bg-background rounded-md px-3 py-2 text-xs font-medium text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
                     >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-medium">
-                          {message.isAdmin ? "Support Team" : "You"}
-                        </span>
-                        <span className="text-xs opacity-70">
-                          {formatDistanceToNow(new Date(message.createdAt), { addSuffix: true })}
-                        </span>
-                      </div>
-                      <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                      {message.fileUrl && (
-                        <a
-                          href={message.fileUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs underline mt-2 block"
-                        >
-                          📎 {message.fileName}
-                        </a>
-                      )}
-                    </div>
-                  ))}
+                      <option value="TECHNICAL">Technical Support</option>
+                      <option value="BILLING">Billing & Plan</option>
+                      <option value="FEATURE_REQUEST">Feature Request</option>
+                      <option value="BUG_REPORT">Bug Report</option>
+                      <option value="GENERAL">General</option>
+                      <option value="OTHER">Other</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <Label className="text-xs font-bold mb-1 block">Priority</Label>
+                    <select
+                      value={newTicket.priority}
+                      onChange={(e) => setNewTicket({ ...newTicket, priority: e.target.value })}
+                      className="w-full border border-border bg-background rounded-md px-3 py-2 text-xs font-medium text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+                    >
+                      <option value="LOW">Low</option>
+                      <option value="MEDIUM">Medium</option>
+                      <option value="HIGH">High</option>
+                      <option value="URGENT">Urgent</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <Label className="text-xs font-bold mb-1 block">Description *</Label>
+                  <Textarea
+                    rows={5}
+                    value={newTicket.description}
+                    onChange={(e) => setNewTicket({ ...newTicket, description: e.target.value })}
+                    placeholder="Please explain the issue or question in detail..."
+                    className="text-xs"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-3 border-t border-border">
+                  <Button variant="outline" size="sm" onClick={() => setIsCreateOpen(false)} className="text-xs">
+                    Cancel
+                  </Button>
+                  <Button onClick={createTicket} className="bg-primary text-xs font-bold">
+                    <Send className="mr-1.5 h-3.5 w-3.5" /> Submit Ticket
+                  </Button>
                 </div>
               </div>
+            </DialogContent>
+          </Dialog>
 
-              {/* Send Message */}
-              {selectedTicket.status !== "CLOSED" && (
-                <div className="flex gap-2">
-                  <Textarea
-                    placeholder="Type your message..."
-                    value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    rows={3}
-                  />
-                  <Button
-                    onClick={sendMessage}
-                    disabled={!newMessage.trim() || sendingMessage}
-                  >
-                    <Send className="h-4 w-4" />
-                  </Button>
+          {/* Ticket Detail Thread Dialog */}
+          <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
+            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle className="text-lg font-bold flex items-center gap-2">
+                  <Ticket className="h-5 w-5 text-primary" /> {selectedTicket?.title}
+                </DialogTitle>
+                <DialogDescription className="text-xs">
+                  Ticket thread history and support messaging
+                </DialogDescription>
+              </DialogHeader>
+
+              {selectedTicket && (
+                <div className="space-y-4 pt-2">
+                  <div className="p-3 rounded-lg bg-muted/40 border border-border flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="font-bold">
+                        {selectedTicket.status}
+                      </Badge>
+                      <Badge variant="outline">{selectedTicket.category}</Badge>
+                    </div>
+
+                    {selectedTicket.status !== "CLOSED" && (
+                      <Button variant="outline" size="sm" onClick={closeTicket} className="text-xs text-rose-500 h-8">
+                        <XCircle className="h-3.5 w-3.5 mr-1" /> Close Ticket
+                      </Button>
+                    )}
+                  </div>
+
+                  <div>
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase block mb-1">Issue Description</span>
+                    <p className="text-xs p-3 rounded-lg bg-muted/20 border border-border leading-relaxed font-medium">
+                      {selectedTicket.description}
+                    </p>
+                  </div>
+
+                  {/* Message Thread */}
+                  <div className="space-y-2">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase block">Support Conversation Thread</span>
+                    <div className="max-h-80 overflow-y-auto border border-border rounded-sm bg-card custom-scrollbar">
+                      <SlackMessageThread
+                        messages={(selectedTicket.messages || []).map((msg: any): SlackChatMessage => ({
+                          id: msg.id,
+                          content: msg.content,
+                          createdAt: msg.createdAt,
+                          role: msg.isAdmin ? "support" : "customer",
+                          author: msg.isAdmin ? "Lacon AI Support Team" : "You",
+                        }))}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Message Composer */}
+                  {selectedTicket.status !== "CLOSED" && (
+                    <div className="flex gap-2">
+                      <Textarea
+                        placeholder="Type a response to support..."
+                        value={newMessage}
+                        onChange={(e) => setNewMessage(e.target.value)}
+                        rows={2}
+                        className="text-xs flex-1"
+                      />
+                      <Button onClick={sendMessage} disabled={!newMessage.trim() || sendingMessage} className="bg-primary text-xs font-bold h-auto px-4">
+                        <Send className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-    </DashboardLayout>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </DashboardLayout>
+    </PremiumProtection>
   );
 }
-
-
-

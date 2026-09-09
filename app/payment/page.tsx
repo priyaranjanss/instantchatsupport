@@ -337,7 +337,10 @@ function PaymentContent() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-orange/30 border-t-brand-orange" />
+          <svg className="h-10 w-10 animate-spin text-brand-orange" viewBox="0 0 50 50">
+            <circle className="opacity-20" cx="25" cy="25" r="20" fill="none" stroke="currentColor" strokeWidth="4" />
+            <circle className="opacity-90" cx="25" cy="25" r="20" fill="none" stroke="currentColor" strokeWidth="4" strokeDasharray="80" strokeDashoffset="60" strokeLinecap="round" />
+          </svg>
           <p className="text-sm text-gray-500">Validating session...</p>
         </div>
       </div>
@@ -529,7 +532,10 @@ export default function PaymentPage() {
     <Suspense fallback={
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-orange/30 border-t-brand-orange" />
+          <svg className="h-10 w-10 animate-spin text-brand-orange" viewBox="0 0 50 50">
+            <circle className="opacity-20" cx="25" cy="25" r="20" fill="none" stroke="currentColor" strokeWidth="4" />
+            <circle className="opacity-90" cx="25" cy="25" r="20" fill="none" stroke="currentColor" strokeWidth="4" strokeDasharray="80" strokeDashoffset="60" strokeLinecap="round" />
+          </svg>
           <p className="text-sm text-gray-500">Loading payment...</p>
         </div>
       </div>

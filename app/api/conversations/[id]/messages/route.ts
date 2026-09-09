@@ -119,7 +119,24 @@ export async function POST(
 ) {
   const { id } = await params;
   try {
-    const { content, sender, fileUrl, fileName, fileType, fileSize } = await request.json();
+    const { content, sender, fileUrl, fileName, fileType, fileSize, preview } = await request.json();
+
+    if (preview === true || id.startsWith("preview-")) {
+      return corsForConversation(
+        NextResponse.json({
+          id: `preview-msg-${Date.now()}`,
+          conversationId: id,
+          content: content || "",
+          sender: sender || "USER",
+          fileUrl: fileUrl || null,
+          fileName: fileName || null,
+          preview: true,
+          createdAt: new Date().toISOString(),
+        }),
+        request,
+        id
+      );
+    }
 
     // Check authentication for AGENT messages (admin messages require auth)
     // Get conversation

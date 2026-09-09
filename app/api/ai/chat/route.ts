@@ -633,7 +633,18 @@ export async function POST(request: NextRequest) {
   // the request body has been consumed
   let requestContext: { chatbotId?: string; conversationId?: string; sentimentAnalysis?: boolean } = {};
   try {
-    const { chatbotId, conversationId, message, sentimentAnalysis, imageUrl, pdfUrl } = await request.json();
+    const {
+      chatbotId,
+      conversationId: rawConversationId,
+      message,
+      sentimentAnalysis,
+      imageUrl,
+      pdfUrl,
+      preview,
+      history,
+    } = await request.json();
+    const isPreview = preview === true;
+    const conversationId = isPreview ? undefined : rawConversationId;
     requestContext = { chatbotId, conversationId, sentimentAnalysis };
 
     if (!chatbotId || (!message && !imageUrl && !pdfUrl)) {
@@ -733,7 +744,17 @@ export async function POST(request: NextRequest) {
     let knowledgeContext = '';
 
     if (!sentimentAnalysis) {
-      const messages = conversationId
+      const previewHistory = isPreview && Array.isArray(history)
+        ? history.slice(-8).flatMap((item: { role?: unknown; content?: unknown }) => {
+            const role = item?.role === "assistant" ? "assistant" : item?.role === "user" ? "user" : null;
+            const content = typeof item?.content === "string" ? item.content.slice(0, 4000) : "";
+            return role && content ? [{ role, content }] : [];
+          })
+        : null;
+
+      const messages = previewHistory
+        ? []
+        : conversationId
         ? await prisma.message.findMany({
           where: { conversationId },
           orderBy: { createdAt: "desc" },
@@ -742,7 +763,7 @@ export async function POST(request: NextRequest) {
         : [];
 
       // Remove file metadata from messages to reduce token usage
-      const optimizedMessages = messages.map(msg => ({
+      const optimizedMessages = previewHistory || messages.map(msg => ({
         role: msg.sender === "USER" ? "user" : "assistant",
         content: msg.content || (msg.fileName ? `[Attachment: ${msg.fileName}]` : ""),
       }));

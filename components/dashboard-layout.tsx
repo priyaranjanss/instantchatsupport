@@ -25,6 +25,8 @@ import {
   ArrowLeft,
   ChevronDown,
   Package,
+  Sparkles,
+  Loader2,
 } from "lucide-react";
 import NotificationDropdown from "@/components/notification-dropdown";
 import Image from "next/image";
@@ -206,9 +208,6 @@ export default function DashboardLayout({
     pathname === "/dashboard/conversations" ||
     pathname === "/dashboard/leads" ||
     /^\/dashboard\/chatbots\/[^/]+\/tickets\/[^/]+$/.test(pathname);
-  // Home keeps multi-card overview on the gray canvas.
-  // Every other dashboard page uses one white body card.
-  const useBodyCard = !isHomePage;
   const siteName = process.env.NEXT_PUBLIC_NAVBAR_NAME || siteSettings.siteName || "ICS";
   const planLabel = subscription.hasAccess ? subscription.plan : "Free";
 
@@ -217,18 +216,21 @@ export default function DashboardLayout({
 
   if (!user || loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#f4f7fb]">
-        <div className="h-9 w-9 animate-spin rounded-full border-2 border-brand-blue border-t-transparent" />
+      <div className="flex h-screen w-full flex-col items-center justify-center bg-background p-4">
+        <Loader2 className="h-8 w-8 animate-spin text-primary mb-3" />
+        <p className="text-xs font-semibold text-muted-foreground tracking-widest uppercase animate-pulse">
+          Loading Workspace...
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="app-console relative flex h-screen overflow-hidden bg-[#f4f7fb]">
+    <div className="app-console relative flex h-screen overflow-hidden bg-background">
       {isMobile && mobileSidebarOpen && (
         <button
           type="button"
-          className="absolute inset-0 z-40 bg-black/30 md:hidden"
+          className="absolute inset-0 z-40 bg-black/20 md:hidden"
           aria-label="Close sidebar"
           onClick={() => setMobileSidebarOpen(false)}
         />
@@ -236,13 +238,13 @@ export default function DashboardLayout({
 
       <aside
         className={[
-          "z-50 flex w-[260px] flex-col border-r border-gray-200 bg-white transition-transform duration-300 ease-in-out",
+          "z-50 flex w-[260px] flex-col border-r-2 border-border bg-card transition-transform duration-200 ease-in-out",
           "fixed inset-y-0 left-0 md:static md:translate-x-0 md:shrink-0",
           mobileSidebarOpen ? "translate-x-0" : "-translate-x-full",
         ].join(" ")}
       >
-        {/* Brand row — same height as top bar (h-14) */}
-        <div className="flex h-14 shrink-0 items-center gap-2 border-b-2 border-slate-500/70 px-4">
+        {/* Brand row */}
+        <div className="flex h-14 shrink-0 items-center gap-2 border-b-2 border-border px-4">
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2">
             {siteSettings.logoUrl ? (
               <Image
@@ -253,15 +255,15 @@ export default function DashboardLayout({
                 className="h-7 w-auto max-w-[88px] object-contain"
               />
             ) : (
-              <MessageSquare className="h-6 w-6 shrink-0 text-brand-blue" />
+              <MessageSquare className="h-6 w-6 shrink-0 text-primary" />
             )}
-            <span className="truncate text-sm font-semibold tracking-tight text-brand-blue">
+            <span className="truncate text-sm font-semibold tracking-tight text-foreground">
               {siteName}
             </span>
           </Link>
           <Badge
             variant="outline"
-            className="ml-auto shrink-0 border-brand-blue/25 bg-brand-blue/5 px-1.5 py-0 text-[9px] font-semibold uppercase tracking-wide text-brand-blue"
+            className="ml-auto shrink-0 border-border bg-muted px-1.5 py-0 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground"
           >
             {planLabel}
           </Badge>
@@ -276,7 +278,7 @@ export default function DashboardLayout({
 
             return (
               <div key={section.label}>
-                <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {section.label}
                 </p>
                 <div className="space-y-0.5">
@@ -292,22 +294,21 @@ export default function DashboardLayout({
                         key={item.href}
                         href={item.href}
                         onClick={() => isMobile && setMobileSidebarOpen(false)}
-                        className={`group flex items-center gap-3 rounded-md px-3 py-2.5 text-[13px] font-medium transition-colors ${
+                        className={`group flex items-center gap-3 rounded-sm px-3 py-2 text-[13px] font-medium transition-colors ${
                           active
-                            ? "bg-brand-blue/15 text-brand-blue-dark"
-                            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                            ? "bg-muted text-foreground"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
                         }`}
                       >
                         <Icon
                           className={`h-4 w-4 shrink-0 ${
-                            active ? "text-brand-blue" : "text-gray-400 group-hover:text-gray-600"
+                            active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
                           }`}
                         />
                         <span className="flex-1 truncate">{item.label}</span>
                         {isPremiumPage && !subscription.hasAccess && (
-                          <span className="text-[10px] font-semibold text-brand-orange">Pro</span>
+                          <span className="text-[10px] font-semibold text-warning">Pro</span>
                         )}
-                        {!active && section.label !== "Main" && null}
                       </Link>
                     );
                   })}
@@ -317,37 +318,37 @@ export default function DashboardLayout({
           })}
         </nav>
 
-        <div className="shrink-0 border-t border-gray-100 p-1.5">
+        <div className="shrink-0 border-t border-border p-1.5">
           <div className="relative">
             <button
               type="button"
               onClick={() => setUserMenuOpen((o) => !o)}
-              className="flex w-full items-center gap-3 rounded-md px-2 py-2.5 text-left transition-colors hover:bg-gray-100"
+              className="flex w-full items-center gap-3 rounded-sm px-2 py-2.5 text-left transition-colors hover:bg-muted"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-sm font-bold text-brand-blue">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-muted text-sm font-bold text-foreground">
                 {user.email?.[0]?.toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-gray-900">
+                <p className="truncate text-sm font-medium text-foreground">
                   {user.name || user.email?.split("@")[0]}
                 </p>
-                <p className="truncate text-xs text-gray-500">{user.email}</p>
+                <p className="truncate text-xs text-muted-foreground">{user.email}</p>
               </div>
               <ChevronDown
-                className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${
+                className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${
                   userMenuOpen ? "rotate-180" : ""
                 }`}
               />
             </button>
             {userMenuOpen && (
-              <div className="absolute bottom-full left-0 right-0 z-50 mb-1 rounded-md border border-gray-200 bg-white p-1 shadow-lg">
+              <div className="absolute bottom-full left-0 right-0 z-50 mb-1 rounded-sm border border-border bg-card p-1 shadow-sm">
                 <button
                   type="button"
                   onClick={() => {
                     setUserMenuOpen(false);
                     router.push("/dashboard/settings");
                   }}
-                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-sm text-foreground hover:bg-muted"
                 >
                   <Settings className="h-4 w-4" />
                   Settings
@@ -355,7 +356,7 @@ export default function DashboardLayout({
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                  className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-sm text-destructive hover:bg-destructive/10"
                 >
                   <LogOut className="h-4 w-4" />
                   Sign out
@@ -366,14 +367,14 @@ export default function DashboardLayout({
         </div>
       </aside>
 
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="relative flex h-14 shrink-0 items-center justify-between gap-3 border-b-2 border-slate-500/70 bg-white px-4 sm:px-6">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[#f4f5f7] dark:bg-[#0d1117]">
+        <header className="relative flex h-14 shrink-0 items-center justify-between gap-3 border-b-2 border-border bg-card px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             {pathname.split("/").filter(Boolean).length >= 3 ? (
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-9 w-9 shrink-0 rounded-md"
+                className="h-9 w-9 shrink-0 rounded-sm"
                 onClick={() => router.back()}
                 aria-label="Go back"
               >
@@ -383,7 +384,7 @@ export default function DashboardLayout({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-9 w-9 shrink-0 rounded-md"
+                className="h-9 w-9 shrink-0 rounded-sm"
                 onClick={() => setMobileSidebarOpen((open) => !open)}
                 aria-label="Toggle menu"
               >
@@ -392,12 +393,12 @@ export default function DashboardLayout({
             )}
             <div className="min-w-0 leading-tight">
               {title ? (
-                <h1 className="truncate text-sm font-semibold tracking-tight text-gray-900">
+                <h1 className="truncate text-sm font-semibold tracking-tight text-foreground">
                   {title}
                 </h1>
               ) : null}
               {description ? (
-                <p className="truncate text-xs text-gray-500">{description}</p>
+                <p className="truncate text-xs text-muted-foreground">{description}</p>
               ) : null}
             </div>
           </div>
@@ -405,7 +406,7 @@ export default function DashboardLayout({
             {actions}
               <Badge
               variant="outline"
-              className="shrink-0 border-brand-blue/25 bg-brand-blue/5 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-gray-900"
+              className="shrink-0 border-border bg-muted px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-foreground"
             >
               {planLabel}
             </Badge>
@@ -413,7 +414,7 @@ export default function DashboardLayout({
               <Button
                 size="sm"
                 variant="outline"
-                className="h-8 border-brand-blue/30 text-brand-blue hover:bg-brand-blue/5"
+                className="h-8 border-border text-foreground hover:bg-muted"
                 onClick={() => router.push("/dashboard/settings")}
               >
                 <CreditCard className="mr-1.5 h-4 w-4" />
@@ -423,7 +424,7 @@ export default function DashboardLayout({
             {isDemoEmail(user?.email) && (
               <Badge
                 variant="outline"
-                className="shrink-0 border-amber-500/40 bg-amber-50 text-sm font-semibold uppercase tracking-wide text-amber-700"
+                className="shrink-0 border-border bg-muted text-xs font-semibold uppercase tracking-wide text-foreground"
               >
                 Demo
               </Badge>
@@ -435,8 +436,8 @@ export default function DashboardLayout({
         <main
           className={
             isWorkspacePage
-              ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
-              : "flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain"
+              ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#f4f5f7] dark:bg-[#0d1117]"
+              : "flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain bg-[#f4f5f7] dark:bg-[#0d1117]"
           }
         >
           <SubscriptionProvider subscription={subscription} loading={loading}>
@@ -446,7 +447,7 @@ export default function DashboardLayout({
             */}
             <div
               className={[
-                "mx-auto flex w-full flex-1 flex-col space-y-3 p-3 sm:p-4",
+                "mx-auto flex w-full flex-1 flex-col space-y-4 p-4",
                 isHomePage ? "max-w-[1400px]" : "max-w-none",
                 isWorkspacePage ? "min-h-0 overflow-hidden" : "",
               ]
@@ -460,24 +461,10 @@ export default function DashboardLayout({
               {currentPageRequiresPremium &&
                 subscription.hasAccess &&
                 !pathname.startsWith("/dashboard/chatbots") && <PlanLimitsBanner />}
-              {useBodyCard ? (
-                <Card
-                  className={[
-                    "flex flex-1 flex-col bg-white",
-                    isWorkspacePage ? "min-h-0 overflow-hidden" : "",
-                    pathname === "/dashboard/leads" ? "p-0" : "p-3 sm:p-4",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                >
-                  {isWorkspacePage ? (
-                    <div className="flex min-h-0 flex-1 flex-col">
-                      {children}
-                    </div>
-                  ) : (
-                    children
-                  )}
-                </Card>
+              {isWorkspacePage ? (
+                <div className="flex min-h-0 flex-1 flex-col">
+                  {children}
+                </div>
               ) : (
                 children
               )}

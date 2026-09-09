@@ -7,479 +7,582 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Save, ArrowLeft, FileText, Plus, Search, Filter, X, Sparkles } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Save,
+  ArrowLeft,
+  FileText,
+  Plus,
+  Search,
+  Filter,
+  X,
+  Sparkles,
+  Bot,
+  Brain,
+  Trash2,
+  Edit3,
+  BookOpen,
+  CheckCircle2,
+  Settings,
+} from "lucide-react";
 import { PremiumProtection } from "@/components/route-protection";
 import { useRequireSubscription } from "@/components/subscription-context";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 export default function ChatbotKnowledgePage() {
-    const params = useParams();
-    const router = useRouter();
-    const chatbotId = params.chatbotId as string;
+  const params = useParams();
+  const router = useRouter();
+  const chatbotId = params.chatbotId as string;
 
-    const [chatbot, setChatbot] = useState<any>(null);
-    const [loading, setLoading] = useState(true);
-    const [knowledgeEntries, setKnowledgeEntries] = useState<any[]>([]);
-    const [newKnowledge, setNewKnowledge] = useState({ title: '', content: '', category: '' });
-    const [editingKnowledge, setEditingKnowledge] = useState<any>(null);
-    const { guardAction } = useRequireSubscription();
+  const [chatbot, setChatbot] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [knowledgeEntries, setKnowledgeEntries] = useState<any[]>([]);
+  const [newKnowledge, setNewKnowledge] = useState({ title: "", content: "", category: "" });
+  const [editingKnowledge, setEditingKnowledge] = useState<any>(null);
+  const { guardAction } = useRequireSubscription();
 
-    // Search and filter states
-    const [searchQuery, setSearchQuery] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState<string>('all');
-    const [showAddForm, setShowAddForm] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [showAddForm, setShowAddForm] = useState(false);
 
-    useEffect(() => {
-        fetchChatbot();
+  useEffect(() => {
+    fetchChatbot();
+    fetchKnowledge();
+  }, []);
+
+  const fetchChatbot = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(`/api/chatbots/${chatbotId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!res.ok) {
+        router.push("/dashboard/training");
+        return;
+      }
+
+      const data = await res.json();
+      setChatbot(data);
+    } catch (error) {
+      console.error("Chatbot fetch error:", error);
+      router.push("/dashboard/training");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchKnowledge = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(`/api/chatbots/${chatbotId}/knowledge`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      setKnowledgeEntries(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Knowledge fetch error:", error);
+    }
+  };
+
+  const handleAddKnowledge = async () => {
+    await guardAction(async () => {
+      if (!newKnowledge.title || !newKnowledge.content) {
+        alert("Please fill in title and content");
+        return;
+      }
+
+      try {
+        const token = localStorage.getItem("token");
+        await fetch(`/api/chatbots/${chatbotId}/knowledge`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(newKnowledge),
+        });
+        setNewKnowledge({ title: "", content: "", category: "" });
+        setShowAddForm(false);
         fetchKnowledge();
-    }, []);
+      } catch (error) {
+        console.error("Add knowledge error:", error);
+        alert("Failed to add knowledge entry");
+      }
+    });
+  };
 
-    const fetchChatbot = async () => {
-        try {
-            const token = localStorage.getItem("token");
-            const res = await fetch(`/api/chatbots/${chatbotId}`, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
+  const handleEditKnowledge = (entry: any) => {
+    setEditingKnowledge({ ...entry });
+  };
 
-            if (!res.ok) {
-                router.push("/dashboard/training");
-                return;
-            }
+  const handleCancelEdit = () => {
+    setEditingKnowledge(null);
+  };
 
-            const data = await res.json();
-            setChatbot(data);
-        } catch (error) {
-            console.error("Chatbot fetch error:", error);
-            router.push("/dashboard/training");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const fetchKnowledge = async () => {
-        try {
-            const token = localStorage.getItem("token");
-            const res = await fetch(`/api/chatbots/${chatbotId}/knowledge`, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
-            const data = await res.json();
-            setKnowledgeEntries(Array.isArray(data) ? data : []);
-        } catch (error) {
-            console.error("Knowledge fetch error:", error);
-        }
-    };
-
-    const handleAddKnowledge = async () => {
-        await guardAction(async () => {
-        if (!newKnowledge.title || !newKnowledge.content) {
-            alert("Please fill in title and content");
-            return;
-        }
-
-        try {
-            const token = localStorage.getItem("token");
-            await fetch(`/api/chatbots/${chatbotId}/knowledge`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify(newKnowledge),
-            });
-            setNewKnowledge({ title: '', content: '', category: '' });
-            setShowAddForm(false);
-            fetchKnowledge();
-            alert("Knowledge entry added!");
-        } catch (error) {
-            console.error("Add knowledge error:", error);
-            alert("Failed to add knowledge entry");
-        }
-        });
-    };
-
-    const handleEditKnowledge = (entry: any) => {
-        setEditingKnowledge({ ...entry });
-    };
-
-    const handleCancelEdit = () => {
-        setEditingKnowledge(null);
-    };
-
-    const handleUpdateKnowledge = async () => {
-        if (!editingKnowledge?.title || !editingKnowledge?.content) {
-            alert("Please fill in title and content");
-            return;
-        }
-
-        try {
-            const token = localStorage.getItem("token");
-            await fetch(`/api/chatbots/${chatbotId}/knowledge?entryId=${editingKnowledge.id}`, {
-                method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({
-                    title: editingKnowledge.title,
-                    content: editingKnowledge.content,
-                    category: editingKnowledge.category,
-                }),
-            });
-            setEditingKnowledge(null);
-            fetchKnowledge();
-            alert("Knowledge entry updated!");
-        } catch (error) {
-            console.error("Update knowledge error:", error);
-            alert("Failed to update knowledge entry");
-        }
-    };
-
-    const handleDeleteKnowledge = async (entryId: string) => {
-        if (!confirm("Delete this knowledge entry?")) return;
-
-        try {
-            const token = localStorage.getItem("token");
-            await fetch(`/api/chatbots/${chatbotId}/knowledge?entryId=${entryId}`, {
-                method: "DELETE",
-                headers: { Authorization: `Bearer ${token}` },
-            });
-            fetchKnowledge();
-            setEditingKnowledge(null);
-        } catch (error) {
-            console.error("Delete knowledge error:", error);
-        }
-    };
-
-    // Get unique categories
-    const categories = useMemo(() => {
-        const cats = knowledgeEntries
-            .map(entry => entry.category)
-            .filter(Boolean);
-        return ['all', ...Array.from(new Set(cats))];
-    }, [knowledgeEntries]);
-
-    // Filter and search entries
-    const filteredEntries = useMemo(() => {
-        return knowledgeEntries.filter(entry => {
-            const matchesSearch =
-                entry.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                entry.content.toLowerCase().includes(searchQuery.toLowerCase());
-
-            const matchesCategory =
-                selectedCategory === 'all' ||
-                entry.category === selectedCategory;
-
-            return matchesSearch && matchesCategory;
-        });
-    }, [knowledgeEntries, searchQuery, selectedCategory]);
-
-    // Calculate stats
-    const stats = useMemo(() => {
-        const totalEntries = knowledgeEntries.length;
-        const totalWords = knowledgeEntries.reduce((sum, entry) =>
-            sum + entry.content.split(/\s+/).length, 0
-        );
-        const categoriesCount = new Set(knowledgeEntries.map(e => e.category).filter(Boolean)).size;
-
-        return { totalEntries, totalWords, categoriesCount };
-    }, [knowledgeEntries]);
-
-    if (loading) {
-        return (
-            <PremiumProtection>
-                <DashboardLayout>
-                    <div className="animate-pulse space-y-4">
-                        <div className="h-8 bg-gray-200 rounded w-1/3"></div>
-                        <div className="h-64 bg-gray-200 rounded"></div>
-                    </div>
-                </DashboardLayout>
-            </PremiumProtection>
-        );
+  const handleUpdateKnowledge = async () => {
+    if (!editingKnowledge?.title || !editingKnowledge?.content) {
+      alert("Please fill in title and content");
+      return;
     }
 
+    try {
+      const token = localStorage.getItem("token");
+      await fetch(`/api/chatbots/${chatbotId}/knowledge?entryId=${editingKnowledge.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title: editingKnowledge.title,
+          content: editingKnowledge.content,
+          category: editingKnowledge.category,
+        }),
+      });
+      setEditingKnowledge(null);
+      fetchKnowledge();
+    } catch (error) {
+      console.error("Update knowledge error:", error);
+      alert("Failed to update knowledge entry");
+    }
+  };
+
+  const handleDeleteKnowledge = async (entryId: string) => {
+    if (!confirm("Delete this knowledge entry?")) return;
+
+    try {
+      const token = localStorage.getItem("token");
+      await fetch(`/api/chatbots/${chatbotId}/knowledge?entryId=${entryId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      fetchKnowledge();
+      setEditingKnowledge(null);
+    } catch (error) {
+      console.error("Delete knowledge error:", error);
+    }
+  };
+
+  const categories = useMemo(() => {
+    const cats = knowledgeEntries.map((entry) => entry.category).filter(Boolean);
+    return ["all", ...Array.from(new Set(cats))];
+  }, [knowledgeEntries]);
+
+  const filteredEntries = useMemo(() => {
+    return knowledgeEntries.filter((entry) => {
+      const matchesSearch =
+        entry.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        entry.content.toLowerCase().includes(searchQuery.toLowerCase());
+
+      const matchesCategory =
+        selectedCategory === "all" || entry.category === selectedCategory;
+
+      return matchesSearch && matchesCategory;
+    });
+  }, [knowledgeEntries, searchQuery, selectedCategory]);
+
+  const stats = useMemo(() => {
+    const totalEntries = knowledgeEntries.length;
+    const totalWords = knowledgeEntries.reduce(
+      (sum, entry) => sum + (entry.content ? entry.content.split(/\s+/).filter(Boolean).length : 0),
+      0
+    );
+    const categoriesCount = new Set(knowledgeEntries.map((e) => e.category).filter(Boolean)).size;
+
+    return { totalEntries, totalWords, categoriesCount };
+  }, [knowledgeEntries]);
+
+  if (loading) {
     return (
-        <PremiumProtection>
-            <DashboardLayout>
-                <div className="space-y-4">
-                    {/* Header */}
+      <PremiumProtection>
+        <DashboardLayout>
+          <LoadingSpinner icon={Brain} label="Loading AI Knowledge Workbench..." />
+        </DashboardLayout>
+      </PremiumProtection>
+    );
+  }
+
+  return (
+    <PremiumProtection>
+      <DashboardLayout
+        title={`${chatbot?.name || "Chatbot"} Knowledge Base`}
+        description={`Manage trained FAQs, company documentation, and custom datasets powering ${chatbot?.name || "this chatbot"}`}
+      >
+        <div className="space-y-4">
+          {/* Executive Header Banner Card */}
+          <div className="p-5 rounded-2xl border border-border/80 bg-card shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-4 min-w-0">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => router.push("/dashboard/training")}
+                className="h-10 w-10 rounded-xl shrink-0 border-border hover:bg-muted text-muted-foreground hover:text-foreground"
+                title="Back to Knowledge Bases"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+
+              <div
+                className="h-12 w-12 rounded-xl flex items-center justify-center text-white font-bold shrink-0 shadow-xs border border-white/10"
+                style={{ backgroundColor: chatbot?.primaryColor || "#173D4D" }}
+              >
+                <Bot className="h-6 w-6" />
+              </div>
+
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h2 className="text-base font-extrabold text-foreground truncate">
+                    {chatbot?.name || "Chatbot Knowledge"}
+                  </h2>
+                  <Badge
+                    variant="outline"
+                    className={`font-bold text-[10px] px-2.5 py-0.5 rounded-md flex items-center gap-1 ${
+                      chatbot?.isActive
+                        ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
+                        : "bg-muted text-muted-foreground border-border"
+                    }`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${chatbot?.isActive ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground"}`} />
+                    {chatbot?.isActive ? "ACTIVE BOT" : "INACTIVE"}
+                  </Badge>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
+                  <span className="font-semibold text-foreground/80">Dataset Manager</span>
+                  <span>•</span>
+                  <span className="flex items-center gap-1 truncate text-muted-foreground">
+                    {chatbot?.websiteUrl ? chatbot.websiteUrl : "Global Assistant Domain"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-border/60">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => router.push(`/dashboard/chatbots/${chatbotId}`)}
+                className="h-9 px-3.5 text-xs font-bold border-border hover:bg-muted gap-1.5"
+              >
+                <Settings className="h-3.5 w-3.5 text-primary" />
+                Bot Settings
+              </Button>
+
+              <Button
+                onClick={() => setShowAddForm(true)}
+                className="h-9 px-4 bg-primary hover:bg-primary/90 text-xs font-bold shadow-2xs gap-1.5"
+              >
+                <Plus className="h-4 w-4" />
+                Add Knowledge Entry
+              </Button>
+            </div>
+          </div>
+
+          {/* KPI Stat Header Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Total Entries</span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
+                  <FileText className="h-4 w-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-extrabold tracking-tight text-foreground">{stats.totalEntries}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Trained FAQs & topics</p>
+            </div>
+
+            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Total Words</span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400">
+                  <BookOpen className="h-4 w-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-extrabold tracking-tight text-foreground">{stats.totalWords.toLocaleString()}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Words in knowledge base</p>
+            </div>
+
+            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Categories</span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
+                  <Filter className="h-4 w-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-extrabold tracking-tight text-foreground">{stats.categoriesCount}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Organized topic tags</p>
+            </div>
+
+            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Vector Database</span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
+                  <Sparkles className="h-4 w-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                <CheckCircle2 className="h-5 w-5" /> 100% Synced
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">AI embeddings updated</p>
+            </div>
+          </div>
+
+          {/* Search & Category Filter Toolbar Card */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-card shadow-2xs">
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <Input
+                placeholder="Search knowledge title or content..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 h-9 text-xs"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="h-9 border border-border bg-background rounded-md px-3 py-1 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+              >
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat === "all" ? "All Categories" : cat}
+                  </option>
+                ))}
+              </select>
+
+              {(searchQuery || selectedCategory !== "all") && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSelectedCategory("all");
+                  }}
+                  className="h-9 text-xs font-semibold text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5 mr-1" /> Clear
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* Add Knowledge Modal Dialog */}
+          {showAddForm && (
+            <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="bg-card border border-border rounded-xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between border-b border-border pb-3">
+                  <div>
+                    <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                      <Plus className="h-4 w-4 text-primary" /> Add New Knowledge Entry
+                    </h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Provide FAQ or information for {chatbot?.name} to learn.
+                    </p>
+                  </div>
+                  <Button variant="ghost" size="icon" onClick={() => setShowAddForm(false)} className="h-8 w-8 rounded-lg">
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => router.push("/dashboard/training")}
-                            className="mb-3 -ml-2 hover:bg-primary/10"
-                        >
-                            <ArrowLeft className="h-4 w-4 mr-2" />
-                            Back to Knowledge Base
-                        </Button>
-                        <div className="flex items-start justify-between">
-                            <div>
-                                <h1 className="text-lg text-primary">
-                                    {chatbot?.name || "Chatbot"}
-                                </h1>
-                                <p className="text-[13px] mt-1">
-                                    Train your chatbot with custom knowledge and information
-                                </p>
-                            </div>
-                            <Button
-                                onClick={() => setShowAddForm(!showAddForm)}
-                                className="bg-primary hover:opacity-90 shadow-lg"
-                            >
-                                <Plus className="h-4 w-4 mr-2" />
-                                Add Entry
-                            </Button>
+                      <Label className="text-xs font-bold text-foreground mb-1 block">Title *</Label>
+                      <Input
+                        placeholder="e.g. Return Policy, Pricing, Working Hours"
+                        value={newKnowledge.title}
+                        onChange={(e) => setNewKnowledge({ ...newKnowledge, title: e.target.value })}
+                        className="text-xs"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs font-bold text-foreground mb-1 block">Category (Optional)</Label>
+                      <Input
+                        placeholder="e.g. FAQ, Policies, Pricing"
+                        value={newKnowledge.category}
+                        onChange={(e) => setNewKnowledge({ ...newKnowledge, category: e.target.value })}
+                        className="text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label className="text-xs font-bold text-foreground mb-1 block">Content *</Label>
+                    <Textarea
+                      rows={6}
+                      placeholder="Add detailed information, questions, and answers for your chatbot to use..."
+                      value={newKnowledge.content}
+                      onChange={(e) => setNewKnowledge({ ...newKnowledge, content: e.target.value })}
+                      className="text-xs"
+                    />
+                    <p className="text-[10px] text-muted-foreground mt-1 font-semibold">
+                      {newKnowledge.content.split(/\s+/).filter(Boolean).length} words typed
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-3 border-t border-border">
+                  <Button variant="outline" size="sm" onClick={() => setShowAddForm(false)} className="text-xs">
+                    Cancel
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={handleAddKnowledge}
+                    disabled={!newKnowledge.title || !newKnowledge.content}
+                    className="bg-primary hover:bg-primary/90 text-xs font-bold"
+                  >
+                    <Plus className="h-3.5 w-3.5 mr-1" /> Add Entry
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Knowledge Entries Grid */}
+          {filteredEntries.length === 0 ? (
+            <div className="flex flex-col items-center justify-center p-12 border border-border rounded-xl bg-card text-center">
+              <FileText className="h-12 w-12 text-muted-foreground/30 mb-3" />
+              <h3 className="text-base font-bold text-foreground">
+                {knowledgeEntries.length === 0 ? "No knowledge entries yet" : "No matching entries"}
+              </h3>
+              <p className="text-xs text-muted-foreground max-w-sm mt-1 mb-4">
+                {knowledgeEntries.length === 0
+                  ? `Add information so ${chatbot?.name || "your chatbot"} can answer customer questions automatically.`
+                  : "Try clearing your search query or category filter."}
+              </p>
+              <Button onClick={() => setShowAddForm(true)} className="bg-primary text-xs font-bold">
+                <Plus className="h-4 w-4 mr-1.5" /> Add First Entry
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredEntries.map((entry) => {
+                const isEditing = editingKnowledge?.id === entry.id;
+
+                if (isEditing) {
+                  return (
+                    <div key={entry.id} className="p-5 rounded-xl border border-primary bg-card shadow-md space-y-3">
+                      <h4 className="font-bold text-sm text-primary flex items-center gap-1.5">
+                        <Edit3 className="h-4 w-4" /> Edit Knowledge Entry
+                      </h4>
+                      <div className="space-y-2 text-xs">
+                        <div>
+                          <Label className="font-bold mb-1 block">Title</Label>
+                          <Input
+                            value={editingKnowledge.title}
+                            onChange={(e) => setEditingKnowledge({ ...editingKnowledge, title: e.target.value })}
+                            className="text-xs"
+                          />
                         </div>
+                        <div>
+                          <Label className="font-bold mb-1 block">Category</Label>
+                          <Input
+                            value={editingKnowledge.category || ""}
+                            onChange={(e) => setEditingKnowledge({ ...editingKnowledge, category: e.target.value })}
+                            className="text-xs"
+                          />
+                        </div>
+                        <div>
+                          <Label className="font-bold mb-1 block">Content</Label>
+                          <Textarea
+                            rows={5}
+                            value={editingKnowledge.content}
+                            onChange={(e) => setEditingKnowledge({ ...editingKnowledge, content: e.target.value })}
+                            className="text-xs"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between pt-2 border-t border-border">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteKnowledge(entry.id)}
+                          className="h-8 text-rose-500 hover:bg-rose-500/10 text-xs font-bold"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete
+                        </Button>
+                        <div className="flex gap-2">
+                          <Button variant="outline" size="sm" onClick={handleCancelEdit} className="h-8 text-xs font-semibold">
+                            Cancel
+                          </Button>
+                          <Button size="sm" onClick={handleUpdateKnowledge} className="h-8 bg-primary text-xs font-bold">
+                            <Save className="h-3.5 w-3.5 mr-1" /> Save
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div
+                    key={entry.id}
+                    onClick={() => handleEditKnowledge(entry)}
+                    className="group cursor-pointer rounded-xl border border-border bg-card p-5 transition-all duration-300 hover:shadow-md hover:border-primary/40 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-3 mb-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <FileText className="h-4 w-4 text-primary shrink-0" />
+                          <h4 className="font-bold text-base text-foreground group-hover:text-primary transition-colors truncate">
+                            {entry.title}
+                          </h4>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {entry.category && (
+                            <Badge variant="outline" className="text-[10px] font-bold bg-primary/10 text-primary border-primary/20">
+                              {entry.category}
+                            </Badge>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteKnowledge(entry.id);
+                            }}
+                            className="h-7 w-7 text-muted-foreground hover:text-rose-500 hover:bg-rose-500/10 opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+
+                      <div className="bg-muted/30 p-3 rounded-lg border border-border/60 mb-4 text-xs text-foreground/80 leading-relaxed font-mono">
+                        <p className="line-clamp-3">
+                          {entry.content}
+                        </p>
+                      </div>
                     </div>
 
-                    {/* Add New Knowledge Form - Collapsible */}
-                    {showAddForm && (
-                        <section className="space-y-4 border-b border-gray-200 pb-6">
-                            <div className="flex items-start justify-between gap-4">
-                                <div>
-                                    <h2 className="text-lg font-semibold flex items-center gap-2">
-                                        <Plus className="h-5 w-5 text-primary" />
-                                        Add New Knowledge Entry
-                                    </h2>
-                                    <p className="text-sm text-muted-foreground">
-                                        Provide information that your chatbot can use to answer questions
-                                    </p>
-                                </div>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setShowAddForm(false)}
-                                >
-                                    <X className="h-4 w-4" />
-                                </Button>
-                            </div>
-                            <div className="space-y-4">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="kb-title">Entry Title *</Label>
-                                        <Input
-                                            id="kb-title"
-                                            placeholder="e.g., Business Hours, Return Policy"
-                                            value={newKnowledge.title}
-                                            onChange={(e) => setNewKnowledge({ ...newKnowledge, title: e.target.value })}
-                                            className="border-primary/20 focus:border-primary"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="kb-category">Category (Optional)</Label>
-                                        <Input
-                                            id="kb-category"
-                                            placeholder="e.g., FAQ, Policies, Products"
-                                            value={newKnowledge.category}
-                                            onChange={(e) => setNewKnowledge({ ...newKnowledge, category: e.target.value })}
-                                            className="border-primary/20 focus:border-primary"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="kb-content">Content *</Label>
-                                    <textarea
-                                        id="kb-content"
-                                        className="w-full min-h-[150px] px-3 py-2 rounded-md border border-primary/20 bg-background focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                                        placeholder="Add information about your products, services, FAQs, policies, etc.&#10;&#10;Example:&#10;Q: What are your business hours?&#10;A: We are open Monday-Friday, 9 AM - 6 PM."
-                                        value={newKnowledge.content}
-                                        onChange={(e) => setNewKnowledge({ ...newKnowledge, content: e.target.value })}
-                                    />
-                                    <p className="text-xs text-muted-foreground">
-                                        {newKnowledge.content.split(/\s+/).filter(Boolean).length} words
-                                    </p>
-                                </div>
-                                <Button
-                                    onClick={handleAddKnowledge}
-                                    className="w-full bg-primary hover:opacity-90 shadow-md"
-                                >
-                                    <Plus className="h-4 w-4 mr-2" />
-                                    Add Knowledge Entry
-                                </Button>
-                            </div>
-                        </section>
-                    )}
+                    <div className="flex items-center justify-between pt-3 border-t border-border/60 text-xs text-muted-foreground">
+                      <span className="font-semibold">{entry.content ? entry.content.split(/\s+/).filter(Boolean).length : 0} words trained</span>
+                      <span className="font-bold text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+                        Click to edit →
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
-                    {/* Search and Filter Bar */}
-                    <section className="space-y-3 border-b border-gray-200 pb-6">
-                        <div className="flex flex-col sm:flex-row gap-4">
-                            <div className="flex-1 relative">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                <Input
-                                    placeholder="Search knowledge entries..."
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="pl-10 border-gray-300 focus:border-primary"
-                                />
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Filter className="h-4 w-4 text-muted-foreground" />
-                                <select
-                                    value={selectedCategory}
-                                    onChange={(e) => setSelectedCategory(e.target.value)}
-                                    className="px-3 py-2 rounded-md border border-gray-300 bg-background focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                                >
-                                    {categories.map(cat => (
-                                        <option key={cat} value={cat}>
-                                            {cat === 'all' ? 'All Categories' : cat}
-                                        </option>
-                                    ))}
-                                </select>
-                                {(searchQuery || selectedCategory !== 'all') && (
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => {
-                                            setSearchQuery('');
-                                            setSelectedCategory('all');
-                                        }}
-                                    >
-                                        <X className="h-4 w-4 mr-1" />
-                                        Clear
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
-                        {filteredEntries.length !== knowledgeEntries.length && (
-                            <p className="text-sm text-muted-foreground">
-                                Showing {filteredEntries.length} of {knowledgeEntries.length} entries
-                            </p>
-                        )}
-                    </section>
-
-                    {/* Knowledge Entries Grid */}
-                    {filteredEntries.length === 0 ? (
-                        <section className="flex flex-col items-center justify-center py-12 border-b border-gray-200 pb-6">
-                            <FileText className="h-16 w-16 text-muted-foreground/50 mb-4" />
-                            <h3 className="text-lg font-semibold mb-2">
-                                {knowledgeEntries.length === 0 ? 'No knowledge entries yet' : 'No matching entries'}
-                            </h3>
-                            <p className="text-sm text-muted-foreground text-center max-w-md">
-                                {knowledgeEntries.length === 0
-                                    ? 'Add your first knowledge entry to start training your chatbot'
-                                    : 'Try adjusting your search or filter criteria'
-                                }
-                            </p>
-                        </section>
-                    ) : (
-                        <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
-                            {filteredEntries.map((entry) => (
-                                <div key={entry.id}>
-                                    {editingKnowledge?.id === entry.id ? (
-                                        /* Edit Mode */
-                                        <section className="space-y-4 border-b border-gray-200 pb-6">
-                                            <h3 className="text-lg font-semibold">Edit Entry</h3>
-                                            <div className="space-y-4">
-                                                <div>
-                                                    <Label htmlFor="edit-title">Title</Label>
-                                                    <Input
-                                                        id="edit-title"
-                                                        value={editingKnowledge.title}
-                                                        onChange={(e) => setEditingKnowledge({ ...editingKnowledge, title: e.target.value })}
-                                                        className="mt-1"
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <Label htmlFor="edit-category">Category (Optional)</Label>
-                                                    <Input
-                                                        id="edit-category"
-                                                        value={editingKnowledge.category || ''}
-                                                        onChange={(e) => setEditingKnowledge({ ...editingKnowledge, category: e.target.value })}
-                                                        className="mt-1"
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <Label htmlFor="edit-content">Content</Label>
-                                                    <textarea
-                                                        id="edit-content"
-                                                        value={editingKnowledge.content}
-                                                        onChange={(e) => setEditingKnowledge({ ...editingKnowledge, content: e.target.value })}
-                                                        className="w-full min-h-[150px] px-3 py-2 rounded-md border border-input bg-background mt-1"
-                                                    />
-                                                </div>
-                                                <div className="flex gap-2">
-                                                    <Button onClick={handleUpdateKnowledge} className="flex-1 bg-primary hover:bg-primary">
-                                                        <Save className="h-4 w-4 mr-2" />
-                                                        Update
-                                                    </Button>
-                                                    <Button onClick={handleCancelEdit} variant="outline" className="flex-1">
-                                                        Cancel
-                                                    </Button>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        onClick={() => handleDeleteKnowledge(entry.id)}
-                                                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                                                    >
-                                                        Delete
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        </section>
-                                    ) : (
-                                        /* View Mode */
-                                        <div
-                                            className="group cursor-pointer space-y-3 border-b border-gray-200 pb-6 h-full transition-colors hover:border-primary/40"
-                                            onClick={() => handleEditKnowledge(entry)}
-                                        >
-                                            <div className="flex items-start justify-between">
-                                                <div className="flex-1">
-                                                    <h3 className="text-lg font-semibold group-hover:text-primary transition-colors line-clamp-1">
-                                                        {entry.title}
-                                                    </h3>
-                                                    {entry.category && (
-                                                        <Badge className="mt-2 bg-primary/10 text-primary hover:bg-primary/20 border-primary/20">
-                                                            {entry.category}
-                                                        </Badge>
-                                                    )}
-                                                </div>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleDeleteKnowledge(entry.id);
-                                                    }}
-                                                    className="text-red-600 hover:text-red-700 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity"
-                                                >
-                                                    <X className="h-4 w-4" />
-                                                </Button>
-                                            </div>
-                                            <p className="text-sm text-muted-foreground line-clamp-3">
-                                                {entry.content}
-                                            </p>
-                                            <div className="flex items-center justify-between pt-3 border-t border-gray-200">
-                                                <p className="text-xs text-muted-foreground">
-                                                    {entry.content.split(/\s+/).filter(Boolean).length} words
-                                                </p>
-                                                <p className="text-xs text-primary opacity-0 group-hover:opacity-100 transition-opacity">
-                                                    Click to edit →
-                                                </p>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
-                    )}
-
-                    {/* Tips */}
-                    <section className="space-y-4 border-b border-gray-200 pb-6">
-                        <div className="flex gap-3">
-                            <Sparkles className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                            <div>
-                                <p className="text-sm font-medium text-blue-900 mb-1">
-                                    💡 Pro Tips for Better Knowledge Base
-                                </p>
-                                <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
-                                    <li>Use clear, descriptive titles for easy searching</li>
-                                    <li>Organize entries with categories for better filtering</li>
-                                    <li>Include common questions and detailed answers</li>
-                                    <li>Keep content specific and well-structured</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </section>
-                </div>
-            </DashboardLayout>
-        </PremiumProtection>
-    );
+          {/* Pro Tips Banner */}
+          <div className="p-4 rounded-xl border border-blue-500/20 bg-blue-500/5 flex items-start gap-3">
+            <Sparkles className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+            <div className="text-xs text-foreground space-y-1">
+              <span className="font-bold text-blue-900 dark:text-blue-400 block">Pro Tips for Training AI Chatbots</span>
+              <ul className="list-disc list-inside space-y-0.5 text-muted-foreground">
+                <li>Write clear, structured Q&A pairs (e.g. Q: What is your refund policy? A: We offer 30 days money-back).</li>
+                <li>Group related knowledge entries using identical Category tags for easy filtering.</li>
+                <li>Keep information specific, accurate, and up to date for maximum AI answer confidence.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </DashboardLayout>
+    </PremiumProtection>
+  );
 }

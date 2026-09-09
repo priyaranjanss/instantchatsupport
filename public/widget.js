@@ -20,6 +20,11 @@
     return;
   }
 
+  // Preview iframe is display-only — never boot a live chatbot there
+  if (typeof window !== 'undefined' && window.location.pathname.indexOf('/widget-preview') === 0) {
+    return;
+  }
+
   console.log('ICS Widget: Initializing...', { chatbotId, apiUrl });
 
   let isOpen = false;
@@ -217,1222 +222,933 @@
     widgetContainer.id = 'ics-widget';
     widgetContainer.innerHTML = `
       <style>
-        :host {
-          all: initial;
-          display: block;
-          z-index: 999999;
-          position: fixed;
-          bottom: 0px;
-          right: 0px;
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-          line-height: normal;
-        }
-        :host * {
-          box-sizing: border-box;
-        }
-        * {
-          box-sizing: border-box;
-        }
-        #ics-widget {
-          font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-          z-index: 999999;
-          position: fixed;
-        }
-        #ics-button {
-          position: fixed;
-          bottom: 24px;
-          right: 24px;
-          width: 60px;
-          height: 60px;
-          border-radius: 12px;
-          border: none;
-          cursor: pointer;
-          box-shadow: 0 4px 12px rgba(67, 108, 244, 0.3), 0 8px 32px rgba(67, 108, 244, 0.2);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-          background: linear-gradient(135deg, #436CF4 0%, #2D4FD6 55%, #885DF6 100%);
-          z-index: 999999;
-          opacity: 1;
-          transform: scale(1);
-          pointer-events: auto;
-          backdrop-filter: blur(4px);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        #ics-button.hidden {
-          opacity: 0;
-          transform: scale(0);
-          pointer-events: none;
-        }
-        #ics-button:hover:not(.hidden) {
-          transform: translateY(-4px) scale(1.05);
-          box-shadow: 0 12px 32px rgba(45, 79, 214, 0.5);
-        }
-        #ics-button:active:not(.hidden) {
-          transform: translateY(-2px) scale(1.02);
-        }
-        #ics-button svg {
-          width: 32px;
-          height: 32px;
-          fill: white;
-          filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
-        }
-        #ics-chat-window {
-          position: fixed;
-          bottom: 100px;
-          right: 24px;
-          width: 420px;
-          max-width: calc(100vw - 48px);
-          height: 680px;
-          max-height: calc(100vh - 140px);
-          background: #ffffff;
-          backdrop-filter: none;
-          -webkit-backdrop-filter: none;
-          border-radius: 12px;
-          box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
-          display: none;
-          flex-direction: column;
-          overflow: hidden;
-          z-index: 999998;
-          animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-          border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        #ics-chat-window.open {
-          display: flex;
-        }
-        @keyframes slideUp {
-          from {
-            opacity: 0;
-            transform: translateY(20px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        #ics-header {
-          padding: 14px 16px;
-          color: white;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          background: linear-gradient(135deg, #436CF4 0%, #2D4FD6 55%, #885DF6 100%);
-          border-bottom: none;
-          position: relative;
-          flex-shrink: 0;
-          box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-        }
-        #ics-menu-btn {
-          background: rgba(255,255,255,0.2);
-          border: none;
-          color: white;
-          cursor: pointer;
-          font-size: 20px;
-          padding: 0;
-          width: 36px;
-          height: 36px;
-          border-radius: 12px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: all 0.2s ease;
-          position: relative;
-          z-index: 1;
-          margin-right: 8px;
-        }
-        #ics-menu-btn:hover {
-          background: rgba(255,255,255,0.3);
-        }
-        #ics-menu-dropdown {
-          position: absolute;
-          top: calc(100% + 8px);
-          right: 16px;
-          background: white;
-          border-radius: 12px;
-          box-shadow: 0 8px 24px rgba(0,0,0,0.15);
-          min-width: 220px;
-          z-index: 1000;
-          display: none;
-          overflow: hidden;
-          animation: slideDown 0.2s ease;
-        }
-        #ics-menu-dropdown.open {
-          display: block;
-        }
-        @keyframes spin {
-          from {
-            transform: rotate(0deg);
-          }
-          to {
-            transform: rotate(360deg);
-          }
-        }
-        @keyframes slideDown {
-          from {
-            opacity: 0;
-            transform: translateY(-10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        .ics-menu-item {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          padding: 10px 14px;
-          color: #1f2937;
-          font-size: 14px;
-          cursor: pointer;
-          transition: background 0.2s;
-          border: none;
-          background: none;
-          width: 100%;
-          text-align: left;
-          font-family: inherit;
-          pointer-events: auto;
-          position: relative;
-          z-index: 1;
-        }
-        .ics-menu-item * {
-          pointer-events: none;
-        }
-        .ics-menu-item:hover {
-          background: #f3f4f6;
-        }
-        .ics-menu-item.danger {
-          color: #ef4444;
-        }
-        .ics-menu-item.danger:hover {
-          background: #fee2e2;
-        }
-        .ics-menu-item svg {
-          width: 18px;
-          height: 18px;
-          flex-shrink: 0;
-        }
-        #ics-header::before {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 100%);
-          pointer-events: none;
-        }
-        #ics-header-content {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          position: relative;
-          z-index: 1;
-          flex: 1;
-        }
-        #ics-avatar {
-          width: 44px;
-          height: 44px;
-          border-radius: 50%;
-          background: rgba(255,255,255,0.25);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          position: relative;
-          border: 2px solid rgba(255,255,255,0.3);
-          box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-          flex-shrink: 0;
-        }
-        #ics-avatar svg {
-          width: 24px;
-          height: 24px;
-          stroke: white;
-          stroke-width: 2;
-        }
-        #ics-avatar::after {
-          content: '';
-          position: absolute;
-          bottom: 0;
-          right: 0;
-          width: 10px;
-          height: 10px;
-          background: #22c55e;
-          border: 2px solid white;
-          border-radius: 50%;
-        }
-        #ics-header-text {
-          flex: 1;
-        }
-        #ics-header-text h3 {
-          margin: 0;
-          font-size: 16px;
-          font-weight: 600;
-          letter-spacing: -0.01em;
-          line-height: 1.3;
-        }
-        #ics-header-text p {
-          margin: 2px 0 0 0;
-          font-size: 12px;
-          opacity: 0.95;
-          font-weight: 400;
-        }
-        #ics-header-actions {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          position: relative;
-          z-index: 1;
-        }
-        #ics-minimize {
-          background: rgba(255,255,255,0.2);
-          border: none;
-          color: white;
-          cursor: pointer;
-          font-size: 18px;
-          padding: 0;
-          width: 32px;
-          height: 32px;
-          border-radius: 12px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: all 0.2s ease;
-          line-height: 1;
-        }
-        #ics-minimize:hover {
-          background: rgba(255,255,255,0.3);
-        }
-        #ics-close {
-          background: rgba(255,255,255,0.2);
-          border: none;
-          color: white;
-          cursor: pointer;
-          font-size: 20px;
-          padding: 0;
-          width: 32px;
-          height: 32px;
-          border-radius: 12px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: all 0.2s ease;
-          line-height: 1;
-          font-weight: 600;
-        }
-        #ics-close:hover {
-          background: rgba(255,255,255,0.3);
-          transform: scale(1.1);
-        }
-        #ics-messages {
-          flex: 1;
-          overflow-y: auto;
-          padding: 14px 16px;
-          background: transparent;
-          scroll-behavior: smooth;
-        }
-        #ics-messages:empty::after {
-          content: '';
-          display: block;
-          height: 1px;
-        }
-        #ics-messages::-webkit-scrollbar {
-          width: 6px;
-        }
-        #ics-messages::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        #ics-messages::-webkit-scrollbar-thumb {
-          background: rgba(0,0,0,0.1);
-          border-radius: 3px;
-        }
-        #ics-messages::-webkit-scrollbar-thumb:hover {
-          background: rgba(0,0,0,0.15);
-        }
-        .ics-message {
-          margin-bottom: 8px;
-          display: flex;
-          align-items: flex-end;
-          animation: messageSlide 0.25s ease-out;
-        }
-        @keyframes messageSlide {
-          from {
-            opacity: 0;
-            transform: translateY(16px) scale(0.92);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-        }
-        .ics-message.user {
-          justify-content: flex-end;
-        }
-        .ics-message.bot {
-          justify-content: flex-start;
-        }
-        .ics-message-content {
-          display: inline-block;
-          max-width: 82%;
-          min-width: 40px;
-          padding: 10px 16px;
-          border-radius: 22px;
-          font-size: 14px;
-          line-height: 1.6;
-          word-wrap: break-word;
-          overflow-wrap: break-word;
-          position: relative;
-          box-sizing: border-box;
-          transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-        .ics-message.bot .ics-message-content {
-          background: #ffffff;
-          color: #1f2937;
-          border: 1px solid rgba(67, 108, 244, 0.18);
-          box-shadow: 0 2px 8px rgba(67, 108, 244, 0.06);
-          border-radius: 18px 18px 18px 4px;
-        }
-        .ics-message.user .ics-message-content {
-          background: linear-gradient(135deg, #436CF4 0%, #2D4FD6 55%, #885DF6 100%);
-          color: #ffffff;
-          border: none;
-          box-shadow: 0 4px 12px rgba(67, 108, 244, 0.15);
-          border-radius: 18px 18px 4px 18px;
-        }
-        .ics-message-content span,
-        .ics-message-content div {
-          display: block;
-          word-break: break-word;
-          overflow-wrap: break-word;
-          max-width: 100%;
-        }
-        .ics-message-content a {
-          color: inherit;
-          text-decoration: underline;
-          font-weight: 500;
-          transition: opacity 0.2s;
-        }
-        .ics-message-content a:hover {
-          opacity: 0.8;
-        }
-        .ics-message.bot .ics-message-content a {
-          color: #436CF4;
-        }
-        .ics-message.user .ics-message-content a {
-          color: #ffffff;
-          text-decoration-color: rgba(255, 255, 255, 0.7);
-        }
-        .ics-message-content strong {
-          font-weight: 600;
-        }
-        .ics-message-content em {
-          font-style: italic;
-        }
-        .ics-message-content p {
-          margin: 0;
-          padding: 0;
-        }
-        .ics-message-content p + p {
-          margin-top: 8px;
-        }
-        #ics-input-area {
-          padding: 0 16px 16px 16px;
-          background: transparent;
-          border-top: none;
-          flex-shrink: 0;
-          position: relative;
-        }
-        #ics-input-container {
-          width: 100%;
-          box-sizing: border-box;
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
-          padding: 10px 14px;
-          transition: all 0.2s ease;
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-        }
-        #ics-input-container:focus-within {
-          background: #ffffff;
-          border-color: #436CF4;
-          box-shadow: 0 10px 15px -3px rgba(67, 108, 244, 0.1), 0 4px 6px -2px rgba(67, 108, 244, 0.05);
-        }
-        #ics-input {
-          width: 100%;
-          padding: 0;
-          border: none;
-          background: transparent;
-          font-size: 14px;
-          outline: none;
-          font-family: inherit;
-          resize: none;
-          line-height: 1.5;
-          min-height: 24px;
-          max-height: 100px;
-          color: #1f2937;
-          box-shadow: none !important;
-        }
-        #ics-input::placeholder {
-          color: #9ca3af;
-        }
-        #ics-input-footer {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-        }
-        #ics-input-tools {
-          display: flex;
-          align-items: center;
-          gap: 4px;
-        }
-        #ics-emoji-btn,
-        #ics-file-btn,
-        #ics-mic-btn {
-          padding: 6px;
-          background: transparent;
-          border: none;
-          cursor: pointer;
-          border-radius: 12px;
-          transition: all 0.2s ease;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: #64748b;
-          width: 32px;
-          height: 32px;
-        }
-        #ics-emoji-btn:hover,
-        #ics-file-btn:hover,
-        #ics-mic-btn:hover {
-          background: #e0e7ff;
-          color: #436CF4;
-        }
-        #ics-send-btn {
-          padding: 8px;
-          border: none;
-          border-radius: 12px;
-          color: white;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          background: linear-gradient(135deg, #436CF4 0%, #2D4FD6 55%, #885DF6 100%);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 32px;
-          height: 32px;
-        }
-        #ics-send-btn:hover:not(:disabled) {
-          transform: translateY(-1px);
-          box-shadow: 0 4px 10px rgba(67, 108, 244, 0.3);
-        }
-        #ics-send-btn:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
-        #ics-emoji-picker {
-          scrollbar-width: thin;
-          scrollbar-color: #cbd5e1 #f1f5f9;
-        }
-        #ics-emoji-picker::-webkit-scrollbar {
-          width: 6px;
-        }
-        #ics-emoji-picker::-webkit-scrollbar-track {
-          background: #f1f5f9;
-          border-radius: 3px;
-        }
-        #ics-emoji-picker::-webkit-scrollbar-thumb {
-          background: #cbd5e1;
-          border-radius: 3px;
-        }
-        #ics-emoji-picker button {
-          background: transparent;
-          border: none;
-          font-size: 24px;
-          cursor: pointer;
-          padding: 6px;
-          border-radius: 12px;
-          transition: background 0.2s;
-          line-height: 1;
-        }
-        #ics-emoji-picker button:hover {
-          background: #f3f4f6;
-          transform: scale(1.2);
-        }
-        .ics-message-image {
-          max-width: 100%;
-          border-radius: 12px;
-          margin-top: 8px;
-          cursor: pointer;
-        }
-        .ics-message-file {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 8px 12px;
-          background: rgba(0,0,0,0.05);
-          border-radius: 12px;
-          margin-top: 8px;
-        }
-        .ics-message-file svg {
-          flex-shrink: 0;
-        }
-        .ics-product-card {
-          margin-top: 12px;
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 12px;
-          overflow: hidden;
-          background: #1A1A1A;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-          transition: all 0.3s ease;
-          max-width: 380px;
-        }
-        .ics-product-card::before {
-          display: none;
-        }
-        .ics-product-card:hover {
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-          transform: translateY(-2px);
-        }
-        .ics-product-card:hover::before {
-          display: none;
-        }
-        .ics-product-image-wrapper {
-          width: 100%;
-          aspect-ratio: 4 / 5;
-          overflow: hidden;
-          background: #f9fafb;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        .ics-product-image {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          display: block;
-        }
-        .ics-product-card:hover .ics-product-image {
-          transform: none;
-        }
-        .ics-product-image-wrapper::after {
-          display: none;
-        }
-        .ics-product-card:hover .ics-product-image-wrapper::after {
-          display: none;
-        }
-        .ics-product-image-wrapper::before {
-          display: none;
-        }
-        .ics-product-card:hover .ics-product-image-wrapper::before {
-          display: none;
-        }
-        .ics-product-info {
-          padding: 16px;
-          background: #ffffff;
-        }
-        .ics-product-title {
-          font-size: 16px;
-          font-weight: 600;
-          color: #111827;
-          margin: 0 0 8px 0;
-          line-height: 1.4;
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
-        }
-        .ics-product-description {
-          font-size: 14px;
-          color: #6b7280;
-          margin: 0 0 16px 0;
-          line-height: 1.5;
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
-        }
-        .ics-product-details {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 16px;
-          padding: 0;
-        }
-        .ics-product-price {
-          font-size: 18px;
-          font-weight: 900;
-          background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-        }
-        .ics-product-price-amount {
-          display: none;
-        }
-        .ics-product-price-currency {
-          display: none;
-        }
-        .ics-product-stock {
-          font-size: 13px;
-          padding: 6px 12px;
-          border-radius: 12px;
-          font-weight: 600;
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-        }
-        .ics-product-stock.in-stock {
-          background: #d1fae5;
-          color: #065f46;
-        }
-        .ics-product-stock.in-stock::before {
-          display: none;
-        }
-        @keyframes stockPulse {
-          0%, 100% {
-            opacity: 1;
-            transform: scale(1);
-          }
-          50% {
-            opacity: 0.6;
-            transform: scale(1.2);
-          }
-        }
-        .ics-product-stock.in-stock:hover {
-          background: #a7f3d0;
-        }
-        .ics-product-stock.out-of-stock {
-          background: #fee2e2;
-          color: #991b1b;
-        }
-        .ics-product-stock.out-of-stock:hover {
-          background: #fecaca;
-        }
-        .ics-product-button {
-          width: 100%;
-          padding: 14px 20px;
-          background: linear-gradient(135deg, #436CF4 0%, #2D4FD6 55%, #885DF6 100%);
-          color: #ffffff;
-          border: none;
-          border-radius: 12px;
-          font-size: 15px;
-          font-weight: 700;
-          cursor: pointer;
-          transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          box-shadow: 0 4px 12px rgba(67, 108, 244, 0.2);
-        }
-        .ics-product-button::before {
-          display: none;
-        }
-        .ics-product-button:hover {
-          background: linear-gradient(135deg, #2D4FD6 0%, #6A3FD4 100%);
-          transform: translateY(-2px);
-          box-shadow: 0 8px 20px rgba(45, 79, 214, 0.4);
-        }
-        .ics-product-button:hover::before {
-          display: none;
-        }
-        .ics-product-button:active {
-          transform: translateY(0);
-        }
-        .ics-product-button svg {
-          width: 18px;
-          height: 18px;
-          transition: transform 0.3s ease;
-        }
-        .ics-product-button:hover svg {
-          transform: translateX(4px);
-        }
-        .ics-products-container {
-          display: flex;
-          flex-direction: column;
-          gap: 16px;
-          margin-top: 8px;
-        }
-        .ics-order-card {
-          margin-top: 16px;
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
-          overflow: hidden;
-          background: #ffffff;
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-          transition: all 0.3s ease;
-          max-width: 480px;
-          position: relative;
-        }
-        .ics-order-card:hover {
-          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1), 0 4px 12px rgba(0, 0, 0, 0.06);
-          transform: translateY(-2px);
-          border-color: #d1d5db;
-        }
-        .ics-order-header {
-          padding: 18px 20px;
-          color: #ffffff;
-          position: relative;
-          overflow: hidden;
-          background: linear-gradient(135deg, #436CF4 0%, #2D4FD6 55%, #885DF6 100%);
-        }
-        .ics-order-header::before {
-          content: '';
-          position: absolute;
-          top: -50%;
-          right: -50%;
-          width: 200%;
-          height: 200%;
-          background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
-          animation: headerShine 4s infinite;
-        }
-        @keyframes headerShine {
-          0%, 100% {
-            transform: translate(0, 0);
-          }
-          50% {
-            transform: translate(30px, 30px);
-          }
-        }
-        .ics-order-number {
-          font-size: 18px;
-          font-weight: 800;
-          margin-bottom: 4px;
-          letter-spacing: -0.02em;
-          position: relative;
-          z-index: 1;
-          text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-        }
-        .ics-order-status {
-          font-size: 12px;
-          opacity: 0.98;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          font-weight: 700;
-          position: relative;
-          z-index: 1;
-        }
-        .ics-order-body {
-          padding: 20px;
-          background: #ffffff;
-        }
-        .ics-order-info-row {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 10px 0;
-          border-bottom: 1px solid #f3f4f6;
-          transition: all 0.2s ease;
-        }
-        .ics-order-info-row:hover {
-          background: #f9fafb;
-          padding-left: 6px;
-          padding-right: 6px;
-          margin-left: -6px;
-          margin-right: -6px;
-          border-radius: 12px;
-        }
-        .ics-order-info-row:last-of-type {
-          border-bottom: none;
-        }
-        .ics-order-info-label {
-          font-size: 12px;
-          color: #6b7280;
-          font-weight: 600;
-          display: flex;
-          align-items: center;
-          gap: 6px;
-        }
-        .ics-order-info-value {
-          font-size: 13px;
-          color: #111827;
-          font-weight: 700;
-          text-align: right;
-        }
-        .ics-order-items {
-          margin-top: 20px;
-          padding-top: 20px;
-          border-top: 1px solid #e5e7eb;
-          background: #fafafa;
-          padding: 18px;
-          margin-left: -20px;
-          margin-right: -20px;
-          border-radius: 0;
-        }
-        .ics-order-item {
-          display: flex;
-          align-items: flex-start;
-          gap: 14px;
-          padding: 14px;
-          border: 1px solid #e5e7eb;
-          background: #ffffff;
-          border-radius: 12px;
-          margin-bottom: 10px;
-          transition: all 0.25s ease;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-          position: relative;
-        }
-        .ics-order-item:hover {
-          transform: translateY(-1px);
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-          border-color: #d1d5db;
-        }
-        .ics-order-item:last-child {
-          border-bottom: none;
-          margin-bottom: 0;
-        }
-        .ics-order-item-image-wrapper {
-          position: relative;
-          flex-shrink: 0;
-        }
-        .ics-order-item-image {
-          width: 80px;
-          height: 80px;
-          object-fit: cover;
-          border-radius: 12px;
-          background: #f3f4f6;
-          border: 1px solid #e5e7eb;
-          transition: all 0.25s ease;
-        }
-        .ics-order-item:hover .ics-order-item-image {
-          transform: scale(1.03);
-          border-color: #d1d5db;
-        }
-        .ics-order-item-badge {
-          position: absolute;
-          top: -4px;
-          right: -4px;
-          background: #436CF4;
-          color: #ffffff;
-          font-size: 10px;
-          font-weight: 700;
-          padding: 3px 6px;
-          border-radius: 12px;
-          box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
-          z-index: 2;
-          border: 1.5px solid #ffffff;
-        }
-        .ics-order-item-info {
-          flex: 1;
-          min-width: 0;
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-        .ics-order-item-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          gap: 12px;
-        }
-        .ics-order-item-name {
-          font-size: 15px;
-          font-weight: 700;
-          color: #111827;
-          line-height: 1.4;
-          flex: 1;
-        }
-        .ics-order-item-description {
-          font-size: 12px;
-          color: #6b7280;
-          line-height: 1.5;
-          margin-top: 6px;
-          padding: 6px 10px;
-          background: #f9fafb;
-          border-radius: 12px;
-          border-left: 2px solid #d1d5db;
-        }
-        .ics-order-item-details {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-          margin-top: 8px;
-        }
-        .ics-order-item-detail-row {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
-          align-items: center;
-        }
-        .ics-order-item-detail-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-          padding: 4px 8px;
-          background: #f9fafb;
-          border: 1px solid #e5e7eb;
-          border-radius: 12px;
-          font-size: 11px;
-          transition: all 0.2s ease;
-        }
-        .ics-order-item-detail-badge:hover {
-          background: #f3f4f6;
-          border-color: #d1d5db;
-        }
-        .ics-order-item-detail-icon {
-          font-size: 12px;
-          line-height: 1;
-        }
-        .ics-order-item-detail-label {
-          font-weight: 600;
-          color: #6b7280;
-        }
-        .ics-order-item-detail-value {
-          font-weight: 700;
-          color: #111827;
-        }
-        .ics-order-item-price {
-          font-size: 16px;
-          font-weight: 800;
-          color: #10b981;
-          white-space: nowrap;
-          flex-shrink: 0;
-        }
-        .ics-order-tracking {
-          margin-top: 18px;
-          padding: 14px;
-          background: #f0fdf4;
-          border-radius: 12px;
-          border: 1px solid #bbf7d0;
-          position: relative;
-        }
-        .ics-order-tracking-label {
-          font-size: 11px;
-          color: #166534;
-          font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          margin-bottom: 8px;
-          display: flex;
-          align-items: center;
-          gap: 4px;
-        }
-        .ics-order-tracking-code {
-          font-size: 13px;
-          font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-          color: #15803d;
-          font-weight: 700;
-          background: #ffffff;
-          padding: 8px 12px;
-          border-radius: 12px;
-          letter-spacing: 0.3px;
-          border: 1px solid #bbf7d0;
-        }
-        @keyframes productCardSlide {
-          from {
-            opacity: 0;
-            transform: translateY(20px) scale(0.95);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-        }
-        .ics-product-card {
-          animation: productCardSlide 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-          background: #1A1A1A;
-          border-radius: 12px;
-          overflow: hidden;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          position: relative;
-          max-width: 380px;
-        }
-        .ics-product-card::before {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          height: 4px;
-          background: linear-gradient(90deg, #436CF4 0%, #885DF6 50%, #22D2EE 100%);
-          opacity: 0;
-          transition: opacity 0.3s ease;
-          z-index: 1;
-        }
-        .ics-product-card:hover {
-          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-          transform: translateY(-4px);
-          border-color: rgba(16, 185, 129, 0.3);
-        }
-        .ics-product-card:hover::before {
-          opacity: 1;
-        }
-        .ics-product-card:nth-child(1) {
-          animation-delay: 0.1s;
-        }
-        .ics-product-card:nth-child(2) {
-          animation-delay: 0.2s;
-        }
-        .ics-product-card:nth-child(3) {
-          animation-delay: 0.3s;
-        }
-        .ics-product-card:nth-child(n+4) {
-          animation-delay: 0.4s;
-        }
-        .ics-typing {
-          display: none;
-          padding: 12px 18px;
-          background: #f1f5f9;
-          border-radius: 18px 18px 18px 6px;
-          width: fit-content;
-          box-shadow: none;
-          border: 1px solid #e2e8f0;
-        }
-        .ics-typing.active {
-          display: block;
-        }
-        .ics-typing-dots {
-          display: flex;
-          gap: 6px;
-          align-items: center;
-        }
-        .ics-typing-dot {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          background: #436CF4;
-          animation: typingBounce 1.4s infinite ease-in-out;
-        }
-        .ics-typing-dot:nth-child(1) {
-          animation-delay: 0s;
-        }
-        .ics-typing-dot:nth-child(2) {
-          animation-delay: 0.2s;
-        }
-        .ics-typing-dot:nth-child(3) {
-          animation-delay: 0.4s;
-        }
-        @keyframes typingBounce {
-          0%, 60%, 100% {
-            transform: translateY(0);
-            opacity: 0.4;
-          }
-          30% {
-            transform: translateY(-8px);
-            opacity: 1;
-          }
-        }
-        .ics-quick-replies {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 10px;
-          padding: 16px;
-          margin-top: 12px;
-          margin-bottom: 8px;
-          background: #f8fafc;
-          border-radius: 12px;
-          border: 1px solid #e2e8f0;
-          animation: fadeIn 0.3s ease-out;
-          box-shadow: none;
-        }
-        .ics-quick-reply-btn {
-          padding: 10px 18px;
-          background: white;
-          border: 1.5px solid #e5e7eb;
-          border-radius: 12px;
-          color: #374151;
-          font-size: 13px;
-          font-weight: 500;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          white-space: nowrap;
-          box-shadow: 0 2px 4px rgba(0,0,0,0.06);
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-        }
-        .ics-quick-reply-btn:hover {
-          background: #f3f4f6;
-          border-color: #436CF4;
-          color: #436CF4;
-          transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(67, 108, 244, 0.15);
-        }
-        .ics-quick-reply-btn:active {
-          transform: translateY(0);
-          box-shadow: 0 2px 4px rgba(0,0,0,0.06);
-        }
-        @keyframes fadeIn {
-          from {
-            opacity: 0;
-            transform: translateY(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        .ics-error {
-          padding: 12px;
-          background: #fee;
-          border: 1px solid #fcc;
-          border-radius: 12px;
-          color: #c33;
-          font-size: 13px;
-          margin-bottom: 12px;
-        }
-        @media (max-width: 480px) {
-          #ics-chat-window {
-            bottom: 0 !important;
-            right: 0 !important;
-            left: 0 !important;
-            width: 100% !important;
-            height: 100% !important;
-            max-width: 100% !important;
-            max-height: 100vh !important;
-            border-radius: 0 !important;
-          }
-          #ics-button {
-            bottom: 20px;
-            right: 20px;
-          }
-          .ics-message-content {
-            max-width: 90%;
-          }
-          #ics-header {
-            padding: 12px 16px;
-          }
-          #ics-input-area {
-            padding: 10px 14px;
-          }
-          .ics-product-card {
-            max-width: 100%;
-          }
-          #ics-close, #ics-minimize, #ics-menu-btn {
-            width: 42px !important;
-            height: 42px !important;
-            font-size: 22px !important;
-          }
-          #ics-back-btn {
-            width: 42px !important;
-            height: 42px !important;
-          }
-        }
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+  :host {
+    all: initial;
+    display: block;
+    position: fixed;
+    z-index: 999999;
+    bottom: 0;
+    right: 0;
+    line-height: normal;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  #ics-widget {
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color: #1f2937;
+    z-index: 999999;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+  }
+  #ics-widget button, #ics-widget input, #ics-widget textarea {
+    font-family: inherit;
+  }
+
+  /* —— Launcher —— */
+  #ics-button {
+    pointer-events: auto;
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 56px;
+    height: 56px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999999;
+    background: #173D4D;
+    color: #ffffff;
+    opacity: 1;
+    transform: translateY(0);
+    box-shadow:
+      0 1px 1px rgba(15, 23, 42, 0.06),
+      0 8px 24px rgba(15, 23, 42, 0.18);
+    transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+  }
+  #ics-button.hidden {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+    pointer-events: none;
+  }
+  #ics-button:hover:not(.hidden) {
+    background: #122F3C;
+    transform: translateY(-1px);
+    box-shadow:
+      0 2px 4px rgba(15, 23, 42, 0.08),
+      0 12px 28px rgba(15, 23, 42, 0.22);
+  }
+  #ics-button:focus-visible {
+    outline: 2px solid #173D4D;
+    outline-offset: 3px;
+  }
+  #ics-button svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* —— Window —— */
+  #ics-chat-window {
+    pointer-events: auto;
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 384px;
+    height: 640px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    background: #ffffff;
+    border-radius: 6px;
+    border: 1px solid #E5E7EB;
+    box-shadow:
+      0 1px 1px rgba(15, 23, 42, 0.04),
+      0 12px 32px rgba(15, 23, 42, 0.10),
+      0 32px 64px rgba(15, 23, 42, 0.08);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 999998;
+  }
+  #ics-chat-window.open {
+    display: flex;
+    animation: icsPanelIn 0.18s ease-out;
+  }
+  @keyframes icsPanelIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* —— Header —— */
+  #ics-header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 12px 14px 16px;
+    min-height: 64px;
+    background: #173D4D;
+    color: #ffffff;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  #ics-header-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+  #ics-back-btn {
+    display: none;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #ffffff;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.12s ease;
+  }
+  #ics-back-btn:hover { background: rgba(255,255,255,0.12); }
+  #ics-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  #ics-avatar svg { width: 18px; height: 18px; stroke: #ffffff; stroke-width: 1.75; }
+  #ics-header-text { flex: 1; min-width: 0; }
+  #ics-header-text h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #ics-header-text p,
+  #ics-status {
+    margin: 3px 0 0 0;
+    font-size: 12px;
+    font-weight: 400;
+    color: rgba(255,255,255,0.72);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #ics-status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 6px;
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+  #ics-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+    position: relative;
+  }
+  #ics-close, #ics-minimize, #ics-menu-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #ffffff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.12s ease;
+    line-height: 1;
+  }
+  #ics-close:hover, #ics-minimize:hover, #ics-menu-btn:hover {
+    background: rgba(255,255,255,0.12);
+  }
+  #ics-menu-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 228px;
+    background: #ffffff;
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    padding: 4px;
+    display: none;
+    z-index: 1000;
+    overflow: hidden;
+  }
+  #ics-menu-dropdown.open { display: block; }
+  .ics-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    color: #111827;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    border-radius: 6px;
+    transition: background 0.12s ease;
+  }
+  .ics-menu-item:hover { background: #F3F4F6; }
+  .ics-menu-item.danger { color: #DC2626; }
+  .ics-menu-item.danger:hover { background: #FEF2F2; }
+  .ics-menu-item svg { width: 16px; height: 16px; flex-shrink: 0; stroke-width: 1.75; }
+
+  /* —— Conversation list —— */
+  #ics-conversations-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    background: #FAFAFA;
+    padding: 16px;
+  }
+  .ics-list-label {
+    margin: 0 0 8px 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6B7280;
+  }
+  #ics-start-new-chat {
+    width: 100%;
+    padding: 12px 14px;
+    background: #ffffff;
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: border-color 0.12s ease, background 0.12s ease;
+  }
+  #ics-start-new-chat:hover {
+    border-color: #173D4D;
+    background: #ffffff;
+  }
+  #ics-start-new-chat .ics-new-title {
+    font-weight: 600;
+    font-size: 13px;
+    color: #111827;
+    margin-bottom: 2px;
+  }
+  #ics-start-new-chat .ics-new-sub {
+    font-size: 12px;
+    color: #6B7280;
+  }
+  .ics-conv-item {
+    padding: 12px 14px;
+    background: #ffffff;
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.12s ease, background 0.12s ease;
+  }
+  .ics-conv-item:hover { border-color: #173D4D; }
+  .ics-conv-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .ics-conv-item-title { font-weight: 600; font-size: 13px; color: #111827; }
+  .ics-conv-item-date { font-size: 11px; color: #9CA3AF; flex-shrink: 0; }
+  .ics-conv-item-preview {
+    font-size: 12px;
+    color: #6B7280;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ics-conv-item-status { font-size: 11px; font-weight: 500; margin-top: 6px; }
+  .ics-conv-item-status.active { color: #059669; }
+  .ics-conv-item-status.closed { color: #DC2626; }
+  #ics-no-conversations {
+    text-align: center;
+    padding: 28px 12px;
+    color: #9CA3AF;
+    font-size: 13px;
+  }
+
+  /* —— Messages (Slack-style) —— */
+  #ics-messages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 0 12px;
+    background: #ffffff;
+    scroll-behavior: smooth;
+  }
+  #ics-messages::-webkit-scrollbar,
+  #ics-conversations-list::-webkit-scrollbar { width: 6px; }
+  #ics-messages::-webkit-scrollbar-thumb,
+  #ics-conversations-list::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 0; }
+  #ics-messages::-webkit-scrollbar-track,
+  #ics-conversations-list::-webkit-scrollbar-track { background: transparent; }
+  .ics-message {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 16px 4px;
+  }
+  .ics-message:hover { background: #F8FAFC; }
+  .ics-message.user,
+  .ics-message.bot { justify-content: flex-start; }
+  .ics-message.agent { justify-content: flex-start; }
+  .ics-message-compact { padding-top: 2px; padding-bottom: 2px; }
+  .ics-message-compact .ics-message-avatar { visibility: hidden; }
+  .ics-message-compact .ics-message-meta { display: none; }
+  .ics-message-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    background: #173D4D;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    letter-spacing: -0.02em;
+  }
+  .ics-message.user .ics-message-avatar {
+    background: rgba(23, 61, 77, 0.12);
+    color: #173D4D;
+  }
+  .ics-message-body { min-width: 0; flex: 1; }
+  .ics-message-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+  .ics-message-author {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1f2937;
+  }
+  .ics-message-time {
+    font-size: 11px;
+    color: #64748b;
+  }
+  .ics-message-content {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    letter-spacing: -0.01em;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    color: #1f2937;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+  .ics-message.bot .ics-message-content,
+  .ics-message.user .ics-message-content,
+  .ics-message.agent .ics-message-content {
+    background: transparent;
+    color: #1f2937;
+    border: none;
+    border-radius: 0;
+  }
+  .ics-message-content a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    font-weight: 500;
+  }
+  .ics-message-content strong { font-weight: 600; }
+  .ics-message-content em { font-style: italic; }
+  .ics-message-content p { margin: 0; padding: 0; }
+  .ics-message-content p + p { margin-top: 8px; }
+  .ics-message-image {
+    max-width: 100%;
+    border-radius: 6px;
+    margin-top: 8px;
+    cursor: pointer;
+    display: block;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+  }
+  .ics-message-file {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: #ffffff;
+    border-radius: 6px;
+    margin-top: 8px;
+    border: 1px solid #E5E7EB;
+    font-size: 13px;
+  }
+
+  /* —— Typing —— */
+  .ics-typing {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 16px 4px;
+  }
+  .ics-typing .ics-message-avatar {
+    background: #173D4D;
+    color: #ffffff;
+  }
+  .ics-typing-dots {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 0;
+    background: transparent;
+    border: none;
+  }
+  .ics-typing-dot {
+    width: 5px;
+    height: 5px;
+    background: #9CA3AF;
+    border-radius: 6px;
+    animation: icsTyping 1.2s ease-in-out infinite;
+  }
+  .ics-typing-dot:nth-child(1) { animation-delay: 0s; }
+  .ics-typing-dot:nth-child(2) { animation-delay: 0.15s; }
+  .ics-typing-dot:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes icsTyping {
+    0%, 80%, 100% { opacity: 0.35; transform: translateY(0); }
+    40% { opacity: 1; transform: translateY(-2px); }
+  }
+  .ics-error {
+    margin: 4px 0 8px;
+    padding: 10px 12px;
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    color: #991B1B;
+    font-size: 13px;
+    border-radius: 6px;
+  }
+
+  /* —— Quick replies —— */
+  .ics-quick-replies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 4px 0 12px;
+  }
+  .ics-quick-reply,
+  .ics-quick-reply-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #111827;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+  .ics-quick-reply:hover,
+  .ics-quick-reply-btn:hover {
+    background: #F9FAFB;
+    border-color: #173D4D;
+  }
+
+  /* —— Composer —— */
+  #ics-input-area {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    background: #ffffff;
+    border-top: 1px solid #E5E7EB;
+  }
+  #ics-input-container {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    padding: 8px 8px 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 0.12s ease;
+  }
+  #ics-input-container:focus-within { border-color: #173D4D; }
+  #ics-input {
+    width: 100%;
+    padding: 2px 0;
+    border: none;
+    background: transparent;
+    font-size: 14px;
+    outline: none;
+    resize: none;
+    line-height: 1.45;
+    min-height: 22px;
+    max-height: 96px;
+    color: #111827;
+  }
+  #ics-input::placeholder { color: #9CA3AF; }
+  #ics-input-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #ics-input-tools { display: flex; align-items: center; gap: 0; }
+  #ics-emoji-btn, #ics-file-btn, #ics-mic-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6B7280;
+    transition: background 0.12s ease, color 0.12s ease;
+  }
+  #ics-emoji-btn:hover, #ics-file-btn:hover, #ics-mic-btn:hover {
+    background: #F3F4F6;
+    color: #111827;
+  }
+  #ics-mic-btn.recording {
+    background: #FEF2F2;
+    color: #DC2626;
+  }
+  #ics-send-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    color: #ffffff;
+    cursor: pointer;
+    background: #173D4D;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.12s ease;
+  }
+  #ics-send-btn:hover:not(:disabled) { background: #122F3C; }
+  #ics-send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  #ics-emoji-picker {
+    scrollbar-width: thin;
+    scrollbar-color: #D1D5DB #ffffff;
+  }
+  #ics-emoji-picker::-webkit-scrollbar { width: 6px; }
+  #ics-emoji-picker::-webkit-scrollbar-thumb { background: #D1D5DB; }
+  #ics-emoji-picker button {
+    background: transparent;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 6px;
+    line-height: 1;
+  }
+  #ics-emoji-picker button:hover { background: #F3F4F6; }
+
+  /* —— Form —— */
+  #ics-user-form {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 24px 20px;
+    background: #ffffff;
+  }
+  .ics-form-intro { margin-bottom: 20px; }
+  .ics-form-intro h4 {
+    margin: 0 0 6px 0;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #111827;
+  }
+  .ics-form-intro p {
+    margin: 0;
+    font-size: 13px;
+    color: #6B7280;
+    line-height: 1.45;
+  }
+  #ics-form label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 6px;
+  }
+  #ics-form .ics-field { margin-bottom: 14px; }
+  #ics-form input {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    font-size: 14px;
+    outline: none;
+    background: #ffffff;
+    color: #111827;
+    transition: border-color 0.12s ease;
+  }
+  #ics-form input:focus { border-color: #173D4D; }
+  #ics-form-submit {
+    width: 100%;
+    height: 40px;
+    margin-top: 4px;
+    background: #173D4D;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  #ics-form-submit:hover { background: #122F3C; }
+  .ics-form-privacy {
+    margin-top: 14px;
+    font-size: 11px;
+    color: #9CA3AF;
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  /* —— Rating —— */
+  #ics-footer {
+    display: none;
+    padding: 12px 16px;
+    background: #FAFAFA;
+    border-top: 1px solid #E5E7EB;
+    flex-shrink: 0;
+  }
+  #ics-thank-you {
+    text-align: center;
+    padding: 10px;
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #059669;
+    font-weight: 500;
+  }
+
+  /* —— File preview —— */
+  #ics-file-preview {
+    display: none;
+    padding: 8px 12px;
+    background: #F9FAFB;
+    border-top: 1px solid #E5E7EB;
+  }
+
+  /* —— Product / order cards —— */
+  .ics-product-card {
+    margin-top: 10px;
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #ffffff;
+    max-width: 380px;
+  }
+  .ics-product-image-wrapper {
+    width: 100%;
+    aspect-ratio: 4/5;
+    overflow: hidden;
+    background: #F9FAFB;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ics-product-image { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ics-product-info { padding: 14px; background: #ffffff; }
+  .ics-product-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+    margin: 0 0 6px 0;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .ics-product-description {
+    font-size: 13px;
+    color: #6B7280;
+    margin: 0 0 12px 0;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .ics-product-details {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .ics-product-price { font-size: 16px; font-weight: 700; color: #047857; }
+  .ics-product-stock {
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ics-product-stock.in-stock { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+  .ics-product-stock.out-of-stock { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+  .ics-product-button {
+    width: 100%;
+    padding: 10px 14px;
+    background: #173D4D;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .ics-product-button:hover { background: #122F3C; }
+  .ics-products-container { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+  .ics-order-card {
+    margin-top: 12px;
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #ffffff;
+    max-width: 480px;
+  }
+  .ics-order-header {
+    padding: 14px 16px;
+    color: #ffffff;
+    background: #173D4D;
+  }
+  .ics-order-number { font-size: 15px; font-weight: 700; margin-bottom: 2px; letter-spacing: -0.02em; }
+  .ics-order-status { font-size: 11px; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+  .ics-order-body { padding: 16px; background: #ffffff; }
+  .ics-order-info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #F3F4F6;
+  }
+  .ics-order-info-row:last-of-type { border-bottom: none; }
+  .ics-order-info-label { font-size: 12px; color: #6B7280; font-weight: 500; }
+  .ics-order-info-value { font-size: 13px; color: #111827; font-weight: 600; text-align: right; }
+  .ics-order-items { margin-top: 12px; padding-top: 12px; border-top: 1px solid #E5E7EB; }
+  .ics-order-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid #E5E7EB;
+    background: #ffffff;
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+  .ics-order-item:last-child { margin-bottom: 0; }
+  .ics-order-item-image {
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+    border-radius: 6px;
+    background: #F3F4F6;
+    border: 1px solid #E5E7EB;
+  }
+  .ics-order-item-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: #173D4D;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 6px;
+    border: 1px solid #ffffff;
+  }
+  .ics-order-item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .ics-order-item-name { font-size: 13px; font-weight: 600; color: #111827; line-height: 1.35; }
+  .ics-order-item-description { font-size: 12px; color: #6B7280; line-height: 1.45; }
+  .ics-order-item-details { display: flex; flex-direction: column; gap: 4px; }
+  .ics-order-item-detail-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ics-order-item-detail-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 6px;
+    background: #F9FAFB;
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    font-size: 11px;
+  }
+  .ics-order-item-detail-label { font-weight: 500; color: #6B7280; }
+  .ics-order-item-detail-value { font-weight: 600; color: #111827; }
+  .ics-order-item-price { font-size: 14px; font-weight: 700; color: #047857; white-space: nowrap; }
+  .ics-order-tracking {
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: #F0FDF4;
+    border-radius: 6px;
+    border: 1px solid #BBF7D0;
+  }
+  .ics-ecommerce-card {
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #ffffff;
+    margin-top: 10px;
+  }
+  .ics-ecommerce-card-header {
+    padding: 10px 12px;
+    background: #173D4D;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .ics-ecommerce-card-body { padding: 12px; background: #ffffff; }
+  .ics-ecommerce-card-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #F3F4F6;
+  }
+  .ics-ecommerce-card-item:last-child { border-bottom: none; }
+  .ics-ecommerce-card-item-image {
+    width: 40px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: 6px;
+    background: #F3F4F6;
+    border: 1px solid #E5E7EB;
+  }
+  .ics-ecommerce-card-item-info { flex: 1; min-width: 0; }
+  .ics-ecommerce-card-item-name { font-size: 13px; font-weight: 600; color: #111827; }
+  .ics-ecommerce-card-item-meta { font-size: 12px; color: #6B7280; }
+  .ics-ecommerce-card-item-price { font-size: 13px; font-weight: 700; color: #047857; }
+
+  @media (max-width: 480px) {
+    #ics-button { bottom: 16px; right: 16px; }
+    #ics-chat-window {
+      right: 0;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      max-height: 100%;
+      border-radius: 0;
+      border: none;
+    }
+  }
       </style>
       
       <button id="ics-button" aria-label="Open chat">
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M20 2H4C2.9 2 2.01 2.9 2.01 4L2 22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM20 16H5.17L4.58 16.59L4 17.17V4H20V16ZM7 9H17V11H7V9ZM7 6H17V8H7V6ZM7 12H14V14H7V12Z" fill="currentColor"/>
+          <rect x="4.5" y="4.5" width="15" height="15" rx="1.5"/>
+          <path d="M8 10h8"/>
+          <path d="M8 14h5.5"/>
         </svg>
       </button>
       
       <div id="ics-chat-window">
         <div id="ics-header">
           <div id="ics-header-content">
-            <button 
-              id="ics-back-btn" 
-              aria-label="Back to conversations" 
-              title="Back to conversations"
-              style="display: none; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.1); color: white; cursor: pointer; font-size: 20px; padding: 0; width: 34px; height: 34px; border-radius: 12px; align-items: center; justify-content: center; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); margin-right: 8px; position: relative; z-index: 1;"
-              onmouseover="this.style.background='rgba(255,255,255,0.25)'; this.style.transform='translateX(-2px)';"
-              onmouseout="this.style.background='rgba(255,255,255,0.15)'; this.style.transform='translateX(0)';"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <button id="ics-back-btn" aria-label="Back to conversations" title="Back to conversations">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12"></line>
                 <polyline points="12 19 5 12 12 5"></polyline>
               </svg>
@@ -1445,15 +1161,15 @@
             </div>
             <div id="ics-header-text">
               <h3 id="ics-title">Support Team</h3>
-              <p id="ics-status">We're here to help!</p>
+              <p id="ics-status">Online</p>
             </div>
           </div>
           <div id="ics-header-actions">
             <button id="ics-menu-btn" aria-label="Menu" title="Menu">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-                <circle cx="12" cy="5" r="1.2" fill="currentColor" stroke="none"></circle>
-                <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"></circle>
-                <circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"></circle>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="12" cy="5" r="1" fill="currentColor" stroke="none"></circle>
+                <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"></circle>
+                <circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"></circle>
               </svg>
             </button>
             <button id="ics-minimize" aria-label="Minimize chat" style="display: none;">
@@ -1524,133 +1240,75 @@
         </div>
         
         <!-- Conversation List View -->
-        <div id="ics-conversations-list" style="display: none; flex: 1; overflow-y: auto; background: transparent; padding: 16px;">
-          <!-- Start New Chat Section -->
-          <div style="margin-bottom: 24px;">
-            <h4 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #1f2937;">Start New Conversation</h4>
-          <button 
-              id="ics-start-new-chat" 
-              type="button"
-              style="width: 100%; padding: 14px; background: white; border: 1px solid #e2e8f0; border-radius: 12px; text-align: left; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.02);"
-              onmouseover="this.style.borderColor='#436CF4'; this.style.boxShadow='0 4px 12px rgba(67, 108, 244, 0.08)';"
-              onmouseout="this.style.borderColor='#e2e8f0'; this.style.boxShadow='0 2px 8px rgba(0,0,0,0.02)';"
-            >
-              <div style="flex: 1;">
-                <div style="font-weight: 600; color: #1f2937; margin-bottom: 4px;">New Conversation</div>
-                <div style="font-size: 13px; color: #6b7280;">You can send us a message from here.</div>
+        <div id="ics-conversations-list" style="display: none;">
+          <div style="margin-bottom: 20px;">
+            <h4 class="ics-list-label">New conversation</h4>
+            <button id="ics-start-new-chat" type="button">
+              <div>
+                <div class="ics-new-title">Start a conversation</div>
+                <div class="ics-new-sub">Send a message to our team</div>
               </div>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#436CF4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="22" y1="2" x2="11" y2="13"></line>
-                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-            </svg>
-          </button>
-        </div>
-          
-          <!-- Recent Conversations Section -->
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
+          </div>
           <div>
-            <h4 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #1f2937;">Recent Conversations</h4>
-            <div id="ics-recent-conversations" style="space-y: 8px;">
-              <!-- Conversations will be dynamically added here -->
-            </div>
-            <div id="ics-no-conversations" style="text-align: center; padding: 32px 16px; color: #9ca3af; font-size: 13px;">
-              No conversations yet
-            </div>
+            <h4 class="ics-list-label">Recent</h4>
+            <div id="ics-recent-conversations"></div>
+            <div id="ics-no-conversations">No conversations yet</div>
           </div>
         </div>
         
         <div id="ics-messages" style="display: none;"></div>
         
         <!-- User Info Form (shown first time) -->
-        <div id="ics-user-form" style="display: none; padding: 16px; background: transparent; height: 100%; overflow-y: auto;">
-          <div style="text-align: center; margin-bottom: 16px; padding-top: 10px;">
-            <div style="width: 60px; height: 60px; margin: 0 auto 16px; background: linear-gradient(135deg, #436CF4 0%, #2D4FD6 55%, #885DF6 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 25px rgba(67, 108, 244, 0.3); transform: rotate(-5deg);">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-              </svg>
-            </div>
-            <h4 style="margin: 0 0 8px 0; font-size: 20px; font-weight: 700; color: #111827; letter-spacing: -0.02em;">Welcome! 👋</h4>
-            <p style="margin: 0; font-size: 14px; color: #6b7280; font-weight: 500;">Let's get started with your information</p>
+        <div id="ics-user-form" style="display: none;">
+          <div class="ics-form-intro">
+            <h4>Before we start</h4>
+            <p>A few details so we can help you faster.</p>
           </div>
           <form id="ics-form">
-            <div style="margin-bottom: 16px;">
-              <label style="display: block; font-size: 13px; margin-bottom: 6px; color: #374151; font-weight: 500;">
-                Name <span style="color: #ef4444;">*</span>
+            <div class="ics-field">
+              <label for="ics-form-name">
+                Name <span style="color: #DC2626;">*</span>
               </label>
-              <input 
-                type="text" 
-                id="ics-form-name" 
-                required
-                placeholder="John Doe"
-                style="width: 100%; padding: 10px 14px; border: 1.5px solid #e5e7eb; border-radius: 12px; font-size: 14px; outline: none; transition: all 0.2s; box-sizing: border-box;"
-                onfocus="this.style.borderColor='#436CF4'; this.style.boxShadow='0 0 0 3px rgba(67, 108, 244, 0.1)';"
-                onblur="this.style.borderColor='#e5e7eb'; this.style.boxShadow='none';"
-              />
+              <input type="text" id="ics-form-name" required placeholder="Your name" />
             </div>
-            <div style="margin-bottom: 16px;">
-              <label style="display: block; font-size: 13px; margin-bottom: 6px; color: #374151; font-weight: 500;">
-                Email <span style="color: #ef4444;">*</span>
+            <div class="ics-field">
+              <label for="ics-form-email">
+                Email <span style="color: #DC2626;">*</span>
               </label>
-              <input 
-                type="email" 
-                id="ics-form-email" 
-                required
-                placeholder="john@example.com"
-                style="width: 100%; padding: 10px 14px; border: 1.5px solid #e5e7eb; border-radius: 12px; font-size: 14px; outline: none; transition: all 0.2s; box-sizing: border-box;"
-                onfocus="this.style.borderColor='#436CF4'; this.style.boxShadow='0 0 0 3px rgba(67, 108, 244, 0.1)';"
-                onblur="this.style.borderColor='#e5e7eb'; this.style.boxShadow='none';"
-              />
+              <input type="email" id="ics-form-email" required placeholder="you@company.com" />
             </div>
-            <div style="margin-bottom: 20px;">
-              <label style="display: block; font-size: 13px; margin-bottom: 6px; color: #374151; font-weight: 500;">
-                Subject <span style="font-size: 12px; color: #9ca3af;">(Optional)</span>
+            <div class="ics-field">
+              <label for="ics-form-subject">
+                Subject <span style="font-weight: 400; color: #9CA3AF;">optional</span>
               </label>
-              <input 
-                type="text" 
-                id="ics-form-subject" 
-                placeholder="How can we help you?"
-                style="width: 100%; padding: 10px 14px; border: 1.5px solid #e5e7eb; border-radius: 12px; font-size: 14px; outline: none; transition: all 0.2s; box-sizing: border-box;"
-                onfocus="this.style.borderColor='#436CF4'; this.style.boxShadow='0 0 0 3px rgba(67, 108, 244, 0.1)';"
-                onblur="this.style.borderColor='#e5e7eb'; this.style.boxShadow='none';"
-              />
+              <input type="text" id="ics-form-subject" placeholder="What do you need help with?" />
             </div>
-            <button 
-              type="submit" 
-              id="ics-form-submit"
-              style="width: 100%; padding: 13px; background: linear-gradient(135deg, #436CF4 0%, #22D2EE 100%); color: white; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px rgba(45, 79, 214, 0.3);"
-              onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 6px 16px rgba(45, 79, 214, 0.4)';"
-              onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(45, 79, 214, 0.3)';"
-            >
-              Start Chat 💬
-            </button>
+            <button type="submit" id="ics-form-submit">Continue</button>
           </form>
-          <p style="margin-top: 16px; font-size: 12px; color: #9ca3af; text-align: center;">
-            We respect your privacy and will never share your information.
-          </p>
+          <p class="ics-form-privacy">Your information stays private and is never shared.</p>
         </div>
         
         <!-- Conversation Footer (Rating) - Only shown when conversation is closed -->
-        <div id="ics-footer" style="display: none; padding: 10px 14px; background: #f9fafb; border-top: 1px solid #e5e7eb; flex-shrink: 0;">
-          <!-- Rating Section -->
-          <div id="ics-rating-section" style="margin-bottom: 10px;">
-            <p style="margin: 0 0 6px 0; font-size: 12px; color: #6b7280; font-weight: 500; text-align: center;">
-              Rate your experience
+        <div id="ics-footer" style="display: none;">
+          <div id="ics-rating-section" style="margin-bottom: 8px;">
+            <p style="margin: 0 0 8px 0; font-size: 12px; color: #6B7280; font-weight: 500; text-align: center;">
+              Rate this conversation
             </p>
-            <div id="ics-rating-stars" style="display: flex; justify-content: center; gap: 2px; margin-bottom: 10px;">
-              <!-- Stars will be generated here -->
-            </div>
+            <div id="ics-rating-stars" style="display: flex; justify-content: center; gap: 2px; margin-bottom: 8px;"></div>
           </div>
-          
-          <!-- Thank You Message (shown after rating) -->
-          <div id="ics-thank-you" style="display: none; text-align: center; padding: 10px; background: #ecfdf5; border-radius: 12px; margin-top: 10px;">
-            <p style="margin: 0; font-size: 13px; color: #059669; font-weight: 500;">
-              ✓ Thank you for your feedback!
-            </p>
+          <div id="ics-thank-you" style="display: none;">
+            <p style="margin: 0;">Thank you for the feedback.</p>
           </div>
         </div>
         
-        <div id="ics-input-area">
+        <div id="ics-input-area" style="display: none;">
           <div id="ics-input-container">
-            <textarea id="ics-input" placeholder="Compose your message..." rows="1"></textarea>
+            <textarea id="ics-input" placeholder="Write a message" rows="1"></textarea>
             <div id="ics-input-footer">
               <div id="ics-input-tools">
                 <button id="ics-emoji-btn" type="button" aria-label="Add emoji" title="Add emoji">
@@ -1676,8 +1334,9 @@
                 </button>
               </div>
               <button id="ics-send-btn" type="button" title="Send message">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
                 </svg>
               </button>
             </div>
@@ -1686,18 +1345,14 @@
         </div>
         
         <!-- Emoji Picker -->
-        <div id="ics-emoji-picker" style="display: none; position: absolute; bottom: 70px; left: 10px; background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; max-width: 320px;">
-          <div style="display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; max-height: 200px; overflow-y: auto;">
-            <!-- Emojis will be populated here -->
-          </div>
+        <div id="ics-emoji-picker" style="display: none; position: absolute; bottom: 76px; left: 12px; background: #ffffff; border: 1px solid #E5E7EB; border-radius: 6px; padding: 8px; box-shadow: 0 8px 24px rgba(15,23,42,0.12); z-index: 1000; max-width: 280px;">
+          <div style="display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; max-height: 180px; overflow-y: auto;"></div>
         </div>
-        
-        <!-- File Preview -->
-        <div id="ics-file-preview" style="display: none; padding: 8px 16px; background: #f3f4f6; border-top: 1px solid #e5e7eb;">
+        <div id="ics-file-preview" style="display: none;">
           <div style="display: flex; align-items: center; gap: 8px;">
             <div id="ics-file-info" style="flex: 1; font-size: 13px; color: #374151;"></div>
-            <button id="ics-file-remove" style="background: transparent; border: none; color: #ef4444; cursor: pointer; padding: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <button id="ics-file-remove" style="background: transparent; border: none; color: #DC2626; cursor: pointer; padding: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="18" y1="6" x2="6" y2="18"></line>
                 <line x1="6" y1="6" x2="18" y2="18"></line>
               </svg>
@@ -1976,7 +1631,7 @@
       chatbotConfig = {
         name: 'Support',
         welcomeMessage: 'Hello! How can I help you?',
-        primaryColor: window.icsPreviewSettings.primaryColor || '#436CF4',
+        primaryColor: '#173D4D',
         position: window.icsPreviewSettings.position || 'bottom-right',
         aiEnabled: true,
         appearanceSettings: window.icsPreviewSettings,
@@ -2018,7 +1673,7 @@
         chatbotConfig = {
           name: 'Support',
           welcomeMessage: 'Hello! How can I help you?',
-          primaryColor: '#436CF4',
+          primaryColor: '#173D4D',
           position: 'bottom-right',
           aiEnabled: true,
         };
@@ -2040,6 +1695,19 @@
 
 
   // Apply configuration
+  function isLegacyGreenColor(color) {
+    if (!color || typeof color !== 'string') return false;
+    const c = color.trim().toLowerCase();
+    return /#10b981|#059669|#047857|#34d399|#6ee7b7|#a7f3d0|#3ecd73|#0e9e6e|#22c55e|#16a34a|#4ade80|#86efac|#14b8a6|#0d9488|#2dd4bf/.test(c)
+      || c.indexOf('emerald') !== -1
+      || c === 'green'
+      || c === 'limegreen';
+  }
+
+  function resolveBrandColor(_color) {
+    return '#173D4D';
+  }
+
   function applyConfig() {
     if (!chatbotConfig) return;
 
@@ -2052,72 +1720,86 @@
     if (!styleElement) {
       styleElement = document.createElement('style');
       styleElement.id = styleId;
-      document.head.appendChild(styleElement);
+      (shadowRoot || document.head).appendChild(styleElement);
     }
 
+    const brandColor = '#173D4D';
+    const headerColor = '#173D4D';
+    const radiusWindow = 6;
+    const radiusBtn = 6;
+    const textColor = appearance.textColor || appearance.messageBotText || '#1f2937';
+
     const css = `
-      #ics-chat-window {
-        font-family: ${appearance.fontFamily || "'Plus Jakarta Sans', 'Inter'"}, sans-serif !important;
+      #ics-widget, #ics-chat-window {
+        font-family: ${appearance.fontFamily || '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif'} !important;
       }
-      #ics-chat-window.open {
+      #ics-chat-window, #ics-chat-window.open {
         background: ${appearance.backgroundColor || '#ffffff'} !important;
-        border-radius: ${appearance.widgetRadius || 12}px !important;
-        box-shadow: 0 4px 20px rgba(0,0,0,${appearance.shadowIntensity || 0.15}) !important;
+        border-radius: ${radiusWindow}px !important;
+      }
+      #ics-button {
+        background: ${appearance.buttonStyle === 'outline' ? '#ffffff' : brandColor} !important;
+        color: ${appearance.buttonStyle === 'outline' ? brandColor : '#ffffff'} !important;
+        border: ${appearance.buttonStyle === 'outline' ? '1.5px solid ' + brandColor : 'none'} !important;
+        border-radius: ${radiusBtn}px !important;
       }
       #ics-header {
-        background: ${appearance.headerColor || chatbotConfig.primaryColor || '#436CF4'} !important;
+        background: ${headerColor} !important;
         color: ${appearance.headerTextColor || '#ffffff'} !important;
       }
-      .ics-message.user .ics-message-content {
-        background: ${appearance.messageUserBg || chatbotConfig.primaryColor || '#436CF4'} !important;
-        color: ${appearance.messageUserText || '#ffffff'} !important;
-        border-radius: ${appearance.messageRadius || 18}px ${appearance.messageRadius || 18}px 6px ${appearance.messageRadius || 18}px !important;
+      #ics-avatar, #ics-close, #ics-minimize, #ics-menu-btn, #ics-back-btn,
+      #ics-menu-dropdown, .ics-menu-item {
+        border-radius: 6px !important;
       }
-      .ics-message.bot .ics-message-content {
-        background: ${appearance.messageBotBg || '#ffffff'} !important;
-        color: ${appearance.messageBotText || '#1f2937'} !important;
-        border-radius: ${appearance.messageRadius || 18}px ${appearance.messageRadius || 18}px ${appearance.messageRadius || 18}px 6px !important;
-        border: 1px solid ${appearance.messageBotBorder || '#e5e7eb'} !important;
+      .ics-message-content,
+      .ics-message.user .ics-message-content,
+      .ics-message.bot .ics-message-content,
+      .ics-message.agent .ics-message-content {
+        background: transparent !important;
+        color: ${textColor} !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
       }
-        #ics-input-area {
-          background: transparent !important;
-          border-top: none !important;
-          padding-bottom: 16px !important;
-          display: block !important;
-          width: 100% !important;
-          box-sizing: border-box !important;
-        }
-        #ics-input-container {
-          background: ${appearance.inputBg || '#ffffff'} !important;
-          border: 1px solid ${appearance.inputBorder || '#e2e8f0'} !important;
-          width: 100% !important;
-          box-sizing: border-box !important;
-        }
+      .ics-message.bot .ics-message-avatar,
+      .ics-message.agent .ics-message-avatar,
+      .ics-typing .ics-message-avatar {
+        background: #173D4D !important;
+        color: #ffffff !important;
+        border-radius: 6px !important;
+      }
+      .ics-message.user .ics-message-avatar {
+        background: rgba(23, 61, 77, 0.12) !important;
+        color: #173D4D !important;
+        border-radius: 6px !important;
+      }
+      #ics-input-container, #ics-input, #ics-send-btn,
+      #ics-form input, #ics-form-submit, #ics-emoji-picker {
+        border-radius: 6px !important;
+      }
+      #ics-form input:focus {
+        border-color: #173D4D !important;
+      }
+      #ics-input-container {
+        background: ${appearance.inputBg || '#ffffff'} !important;
+        border: 1px solid ${appearance.inputBorder || '#E5E7EB'} !important;
+      }
       #ics-input {
-        background: white !important;
-        border-color: ${appearance.inputBorder || '#e5e7eb'} !important;
-        border-radius: ${appearance.buttonRadius || 12}px !important;
+        background: transparent !important;
         font-size: ${appearance.fontSize || 14}px !important;
         color: ${appearance.inputText || appearance.textColor || '#1f2937'} !important;
       }
-      #ics-send-btn {
-        background: ${appearance.buttonStyle === 'gradient'
-        ? `linear-gradient(135deg, ${appearance.primaryColor || chatbotConfig.primaryColor || '#436CF4'} 0%, ${appearance.secondaryColor || '#22D2EE'} 100%)`
-        : appearance.buttonStyle === 'solid'
-          ? (appearance.primaryColor || chatbotConfig.primaryColor || '#436CF4')
-          : 'transparent'
-      } !important;
-        border: ${appearance.buttonStyle === 'outline' ? `2px solid ${appearance.primaryColor || chatbotConfig.primaryColor || '#436CF4'}` : 'none'} !important;
+      #ics-send-btn, #ics-form-submit {
+        background: ${appearance.buttonStyle === 'outline' ? 'transparent' : brandColor} !important;
+        color: ${appearance.buttonStyle === 'outline' ? brandColor : '#ffffff'} !important;
+        border: ${appearance.buttonStyle === 'outline' ? '1.5px solid ' + brandColor : 'none'} !important;
       }
-      #ics-send-btn:hover:not(:disabled) {
-        background: ${appearance.buttonStyle === 'gradient'
-        ? `linear-gradient(135deg, ${appearance.primaryColor || chatbotConfig.primaryColor || '#436CF4'}dd 0%, ${appearance.secondaryColor || '#22D2EE'}dd 100%)`
-        : appearance.buttonStyle === 'solid'
-          ? `${appearance.primaryColor || chatbotConfig.primaryColor || '#436CF4'}dd`
-          : (appearance.primaryColor || chatbotConfig.primaryColor || '#436CF4')
-      } !important;
+      #ics-send-btn:hover:not(:disabled), #ics-form-submit:hover {
+        background: #122F3C !important;
+        filter: none;
       }
     `;
+
 
     styleElement.textContent = css;
 
@@ -2130,16 +1812,30 @@
       title.textContent = chatbotConfig.name;
     }
 
-    if (chatbotConfig.primaryColor) {
-      const color = chatbotConfig.primaryColor;
-      if (button) button.style.background = color;
-      if (header) header.style.background = color;
-      if (sendBtn) sendBtn.style.background = color;
+    const color = '#173D4D';
+    const formSubmit = getElement('ics-form-submit');
+    if (button) {
+      button.style.background = color;
+      button.style.borderRadius = '6px';
     }
+    if (header) header.style.background = color;
+    if (sendBtn) {
+      sendBtn.style.background = color;
+      sendBtn.style.borderRadius = '6px';
+    }
+    if (formSubmit) {
+      formSubmit.style.background = color;
+      formSubmit.style.borderRadius = '6px';
+    }
+    const formInputs = (shadowRoot || document).querySelectorAll('#ics-form input');
+    formInputs.forEach(function (input) {
+      input.style.borderRadius = '6px';
+    });
 
     // Apply position
     const position = appearance.position || chatbotConfig.position || 'bottom-right';
     const chatWindow = getElement('ics-chat-window');
+    if (chatWindow) chatWindow.style.borderRadius = '6px';
 
     if (button && chatWindow) {
       // Reset all positions
@@ -2155,29 +1851,28 @@
       // Apply position
       if (position === 'bottom-left') {
         button.style.right = 'auto';
-        button.style.left = '24px';
+        button.style.left = '20px';
         chatWindow.style.right = 'auto';
-        chatWindow.style.left = '24px';
+        chatWindow.style.left = '20px';
       } else if (position === 'top-right') {
         button.style.bottom = 'auto';
-        button.style.top = '24px';
+        button.style.top = '20px';
         chatWindow.style.bottom = 'auto';
-        chatWindow.style.top = '24px';
+        chatWindow.style.top = '20px';
       } else if (position === 'top-left') {
         button.style.bottom = 'auto';
-        button.style.top = '24px';
+        button.style.top = '20px';
         button.style.right = 'auto';
-        button.style.left = '24px';
+        button.style.left = '20px';
         chatWindow.style.bottom = 'auto';
-        chatWindow.style.top = '24px';
+        chatWindow.style.top = '20px';
         chatWindow.style.right = 'auto';
-        chatWindow.style.left = '24px';
+        chatWindow.style.left = '20px';
       } else {
-        // bottom-right (default)
-        button.style.right = '24px';
-        button.style.bottom = '24px';
-        chatWindow.style.right = '24px';
-        chatWindow.style.bottom = '24px';
+        button.style.right = '20px';
+        button.style.bottom = '20px';
+        chatWindow.style.right = '20px';
+        chatWindow.style.bottom = '20px';
       }
     }
 
@@ -2343,6 +2038,9 @@
     // Store user info
     userInfo = { name: name, email: email, subject: subject };
     localStorage.setItem('ics_user_info_' + chatbotId, JSON.stringify(userInfo));
+
+    conversationId = null;
+    localStorage.removeItem('ics_conversation_' + chatbotId);
 
     // Hide form and show chat directly
     const form = getElement('ics-user-form');
@@ -2594,7 +2292,7 @@
           }
 
           const msg = messages[index];
-          const sender = msg.sender === 'USER' ? 'user' : (msg.sender === 'AGENT' ? 'bot' : 'bot');
+          const sender = msg.sender === 'USER' ? 'user' : (msg.sender === 'AGENT' ? 'agent' : 'bot');
 
           let content = msg.content || '';
 
@@ -2603,9 +2301,9 @@
             const fullUrl = msg.fileUrl.startsWith('http')
               ? msg.fileUrl
               : apiUrl + msg.fileUrl;
-            addMessage(content, sender, fullUrl, msg.fileName, msg.fileType, msg.id);
+            addMessage(content, sender, fullUrl, msg.fileName, msg.fileType, msg.id, msg.createdAt);
           } else {
-            addMessage(content, sender, null, null, null, msg.id);
+            addMessage(content, sender, null, null, null, msg.id, msg.createdAt);
           }
 
           index++;
@@ -2624,7 +2322,7 @@
         // Show error message to user
         const messagesContainer = getElement('ics-messages');
         if (messagesContainer) {
-          messagesContainer.innerHTML = '<div class="ics-message bot"><div class="ics-message-content">An error occurred while loading messages. Please try again.</div></div>';
+          messagesContainer.innerHTML = '<div class="ics-message bot"><div class="ics-message-avatar">!</div><div class="ics-message-body"><div class="ics-message-meta"><span class="ics-message-author">System</span></div><div class="ics-message-content">An error occurred while loading messages. Please try again.</div></div></div>';
         }
       });
   }
@@ -2731,7 +2429,9 @@
               let sender = 'bot';
               if (msg.sender === 'USER') {
                 sender = 'user';
-              } else if (msg.sender === 'AGENT' || msg.sender === 'BOT') {
+              } else if (msg.sender === 'AGENT') {
+                sender = 'agent';
+              } else if (msg.sender === 'BOT') {
                 sender = 'bot';
               }
 
@@ -2747,7 +2447,8 @@
               if (messagesContainer) {
                 const lastMsg = messagesContainer.lastElementChild;
                 if (lastMsg) {
-                  const lastContent = lastMsg.textContent || '';
+                  const lastContentEl = lastMsg.querySelector('.ics-message-content');
+                  const lastContent = lastContentEl ? lastContentEl.textContent || '' : lastMsg.textContent || '';
                   // Normalize content for comparison (strip tags, whitespace)
                   const normMsgContent = (msg.content || '').replace(/\[\s*SHOW[-_]CART\s*\]/gi, '').trim();
                   const normLastContent = lastContent.trim();
@@ -2755,7 +2456,7 @@
                   // If content is very similar and last message has no ID or was added recently, skip
                   // This prevents the polling from adding a message that we just added optimistically via sendMessageToBackend
                   const isBotObj = msg.sender === 'AGENT' || msg.sender === 'BOT';
-                  const isBotLast = lastMsg.classList.contains('bot');
+                  const isBotLast = lastMsg.classList.contains('bot') || lastMsg.classList.contains('agent');
 
                   if (isBotObj && isBotLast && normMsgContent === normLastContent && !lastMsg.hasAttribute('data-message-id')) {
                     console.log('ICS Widget: Skipping duplicate polling message (optimistic match):', msg.id);
@@ -2774,9 +2475,9 @@
                 const fullUrl = msg.fileUrl.startsWith('http')
                   ? msg.fileUrl
                   : apiUrl + msg.fileUrl;
-                addMessage(content, sender, fullUrl, msg.fileName, msg.fileType, msg.id);
+                addMessage(content, sender, fullUrl, msg.fileName, msg.fileType, msg.id, msg.createdAt);
               } else {
-                addMessage(content, sender, null, null, null, msg.id);
+                addMessage(content, sender, null, null, null, msg.id, msg.createdAt);
               }
             });
 
@@ -3696,7 +3397,7 @@
       // Enable input for active conversations
       if (input) {
         input.disabled = false;
-        input.placeholder = 'Your message...';
+        input.placeholder = 'Write a message';
       }
       if (sendBtn) sendBtn.disabled = false;
       if (fileBtn) fileBtn.disabled = false;
@@ -3774,15 +3475,7 @@
 
     recentConversations.forEach(function (conv) {
       const convItem = document.createElement('div');
-      convItem.style.cssText = 'padding: 12px; background: white; border-radius: 12px; margin-bottom: 8px; cursor: pointer; transition: all 0.2s; border: 1px solid #e5e7eb;';
-      convItem.onmouseover = function () {
-        this.style.borderColor = '#436CF4';
-        this.style.boxShadow = '0 2px 8px rgba(45, 79, 214, 0.15)';
-      };
-      convItem.onmouseout = function () {
-        this.style.borderColor = '#e5e7eb';
-        this.style.boxShadow = 'none';
-      };
+      convItem.className = 'ics-conv-item';
       convItem.onclick = function () {
         selectConversation(conv.id);
       };
@@ -3796,12 +3489,12 @@
       }) : '';
 
       convItem.innerHTML = `
-        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 4px;">
-          <div style="font-weight: 600; font-size: 13px; color: #1f2937;">Conversation #${conv.id.substring(0, 8)}</div>
-          <div style="font-size: 11px; color: #9ca3af;">${date}</div>
+        <div class="ics-conv-item-top">
+          <div class="ics-conv-item-title">Conversation ${conv.id.substring(0, 8)}</div>
+          <div class="ics-conv-item-date">${date}</div>
         </div>
-        <div style="font-size: 12px; color: #6b7280; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${lastMessage}</div>
-        ${conv.status === 'CLOSED' ? '<div style="font-size: 11px; color: #ef4444; margin-top: 4px;">Closed</div>' : '<div style="font-size: 11px; color: #10b981; margin-top: 4px;">Active</div>'}
+        <div class="ics-conv-item-preview">${escapeHtml(lastMessage)}</div>
+        <div class="ics-conv-item-status ${conv.status === 'CLOSED' ? 'closed' : 'active'}">${conv.status === 'CLOSED' ? 'Closed' : 'Active'}</div>
       `;
 
       container.appendChild(convItem);
@@ -3810,29 +3503,25 @@
 
   // Start new conversation
   function startNewConversation() {
-    // Check if user info exists, if not show form
-    if (!userInfo) {
-      showUserForm();
-      return;
-    }
-
-    // Clear previous conversation
     conversationId = null;
-
-    // Stop any polling
+    localStorage.removeItem('ics_conversation_' + chatbotId);
     stopMessagePolling();
 
-    // Clear messages
     const messagesContainer = getElement('ics-messages');
     if (messagesContainer) {
       messagesContainer.innerHTML = '';
     }
 
-    // Show chat view first (empty)
-    showChatView();
+    const nameInput = getElement('ics-form-name');
+    const emailInput = getElement('ics-form-email');
+    const subjectInput = getElement('ics-form-subject');
+    if (userInfo) {
+      if (nameInput) nameInput.value = userInfo.name || '';
+      if (emailInput) emailInput.value = userInfo.email || '';
+      if (subjectInput) subjectInput.value = userInfo.subject || '';
+    }
 
-    // Then create new conversation (async)
-    createNewConversation();
+    showUserForm();
   }
 
   // Select a conversation
@@ -4302,18 +3991,18 @@
     }
 
     card.innerHTML = `
-      <div class="ics-product-image-wrapper" style="aspect-ratio: 4 / 5; width: 100%; overflow: hidden; background: #f9fafb; border-radius: 12px 12px 0 0;">
+      <div class="ics-product-image-wrapper" style="aspect-ratio: 4 / 5; width: 100%; overflow: hidden; background: #f9fafb; border-radius: 6px 6px 0 0;">
         <img src="${sanitizeUrl(productImage || fallbackImage)}" alt="${escapeHtml(decodedName)}" class="ics-product-image" onerror="this.src='${fallbackImage}'" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; display: block;">
       </div>
       <div class="ics-product-info" style="padding: 16px; background: #1A1A1A;">
         <h3 class="ics-product-title" style="font-size: 16px; font-weight: 600; color: #ffffff; margin: 0 0 6px 0; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(displayName)}</h3>
         ${productCategory ? `<div class="ics-product-category" style="font-size: 12px; color: #B0B0B0; margin: 0 0 12px 0; text-transform: lowercase;">${escapeHtml(productCategory)}</div>` : '<div style="margin-bottom: 12px;"></div>'}
         <div style="margin-bottom: 8px;">
-          <div class="ics-product-price" style="font-size: 24px; font-weight: 700; color: #10b981; line-height: 1.2; margin: 0 0 4px 0;">${escapeHtml(decodedPrice)}</div>
+          <div class="ics-product-price" style="font-size: 24px; font-weight: 700; color: #173D4D; line-height: 1.2; margin: 0 0 4px 0;">${escapeHtml(decodedPrice)}</div>
           <div class="ics-product-stock" style="font-size: 12px; color: ${isInStock ? '#6ECF80' : '#ef4444'}; margin: 0;">${escapeHtml(stockDisplay)}</div>
         </div>
         <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px;">
-          <button class="ics-product-button" onclick="window.open('${sanitizeUrl(productLink)}', '_blank')" aria-label="View Product" style="width: 100%; background: transparent; color: #e5e7eb; border: 1.5px solid #4b5563; padding: 12px 16px; border-radius: 12px; font-weight: 500; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; height: 44px;" onmouseover="this.style.background='rgba(255,255,255,0.1)'; this.style.borderColor='#6b7280'" onmouseout="this.style.background='transparent'; this.style.borderColor='#4b5563'">
+          <button class="ics-product-button" onclick="window.open('${sanitizeUrl(productLink)}', '_blank')" aria-label="View Product" style="width: 100%; background: transparent; color: #e5e7eb; border: 1.5px solid #4b5563; padding: 12px 16px; border-radius: 6px; font-weight: 500; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; height: 44px;" onmouseover="this.style.background='rgba(255,255,255,0.1)'; this.style.borderColor='#6b7280'" onmouseout="this.style.background='transparent'; this.style.borderColor='#4b5563'">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px;">
               <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>
             </svg>
@@ -4715,8 +4404,8 @@
 
     // Status color mapping
     const statusColors = {
-      'Processing': '#436CF4',
-      'Completed': '#10b981',
+      'Processing': '#173D4D',
+      'Completed': '#173D4D',
       'Pending Payment': '#f59e0b',
       'On Hold': '#f59e0b',
       'Cancelled': '#ef4444',
@@ -4842,7 +4531,7 @@
     console.log('ICS Widget: itemsHtml preview:', itemsHtml.substring(0, 200));
 
     card.innerHTML = `
-      <div class="ics-order-header" style="background: linear-gradient(135deg, ${statusColor} 0%, ${statusColor}dd 100%);">
+      <div class="ics-order-header" style="background: ${statusColor};">
         <div class="ics-order-number">Order #${escapeHtml(orderNumber)}</div>
         <div class="ics-order-status">${escapeHtml(orderStatus)}</div>
       </div>
@@ -4862,7 +4551,7 @@
         ${orderTotal ? `
         <div class="ics-order-info-row">
           <span class="ics-order-info-label">💰 Total Amount</span>
-          <span class="ics-order-info-value" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 18px; font-weight: 900;">${escapeHtml(orderTotal)}</span>
+          <span class="ics-order-info-value" style="color: #059669; font-size: 18px; font-weight: 900;">${escapeHtml(orderTotal)}</span>
         </div>
         ` : ''}
         ${orderDelivery ? `
@@ -4888,8 +4577,80 @@
     return card;
   }
 
+  function messageInitials(name) {
+    const trimmed = String(name || '?').trim();
+    const parts = trimmed.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return (trimmed[0] || '?').toUpperCase();
+  }
+
+  function formatMessageTime(value) {
+    const date = value ? new Date(value) : new Date();
+    if (isNaN(date.getTime())) {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function getMessageAuthor(sender) {
+    if (sender === 'user') {
+      return (userInfo && userInfo.name) ? userInfo.name : 'You';
+    }
+    if (sender === 'agent') {
+      return 'Human Agent';
+    }
+    return (chatbotConfig && chatbotConfig.name) ? chatbotConfig.name : 'AI Assistant';
+  }
+
+  function lastThreadMessage(container) {
+    let last = container.lastElementChild;
+    while (last && (
+      last.id === 'ics-typing-indicator' ||
+      last.id === 'ics-quick-replies' ||
+      last.classList.contains('ics-error') ||
+      last.classList.contains('ics-typing')
+    )) {
+      last = last.previousElementSibling;
+    }
+    return last;
+  }
+
+  function attachSlackShell(messageDiv, sender, contentDiv, messagesContainer, createdAt) {
+    const last = lastThreadMessage(messagesContainer);
+    if (last && last.classList.contains('ics-message') && last.classList.contains(sender) && !last.classList.contains('ics-typing')) {
+      messageDiv.classList.add('ics-message-compact');
+    }
+
+    const author = getMessageAuthor(sender);
+    const avatar = document.createElement('div');
+    avatar.className = 'ics-message-avatar';
+    avatar.textContent = messageInitials(author);
+
+    const body = document.createElement('div');
+    body.className = 'ics-message-body';
+
+    const meta = document.createElement('div');
+    meta.className = 'ics-message-meta';
+
+    const authorEl = document.createElement('span');
+    authorEl.className = 'ics-message-author';
+    authorEl.textContent = author;
+
+    const timeEl = document.createElement('span');
+    timeEl.className = 'ics-message-time';
+    timeEl.textContent = formatMessageTime(createdAt);
+
+    meta.appendChild(authorEl);
+    meta.appendChild(timeEl);
+    body.appendChild(meta);
+    body.appendChild(contentDiv);
+
+    messageDiv.appendChild(avatar);
+    messageDiv.appendChild(body);
+  }
+
   // Add message with structured data (products/orders from JSON, not parsed from markdown)
-  function addMessageWithStructuredData(text, sender, fileUrl, fileName, fileType, messageId, products, orders) {
+  function addMessageWithStructuredData(text, sender, fileUrl, fileName, fileType, messageId, products, orders, createdAt) {
     const messagesContainer = getElement('ics-messages');
     if (!messagesContainer) return;
 
@@ -5011,12 +4772,7 @@
       }
     }
 
-    // Apply custom color for user messages
-    if (sender === 'user' && chatbotConfig && chatbotConfig.primaryColor) {
-      contentDiv.style.background = chatbotConfig.primaryColor;
-    }
-
-    messageDiv.appendChild(contentDiv);
+    attachSlackShell(messageDiv, sender, contentDiv, messagesContainer, createdAt);
     messagesContainer.appendChild(messageDiv);
 
     // Scroll to bottom
@@ -5024,7 +4780,7 @@
   }
 
   // Add message to UI
-  function addMessage(text, sender, fileUrl, fileName, fileType, messageId) {
+  function addMessage(text, sender, fileUrl, fileName, fileType, messageId, createdAt) {
     const messagesContainer = getElement('ics-messages');
     if (!messagesContainer) return null;
 
@@ -5172,12 +4928,7 @@
       }
     }
 
-    // Apply custom color for user messages
-    if (sender === 'user' && chatbotConfig && chatbotConfig.primaryColor) {
-      contentDiv.style.background = chatbotConfig.primaryColor;
-    }
-
-    messageDiv.appendChild(contentDiv);
+    attachSlackShell(messageDiv, sender, contentDiv, messagesContainer, createdAt);
     messagesContainer.appendChild(messageDiv);
 
     // Add quick replies if this is a bot message and ecommerce quick replies are enabled
@@ -5269,10 +5020,15 @@
     const messagesContainer = getElement('ics-messages');
     if (!messagesContainer) return;
 
+    const botName = getMessageAuthor('bot');
     const typingDiv = document.createElement('div');
     typingDiv.className = 'ics-typing active';
     typingDiv.id = 'ics-typing-indicator';
-    typingDiv.innerHTML = '<div class="ics-typing-dots"><div class="ics-typing-dot"></div><div class="ics-typing-dot"></div><div class="ics-typing-dot"></div></div>';
+    typingDiv.innerHTML = '<div class="ics-message-avatar">' + escapeHtml(messageInitials(botName)) + '</div>' +
+      '<div class="ics-message-body">' +
+        '<div class="ics-message-meta"><span class="ics-message-author">' + escapeHtml(botName) + '</span></div>' +
+        '<div class="ics-typing-dots"><div class="ics-typing-dot"></div><div class="ics-typing-dot"></div><div class="ics-typing-dot"></div></div>' +
+      '</div>';
     messagesContainer.appendChild(typingDiv);
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
   }

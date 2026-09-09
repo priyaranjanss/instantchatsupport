@@ -19,6 +19,7 @@ import {
     Headphones,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { SlackMessageThread, SlackChatMessage } from "@/components/chat/slack-message-thread";
 
 interface Message {
     id: string;
@@ -248,38 +249,21 @@ export default function TicketDetailPage() {
                         <CardTitle className="text-lg">Conversation</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="space-y-4 mb-6 max-h-[500px] overflow-y-auto">
-                            {ticket.messages.length === 0 ? (
-                                <p className="text-center text-muted-foreground py-8">
-                                    No messages yet. Start the conversation below.
-                                </p>
-                            ) : (
-                                ticket.messages.map((message) => (
-                                    <div
-                                        key={message.id}
-                                        className={`flex gap-3 ${message.isSupport ? "flex-row" : "flex-row-reverse"}`}
-                                    >
-                                        <Avatar className={message.isSupport ? "bg-primary" : "bg-gray-500"}>
-                                            <AvatarFallback className="text-white">
-                                                {message.isSupport ? <Headphones className="h-4 w-4" /> : <UserIcon className="h-4 w-4" />}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <div className={`flex-1 ${message.isSupport ? "" : "flex flex-col items-end"}`}>
-                                            <div
-                                                className={`rounded-lg px-4 py-3 max-w-[80%] ${message.isSupport
-                                                        ? "bg-gray-100 text-gray-900"
-                                                        : "bg-primary text-primary-foreground"
-                                                    }`}
-                                            >
-                                                <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                                            </div>
-                                            <p className="text-xs text-muted-foreground mt-1">
-                                                {formatDistanceToNow(new Date(message.createdAt), { addSuffix: true })}
-                                            </p>
-                                        </div>
-                                    </div>
-                                ))
-                            )}
+                        <div className="mb-6 max-h-[500px] overflow-y-auto border border-border rounded-sm">
+                            <SlackMessageThread
+                                messages={ticket.messages.map((message): SlackChatMessage => ({
+                                    id: message.id,
+                                    content: message.content,
+                                    createdAt: message.createdAt,
+                                    role: message.isSupport ? "support" : "customer",
+                                    author: message.isSupport ? "Support" : "You",
+                                }))}
+                                empty={
+                                    <p className="text-center text-muted-foreground py-8 text-xs">
+                                        No messages yet. Start the conversation below.
+                                    </p>
+                                }
+                            />
                             <div ref={messagesEndRef} />
                         </div>
 

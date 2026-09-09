@@ -4,7 +4,7 @@ import { requireAuth } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
 import { handleOptionsWithChatbot, handleCorsWithChatbot } from "@/lib/cors";
 import { mergeDomains } from "@/lib/utils";
-import { DEFAULT_CHATBOT_APPEARANCE, DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib/chatbot-defaults";
+import { CHAT_ACCENT_COLOR, DEFAULT_CHATBOT_APPEARANCE, DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib/chatbot-defaults";
 
 const DASHBOARD_FIELDS = [
   "id", "name", "websiteUrl", "welcomeMessage", "aiEnabled",
@@ -96,7 +96,7 @@ export async function GET(
     const widgetConfig = {
       ...pick(chatbot, WIDGET_FIELDS),
       // Appearance is defined in code only — always use these defaults
-      primaryColor: DEFAULT_CHATBOT_PRIMARY_COLOR,
+      primaryColor: CHAT_ACCENT_COLOR,
       position: DEFAULT_CHATBOT_APPEARANCE.position,
       appearanceSettings: DEFAULT_CHATBOT_APPEARANCE,
     };

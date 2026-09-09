@@ -8,15 +8,11 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Code, Save, ArrowLeft, Download, Package, Globe, Sparkles } from "lucide-react";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  CardFooter,
-} from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { Code, Save, Download, Package, Globe, Copy, Check, Bot, Zap, ExternalLink } from "lucide-react";
+import { PremiumProtection } from "@/components/route-protection";
+import { DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib/chatbot-defaults";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 export default function IntegrationsDetailPage() {
   const params = useParams();
@@ -26,6 +22,7 @@ export default function IntegrationsDetailPage() {
   const [chatbot, setChatbot] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [appBaseUrl, setAppBaseUrl] = useState<string>("");
   const [widgetTab, setWidgetTab] = useState<string>("html");
 
@@ -101,6 +98,12 @@ export default function IntegrationsDetailPage() {
     }
   };
 
+  const handleCopyCode = () => {
+    navigator.clipboard.writeText(widgetCode);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   const baseUrl = appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const widgetCode = `<script>
   (function() {
@@ -113,14 +116,11 @@ export default function IntegrationsDetailPage() {
 
   if (loading) {
     return (
-      <DashboardLayout>
-        <div className="flex items-center justify-center py-20">
-          <div className="text-center space-y-3">
-            <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-muted-foreground">Loading...</p>
-          </div>
-        </div>
-      </DashboardLayout>
+      <PremiumProtection>
+        <DashboardLayout>
+          <LoadingSpinner icon={Package} label="Loading Integration Suite..." />
+        </DashboardLayout>
+      </PremiumProtection>
     );
   }
 
@@ -128,225 +128,215 @@ export default function IntegrationsDetailPage() {
     return null;
   }
 
+  const botColor = chatbot?.primaryColor || DEFAULT_CHATBOT_PRIMARY_COLOR;
+
   return (
-    <DashboardLayout
-      title={`Integrations: ${chatbot?.name || ""}`}
-      description="Manage widget and store integrations"
-    >
-      <div className="space-y-5">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => router.push("/dashboard/integrations")}
-          className="-ml-2"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Integrations
-        </Button>
+    <PremiumProtection>
+      <DashboardLayout
+        title={`Integrations: ${chatbot?.name || ""}`}
+        description="Configure website embed script, WordPress plugin, and API store connectors"
+      >
+        <div className="space-y-4">
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Store Connector */}
-          <section>
-            <Card className="h-full transition-shadow hover:shadow-md">
-              <CardHeader className="border-b border-gray-100">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-blue/10 text-brand-blue">
-                    <Package className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <CardTitle>Store Connector</CardTitle>
-                    <CardDescription>Connect your store&apos;s REST API for catalog or order lookups</CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-5 pt-5">
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="storeConnectorEnabled"
-                    checked={!!chatbot.storeConnectorEnabled}
-                    onChange={(e) =>
-                      setChatbot((prev: any) => ({
-                        ...prev,
-                        storeConnectorEnabled: e.target.checked,
-                      }))
-                    }
-                    className="h-4 w-4 rounded border-gray-300"
-                  />
-                  <Label htmlFor="storeConnectorEnabled" className="font-semibold cursor-pointer">
-                    Enable store connector
-                  </Label>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  When enabled, the chatbot can call your store&apos;s REST API for catalog or order lookups.
-                  Leave this off if you only use the knowledge base.
-                </p>
 
-                {chatbot.storeConnectorEnabled && (
-                  <>
-                    <div className="space-y-2">
-                      <Label htmlFor="storeBaseUrl">Store base URL</Label>
-                      <Input
-                        id="storeBaseUrl"
-                        type="url"
-                        placeholder="https://your-store.example.com"
-                        value={chatbot.storeBaseUrl || ""}
-                        onChange={(e) =>
-                          setChatbot({ ...chatbot, storeBaseUrl: e.target.value })
-                        }
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="storeApiUsername">API username</Label>
-                      <Input
-                        id="storeApiUsername"
-                        type="text"
-                        placeholder="api-user"
-                        value={chatbot.storeApiUsername || ""}
-                        onChange={(e) =>
-                          setChatbot({ ...chatbot, storeApiUsername: e.target.value })
-                        }
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="storeApiPassword">API password / token</Label>
-                      <PasswordInput
-                        id="storeApiPassword"
-                        placeholder="••••••••"
-                        value={chatbot.storeApiPassword || ""}
-                        onChange={(e) =>
-                          setChatbot({ ...chatbot, storeApiPassword: e.target.value })
-                        }
-                      />
-                    </div>
-                  </>
-                )}
-              </CardContent>
-              <CardFooter className="justify-end border-t border-gray-100 pt-4">
-                <Button onClick={handleSave} disabled={saving}>
-                  <Save className="mr-2 h-4 w-4" />
-                  {saving ? "Saving..." : "Save Store Settings"}
-                </Button>
-              </CardFooter>
-            </Card>
-          </section>
-
-          {/* Widget Embed */}
-          <section>
-            <Card className="h-full transition-shadow hover:shadow-md">
-              <CardHeader className="border-b border-gray-100">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-violet/10 text-brand-violet">
+          {/* Main Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* CARD 1: WIDGET EMBED & WORDPRESS */}
+            <div className="rounded-xl border border-border bg-card p-5 shadow-xs flex flex-col justify-between space-y-4">
+              <div>
+                <div className="flex items-center gap-3 pb-4 border-b border-border">
+                  <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
                     <Globe className="h-5 w-5" />
                   </div>
                   <div>
-                    <CardTitle>Widget Embed</CardTitle>
-                    <CardDescription>Embed the chatbot widget on your website</CardDescription>
+                    <h3 className="font-bold text-base text-foreground">Website Widget Embed</h3>
+                    <p className="text-xs text-muted-foreground">Add chatbot to HTML, WordPress, Shopify, or Webflow</p>
                   </div>
                 </div>
-              </CardHeader>
-              <CardContent className="space-y-5 pt-5">
-                <p className="text-sm text-muted-foreground">
-                  The base URL in the code below is automatically set from Admin → Settings → Contact. You can change it there if needed.
-                </p>
-                <Tabs defaultValue="html" onValueChange={setWidgetTab} className="w-full">
-                  <TabsList className="w-full p-0">
-                    <TabsTrigger value="html" className="flex-1">HTML Integration</TabsTrigger>
-                    <TabsTrigger value="wordpress" className="flex-1">WordPress Plugin</TabsTrigger>
-                  </TabsList>
 
-                  <TabsContent value="html" className="space-y-4 pt-4">
-                    <div className="relative">
-                      <pre className="bg-muted p-4 rounded-md overflow-x-auto">
-                        <code>{widgetCode}</code>
-                      </pre>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="absolute top-2 right-2"
-                        onClick={() => {
-                          navigator.clipboard.writeText(widgetCode);
-                          alert("Code copied!");
-                        }}
-                      >
-                        <Code className="mr-2 h-4 w-4" />
-                        Copy
-                      </Button>
-                    </div>
-                    <div className="space-y-2">
-                      <h4 className="font-semibold text-sm">Installation Steps:</h4>
-                      <ol className="list-decimal list-inside space-y-1 text-sm text-muted-foreground">
-                        <li>Copy the code above</li>
-                        <li>Open your website&apos;s HTML file</li>
-                        <li>Paste the code just before the {"</body>"} tag</li>
-                        <li>Save the file and refresh the page</li>
-                      </ol>
-                    </div>
-                  </TabsContent>
+                <div className="pt-4">
+                  <Tabs defaultValue="html" onValueChange={setWidgetTab} className="w-full">
+                    <TabsList className="w-full grid grid-cols-2 bg-muted p-1 rounded-lg">
+                      <TabsTrigger value="html" className="text-xs font-bold py-1.5 data-[state=active]:bg-card shadow-2xs">
+                        HTML / JS Script
+                      </TabsTrigger>
+                      <TabsTrigger value="wordpress" className="text-xs font-bold py-1.5 data-[state=active]:bg-card shadow-2xs">
+                        WordPress Plugin
+                      </TabsTrigger>
+                    </TabsList>
 
-                  <TabsContent value="wordpress" className="space-y-4 pt-4">
-                    <div className="p-4 bg-muted rounded-lg space-y-3">
-                      <p className="text-sm text-muted-foreground">
-                        The WordPress plugin automatically includes your Chatbot ID and Base URL. Just install and activate!
-                      </p>
-                      <Button
-                        onClick={async () => {
-                          try {
-                            const token = localStorage.getItem("token");
-                            const response = await fetch(`/api/chatbots/${chatbotId}/wordpress-plugin`, {
-                              headers: {
-                                Authorization: `Bearer ${token}`,
-                              },
-                            });
+                    <TabsContent value="html" className="space-y-4 pt-4">
+                      <div className="relative">
+                        <pre className="bg-muted/80 p-4 rounded-xl text-xs font-mono border border-border overflow-x-auto text-foreground leading-relaxed">
+                          <code>{widgetCode}</code>
+                        </pre>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="absolute top-2.5 right-2.5 h-8 text-xs font-bold bg-card border-border shadow-xs"
+                          onClick={handleCopyCode}
+                        >
+                          {copied ? (
+                            <>
+                              <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-500" /> Copied!
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="mr-1.5 h-3.5 w-3.5 text-primary" /> Copy Code
+                            </>
+                          )}
+                        </Button>
+                      </div>
 
-                            if (!response.ok) {
-                              throw new Error("Failed to download plugin");
+                      <div className="space-y-2 p-3.5 rounded-lg bg-muted/30 border border-border text-xs">
+                        <h4 className="font-bold text-foreground">Installation Steps:</h4>
+                        <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
+                          <li>Click "Copy Code" above.</li>
+                          <li>Open your website's main HTML file or layout header.</li>
+                          <li>Paste the snippet just before the closing <code className="text-primary font-mono">&lt;/body&gt;</code> tag.</li>
+                          <li>Save and publish your website.</li>
+                        </ol>
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="wordpress" className="space-y-4 pt-4">
+                      <div className="p-4 bg-muted/40 rounded-xl border border-border space-y-3">
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          Download the pre-configured WordPress plugin ZIP package with your Chatbot ID pre-filled.
+                        </p>
+                        <Button
+                          onClick={async () => {
+                            try {
+                              const token = localStorage.getItem("token");
+                              const response = await fetch(`/api/chatbots/${chatbotId}/wordpress-plugin`, {
+                                headers: { Authorization: `Bearer ${token}` },
+                              });
+
+                              if (!response.ok) throw new Error("Failed to download plugin");
+
+                              const blob = await response.blob();
+                              const url = window.URL.createObjectURL(blob);
+                              const a = document.createElement("a");
+                              a.href = url;
+                              a.download = `ics-widget-${chatbotId}.zip`;
+                              document.body.appendChild(a);
+                              a.click();
+                              window.URL.revokeObjectURL(url);
+                              document.body.removeChild(a);
+                            } catch (error) {
+                              console.error("Download error:", error);
+                              alert("Failed to download plugin");
                             }
+                          }}
+                          className="w-full bg-primary hover:bg-primary/90 text-xs font-bold h-9"
+                        >
+                          <Download className="mr-1.5 h-4 w-4" /> Download WordPress Plugin ZIP
+                        </Button>
+                      </div>
 
-                            const blob = await response.blob();
-                            const url = window.URL.createObjectURL(blob);
-                            const a = document.createElement("a");
-                            a.href = url;
-                            a.download = `ics-widget-${chatbotId}.zip`;
-                            document.body.appendChild(a);
-                            a.click();
-                            window.URL.revokeObjectURL(url);
-                            document.body.removeChild(a);
-                          } catch (error) {
-                            console.error("Download error:", error);
-                            alert("Failed to download plugin. Please try again.");
-                          }
-                        }}
-                        className="w-full"
-                      >
-                        <Download className="mr-2 h-4 w-4" />
-                        Download WordPress Plugin
-                      </Button>
+                      <div className="space-y-2 p-3.5 rounded-lg bg-muted/30 border border-border text-xs">
+                        <h4 className="font-bold text-foreground">WordPress Setup Steps:</h4>
+                        <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
+                          <li>Download the plugin ZIP file above.</li>
+                          <li>Go to WordPress Admin → Plugins → Add New.</li>
+                          <li>Click "Upload Plugin" and select the ZIP file.</li>
+                          <li>Click "Activate Plugin" to complete setup.</li>
+                        </ol>
+                      </div>
+                    </TabsContent>
+                  </Tabs>
+                </div>
+              </div>
+            </div>
+
+            {/* CARD 2: STORE API CONNECTOR */}
+            <div className="rounded-xl border border-border bg-card p-5 shadow-xs flex flex-col justify-between space-y-4">
+              <div>
+                <div className="flex items-center gap-3 pb-4 border-b border-border">
+                  <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
+                    <Package className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-base text-foreground">E-Commerce & REST API Connector</h3>
+                    <p className="text-xs text-muted-foreground">Connect catalog & order lookup APIs</p>
+                  </div>
+                </div>
+
+                <div className="pt-4 space-y-4">
+                  <div className="flex items-center justify-between p-3.5 rounded-xl border border-border bg-muted/40">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="storeConnectorEnabled" className="cursor-pointer text-xs font-bold text-foreground">
+                        Enable REST Store API Integration
+                      </Label>
+                      <p className="text-[11px] text-muted-foreground">Allow chatbot to query store API for orders and catalog search</p>
                     </div>
-                    <div className="space-y-2">
-                      <h4 className="font-semibold text-sm">Installation Steps:</h4>
-                      <ol className="list-decimal list-inside space-y-1 text-sm text-muted-foreground">
-                        <li>Download the plugin ZIP file above</li>
-                        <li>Go to WordPress Admin → Plugins → Add New</li>
-                        <li>Click "Upload Plugin" and select the downloaded ZIP file</li>
-                        <li>Click "Install Now" and then "Activate Plugin"</li>
-                        <li>Go to Settings → {process.env.NEXT_PUBLIC_NAVBAR_NAME || "ICS"} and verify your Chatbot ID is pre-filled</li>
-                        <li>Enable the widget and save settings</li>
-                      </ol>
+                    <Switch
+                      id="storeConnectorEnabled"
+                      checked={!!chatbot.storeConnectorEnabled}
+                      onCheckedChange={(checked) =>
+                        setChatbot((prev: any) => ({
+                          ...prev,
+                          storeConnectorEnabled: checked,
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    When enabled, the chatbot queries your store API for live order tracking, catalog searches, and stock availability.
+                  </p>
+
+                  {chatbot.storeConnectorEnabled && (
+                    <div className="space-y-3 pt-2">
+                      <div>
+                        <Label htmlFor="storeBaseUrl" className="text-xs font-bold mb-1 block">Store Base URL</Label>
+                        <Input
+                          id="storeBaseUrl"
+                          type="url"
+                          placeholder="https://your-store.example.com"
+                          value={chatbot.storeBaseUrl || ""}
+                          onChange={(e) => setChatbot({ ...chatbot, storeBaseUrl: e.target.value })}
+                          className="text-xs"
+                        />
+                      </div>
+
+                      <div>
+                        <Label htmlFor="storeApiUsername" className="text-xs font-bold mb-1 block">API Username</Label>
+                        <Input
+                          id="storeApiUsername"
+                          type="text"
+                          placeholder="api-user"
+                          value={chatbot.storeApiUsername || ""}
+                          onChange={(e) => setChatbot({ ...chatbot, storeApiUsername: e.target.value })}
+                          className="text-xs"
+                        />
+                      </div>
+
+                      <div>
+                        <Label htmlFor="storeApiPassword" className="text-xs font-bold mb-1 block">API Password / Key Token</Label>
+                        <PasswordInput
+                          id="storeApiPassword"
+                          placeholder="••••••••"
+                          value={chatbot.storeApiPassword || ""}
+                          onChange={(e) => setChatbot({ ...chatbot, storeApiPassword: e.target.value })}
+                          className="text-xs"
+                        />
+                      </div>
                     </div>
-                  </TabsContent>
-                </Tabs>
-              </CardContent>
-              <CardFooter className="justify-end border-t border-gray-100 pt-4">
-                <Button variant="ghost" onClick={handleSave} disabled={saving}>
-                  <Save className="mr-2 h-4 w-4" />
-                  {saving ? "Saving..." : "Save Settings"}
+                  )}
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-border flex justify-end">
+                <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-primary/90 text-xs font-bold h-9">
+                  <Save className="mr-1.5 h-4 w-4" />
+                  {saving ? "Saving..." : "Save Store Integration"}
                 </Button>
-              </CardFooter>
-            </Card>
-          </section>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
-    </DashboardLayout>
+      </DashboardLayout>
+    </PremiumProtection>
   );
 }

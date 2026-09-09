@@ -16,6 +16,7 @@ import {
   Menu,
   ChevronDown,
   Shield,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -170,8 +171,11 @@ export default function SuperAdminLayout({
 
   if (loading || !user) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#f4f7fb]">
-        <div className="h-9 w-9 animate-spin rounded-full border-2 border-brand-blue border-t-transparent" />
+      <div className="flex h-screen w-full flex-col items-center justify-center bg-[#f4f7fb] p-4">
+        <Loader2 className="h-8 w-8 animate-spin text-brand-blue mb-3" />
+        <p className="text-xs font-semibold text-gray-500 tracking-widest uppercase animate-pulse">
+          Loading Administration...
+        </p>
       </div>
     );
   }

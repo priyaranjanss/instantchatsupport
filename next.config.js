@@ -40,6 +40,7 @@ const nextConfig = {
         headers: [
           { key: 'Access-Control-Allow-Methods', value: 'GET, OPTIONS' },
           { key: 'Access-Control-Allow-Headers', value: 'Content-Type' },
+          { key: 'Cache-Control', value: 'no-cache, must-revalidate' },
         ],
       },
       // API routes CORS headers removed - dynamic check will be used
