@@ -183,6 +183,13 @@ export default function SuperAdminLayout({
         {/* Brand row */}
         <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4 bg-surface-deep text-white rounded-none">
           <Link href="/super-admin" className="flex min-w-0 items-center gap-2.5">
+            <Image
+              src="/icon.svg"
+              alt={siteName}
+              width={28}
+              height={28}
+              className="h-7 w-7 object-contain rounded-md shrink-0"
+            />
             <span className="truncate text-sm font-bold tracking-tight text-white">
               {siteName}
             </span>

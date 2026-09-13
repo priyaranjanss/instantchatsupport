@@ -259,7 +259,7 @@ export default function LandingFeaturesSection({
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8 lg:gap-x-6 lg:gap-y-10">
             {landingFeatures.map((feature) => (
               <div key={feature.id} className="min-w-0 flex flex-col">
-                <div className="relative mb-3 aspect-[5/3] w-full overflow-hidden rounded-xl bg-gray-50 border border-gray-100">
+                <div className="relative mb-3 aspect-[5/3] w-full overflow-hidden rounded-xl bg-gray-50/80 border border-gray-200/80 card-floating">
                   <FeatureVisual type={feature.visual} />
                 </div>
                 <h3 className="landing-h3 text-gray-900 mb-0.5">

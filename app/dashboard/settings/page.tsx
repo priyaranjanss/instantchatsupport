@@ -51,7 +51,7 @@ function SettingsContent() {
   const searchParams = useSearchParams();
   const { settings: siteSettings } = useSiteSettings();
 
-  const [activeTab, setActiveTab] = useState<"billing" | "profile" | "security">("billing");
+  const [activeTab, setActiveTab] = useState<"billing" | "profile">("billing");
   const [subscription, setSubscription] = useState<any>({
     plan: "FREE",
     status: "TRIALING",
@@ -61,11 +61,20 @@ function SettingsContent() {
     name: "",
     email: "",
   });
+  const [initialUser, setInitialUser] = useState<any>({
+    name: "",
+    email: "",
+  });
 
   const [loading, setLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<string>("STARTER");
   const [savingProfile, setSavingProfile] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [updatingPassword, setUpdatingPassword] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   const trialDays = siteSettings.trialDays ?? 14;
   const trialEnabled = siteSettings.trialEnabled ?? true;
@@ -84,15 +93,31 @@ function SettingsContent() {
   }, [searchParams, router]);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (token) {
+    const fetchUserProfile = async () => {
       try {
-        const payload = JSON.parse(atob(token.split(".")[1]));
-        setUser({ name: payload.name || "", email: payload.email || "" });
+        const token = localStorage.getItem("token");
+        if (token) {
+          const res = await fetch("/api/user/profile", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const fetchedUser = { name: data.name || "", email: data.email || "" };
+            setUser(fetchedUser);
+            setInitialUser(fetchedUser);
+          } else {
+            const payload = JSON.parse(atob(token.split(".")[1]));
+            const fetchedUser = { name: payload.name || "", email: payload.email || "" };
+            setUser(fetchedUser);
+            setInitialUser(fetchedUser);
+          }
+        }
       } catch (error) {
-        console.error("Token parse error:", error);
+        console.error("Error fetching user profile:", error);
       }
-    }
+    };
+
+    fetchUserProfile();
     fetchSubscription();
   }, []);
 
@@ -169,13 +194,103 @@ function SettingsContent() {
       }
 
       if (data.token) localStorage.setItem("token", data.token);
-      setUser({ name: data.name || "", email: data.email || "" });
-      alert("Profile saved successfully!");
+      const updatedUser = { name: data.name || user.name, email: data.email || user.email };
+      setUser(updatedUser);
+      setInitialUser(updatedUser);
+      window.dispatchEvent(new Event("user-profile-updated"));
+      alert(data.message || "Profile saved successfully!");
     } catch (error) {
       console.error("Error saving profile:", error);
       alert("Error saving profile. Please try again.");
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  const hasProfileChanges =
+    (user.name || "").trim() !== (initialUser.name || "").trim() ||
+    (user.email || "").trim().toLowerCase() !== (initialUser.email || "").trim().toLowerCase();
+
+  const hasPasswordChanges =
+    Boolean(currentPassword) &&
+    Boolean(newPassword) &&
+    Boolean(confirmPassword) &&
+    newPassword.length >= 8 &&
+    newPassword === confirmPassword;
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      alert("Please fill in all password fields.");
+      return;
+    }
+    if (newPassword.length < 8) {
+      alert("New password must be at least 8 characters long.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      alert("New password and confirm password do not match.");
+      return;
+    }
+
+    setUpdatingPassword(true);
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch("/api/user/profile", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "Failed to update password");
+        return;
+      }
+
+      alert("Password updated successfully!");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (error) {
+      console.error("Error updating password:", error);
+      alert("Error updating password. Please try again.");
+    } finally {
+      setUpdatingPassword(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!confirm("Are you sure you want to delete your account? All your chatbots, leads, and stored data will be permanently erased. This action cannot be undone.")) {
+      return;
+    }
+
+    setDeletingAccount(true);
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch("/api/user/profile", {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (res.ok) {
+        alert("Your account has been permanently deleted.");
+        localStorage.removeItem("token");
+        router.push("/login");
+      } else {
+        const data = await res.json();
+        throw new Error(data.error || "Failed to delete account");
+      }
+    } catch (error: any) {
+      console.error("Delete account error:", error);
+      alert(error.message || "Failed to delete account. Please try again.");
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
@@ -215,29 +330,30 @@ function SettingsContent() {
       >
         <div className="space-y-6">
           {/* Top Segmented Navigation Tabs */}
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-muted/50 border border-border/50 w-full sm:w-auto sm:inline-flex">
-            {[
-              { id: "billing", label: "Billing & Plans", icon: Crown },
-              { id: "profile", label: "Profile & Account", icon: User },
-              { id: "security", label: "Security & Password", icon: Lock },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
-                  className={`flex items-center justify-center gap-2 py-2 px-4 text-xs font-semibold rounded-lg transition-all ${
-                    isActive
-                      ? "bg-card text-primary shadow-2xs border border-border/40 font-bold"
-                      : "text-muted-foreground hover:text-foreground hover:bg-card/40"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
+          <div className="w-full border border-border/80 rounded-xl bg-card p-2 shadow-xs">
+            <div className="flex items-center gap-2 overflow-x-auto">
+              {[
+                { id: "billing", label: "Billing & Plans", icon: Crown },
+                { id: "profile", label: "Profile & Security", icon: User },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id as any)}
+                    className={`flex items-center gap-2.5 py-2 px-4 text-xs font-semibold rounded-lg transition-all shrink-0 ${
+                      isActive
+                        ? "bg-primary/10 text-primary shadow-2xs border border-primary/20 font-bold"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                    }`}
+                  >
+                    <Icon className={`h-4 w-4 ${isActive ? "text-primary" : "text-muted-foreground"}`} />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* TAB 1: BILLING & PLANS */}
@@ -382,44 +498,52 @@ function SettingsContent() {
             </div>
           )}
 
-          {/* TAB 2: PROFILE & ACCOUNT */}
+          {/* TAB 2: PROFILE & SECURITY (MERGED 2-COLUMN LAYOUT) */}
           {activeTab === "profile" && (
-            <div className="max-w-2xl space-y-6">
-              <div>
-                <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-1.5">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full items-start">
+              {/* LEFT HALF: PROFILE INFORMATION */}
+              <div className="space-y-4">
+                <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                   <User className="h-3.5 w-3.5 text-primary" /> Profile Information
                 </h3>
 
-                <div className="p-5 border border-border/80 rounded-sm bg-card space-y-4 shadow-2xs">
-                  <div className="flex items-center gap-4 pb-4 border-b border-border">
-                    <div className="h-12 w-12 rounded-full bg-primary/10 text-primary font-bold text-lg flex items-center justify-center border border-primary/20">
-                      {user.name?.charAt(0).toUpperCase() || "?"}
+                <div className="p-5 border border-border/80 rounded-xl bg-card space-y-4 shadow-2xs">
+                  <div className="flex items-center justify-between pb-3.5 border-b border-border/60">
+                    <div className="flex items-center gap-3">
+                      <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary font-bold text-xs flex items-center justify-center border border-primary/20 shrink-0">
+                        {initialUser.name ? initialUser.name.charAt(0).toUpperCase() : <User className="h-4 w-4 text-primary" />}
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-xs text-foreground leading-tight">{initialUser.name || "Account Profile"}</h4>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">{initialUser.email || "No email provided"}</p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="font-bold text-sm text-foreground">{user.name || "User Profile"}</h4>
-                      <p className="text-xs text-muted-foreground">{user.email}</p>
-                    </div>
+                    <Badge variant="outline" className="text-[10px] font-semibold text-primary bg-primary/5 border-primary/20 px-2 py-0.5">
+                      Active Account
+                    </Badge>
                   </div>
 
                   <div className="space-y-3">
                     <div>
-                      <Label htmlFor="name" className="text-xs font-bold text-foreground mb-1 block">Full Name</Label>
+                      <Label htmlFor="name" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Full Name</Label>
                       <Input
                         id="name"
                         value={user.name}
                         onChange={(e) => setUser({ ...user, name: e.target.value })}
-                        className="text-xs h-9"
+                        className="text-xs h-9 bg-muted/20 focus-visible:bg-card"
+                        placeholder="Enter your full name"
                       />
                     </div>
 
                     <div>
-                      <Label htmlFor="email" className="text-xs font-bold text-foreground mb-1 block">Email Address</Label>
+                      <Label htmlFor="email" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Email Address</Label>
                       <Input
                         id="email"
                         type="email"
                         value={user.email}
                         onChange={(e) => setUser({ ...user, email: e.target.value })}
-                        className="text-xs h-9"
+                        className="text-xs h-9 bg-muted/20 focus-visible:bg-card"
+                        placeholder="Enter your email address"
                       />
                     </div>
                   </div>
@@ -427,8 +551,12 @@ function SettingsContent() {
                   <div className="pt-2 flex justify-end">
                     <Button
                       onClick={handleSaveProfile}
-                      disabled={savingProfile}
-                      className="bg-primary hover:bg-primary/90 text-xs font-bold h-9 px-4"
+                      disabled={!hasProfileChanges || savingProfile}
+                      className={`bg-primary text-primary-foreground text-xs font-bold h-9 px-4 shadow-2xs transition-all ${
+                        hasProfileChanges
+                          ? "opacity-100 hover:bg-primary/90 cursor-pointer"
+                          : "opacity-45 cursor-not-allowed pointer-events-none"
+                      }`}
                     >
                       <Save className="h-3.5 w-3.5 mr-1.5" />
                       {savingProfile ? "Saving..." : "Save Profile Changes"}
@@ -436,70 +564,102 @@ function SettingsContent() {
                   </div>
                 </div>
               </div>
-            </div>
-          )}
 
-          {/* TAB 3: SECURITY & PASSWORD */}
-          {activeTab === "security" && (
-            <div className="max-w-2xl space-y-6">
-              <div>
-                <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-1.5">
+              {/* RIGHT HALF: PASSWORD & SECURITY CONTROLS */}
+              <div className="space-y-4">
+                <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                   <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Password & Security Controls
                 </h3>
 
-                <div className="p-5 border border-border/80 rounded-sm bg-card space-y-4 shadow-2xs">
-                  <form onSubmit={(e) => { e.preventDefault(); alert("Password updated successfully!"); }} className="space-y-3">
+                <div className="p-5 border border-border/80 rounded-xl bg-card space-y-4 shadow-2xs">
+                  <div className="flex items-center justify-between pb-3.5 border-b border-border/60">
+                    <div className="flex items-center gap-3">
+                      <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary font-bold text-xs flex items-center justify-center border border-primary/20 shrink-0">
+                        <Lock className="h-4 w-4 text-primary" />
+                      </div>
                       <div>
-                        <Label htmlFor="current" className="text-xs font-bold text-foreground mb-1 block">Current Password</Label>
-                        <PasswordInput id="current" className="text-xs h-9" required />
+                        <h4 className="font-bold text-xs text-foreground leading-tight">Security Credentials</h4>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">Update password & account security</p>
                       </div>
-
-                      <div>
-                        <Label htmlFor="new" className="text-xs font-bold text-foreground mb-1 block">New Password</Label>
-                        <PasswordInput id="new" className="text-xs h-9" required />
-                      </div>
-
-                      <div>
-                        <Label htmlFor="confirm" className="text-xs font-bold text-foreground mb-1 block">Confirm New Password</Label>
-                        <PasswordInput id="confirm" className="text-xs h-9" required />
-                      </div>
-
-                      <div className="pt-2 flex justify-end">
-                        <Button type="submit" className="bg-primary hover:bg-primary/90 text-xs font-bold h-9 px-4">
-                          <Lock className="h-3.5 w-3.5 mr-1.5" />
-                          Update Password
-                        </Button>
-                      </div>
-                    </form>
+                    </div>
+                    <Badge variant="outline" className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20 px-2 py-0.5">
+                      Secured
+                    </Badge>
                   </div>
-              </div>
 
-              {/* Danger Zone */}
-              <div className="p-5 rounded-sm border border-rose-500/20 bg-rose-500/5 space-y-3">
-                <div className="flex items-start gap-3">
-                  <Trash2 className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="font-bold text-xs text-rose-600 uppercase tracking-wider">Permanent Danger Zone</h4>
-                    <p className="text-xs text-muted-foreground leading-relaxed mt-0.5">
-                      Permanently delete your account, chatbots, and stored lead data. This action cannot be undone.
-                    </p>
-                  </div>
+                  <form onSubmit={handleUpdatePassword} className="space-y-3">
+                    <div>
+                      <Label htmlFor="current" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Current Password</Label>
+                      <PasswordInput
+                        id="current"
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
+                        className="text-xs h-9 bg-muted/20 focus-visible:bg-card"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="new" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">New Password</Label>
+                      <PasswordInput
+                        id="new"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        className="text-xs h-9 bg-muted/20 focus-visible:bg-card"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="confirm" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Confirm New Password</Label>
+                      <PasswordInput
+                        id="confirm"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        className="text-xs h-9 bg-muted/20 focus-visible:bg-card"
+                        required
+                      />
+                    </div>
+
+                    <div className="pt-2 flex justify-end">
+                      <Button
+                        type="submit"
+                        disabled={updatingPassword}
+                        className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold h-9 px-4 shadow-2xs"
+                      >
+                        <Lock className="h-3.5 w-3.5 mr-1.5" />
+                        {updatingPassword ? "Updating..." : "Update Password"}
+                      </Button>
+                    </div>
+                  </form>
                 </div>
 
-                <div className="flex justify-end pt-1">
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => {
-                      if (confirm("Are you sure you want to delete your account? This will permanently erase all data.")) {
-                        alert("Account deletion requested.");
-                      }
-                    }}
-                    className="text-xs font-bold h-8 bg-rose-600 hover:bg-rose-700"
-                  >
-                    <Trash2 className="h-3 w-3 mr-1.5" />
-                    Delete Account
-                  </Button>
+                {/* Danger Zone */}
+                <div className="p-4 rounded-xl border border-rose-500/20 bg-rose-500/5 space-y-3">
+                  <div className="flex items-start gap-3">
+                    <div className="h-8 w-8 rounded-lg bg-rose-500/10 text-rose-600 flex items-center justify-center border border-rose-500/20 shrink-0">
+                      <Trash2 className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-xs text-rose-600 uppercase tracking-wider">Permanent Danger Zone</h4>
+                      <p className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">
+                        Permanently delete your account, chatbots, and stored data.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end pt-1">
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={handleDeleteAccount}
+                      disabled={deletingAccount}
+                      className="text-xs font-bold h-8 bg-rose-600 hover:bg-rose-700 px-3"
+                    >
+                      <Trash2 className="h-3 w-3 mr-1.5" />
+                      {deletingAccount ? "Deleting..." : "Delete Account"}
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>

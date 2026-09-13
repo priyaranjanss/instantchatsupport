@@ -61,8 +61,15 @@ export default function ForgotPasswordPage() {
 
       {/* Top Header Bar: Site Name Centered */}
       <div className="relative z-10 flex items-center justify-center pt-2 sm:pt-4">
-        <Link href="/" className="text-lg sm:text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity text-center">
-          {siteSettings.siteName} - Instant Chat Support
+        <Link href="/" className="flex items-center gap-2.5 text-lg sm:text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity text-center">
+          <Image
+            src="/icon.svg"
+            alt={siteSettings.siteName}
+            width={28}
+            height={28}
+            className="h-7 w-7 object-contain rounded-md invert"
+          />
+          <span>{siteSettings.siteName} - Instant Chat Support</span>
         </Link>
       </div>
 

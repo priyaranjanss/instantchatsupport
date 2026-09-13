@@ -27,7 +27,14 @@ export function ConsoleBrandRow({
 }) {
   return (
     <div className="flex h-14 shrink-0 items-center gap-2 border-b-2 border-border px-4">
-      <Link href={href} className="flex min-w-0 items-center gap-2">
+      <Link href={href} className="flex min-w-0 items-center gap-2.5">
+        <Image
+          src="/icon.svg"
+          alt={siteName}
+          width={28}
+          height={28}
+          className="h-7 w-7 object-contain rounded-md shrink-0"
+        />
         <span className="truncate text-sm font-semibold tracking-tight text-foreground">
           {siteName}
         </span>

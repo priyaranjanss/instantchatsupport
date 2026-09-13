@@ -44,12 +44,16 @@ function BrandMark({ siteName, logoUrl }: { siteName: string; logoUrl: string | 
           className="h-7 w-auto max-w-[7rem] object-contain brightness-0 invert"
         />
       ) : (
-        <span className="grid h-7 w-7 place-items-center rounded-md bg-[#436CF4]">
-          <MessageSquare className="h-3.5 w-3.5 text-white" />
-        </span>
+        <Image
+          src="/icon.svg"
+          alt={siteName}
+          width={28}
+          height={28}
+          className="h-7 w-7 object-contain rounded-md invert"
+        />
       )}
       <span className="truncate text-lg font-bold tracking-tight text-white">
-        {siteName}
+        Instant Chat Support
       </span>
     </Link>
   );

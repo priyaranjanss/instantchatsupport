@@ -158,12 +158,12 @@ export default function ChatbotSettingsPage() {
 
   if (!chatbot && !loading) return null;
 
-  const botColor = chatbot?.primaryColor || DEFAULT_CHATBOT_PRIMARY_COLOR;
+  const botColor = initialChatbot?.primaryColor || DEFAULT_CHATBOT_PRIMARY_COLOR;
 
   return (
     <PremiumProtection>
       <DashboardLayout
-        title={`Chatbot Settings: ${chatbot?.name || ""}`}
+        title={`Chatbot Settings: ${initialChatbot?.name || ""}`}
         description="Configure chatbot identity, behavior, AI model parameters, and access controls"
       >
         <div className="space-y-4">
@@ -180,23 +180,23 @@ export default function ChatbotSettingsPage() {
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <h2 className="text-base font-extrabold text-foreground truncate">
-                    {chatbot?.name || "Chatbot Settings"}
+                    {initialChatbot?.name || "Chatbot Settings"}
                   </h2>
                   <Badge
                     variant="outline"
                     className={`font-bold text-[10px] px-2.5 py-0.5 rounded-md flex items-center gap-1 ${
-                      chatbot?.isActive
+                      initialChatbot?.isActive
                         ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
                         : "bg-muted text-muted-foreground border-border"
                     }`}
                   >
-                    <span className={`h-1.5 w-1.5 rounded-full ${chatbot?.isActive ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground"}`} />
-                    {chatbot?.isActive ? "ACTIVE BOT" : "INACTIVE"}
+                    <span className={`h-1.5 w-1.5 rounded-full ${initialChatbot?.isActive ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground"}`} />
+                    {initialChatbot?.isActive ? "ACTIVE BOT" : "INACTIVE"}
                   </Badge>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
                   <span className="truncate text-muted-foreground">
-                    {chatbot?.websiteUrl || "Global Domain"}
+                    {initialChatbot?.websiteUrl || "Global Domain"}
                   </span>
                 </div>
               </div>
@@ -295,7 +295,15 @@ export default function ChatbotSettingsPage() {
               </div>
 
               <div className="pt-4 border-t border-border flex justify-end">
-                <Button onClick={handleSave} disabled={saving || !hasChanges()} className="bg-primary hover:bg-primary/90 text-xs font-bold h-9 px-4">
+                <Button
+                  onClick={handleSave}
+                  disabled={saving || !hasChanges()}
+                  className={`bg-primary text-primary-foreground text-xs font-bold h-9 px-4 shadow-2xs transition-all ${
+                    hasChanges()
+                      ? "opacity-100 hover:bg-primary/90 cursor-pointer"
+                      : "opacity-45 cursor-not-allowed pointer-events-none"
+                  }`}
+                >
                   <Save className="mr-1.5 h-3.5 w-3.5" />
                   {saving ? "Saving..." : "Save General Settings"}
                 </Button>
@@ -375,7 +383,15 @@ export default function ChatbotSettingsPage() {
               </div>
 
               <div className="pt-4 border-t border-border flex justify-end">
-                <Button onClick={handleSave} disabled={saving || !hasChanges()} className="bg-primary hover:bg-primary/90 text-xs font-bold h-9 px-4">
+                <Button
+                  onClick={handleSave}
+                  disabled={saving || !hasChanges()}
+                  className={`bg-primary text-primary-foreground text-xs font-bold h-9 px-4 shadow-2xs transition-all ${
+                    hasChanges()
+                      ? "opacity-100 hover:bg-primary/90 cursor-pointer"
+                      : "opacity-45 cursor-not-allowed pointer-events-none"
+                  }`}
+                >
                   <Save className="mr-1.5 h-3.5 w-3.5" />
                   {saving ? "Saving..." : "Save AI Settings"}
                 </Button>

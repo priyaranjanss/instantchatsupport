@@ -5,6 +5,9 @@ export const brand = {
   blue: "#436CF4",
   "blue-light": "#6B8BF7",
   "blue-dark": "#2D4FD6",
+  yellow: "#FACC15",
+  "yellow-light": "#FDE047",
+  "yellow-dark": "#EAB308",
   cyan: "#22D2EE",
   "cyan-light": "#67E8F9",
   "cyan-dark": "#06B6D4",
@@ -95,6 +98,7 @@ const config: Config = {
           foreground: "hsl(var(--card-foreground) / <alpha-value>)",
         },
         brand,
+        "primary-yellow": "#FACC15",
         "surface-deep": "#172554",
       },
       borderRadius: {
@@ -108,6 +112,8 @@ const config: Config = {
       },
       boxShadow: {
         sm: "0 1px 2px rgba(0,0,0,0.04)",
+        floating: "0 10px 28px -4px rgba(0,0,0,0.12), 0 3px 8px -1px rgba(0,0,0,0.06)",
+        "floating-hover": "0 16px 36px -6px rgba(0,0,0,0.16), 0 5px 10px -2px rgba(0,0,0,0.07)",
       },
       keyframes: {
         "accordion-down": {

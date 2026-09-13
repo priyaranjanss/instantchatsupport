@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -103,8 +104,15 @@ export default function LoginPage() {
         {/* Top Header Bar: Back Button & ICS Site Name on SAME Horizontal Line */}
         <div className="relative z-10 flex items-center justify-between gap-4">
           <AuthBackLink />
-          <Link href="/" className="text-base sm:text-lg lg:text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity">
-            {siteName} - Instant Chat Support
+          <Link href="/" className="flex items-center gap-2.5 text-base sm:text-lg lg:text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity">
+            <Image
+              src="/icon.svg"
+              alt={siteName}
+              width={28}
+              height={28}
+              className="h-7 w-7 object-contain rounded-md invert"
+            />
+            <span>{siteName} - Instant Chat Support</span>
           </Link>
         </div>
 

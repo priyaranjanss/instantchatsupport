@@ -80,6 +80,24 @@ export default function DashboardLayout({
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  const fetchUserProfile = async (authToken: string) => {
+    try {
+      const res = await fetch("/api/user/profile", {
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setUser((prev: any) => ({
+          ...prev,
+          name: data.name || prev?.name || "",
+          email: data.email || prev?.email || "",
+        }));
+      }
+    } catch (error) {
+      console.error("Fetch profile error:", error);
+    }
+  };
+
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (!token) {
@@ -99,12 +117,21 @@ export default function DashboardLayout({
         return;
       }
       setUser(payload);
+      fetchUserProfile(token);
       fetchSubscription();
     } catch (error) {
       console.error("Token decode error:", error);
       localStorage.removeItem("token");
       router.replace("/login");
     }
+
+    const handleProfileUpdate = () => {
+      const currentToken = localStorage.getItem("token");
+      if (currentToken) fetchUserProfile(currentToken);
+    };
+
+    window.addEventListener("user-profile-updated", handleProfileUpdate);
+    return () => window.removeEventListener("user-profile-updated", handleProfileUpdate);
   }, [router]);
 
   useEffect(() => {
@@ -246,6 +273,13 @@ export default function DashboardLayout({
         {/* Brand row */}
         <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b-2 border-black/20 px-4 bg-white text-slate-900 rounded-none">
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
+            <Image
+              src="/icon.svg"
+              alt={siteName}
+              width={28}
+              height={28}
+              className="h-7 w-7 object-contain rounded-md shrink-0"
+            />
             <span className="truncate text-sm font-bold tracking-tight text-slate-900">
               {siteName}
             </span>
@@ -319,13 +353,13 @@ export default function DashboardLayout({
               className="flex w-full items-center gap-2.5 rounded-[6px] p-2 text-left transition-all hover:bg-white hover:shadow-xs border border-transparent hover:border-slate-200/80"
             >
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-primary text-xs font-bold text-white shadow-xs">
-                {user.email?.[0]?.toUpperCase()}
+                {(user?.name || user?.email?.split("@")[0] || "U")?.[0]?.toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-bold text-slate-900 leading-snug">
-                  {user.name || user.email?.split("@")[0]}
+                  {user?.name || user?.email?.split("@")[0] || "User"}
                 </p>
-                <p className="truncate text-[11px] text-slate-500">{user.email}</p>
+                <p className="truncate text-[11px] text-slate-500">{user?.email}</p>
               </div>
               <ChevronDown
                 className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${

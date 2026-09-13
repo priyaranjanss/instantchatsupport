@@ -72,12 +72,22 @@ export default function Footer() {
                     className="h-7 w-auto object-contain brightness-0 invert"
                   />
                 </div>
-                <span className="text-base font-bold text-white tracking-tight">{siteName}</span>
+                <span className="text-base font-bold text-white tracking-tight">
+                  ICS - Instant Chat Support
+                </span>
               </>
             ) : (
               <>
-                <MessageSquare className="h-7 w-7 text-[#436CF4] fill-[#436CF4]/20 transition-all duration-300 group-hover:scale-110" />
-                <span className="text-base font-bold text-white tracking-tight">{siteName}</span>
+                <Image
+                  src="/icon.svg"
+                  alt={siteName}
+                  width={28}
+                  height={28}
+                  className="h-7 w-7 object-contain rounded-md transition-transform duration-300 group-hover:scale-105 invert"
+                />
+                <span className="text-base font-bold text-white tracking-tight">
+                  ICS - Instant Chat Support
+                </span>
               </>
             )}
           </Link>

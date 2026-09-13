@@ -60,14 +60,14 @@ export default function PlanCard({
   return (
     <div
       className={cn(
-        "relative flex flex-col rounded-[6px] border bg-white shadow-sm transition-all duration-300",
-        mode === "select" && "cursor-pointer hover:shadow-md",
+        "relative flex flex-col rounded-[6px] border bg-white card-floating transition-all duration-300",
+        mode === "select" && "cursor-pointer",
         isCurrentPlan
-          ? "border-emerald-500 ring-1 ring-emerald-500/30"
+          ? "border-emerald-500 border"
           : isPopular
-          ? "border-primary ring-1 ring-primary/20"
+          ? "border-primary border"
           : "border-slate-200/90 hover:border-[#2D4FD6]/50",
-        isSelected && !isPopular && !isCurrentPlan && "border-primary",
+        isSelected && !isPopular && !isCurrentPlan && "border-primary border",
         className
       )}
       onClick={mode === "select" ? onSelect : undefined}

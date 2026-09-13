@@ -224,8 +224,8 @@ export default function HomePage() {
                 </h1>
               ) : (
                 <h1 className="text-3xl font-bold tracking-tight leading-tight text-white">
-                  Get More Done with{" "}
-                  <span className="text-white">{siteName}</span>
+                  Get More Done with<br />
+                  <span className="text-primary-yellow">INSTANT CHAT SUPPORT</span>
                 </h1>
               )}
 
@@ -370,7 +370,7 @@ export default function HomePage() {
             </div>
 
             {/* Right Chatbot Interactive Mockup */}
-            <div className="rounded-xl border border-gray-200 bg-gray-50 p-5 shadow-sm relative">
+            <div className="rounded-xl border border-gray-200/80 bg-gray-50 p-5 card-floating relative">
               <div className="flex items-center gap-3 border-b border-gray-200 pb-3 mb-3">
                 <div className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
                   AI
@@ -571,7 +571,7 @@ export default function HomePage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 max-w-5xl mx-auto">
             <div className="on-navy-glass p-5 rounded-xl">
-              <p className="text-2xl font-bold text-white">
+              <p className="text-2xl font-bold text-primary-yellow">
                 {stats.teamsConnected > 0
                   ? `${(stats.teamsConnected / 1000).toFixed(1)}K+`
                   : "3.5K+"}
@@ -581,7 +581,7 @@ export default function HomePage() {
               </p>
             </div>
             <div className="on-navy-glass p-5 rounded-xl">
-              <p className="text-2xl font-bold text-white">
+              <p className="text-2xl font-bold text-primary-yellow">
                 {stats.chats > 0
                   ? `${(stats.chats / 1000000).toFixed(1)}M+`
                   : "1.0M+"}
@@ -591,7 +591,7 @@ export default function HomePage() {
               </p>
             </div>
             <div className="on-navy-glass p-5 rounded-xl">
-              <p className="text-2xl font-bold text-white">
+              <p className="text-2xl font-bold text-primary-yellow">
                 {stats.satisfaction > 0 ? `${stats.satisfaction}%` : "99%"}
               </p>
               <p className="text-xs text-white/70 mt-1 font-semibold">

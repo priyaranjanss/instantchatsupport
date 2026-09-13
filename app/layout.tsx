@@ -17,9 +17,37 @@ const plusJakarta = Plus_Jakarta_Sans({
 
 export async function generateMetadata(): Promise<Metadata> {
   const tabName = process.env.NEXT_PUBLIC_TAB_NAME || getDefaultSiteName();
+  let settings;
+  try {
+    settings = await getSiteSettings();
+  } catch (error) {
+    // Fallback if settings fetch fails
+  }
+
+  const title = settings?.siteName || tabName;
+  const description = settings?.siteDescription || "AI-powered customer support chatbot platform";
+  const customFavicon = settings?.faviconUrl;
+
   return {
-    title: tabName,
-    description: "AI-powered customer support chatbot platform",
+    title,
+    description,
+    icons: customFavicon
+      ? { icon: customFavicon }
+      : {
+          icon: [
+            { url: "/favicon/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+            { url: "/favicon/favicon.svg", type: "image/svg+xml" },
+            { url: "/favicon/favicon.ico" },
+          ],
+          shortcut: "/favicon/favicon.ico",
+          apple: [
+            { url: "/favicon/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+          ],
+        },
+    manifest: "/favicon/site.webmanifest",
+    appleWebApp: {
+      title: "ICS",
+    },
   };
 }
 

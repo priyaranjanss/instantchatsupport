@@ -127,3 +127,31 @@ export async function PATCH(request: NextRequest) {
     return routeError("Profile update error:", error, "Failed to update profile");
   }
 }
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const auth = await requireAuth(request);
+    const user = await prisma.user.findUnique({ where: { id: auth.userId } });
+    if (!user) {
+      return jsonError("User not found", 404);
+    }
+
+    const userId = auth.userId;
+    await prisma.$transaction([
+      prisma.subscription.deleteMany({ where: { userId } }),
+      prisma.chatbot.deleteMany({ where: { userId } }),
+      prisma.conversation.deleteMany({ where: { assignedAgentId: userId } }),
+      prisma.lead.deleteMany({ where: { userId } }),
+      prisma.loginAttempt.deleteMany({ where: { userId } }),
+      prisma.notification.deleteMany({ where: { userId } }),
+      prisma.paymentSession.deleteMany({ where: { userId } }),
+      prisma.ticket.deleteMany({ where: { userId } }),
+      prisma.workflow.deleteMany({ where: { userId } }),
+      prisma.user.delete({ where: { id: userId } }),
+    ]);
+
+    return NextResponse.json({ success: true, message: "Account deleted successfully" });
+  } catch (error) {
+    return routeError("Account deletion error:", error, "Failed to delete account");
+  }
+}
