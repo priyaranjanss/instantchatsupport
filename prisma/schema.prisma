@@ -32,6 +32,7 @@ model User {
   emailVerificationExpires DateTime?
   emailVerificationToken   String?
   emailVerified            Boolean        @default(false)
+  pendingEmail             String?
   passwordResetExpires     DateTime?
   passwordResetToken       String?
   lockedUntil              DateTime?
@@ -103,17 +104,18 @@ model Chatbot {
 }
 
 model ChatbotTicket {
-  id          String                 @id @default(cuid()) @map("_id")
-  chatbotId   String
-  name        String
-  email       String
-  subject     String
-  description String
-  status      String                 @default("OPEN")
-  priority    String                 @default("MEDIUM")
-  createdAt   DateTime               @default(now())
-  updatedAt   DateTime               @updatedAt
-  department  String?
+  id              String                 @id @default(cuid()) @map("_id")
+  chatbotId       String
+  name            String
+  email           String
+  subject         String
+  description     String
+  status          String                 @default("OPEN")
+  priority        String                 @default("MEDIUM")
+  accessTokenHash String?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  department      String?
   messages    ChatbotTicketMessage[]
   chatbot     Chatbot                @relation(fields: [chatbotId], references: [id], onDelete: Cascade)
 
@@ -173,8 +175,9 @@ model Conversation {
   tags            String[]             @default([])
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
-  lastSeenAt      DateTime?
-  assignedAgent   User?                @relation(fields: [assignedAgentId], references: [id])
+  lastSeenAt         DateTime?
+  visitorTokenHash   String?
+  assignedAgent      User?                @relation(fields: [assignedAgentId], references: [id])
   chatbot         Chatbot              @relation(fields: [chatbotId], references: [id], onDelete: Cascade)
   lead            Lead?
   messages        Message[]
@@ -358,18 +361,20 @@ model NotificationTemplate {
 }
 
 model PaymentSession {
-  id        String                @id @default(cuid()) @map("_id")
-  userId    String
-  plan      String
-  price     Float
-  token     String                @unique
-  status    PaymentSessionStatus  @default(ACTIVE)
-  createdAt DateTime              @default(now())
-  expiresAt DateTime
-  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              String                @id @default(cuid()) @map("_id")
+  userId          String
+  plan            String
+  price           Float
+  token           String                @unique
+  razorpayOrderId String?
+  status          PaymentSessionStatus  @default(ACTIVE)
+  createdAt       DateTime              @default(now())
+  expiresAt       DateTime
+  user            User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([status])
+  @@index([razorpayOrderId])
   @@map("payment_sessions")
 }
 

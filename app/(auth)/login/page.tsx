@@ -2,14 +2,13 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
+import { AuthBackLink } from "@/components/auth-back-link";
 import {
-  MessageSquare,
   ArrowRight,
   CheckCircle2,
   Sparkles,
@@ -17,11 +16,9 @@ import {
   Zap,
 } from "lucide-react";
 import { siteConfig } from "@/lib/site-settings";
-import { DemoCredentialsInfo } from "@/components/demo-credentials-info";
 import { getPostLoginPath } from "@/lib/roles";
 import { requestJson } from "@/lib/api-errors";
 import { FormError } from "@/components/ui/alert";
-import { DEMO_ACCOUNT, type DemoAccount } from "@/lib/demo-credentials";
 import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
 
 export default function LoginPage() {
@@ -39,13 +36,6 @@ export default function LoginPage() {
   }, [searchParams]);
 
   const siteName = siteConfig.siteName;
-  const logoUrl = siteConfig.logoUrl;
-
-  const handleUseDemoAccount = (account: DemoAccount) => {
-    setEmail(account.email);
-    setPassword(account.password);
-    setError("");
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,11 +69,7 @@ export default function LoginPage() {
       localStorage.setItem("token", data.token);
       sessionStorage.removeItem("subscription_disclaimer_dismissed");
 
-      // Demo admin → /dashboard; Super Admin → /super-admin; Admin → /dashboard
-      const isDemo =
-        email.trim().toLowerCase() === DEMO_ACCOUNT.email &&
-        password === DEMO_ACCOUNT.password;
-      window.location.replace(isDemo ? "/dashboard" : getPostLoginPath(data.user.role));
+      window.location.replace(getPostLoginPath(data.user.role));
     } catch {
       setError("Login failed. Please try again.");
     } finally {
@@ -92,159 +78,163 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="h-dvh max-h-dvh flex flex-col bg-background overflow-hidden relative">
-      <div className="relative z-10 flex-1 grid lg:grid-cols-2 min-h-0 w-full max-w-6xl xl:max-w-7xl mx-auto px-6 sm:px-10 lg:px-12">
-        <div className="hidden lg:flex flex-col justify-center items-end px-2 sm:px-4 py-12 relative overflow-hidden min-h-0">
-          <div className="w-full max-w-lg space-y-7">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-border bg-muted text-foreground">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
-              <span className="text-[11px] font-medium text-foreground">Welcome back</span>
-            </div>
+    <div className="min-h-screen lg:h-dvh lg:max-h-dvh flex flex-col lg:flex-row bg-surface-deep text-white overflow-x-hidden relative">
+      {/* Left Showcase Panel */}
+      <div className="lg:w-1/2 flex flex-col justify-between p-6 sm:p-8 lg:p-12 xl:p-14 relative overflow-hidden bg-surface-deep min-h-full">
+        {/* Subtle Curved Wave SVG Lines (Low Opacity) */}
+        <div className="absolute inset-0 pointer-events-none opacity-10" aria-hidden>
+          <svg className="w-full h-full" viewBox="0 0 800 800" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M-100 180 C 250 80, 450 380, 950 180" stroke="#FFFFFF" strokeWidth="1.5" />
+            <path d="M-100 480 C 350 380, 550 680, 950 480" stroke="#FFFFFF" strokeWidth="1.5" />
+          </svg>
+        </div>
 
-            <div className="space-y-3">
-              <h1 className="text-2xl text-foreground md:text-[1.75rem] lg:text-[2rem]">
-                Pick up where your{" "}
-                <span className="text-primary font-semibold">
-                  AI support
-                </span>{" "}
-                left off
-              </h1>
-            </div>
+        {/* Soft corner glow */}
+        <div className="absolute -top-24 -left-24 w-96 h-96 bg-[#436CF4]/15 rounded-full blur-3xl pointer-events-none" aria-hidden />
 
-            <div className="space-y-4 max-w-md">
-              <p className="text-sm font-semibold text-foreground tracking-tight">
-                Everything in your workspace
-              </p>
-              <ul className="space-y-3.5">
-                {[
-                  {
-                    icon: Zap,
-                    title: "AI chatbots & knowledge base",
-                    body: "Train assistants on your content and keep brand voice consistent across every reply.",
-                  },
-                  {
-                    icon: Shield,
-                    title: "Secure by default",
-                    body: "Encrypted storage and access controls so customer conversations stay protected.",
-                  },
-                  {
-                    icon: CheckCircle2,
-                    title: "Inbox, tickets & analytics",
-                    body: "Resolve conversations faster with a unified view of leads, tickets, and performance.",
-                  },
-                ].map(({ icon: Icon, title, body }) => (
-                  <li key={title} className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-sm bg-muted text-primary shrink-0">
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-sm font-semibold text-foreground">{title}</p>
-                      <p className="text-sm text-muted-foreground">{body}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
+        {/* Top Header Bar: Back Button & ICS Site Name on SAME Horizontal Line */}
+        <div className="relative z-10 flex items-center justify-between gap-4">
+          <AuthBackLink />
+          <Link href="/" className="text-base sm:text-lg lg:text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity">
+            {siteName} - Instant Chat Support
+          </Link>
+        </div>
+
+        {/* Center Hero Content - Vertically Centered (y-center) */}
+        <div className="relative z-10 max-w-md my-auto flex-1 flex flex-col justify-center space-y-6 py-8">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[6px] bg-white/10 border border-white/15 text-white w-fit">
+            <Sparkles className="h-3.5 w-3.5 text-[#436CF4]" />
+            <span className="text-[11px] font-semibold uppercase tracking-wider">Welcome back</span>
+          </div>
+
+          <div className="space-y-2">
+            <h1 className="text-2xl font-bold tracking-tight text-white leading-snug">
+              Pick up where your{" "}
+              <span className="text-white font-bold">
+                AI support
+              </span>{" "}
+              left off
+            </h1>
+          </div>
+
+          <div className="pt-1">
+            <ul className="space-y-3.5">
+              {[
+                {
+                  icon: Zap,
+                  title: "AI Chatbots & Knowledge Base",
+                  body: "Train assistants on your content and brand voice.",
+                },
+                {
+                  icon: Shield,
+                  title: "Secure & Encrypted",
+                  body: "Role-based access controls and encrypted logs by default.",
+                },
+                {
+                  icon: CheckCircle2,
+                  title: "Unified Inbox & Tickets",
+                  body: "Resolve tickets faster with live-agent handover.",
+                },
+              ].map(({ icon: Icon, title, body }) => (
+                <li key={title} className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-[6px] bg-white/10 text-white border border-white/10 shrink-0">
+                    <Icon className="h-3.5 w-3.5 text-[#436CF4]" />
+                  </span>
+                  <div className="space-y-0.5 min-w-0 flex-1">
+                    <p className="text-xs sm:text-sm font-semibold text-white">{title}</p>
+                    <p className="text-xs text-white/65 leading-normal truncate">{body}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
 
-        <div className="flex items-center justify-center px-2 py-8 sm:px-4 min-h-0 overflow-y-auto">
-          <div className="w-full max-w-md my-auto">
-            <div className="rounded-sm border border-border bg-card p-5 sm:p-7">
-              <Link href="/" className="flex items-center justify-center gap-2.5 mb-5 group">
-                {logoUrl ? (
-                  <>
-                    <div className="relative h-8 w-auto flex-shrink-0">
-                      <Image
-                        src={logoUrl}
-                        alt={siteName}
-                        width={120}
-                        height={32}
-                        className="h-8 w-auto object-contain"
-                      />
-                    </div>
-                    <span className="text-base font-semibold text-foreground">
-                      {siteName}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <MessageSquare className="h-8 w-8 text-primary transition-transform group-hover:scale-110" />
-                    <span className="text-base font-semibold text-foreground">
-                      {siteName}
-                    </span>
-                  </>
-                )}
-              </Link>
+        {/* Bottom Status / Trust Footer */}
+        <div className="relative z-10 pt-5 border-t border-white/10 hidden lg:flex items-center justify-between text-xs text-white/60">
+          <span>&copy; {new Date().getFullYear()} {siteName}. All rights reserved.</span>
+          <span className="inline-flex items-center gap-1.5 text-white/80">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+            All systems operational
+          </span>
+        </div>
+      </div>
 
-              <div className="mb-5 text-center space-y-1">
-                <h2 className="text-lg text-foreground">Sign in</h2>
-                <p className="text-[13px] text-muted-foreground">
-                  Access your dashboard and continue building support that scales.
-                </p>
+      {/* Right Form Panel */}
+      <div className="lg:w-1/2 flex items-center justify-center p-6 sm:p-8 lg:p-12 xl:p-14 bg-slate-50 relative">
+        <div className="w-full max-w-md my-auto">
+          <div className="rounded-[6px] border border-slate-200/90 bg-white p-7 sm:p-9 shadow-xl space-y-6 text-slate-900">
+            {/* Header */}
+            <div className="space-y-1.5 text-center lg:text-left">
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Sign in to your account</h2>
+              <p className="text-xs text-slate-600">
+                Enter your credentials to access your dashboard.
+              </p>
+            </div>
+
+            {error && <FormError>{error}</FormError>}
+
+            {/* Form */}
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="email" className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+                  Email Address
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="name@company.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                  className="h-10 rounded-[6px] border-slate-200 bg-slate-50/50 px-3.5 text-slate-900 text-sm outline-none focus:outline-none focus-visible:bg-white focus-visible:ring-0 focus-visible:border-primary transition-all"
+                />
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-3.5">
-                <div className="space-y-1.5">
-                  <Label htmlFor="email" className="text-sm font-semibold text-foreground">
-                    Email
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="password" className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+                    Password
                   </Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="example@email.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    autoComplete="email"
-                    className="h-11"
-                  />
+                  <Link
+                    href="/forgot-password"
+                    className="text-xs font-semibold text-[#436CF4] hover:text-[#2D4FD6] hover:underline transition-colors"
+                  >
+                    Forgot password?
+                  </Link>
                 </div>
+                <PasswordInput
+                  id="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  autoComplete="current-password"
+                  className="h-10 rounded-[6px] border-slate-200 bg-slate-50/50 text-slate-900 text-sm outline-none focus:outline-none focus-visible:bg-white focus-visible:ring-0 focus-visible:border-primary transition-all"
+                />
+              </div>
 
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor="password" className="text-sm font-semibold text-foreground">
-                      Password
-                    </Label>
-                    <Link
-                      href="/forgot-password"
-                      className="text-xs font-medium text-primary hover:text-primary/80 transition-colors"
-                    >
-                      Forgot password?
-                    </Link>
-                  </div>
-                  <PasswordInput
-                    id="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    autoComplete="current-password"
-                    className="h-11"
-                  />
-                </div>
+              <Button
+                type="submit"
+                disabled={loading}
+                className="w-full h-10 text-sm font-semibold rounded-[6px] bg-primary text-white hover:bg-[#2D4FD6] shadow-sm transition-all flex items-center justify-center gap-2 group mt-2"
+              >
+                {loading ? "Signing in..." : "Sign In"}
+                {!loading && (
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                )}
+              </Button>
+            </form>
 
-                <Button
-                  type="submit"
-                  variant="default"
-                  disabled={loading}
-                  className="w-full h-11 text-sm font-medium"
-                >
-                  {loading ? "Signing in..." : "Sign In"}
-                  {!loading && (
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  )}
-                </Button>
-              </form>
-
-              <p className="mt-5 text-center text-sm text-muted-foreground">
-                Don&apos;t have an account?{" "}
-                <Link
-                  href="/register"
-                  className="font-medium text-primary hover:text-primary/80 transition-colors"
-                >
-                  Sign up
-                </Link>
-              </p>
+            {/* Footer switcher */}
+            <div className="pt-4 border-t border-slate-100 text-center text-sm text-slate-600">
+              Don&apos;t have an account?{" "}
+              <Link
+                href="/register"
+                className="font-semibold text-[#436CF4] hover:text-[#2D4FD6] hover:underline transition-colors"
+              >
+                Start free trial
+              </Link>
             </div>
           </div>
         </div>
@@ -252,5 +242,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
-

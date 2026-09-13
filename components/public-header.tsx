@@ -2,188 +2,242 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { ArrowRight, Menu, MessageSquare, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, ArrowRight, Menu, X } from "lucide-react";
 import { siteConfig } from "@/lib/site-settings";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { getClientPostLoginPath } from "@/lib/client-auth";
+import { cn } from "@/lib/utils";
 
-const NAVBAR_NAME = process.env.NEXT_PUBLIC_NAVBAR_NAME || siteConfig.siteName;
+const SITE_NAME = process.env.NEXT_PUBLIC_NAVBAR_NAME || siteConfig.siteName;
+
+const PRODUCT_LINKS = [
+  { href: "/features", label: "Features" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/use-cases", label: "Use cases" },
+] as const;
+
+const COMPANY_LINKS = [
+  { href: "/pricing", label: "Pricing" },
+  { href: "/contact", label: "Contact" },
+] as const;
+
+const ALL_LINKS = [...PRODUCT_LINKS, ...COMPANY_LINKS];
+
+function isCurrent(pathname: string | null, href: string) {
+  if (!pathname) return false;
+  const path = pathname.replace(/\/$/, "") || "/";
+  const target = href.replace(/\/$/, "") || "/";
+  return path === target || path.startsWith(`${target}/`);
+}
+
+function BrandMark({ siteName, logoUrl }: { siteName: string; logoUrl: string | null }) {
+  return (
+    <Link href="/" className="flex min-w-0 items-center gap-2.5">
+      {logoUrl ? (
+        <Image
+          src={logoUrl}
+          alt={siteName}
+          width={112}
+          height={28}
+          className="h-7 w-auto max-w-[7rem] object-contain brightness-0 invert"
+        />
+      ) : (
+        <span className="grid h-7 w-7 place-items-center rounded-md bg-[#436CF4]">
+          <MessageSquare className="h-3.5 w-3.5 text-white" />
+        </span>
+      )}
+      <span className="truncate text-lg font-bold tracking-tight text-white">
+        {siteName}
+      </span>
+    </Link>
+  );
+}
 
 export default function PublicHeader() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [appHome, setAppHome] = useState<string | null>(null);
   const pathname = usePathname();
 
   useEffect(() => {
     setAppHome(getClientPostLoginPath());
   }, [pathname]);
-  
-  const siteName = NAVBAR_NAME;
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  const siteName = SITE_NAME;
   const logoUrl = siteConfig.logoUrl;
 
-  const navItems = [
-    { href: "/", label: "Home" },
-    { href: "/features", label: "Features" },
-    { href: "/how-it-works", label: "How It Works" },
-    { href: "/use-cases", label: "Use Cases" },
-    { href: "/pricing", label: "Pricing" },
-    { href: "/contact", label: "Contact" },
-  ] as const;
-
-  const isActive = (href: string) => {
-    if (href.startsWith("/#")) return false;
-    return pathname === href;
-  };
-
-  const navLinkClass = (href: string) =>
-    `text-sm font-medium transition-all duration-200 relative px-3 py-2 rounded-md border ${
-      isActive(href)
-        ? "text-brand-blue bg-brand-blue/5 border-brand-blue/40 shadow-[0_0_5px_1px_rgba(59,130,246,0.22)]"
-        : "text-gray-800 border-transparent hover:text-brand-blue hover:bg-brand-blue/8 hover:border-brand-blue/30 hover:shadow-[0_0_5px_1px_rgba(59,130,246,0.15)]"
-    }`;
-
-  const mobileNavLinkClass = (href: string) =>
-    `text-sm font-medium transition-colors py-2 ${
-      isActive(href)
-        ? "text-brand-blue"
-        : "text-muted-foreground hover:text-brand-blue"
-    }`;
-
   return (
-    <header className="sticky top-0 z-50 w-full border-b-2 border-brand-blue/20 bg-white/80 backdrop-blur-xl shadow-brand">
-      <div className="container mx-auto px-4 lg:px-8 h-16 flex items-center justify-center gap-[200px]">
-        <Link href="/" className="flex items-center gap-2 sm:gap-3 group relative z-10">
-          {logoUrl ? (
-            <>
-              <div className="relative h-6 sm:h-8 w-auto flex-shrink-0">
-                <Image 
-                  src={logoUrl} 
-                  alt={siteName}
-                  width={120}
-                  height={32}
-                  className="h-6 sm:h-8 w-auto object-contain"
-                />
-              </div>
-              <span className="text-base bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent bg-[length:200%_200%] animate-gradient whitespace-nowrap">
-                {siteName}
-              </span>
-            </>
-          ) : (
-            <>
-              <div className="relative flex-shrink-0">
-                <MessageSquare className="h-6 sm:h-8 w-6 sm:w-8 text-brand-blue transition-all duration-300 group-hover:scale-110 group-hover:rotate-12" />
-                <div className="absolute inset-0 bg-brand-cyan/20 blur-xl rounded-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 animate-pulse-glow" />
-              </div>
-              <span className="text-base bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent bg-[length:200%_200%] animate-gradient whitespace-nowrap">
-                {siteName}
-              </span>
-            </>
-          )}
-        </Link>
-        
-        {/* Desktop Navigation */}
-        <nav className="hidden lg:flex items-center space-x-6">
-          {navItems.map(({ href, label }) => (
-            <Link key={href} href={href} className={navLinkClass(href)}>
-              {label}
-            </Link>
-          ))}
-        </nav>
+    <header className="sticky top-0 z-50">
+      <div className="on-navy-bar relative z-50">
+        <div className="container mx-auto flex h-16 items-center gap-4 px-4 lg:px-8">
+          <BrandMark siteName={siteName} logoUrl={logoUrl} />
 
-        {/* Desktop Auth Buttons */}
-        <div className="hidden lg:flex items-center gap-3">
-          {appHome ? (
-            <Link href={appHome}>
-              <Button size="sm" className="font-semibold rounded-md shadow-brand-glow group">
-                Open dashboard
-                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-              </Button>
-            </Link>
-          ) : (
-            <>
-              <Link href="/login">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="font-medium text-gray-800 rounded-md border border-gray-200 bg-gray-200 transition-colors duration-200 hover:bg-brand-blue/20 hover:text-gray-900"
-                >
-                  Sign In
-                </Button>
-              </Link>
-              <Link href="/register">
-                <Button
-                  size="sm"
-                  className="font-semibold rounded-md shadow-brand-glow group"
-                >
-                  Get Started
+          <nav
+            aria-label="Primary"
+            className="hidden min-w-0 flex-1 items-center justify-center lg:flex"
+          >
+            <div className="on-navy-glass flex items-center rounded-full p-1">
+              {PRODUCT_LINKS.map((item) => (
+                <NavChip
+                  key={item.href}
+                  href={item.href}
+                  label={item.label}
+                  active={isCurrent(pathname, item.href)}
+                />
+              ))}
+              <span className="mx-1.5 h-4 w-px bg-white/25" aria-hidden />
+              {COMPANY_LINKS.map((item) => (
+                <NavChip
+                  key={item.href}
+                  href={item.href}
+                  label={item.label}
+                  active={isCurrent(pathname, item.href)}
+                />
+              ))}
+            </div>
+          </nav>
+
+          <div className="ml-auto hidden items-center gap-2 lg:flex">
+            {appHome ? (
+              <Link href={appHome}>
+                <Button size="sm" className="font-semibold bg-primary text-primary-foreground hover:bg-[#2D4FD6] rounded-sm shadow-sm group">
+                  Dashboard
                   <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </Link>
-            </>
-          )}
-        </div>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="inline-flex h-9 items-center rounded-sm px-4 text-sm font-semibold text-white transition-colors hover:bg-white/15"
+                >
+                  Sign in
+                </Link>
+                <Link href="/register">
+                  <Button size="sm" className="font-semibold bg-primary text-primary-foreground hover:bg-[#2D4FD6] rounded-sm shadow-sm group px-4">
+                    Start free
+                    <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                  </Button>
+                </Link>
+              </>
+            )}
+          </div>
 
-        {/* Mobile Menu Button */}
-        <button
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="lg:hidden p-2 hover:bg-brand-blue/10 rounded-md transition-colors"
-          aria-label="Toggle menu"
-        >
-          {mobileMenuOpen ? (
-            <X className="h-6 w-6 text-brand-blue" />
-          ) : (
-            <Menu className="h-6 w-6 text-brand-blue" />
-          )}
-        </button>
+          <button
+            type="button"
+            className="ml-auto grid h-9 w-9 place-items-center rounded-full text-white hover:bg-white/10 lg:hidden"
+            aria-expanded={menuOpen}
+            aria-controls="public-nav-overlay"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
-      {/* Mobile Menu */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden border-t bg-background/95 backdrop-blur-xl">
-          <nav className="container mx-auto px-4 py-4 flex flex-col space-y-4">
-            {navItems.map(({ href, label }) => (
-              <Link
-                key={href}
-                href={href}
-                className={mobileNavLinkClass(href)}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                {label}
-              </Link>
-            ))}
-            <div className="pt-4 border-t flex flex-col gap-3">
+      {menuOpen && (
+        <div
+          id="public-nav-overlay"
+          className="fixed inset-0 z-40 bg-surface-deep lg:hidden"
+        >
+          <div className="flex h-full flex-col px-5 pt-20 pb-8">
+            <nav aria-label="Mobile" className="flex flex-1 flex-col gap-1">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-white">
+                Explore
+              </p>
+              {ALL_LINKS.map((item) => {
+                const active = isCurrent(pathname, item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setMenuOpen(false)}
+                    className={cn(
+                      "rounded-xl px-3 py-3 text-2xl font-semibold tracking-tight transition-colors",
+                      active ? "bg-[#F3EEE6] text-surface-deep" : "text-white/70 hover:bg-white/10 hover:text-white"
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="grid gap-2">
               {appHome ? (
-                <Link href={appHome} className="w-full" onClick={() => setMobileMenuOpen(false)}>
-                  <Button className="w-full font-semibold rounded-md shadow-brand-glow group">
+                <Link href={appHome} className="w-full" onClick={() => setMenuOpen(false)}>
+                  <Button className="w-full font-semibold bg-primary text-primary-foreground hover:bg-[#2D4FD6] rounded-sm shadow-sm group">
                     Open dashboard
                     <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 </Link>
               ) : (
                 <>
-                  <Link href="/login" className="w-full" onClick={() => setMobileMenuOpen(false)}>
-                    <Button
-                      variant="ghost"
-                      className="w-full font-medium text-gray-800 rounded-md border border-gray-100 bg-gray-100 transition-colors duration-200 hover:bg-gray-200 hover:text-gray-900"
-                    >
-                      Sign In
-                    </Button>
-                  </Link>
-                  <Link href="/register" className="w-full" onClick={() => setMobileMenuOpen(false)}>
-                    <Button className="w-full font-semibold rounded-md shadow-brand-glow group">
-                      Get Started
+                  <Link href="/register" className="w-full" onClick={() => setMenuOpen(false)}>
+                    <Button className="w-full font-semibold bg-primary text-primary-foreground hover:bg-[#2D4FD6] rounded-sm shadow-sm group">
+                      Start free
                       <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                     </Button>
+                  </Link>
+                  <Link
+                    href="/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="inline-flex h-12 items-center justify-center rounded-sm text-sm font-semibold text-white"
+                  >
+                    Sign in
                   </Link>
                 </>
               )}
             </div>
-          </nav>
+          </div>
         </div>
       )}
     </header>
   );
 }
 
+function NavChip({
+  href,
+  label,
+  active,
+}: {
+  href: string;
+  label: string;
+  active: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "rounded-full px-3.5 py-1.5 text-sm font-semibold tracking-normal transition-colors",
+        active
+          ? "bg-[#F3EEE6] text-surface-deep"
+          : "text-white/70 hover:bg-white/10 hover:text-white"
+      )}
+    >
+      {label}
+    </Link>
+  );
+}

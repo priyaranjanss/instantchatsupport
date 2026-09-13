@@ -5,6 +5,7 @@ import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChat
 import { checkConversationLimit, checkLeadLimit } from "@/lib/subscription";
 import { triggerWorkflows } from "@/lib/workflow/workflow-engine";
 import { jsonError, routeError } from "@/lib/api-route";
+import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
 
 // Force dynamic rendering to prevent Server Action errors
 export const dynamic = 'force-dynamic';
@@ -106,8 +107,15 @@ export async function POST(request: NextRequest) {
 
     // Always create a new conversation
     // Users can have multiple support conversations
+    const visitorToken = createAccessSecret();
     const conversation = await prisma.conversation.create({
-      data: { chatbotId, visitorName, visitorEmail, visitorIp },
+      data: {
+        chatbotId,
+        visitorName,
+        visitorEmail,
+        visitorIp,
+        visitorTokenHash: hashAccessSecret(visitorToken),
+      },
     });
 
     triggerWorkflows("conversation.started", {
@@ -158,7 +166,12 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return handleCorsWithChatbot(NextResponse.json(conversation), request, chatbotId);
+    const { visitorTokenHash: _hash, ...safeConversation } = conversation;
+    return handleCorsWithChatbot(
+      NextResponse.json({ ...safeConversation, visitorToken }),
+      request,
+      chatbotId
+    );
   } catch (error: any) {
     const { chatbotId } = await request.json().catch(() => ({ chatbotId: null }));
     const response = jsonError(error.message || "Conversation could not be created", 500);

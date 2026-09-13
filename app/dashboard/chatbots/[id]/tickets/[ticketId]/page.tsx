@@ -12,7 +12,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { Ticket, User, MessageSquare, Send, ArrowLeft, Clock, ShieldCheck, Mail, Globe, CheckCircle2, AlertCircle } from "lucide-react";
+import { Ticket, User, MessageSquare, Send, ArrowLeft, Clock, ShieldCheck, Mail, Globe, CheckCircle2, AlertCircle, Building2 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { formatDistanceToNow, format } from "date-fns";
 import ReactMarkdown from 'react-markdown';

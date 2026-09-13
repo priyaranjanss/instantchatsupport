@@ -2,51 +2,31 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
 import { prisma } from "@/lib/prisma";
-import {
-  demoWriteForbiddenResponse,
-  isDemoEmail,
-} from "@/lib/demo-credentials";
-import { refreshDemoAccess } from "@/lib/demo-sync";
+import { trialPeriodEnd } from "@/lib/subscription-access";
 
 export async function POST(request: NextRequest) {
   try {
     const user = await requireAuth(request);
 
-    if (isDemoEmail(user.email)) {
-      await refreshDemoAccess(user.userId, user.email);
-      return NextResponse.json(demoWriteForbiddenResponse(), { status: 403 });
-    }
-
     const { plan } = await request.json();
 
-    if (!plan) {
-      return jsonError("Plan is required", 400);
+    if (plan !== "FREE") {
+      return jsonError("Paid plans can only be activated after a verified payment.", 403);
     }
 
-    // Check if subscription exists
-    let subscription = await prisma.subscription.findUnique({
+    const currentPeriodEnd = await trialPeriodEnd();
+    const data = {
+      plan: "FREE" as const,
+      status: currentPeriodEnd ? ("TRIALING" as const) : ("ACTIVE" as const),
+      currentPeriodStart: new Date(),
+      currentPeriodEnd,
+    };
+
+    const subscription = await prisma.subscription.upsert({
       where: { userId: user.userId },
+      create: { userId: user.userId, ...data },
+      update: data,
     });
-
-    if (subscription) {
-      // Update existing subscription
-      subscription = await prisma.subscription.update({
-        where: { userId: user.userId },
-        data: {
-          plan,
-          status: "TRIALING",
-        },
-      });
-    } else {
-      // Create new subscription
-      subscription = await prisma.subscription.create({
-        data: {
-          userId: user.userId,
-          plan,
-          status: "TRIALING",
-        },
-      });
-    }
 
     return NextResponse.json(subscription);
   } catch (error) {

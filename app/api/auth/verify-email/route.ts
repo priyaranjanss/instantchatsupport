@@ -5,54 +5,69 @@ import { apiErrorResponse } from "@/lib/api-errors";
 import { jsonError } from "@/lib/api-route";
 import { findUserByEmailVerificationToken } from "@/lib/user-lookup";
 import { jsonWithAuthCookie } from "@/lib/auth-cookie";
+import { ensureFreeSubscription } from "@/lib/subscription-access";
 
-export async function GET(request: NextRequest) {
+async function completeVerification(token: string) {
+  const user = await findUserByEmailVerificationToken(token);
+
+  if (!user) {
+    return jsonError("Invalid or expired verification token", 400);
+  }
+
+  if (user.emailVerificationExpires && user.emailVerificationExpires < new Date()) {
+    return NextResponse.json(
+      {
+        error: "Verification token has expired. Please request a new one.",
+        email: user.email,
+      },
+      { status: 400 }
+    );
+  }
+
+  const nextEmail = user.pendingEmail || user.email;
+
+  if (user.pendingEmail && user.pendingEmail !== user.email) {
+    const taken = await prisma.user.findUnique({ where: { email: user.pendingEmail } });
+    if (taken && taken.id !== user.id) {
+      return jsonError("That email is already in use", 409);
+    }
+  }
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      email: nextEmail,
+      pendingEmail: null,
+      emailVerified: true,
+      emailVerificationToken: null,
+      emailVerificationExpires: null,
+    },
+  });
+
+  await ensureFreeSubscription(user.id);
+
+  return jsonWithAuthCookie({
+    success: true,
+    message: "Email verified successfully!",
+    token: generateToken({ userId: user.id, email: nextEmail, role: user.role }),
+    email: nextEmail,
+  });
+}
+
+export async function GET() {
+  return jsonError("Open the verification link in the app. This endpoint only accepts POST.", 405);
+}
+
+export async function POST(request: NextRequest) {
   try {
-    const token = new URL(request.url).searchParams.get("token");
+    const body = await request.json().catch(() => ({}));
+    const token = body.token || new URL(request.url).searchParams.get("token");
 
     if (!token) {
       return jsonError("Verification token is required", 400);
     }
 
-    const user = await findUserByEmailVerificationToken(token);
-
-    if (!user) {
-      return jsonError("Invalid or expired verification token", 400);
-    }
-
-    /** Verified accounts get a session cookie straight away, so login is skipped. */
-    const verifiedResponse = (message: string) =>
-      jsonWithAuthCookie({
-        success: true,
-        message,
-        token: generateToken({ userId: user.id, email: user.email, role: user.role }),
-        email: user.email,
-      });
-
-    if (user.emailVerified) {
-      return verifiedResponse("Email is already verified. You can proceed to login.");
-    }
-
-    if (user.emailVerificationExpires && user.emailVerificationExpires < new Date()) {
-      return NextResponse.json(
-        {
-          error: "Verification token has expired. Please request a new one.",
-          email: user.email,
-        },
-        { status: 400 }
-      );
-    }
-
-    await prisma.user.update({
-      where: { id: user.id },
-      data: {
-        emailVerified: true,
-        emailVerificationToken: null,
-        emailVerificationExpires: null,
-      },
-    });
-
-    return verifiedResponse("Email verified successfully!");
+    return completeVerification(token);
   } catch (error) {
     return apiErrorResponse(error, "Email verification failed");
   }

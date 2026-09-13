@@ -4,7 +4,7 @@ import { bearerAuth, routeError } from "@/lib/api-route";
 
 export async function GET(request: NextRequest) {
   try {
-    const user = bearerAuth(request);
+    const user = await bearerAuth(request);
     if (user instanceof NextResponse) return user;
 
     const { searchParams } = new URL(request.url);

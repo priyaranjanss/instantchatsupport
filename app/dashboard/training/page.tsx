@@ -103,7 +103,7 @@ export default function TrainingPage() {
       >
         <div className="space-y-4">
           {/* Action Toolbar */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-card shadow-2xs">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-sm border border-border bg-card shadow-2xs">
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
@@ -127,7 +127,7 @@ export default function TrainingPage() {
           {loading ? (
             <LoadingSpinner icon={Brain} label="Loading knowledge bases..." />
           ) : filteredChatbots.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-12 border border-border rounded-xl bg-card text-center">
+            <div className="flex flex-col items-center justify-center p-12 border border-border rounded-sm bg-card text-center">
               <Brain className="h-12 w-12 text-muted-foreground/30 mb-3" />
               <h3 className="text-base font-bold text-foreground">No Knowledge Bases Found</h3>
               <p className="text-xs text-muted-foreground max-w-sm mt-1 mb-4">
@@ -151,7 +151,7 @@ export default function TrainingPage() {
                 return (
                   <div
                     key={chatbot.id}
-                    className="group relative overflow-hidden rounded-xl border border-border bg-card p-5 transition-all duration-300 hover:shadow-md hover:border-primary/40 flex flex-col justify-between"
+                    className="group relative overflow-hidden rounded-sm border border-border bg-card p-5 transition-all duration-300 hover:shadow-md hover:border-primary/40 flex flex-col justify-between"
                   >
                     <div>
                       {/* Top Header Row */}

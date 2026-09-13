@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { createEmbedding, cosineSimilarity, EmbeddingModelType, getDefaultEmbeddingModel } from "@/lib/embeddings";
+import { createEmbedding, cosineSimilarity } from "@/lib/embeddings";
+import { getEmbeddingConfig } from "@/lib/ai-config";
 
 export interface RAGResult {
   id: string;
@@ -23,9 +24,7 @@ export async function semanticSearch(
   chatbotId: string,
   query: string,
   topK: number = 5,
-  minSimilarity: number = 0.5,
-  embeddingModel?: EmbeddingModelType,
-  chatbotAiModel?: string
+  minSimilarity: number = 0.5
 ): Promise<RAGResult[]> {
   try {
     if (!query || query.trim().length === 0) {
@@ -33,11 +32,10 @@ export async function semanticSearch(
       return [];
     }
 
-    const actualModel = embeddingModel || getDefaultEmbeddingModel(chatbotAiModel);
+    const { provider, model } = getEmbeddingConfig();
+    console.log(`[RAG] Semantic search for chatbot: ${chatbotId}, query: "${query.substring(0, 100)}...", ${provider}/${model}`);
 
-    console.log(`[RAG] Semantic search for chatbot: ${chatbotId}, query: "${query.substring(0, 100)}...", model: ${actualModel}`);
-
-    const queryEmbedding = await createEmbedding(query, actualModel, 3, chatbotAiModel);
+    const queryEmbedding = await createEmbedding(query);
     console.log(`[RAG] Query embedding created (${queryEmbedding.length} dimensions)`);
 
     const entries = await prisma.knowledgeBase.findMany({
@@ -46,6 +44,17 @@ export async function semanticSearch(
         isActive: true,
         embedding: { isEmpty: false },
       },
+      select: {
+        id: true,
+        title: true,
+        content: true,
+        category: true,
+        chunkIndex: true,
+        metadata: true,
+        embedding: true,
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 150,
     });
 
     const results = entries
@@ -84,21 +93,12 @@ export async function semanticSearch(
 export async function hybridSearch(
   chatbotId: string,
   query: string,
-  topK: number = 5,
-  embeddingModel?: EmbeddingModelType,
-  chatbotAiModel?: string
+  topK: number = 5
 ): Promise<RAGResult[]> {
   try {
     console.log(`[RAG] Hybrid search for: "${query.substring(0, 100)}..."`);
 
-    const semanticResults = await semanticSearch(
-      chatbotId,
-      query,
-      topK,
-      0.3,
-      embeddingModel,
-      chatbotAiModel
-    );
+    const semanticResults = await semanticSearch(chatbotId, query, topK, 0.3);
 
     const keywords = query.toLowerCase().split(/\s+/).filter((w) => w.length > 3);
 

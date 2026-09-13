@@ -10,7 +10,7 @@ const CHATBOT_SUMMARY = {
 // Get all leads for the authenticated user
 export async function GET(request: NextRequest) {
   try {
-    const user = bearerAuth(request);
+    const user = await bearerAuth(request);
     if (user instanceof NextResponse) return user;
 
     const { searchParams } = new URL(request.url);
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
 // Create a new lead
 export async function POST(request: NextRequest) {
   try {
-    const user = bearerAuth(request);
+    const user = await bearerAuth(request);
     if (user instanceof NextResponse) return user;
 
     const body = await request.json();

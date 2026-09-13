@@ -3,8 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
 import { comparePassword, generateToken, hashPassword } from "@/lib/auth";
-import { isDemoEmail, demoWriteForbiddenResponse } from "@/lib/demo-credentials";
 import { normalizeRole } from "@/lib/roles";
+import { jsonWithAuthCookie } from "@/lib/auth-cookie";
+import { sendVerificationEmail } from "@/lib/email";
+import crypto from "crypto";
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,7 +24,6 @@ export async function GET(request: NextRequest) {
       name: user.name || "",
       email: user.email,
       role: normalizeRole(user.role),
-      isDemoAccount: isDemoEmail(user.email),
     });
   } catch (error) {
     return routeError("Profile fetch error:", error, "Failed to fetch profile");
@@ -33,17 +34,20 @@ export async function PATCH(request: NextRequest) {
   try {
     const auth = await requireAuth(request);
     const body = await request.json();
-    const demoAccount = isDemoEmail(auth.email);
-    if (demoAccount) {
-      return NextResponse.json(demoWriteForbiddenResponse(), { status: 403 });
-    }
 
     const user = await prisma.user.findUnique({ where: { id: auth.userId } });
     if (!user) {
       return jsonError("User not found", 404);
     }
 
-    const data: { name?: string; email?: string; password?: string } = {};
+    const data: {
+      name?: string;
+      password?: string;
+      pendingEmail?: string;
+      emailVerificationToken?: string;
+      emailVerificationExpires?: Date;
+    } = {};
+    let pendingEmail: string | null = null;
 
     if (typeof body.name === "string") {
       const name = body.name.trim();
@@ -63,7 +67,13 @@ export async function PATCH(request: NextRequest) {
         if (existing) {
           return jsonError("Email is already in use", 409);
         }
-        data.email = email;
+        pendingEmail = email;
+        const verificationToken = crypto.randomBytes(32).toString("hex");
+        const verificationExpires = new Date();
+        verificationExpires.setHours(verificationExpires.getHours() + 24);
+        data.pendingEmail = email;
+        data.emailVerificationToken = verificationToken;
+        data.emailVerificationExpires = verificationExpires;
       }
     }
 
@@ -90,8 +100,12 @@ export async function PATCH(request: NextRequest) {
     const updated = await prisma.user.update({
       where: { id: user.id },
       data,
-      select: { id: true, email: true, name: true, role: true },
+      select: { id: true, email: true, name: true, role: true, pendingEmail: true },
     });
+
+    if (pendingEmail && data.emailVerificationToken) {
+      await sendVerificationEmail(pendingEmail, updated.name, data.emailVerificationToken);
+    }
 
     const token = generateToken({
       userId: updated.id,
@@ -99,11 +113,14 @@ export async function PATCH(request: NextRequest) {
       role: normalizeRole(updated.role),
     });
 
-    return NextResponse.json({
+    return jsonWithAuthCookie({
       name: updated.name || "",
       email: updated.email,
       role: normalizeRole(updated.role),
-      isDemoAccount: isDemoEmail(updated.email),
+      pendingEmail: updated.pendingEmail,
+      message: pendingEmail
+        ? `A verification email was sent to ${pendingEmail}. Your login email stays the same until you confirm it.`
+        : undefined,
       token,
     });
   } catch (error) {

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { bearerAuth, jsonError } from "@/lib/api-route";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
+import { getVisitorToken, secretsMatch } from "@/lib/access-secret";
 
 /** CORS-wraps a response with the conversation's chatbot origin, falling back to wildcard. */
 async function corsForConversation(
@@ -66,7 +67,7 @@ export async function GET(
 
     if (token) {
       // Admin/dashboard request - check user ownership
-      const user = bearerAuth(request);
+      const user = await bearerAuth(request);
       if (user instanceof NextResponse) {
         return handleCorsWithChatbot(user, request, chatbotId);
       }
@@ -75,19 +76,21 @@ export async function GET(
         return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
       }
     } else {
-      // Widget request - widget security check
       const { response: securityResponse } = await validateWidgetRequestWithResponse(
         request,
         chatbotId
       );
 
       if (securityResponse) {
-        return securityResponse; // Security error
+        return securityResponse;
       }
 
-      // Check if chatbot is active
       if (!conversation.chatbot.isActive) {
         return handleCorsWithChatbot(jsonError("Chatbot is not active", 403), request, chatbotId);
+      }
+
+      if (!secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
+        return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
       }
     }
 
@@ -162,7 +165,7 @@ export async function POST(
         );
       }
 
-      const user = bearerAuth(request);
+      const user = await bearerAuth(request);
       if (user instanceof NextResponse) {
         return handleCorsWithChatbot(user, request, chatbotId);
       }
@@ -171,16 +174,26 @@ export async function POST(
         return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
       }
     } else {
-      // Widget security check for USER or BOT messages
       const { response: securityResponse } = await validateWidgetRequestWithResponse(
         request,
         chatbotId
       );
 
       if (securityResponse) {
-        return securityResponse; // Security error
+        return securityResponse;
       }
 
+      if (!secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
+        return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
+      }
+
+      if (sender === "BOT") {
+        return handleCorsWithChatbot(
+          jsonError("Bot messages cannot be created from the widget", 403),
+          request,
+          chatbotId
+        );
+      }
     }
 
     if (!sender) {

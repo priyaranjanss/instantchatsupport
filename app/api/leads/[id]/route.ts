@@ -33,7 +33,7 @@ const PATCHABLE_FIELDS = [
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = bearerAuth(request);
+    const user = await bearerAuth(request);
     if (user instanceof NextResponse) return user;
 
     const lead = await prisma.lead.findFirst({
@@ -60,7 +60,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = bearerAuth(request);
+    const user = await bearerAuth(request);
     if (user instanceof NextResponse) return user;
 
     const existingLead = await prisma.lead.findFirst({
@@ -102,7 +102,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params;
-    const user = bearerAuth(request);
+    const user = await bearerAuth(request);
     if (user instanceof NextResponse) return user;
 
     const existingLead = await prisma.lead.findFirst({

@@ -34,8 +34,8 @@ import { useSiteSettings } from "@/components/site-settings-provider";
 import PlanLimitsBanner from "@/components/plan-limits-banner";
 import { SubscriptionProvider } from "@/components/subscription-context";
 import { SubscriptionDisclaimerCard } from "@/components/subscription-disclaimer-card";
-import { isDemoEmail } from "@/lib/demo-credentials";
 import { isSuperAdmin } from "@/lib/roles";
+import { cn } from "@/lib/utils";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -238,38 +238,26 @@ export default function DashboardLayout({
 
       <aside
         className={[
-          "z-50 flex w-[260px] flex-col border-r-2 border-border bg-card transition-transform duration-200 ease-in-out",
+          "z-50 flex w-[260px] flex-col border-r border-slate-200/80 bg-white transition-transform duration-200 ease-in-out shadow-xs rounded-none",
           "fixed inset-y-0 left-0 md:static md:translate-x-0 md:shrink-0",
           mobileSidebarOpen ? "translate-x-0" : "-translate-x-full",
         ].join(" ")}
       >
         {/* Brand row */}
-        <div className="flex h-14 shrink-0 items-center gap-2 border-b-2 border-border px-4">
-          <Link href="/dashboard" className="flex min-w-0 items-center gap-2">
-            {siteSettings.logoUrl ? (
-              <Image
-                src={siteSettings.logoUrl}
-                alt={siteName}
-                width={120}
-                height={28}
-                className="h-7 w-auto max-w-[88px] object-contain"
-              />
-            ) : (
-              <MessageSquare className="h-6 w-6 shrink-0 text-primary" />
-            )}
-            <span className="truncate text-sm font-semibold tracking-tight text-foreground">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b-2 border-black/20 px-4 bg-white text-slate-900 rounded-none">
+          <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
+            <span className="truncate text-sm font-bold tracking-tight text-slate-900">
               {siteName}
             </span>
           </Link>
           <Badge
-            variant="outline"
-            className="ml-auto shrink-0 border-border bg-muted px-1.5 py-0 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground"
+            className="shrink-0 bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-[6px]"
           >
             {planLabel}
           </Badge>
         </div>
 
-        <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 space-y-5">
+        <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5 space-y-6">
           {navSections.map((section) => {
             const items = section.items.filter(
               (item) => !("plugin" in item) || plugins[item.plugin as keyof typeof plugins]
@@ -278,10 +266,10 @@ export default function DashboardLayout({
 
             return (
               <div key={section.label}>
-                <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
                   {section.label}
                 </p>
-                <div className="space-y-0.5">
+                <div className="space-y-1">
                   {items.map((item) => {
                     const Icon = item.icon;
                     const active = isActive(item.href);
@@ -294,20 +282,24 @@ export default function DashboardLayout({
                         key={item.href}
                         href={item.href}
                         onClick={() => isMobile && setMobileSidebarOpen(false)}
-                        className={`group flex items-center gap-3 rounded-sm px-3 py-2 text-[13px] font-medium transition-colors ${
+                        className={cn(
+                          "group flex items-center gap-3 rounded-[6px] px-3 py-2 text-xs font-semibold transition-all duration-200",
                           active
-                            ? "bg-muted text-foreground"
-                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                        }`}
+                            ? "bg-primary/10 text-primary shadow-2xs"
+                            : "text-slate-600 hover:bg-blue-50/80 hover:text-primary"
+                        )}
                       >
                         <Icon
-                          className={`h-4 w-4 shrink-0 ${
-                            active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
-                          }`}
+                          className={cn(
+                            "h-4 w-4 shrink-0 transition-colors",
+                            active
+                              ? "text-primary"
+                              : "text-slate-400 group-hover:text-primary"
+                          )}
                         />
                         <span className="flex-1 truncate">{item.label}</span>
                         {isPremiumPage && !subscription.hasAccess && (
-                          <span className="text-[10px] font-semibold text-warning">Pro</span>
+                          <span className="text-[10px] font-bold text-amber-600 bg-amber-50 border border-amber-200/60 px-1.5 py-0.2 rounded-[4px]">Pro</span>
                         )}
                       </Link>
                     );
@@ -318,47 +310,48 @@ export default function DashboardLayout({
           })}
         </nav>
 
-        <div className="shrink-0 border-t border-border p-1.5">
+        {/* User Footer Menu */}
+        <div className="shrink-0 border-t border-slate-200/80 p-2 bg-slate-50/50">
           <div className="relative">
             <button
               type="button"
               onClick={() => setUserMenuOpen((o) => !o)}
-              className="flex w-full items-center gap-3 rounded-sm px-2 py-2.5 text-left transition-colors hover:bg-muted"
+              className="flex w-full items-center gap-2.5 rounded-[6px] p-2 text-left transition-all hover:bg-white hover:shadow-xs border border-transparent hover:border-slate-200/80"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-muted text-sm font-bold text-foreground">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-primary text-xs font-bold text-white shadow-xs">
                 {user.email?.[0]?.toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">
+                <p className="truncate text-xs font-bold text-slate-900 leading-snug">
                   {user.name || user.email?.split("@")[0]}
                 </p>
-                <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                <p className="truncate text-[11px] text-slate-500">{user.email}</p>
               </div>
               <ChevronDown
-                className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${
+                className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${
                   userMenuOpen ? "rotate-180" : ""
                 }`}
               />
             </button>
             {userMenuOpen && (
-              <div className="absolute bottom-full left-0 right-0 z-50 mb-1 rounded-sm border border-border bg-card p-1 shadow-sm">
+              <div className="absolute bottom-full left-0 right-0 z-50 mb-2 rounded-[6px] border border-slate-200 bg-white p-1.5 shadow-lg space-y-1">
                 <button
                   type="button"
                   onClick={() => {
                     setUserMenuOpen(false);
                     router.push("/dashboard/settings");
                   }}
-                  className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-sm text-foreground hover:bg-muted"
+                  className="flex w-full items-center gap-2 rounded-[6px] px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50/80 hover:text-primary transition-colors"
                 >
-                  <Settings className="h-4 w-4" />
+                  <Settings className="h-4 w-4 text-slate-400" />
                   Settings
                 </button>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-sm text-destructive hover:bg-destructive/10"
+                  className="flex w-full items-center gap-2 rounded-[6px] px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
                 >
-                  <LogOut className="h-4 w-4" />
+                  <LogOut className="h-4 w-4 text-rose-500" />
                   Sign out
                 </button>
               </div>
@@ -367,67 +360,57 @@ export default function DashboardLayout({
         </div>
       </aside>
 
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[#f4f5f7] dark:bg-[#0d1117]">
-        <header className="relative flex h-14 shrink-0 items-center justify-between gap-3 border-b-2 border-border bg-card px-4 sm:px-6">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-slate-50">
+        <header className="relative flex h-16 shrink-0 items-center justify-between gap-3 border-b-2 border-black/20 bg-white px-4 sm:px-6 rounded-none">
           <div className="flex min-w-0 items-center gap-3">
             {pathname.split("/").filter(Boolean).length >= 3 ? (
               <Button
-                variant="ghost"
+                variant="outline"
                 size="icon"
-                className="h-9 w-9 shrink-0 rounded-sm"
+                className="h-8 w-8 shrink-0 rounded-[6px] border-slate-200 text-slate-700 hover:bg-blue-50/80 hover:text-primary hover:border-primary/40 transition-colors"
                 onClick={() => router.back()}
                 aria-label="Go back"
               >
-                <ArrowLeft className="h-5 w-5" />
+                <ArrowLeft className="h-4 w-4" />
               </Button>
             ) : (
               <Button
-                variant="ghost"
+                variant="outline"
                 size="icon"
-                className="h-9 w-9 shrink-0 rounded-sm"
+                className="h-8 w-8 shrink-0 rounded-[6px] border-slate-200 text-slate-700 hover:bg-blue-50/80 hover:text-primary hover:border-primary/40 transition-colors md:hidden"
                 onClick={() => setMobileSidebarOpen((open) => !open)}
                 aria-label="Toggle menu"
               >
-                <Menu className="h-5 w-5" />
+                <Menu className="h-4 w-4" />
               </Button>
             )}
             <div className="min-w-0 leading-tight">
               {title ? (
-                <h1 className="truncate text-sm font-semibold tracking-tight text-foreground">
+                <h1 className="truncate text-sm font-bold tracking-tight text-slate-900">
                   {title}
                 </h1>
               ) : null}
               {description ? (
-                <p className="truncate text-xs text-muted-foreground">{description}</p>
+                <p className="truncate text-xs text-slate-500">{description}</p>
               ) : null}
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2.5">
             {actions}
-              <Badge
-              variant="outline"
-              className="shrink-0 border-border bg-muted px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-foreground"
+            <Badge
+              className="shrink-0 bg-primary/10 text-primary border border-primary/20 px-2.5 py-1 text-xs font-bold uppercase tracking-wider rounded-[6px]"
             >
               {planLabel}
             </Badge>
             {!subscription.hasAccess && (
               <Button
                 size="sm"
-                variant="outline"
-                className="h-8 border-border text-foreground hover:bg-muted"
+                className="h-8 rounded-[6px] bg-primary text-white hover:bg-[#2D4FD6] font-semibold text-xs shadow-sm transition-all flex items-center gap-1.5"
                 onClick={() => router.push("/dashboard/settings")}
               >
-                <CreditCard className="mr-1.5 h-4 w-4" />
+                <CreditCard className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Upgrade</span>
               </Button>
-            )}
-            {isDemoEmail(user?.email) && (
-              <Badge
-                variant="outline"
-                className="shrink-0 border-border bg-muted text-xs font-semibold uppercase tracking-wide text-foreground"
-              >
-                Demo
-              </Badge>
             )}
             <NotificationDropdown />
           </div>
@@ -436,8 +419,8 @@ export default function DashboardLayout({
         <main
           className={
             isWorkspacePage
-              ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#f4f5f7] dark:bg-[#0d1117]"
-              : "flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain bg-[#f4f5f7] dark:bg-[#0d1117]"
+              ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-slate-50"
+              : "flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain bg-slate-50"
           }
         >
           <SubscriptionProvider subscription={subscription} loading={loading}>
@@ -447,7 +430,7 @@ export default function DashboardLayout({
             */}
             <div
               className={[
-                "mx-auto flex w-full flex-1 flex-col space-y-4 p-4",
+                "mx-auto flex w-full flex-1 flex-col space-y-4 p-4 sm:p-6",
                 isHomePage ? "max-w-[1400px]" : "max-w-none",
                 isWorkspacePage ? "min-h-0 overflow-hidden" : "",
               ]

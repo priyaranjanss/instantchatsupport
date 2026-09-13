@@ -63,7 +63,13 @@ export default function MyTicketsPage() {
     const searchParams = useSearchParams();
     const router = useRouter();
 
-    const [session, setSession] = useState<{ name: string; email: string; chatbotId?: string } | null>(null);
+    type TicketSession = {
+        name: string;
+        email: string;
+        chatbotId?: string;
+        tokens: Record<string, string>;
+    };
+    const [session, setSession] = useState<TicketSession | null>(null);
     const [tickets, setTickets] = useState<TicketData[]>([]);
     const [loading, setLoading] = useState(true);
     const [creating, setCreating] = useState(false);
@@ -74,6 +80,7 @@ export default function MyTicketsPage() {
     const [loginForm, setLoginForm] = useState({
         name: "",
         email: "",
+        accessCode: "",
     });
 
     const [newTicket, setNewTicket] = useState({
@@ -85,48 +92,58 @@ export default function MyTicketsPage() {
 
     useEffect(() => {
         // Check for auto-login from URL params
-        const nameParam = searchParams.get("name");
-        const emailParam = searchParams.get("email");
-        const chatbotParam = searchParams.get("chatbot");
+        const stored = localStorage.getItem("ticketSession");
+        const existing: TicketSession | null = stored
+            ? { tokens: {}, ...JSON.parse(stored) }
+            : null;
+        const accessParam = searchParams.get("access");
+        const chatbotParam = searchParams.get("chatbot") || existing?.chatbotId;
 
-        if (nameParam && emailParam) {
-            const sessionData = {
-                name: nameParam,
-                email: emailParam,
-                chatbotId: chatbotParam || undefined,
+        if (existing || accessParam) {
+            const sessionData: TicketSession = {
+                name: existing?.name || "Visitor",
+                email: existing?.email || "",
+                chatbotId: chatbotParam,
+                tokens: { ...(existing?.tokens || {}) },
             };
+            if (accessParam) {
+                sessionData.tokens[accessParam.slice(0, 8)] = accessParam;
+            }
             setSession(sessionData);
             localStorage.setItem("ticketSession", JSON.stringify(sessionData));
             fetchTickets(sessionData);
         } else {
-            // Check localStorage
-            const stored = localStorage.getItem("ticketSession");
-            if (stored) {
-                const sessionData = JSON.parse(stored);
-                setSession(sessionData);
-                fetchTickets(sessionData);
-            } else {
-                setLoading(false);
-            }
+            setLoading(false);
         }
     }, [searchParams]);
 
-    const fetchTickets = async (sessionData: { name: string; email: string; chatbotId?: string }) => {
+    const fetchTickets = async (sessionData: TicketSession) => {
         try {
             setLoading(true);
-            const params = new URLSearchParams({
-                email: sessionData.email,
-                name: sessionData.name,
-            });
-            if (sessionData.chatbotId) {
-                params.append("chatbotId", sessionData.chatbotId);
+            const tokens = Object.values(sessionData.tokens || {});
+            if (tokens.length === 0) {
+                setTickets([]);
+                return;
             }
-
-            const res = await fetch(`/api/public/my-tickets?${params}`);
-            if (res.ok) {
-                const data = await res.json();
-                setTickets(data);
+            const mapped: Record<string, string> = {};
+            const found: TicketData[] = [];
+            for (const token of tokens) {
+                const res = await fetch("/api/public/my-tickets/lookup", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ tokens: [token] }),
+                });
+                if (!res.ok) continue;
+                const data: TicketData[] = await res.json();
+                for (const ticket of data) {
+                    mapped[ticket.id] = token;
+                    if (!found.some((item) => item.id === ticket.id)) found.push(ticket);
+                }
             }
+            const nextSession = { ...sessionData, tokens: mapped };
+            setSession(nextSession);
+            localStorage.setItem("ticketSession", JSON.stringify(nextSession));
+            setTickets(found);
         } catch (error) {
             console.error("Error fetching tickets:", error);
         } finally {
@@ -134,11 +151,16 @@ export default function MyTicketsPage() {
         }
     };
 
-    const handleLogin = (e: React.FormEvent) => {
+    const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
-        const sessionData = {
+        const tokens: Record<string, string> = {};
+        if (loginForm.accessCode.trim()) {
+            tokens[loginForm.accessCode.trim().slice(0, 8)] = loginForm.accessCode.trim();
+        }
+        const sessionData: TicketSession = {
             name: loginForm.name,
             email: loginForm.email,
+            tokens,
         };
         setSession(sessionData);
         localStorage.setItem("ticketSession", JSON.stringify(sessionData));
@@ -169,6 +191,16 @@ export default function MyTicketsPage() {
             });
 
             if (res.ok) {
+                const created = await res.json();
+                const nextSession = {
+                    ...session,
+                    tokens: {
+                        ...session.tokens,
+                        [created.id]: created.accessToken,
+                    },
+                };
+                setSession(nextSession);
+                localStorage.setItem("ticketSession", JSON.stringify(nextSession));
                 setIsCreateOpen(false);
                 setNewTicket({
                     subject: "",
@@ -176,7 +208,7 @@ export default function MyTicketsPage() {
                     priority: "MEDIUM",
                     department: "",
                 });
-                fetchTickets(session);
+                fetchTickets(nextSession);
             }
         } catch (error) {
             console.error("Error creating ticket:", error);
@@ -284,12 +316,23 @@ export default function MyTicketsPage() {
                                     className="h-11"
                                 />
                             </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="accessCode">Ticket access code</Label>
+                                <Input
+                                    id="accessCode"
+                                    required
+                                    placeholder="Paste the access code from your ticket"
+                                    value={loginForm.accessCode}
+                                    onChange={(e) => setLoginForm({ ...loginForm, accessCode: e.target.value })}
+                                    className="h-11"
+                                />
+                            </div>
                             <Button type="submit" className="w-full h-11 text-base font-semibold">
                                 Access My Tickets
                             </Button>
                         </form>
                         <p className="text-xs text-muted-foreground text-center mt-6">
-                            Enter the same name and email you used when creating tickets
+                            Use the access code shown when the ticket was created. Name and email alone cannot open tickets.
                         </p>
                     </CardContent>
                 </Card>
@@ -463,7 +506,7 @@ export default function MyTicketsPage() {
                             <Card
                                 key={ticket.id}
                                 className="hover:shadow-lg transition-shadow cursor-pointer"
-                                onClick={() => router.push(`/my-tickets/${ticket.id}?email=${session.email}&name=${session.name}`)}
+                                onClick={() => router.push(`/my-tickets/${ticket.id}?access=${session.tokens[ticket.id] || ""}`)}
                             >
                                 <CardContent className="p-6">
                                     <div className="flex items-start justify-between gap-4">

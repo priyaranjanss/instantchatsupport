@@ -243,53 +243,53 @@ export default function TicketsPage() {
         <div className="space-y-5">
           {/* Top Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-              <div className="flex items-center justify-between mb-2">
+            <div className="group relative overflow-hidden rounded-sm border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2 relative z-10">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">My Support Tickets</span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
-                  <HelpCircle className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-sm bg-blue-500/15 text-blue-600 border border-blue-500/25 dark:bg-blue-500/25 dark:text-blue-400 dark:border-blue-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                  <HelpCircle className="h-4.5 w-4.5" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold tracking-tight text-foreground">{totalTickets}</div>
-              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Total submitted tickets</p>
+              <div className="text-2xl font-extrabold tracking-tight text-foreground relative z-10">{totalTickets}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">Total submitted tickets</p>
             </div>
 
-            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-              <div className="flex items-center justify-between mb-2">
+            <div className="group relative overflow-hidden rounded-sm border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2 relative z-10">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Open Tickets</span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
-                  <AlertCircle className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-sm bg-amber-500/15 text-amber-600 border border-amber-500/25 dark:bg-amber-500/25 dark:text-amber-400 dark:border-amber-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                  <AlertCircle className="h-4.5 w-4.5" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">{openTickets}</div>
-              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Awaiting support review</p>
+              <div className="text-2xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400 relative z-10">{openTickets}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">Awaiting support review</p>
             </div>
 
-            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-              <div className="flex items-center justify-between mb-2">
+            <div className="group relative overflow-hidden rounded-sm border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2 relative z-10">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">In Progress</span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400">
-                  <Clock className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-sm bg-indigo-500/15 text-indigo-600 border border-indigo-500/25 dark:bg-indigo-500/25 dark:text-indigo-400 dark:border-indigo-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                  <Clock className="h-4.5 w-4.5" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold tracking-tight text-foreground">{inProgressTickets}</div>
-              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Staff investigating</p>
+              <div className="text-2xl font-extrabold tracking-tight text-foreground relative z-10">{inProgressTickets}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">Staff investigating</p>
             </div>
 
-            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-              <div className="flex items-center justify-between mb-2">
+            <div className="group relative overflow-hidden rounded-sm border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2 relative z-10">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Resolved</span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
-                  <CheckCircle className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-sm bg-emerald-500/15 text-emerald-600 border border-emerald-500/25 dark:bg-emerald-500/25 dark:text-emerald-400 dark:border-emerald-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                  <CheckCircle className="h-4.5 w-4.5" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">{closedTickets}</div>
-              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Resolved inquiries</p>
+              <div className="text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400 relative z-10">{closedTickets}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">Resolved inquiries</p>
             </div>
           </div>
 
           {/* Action Toolbar */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-card shadow-2xs">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-sm border border-border bg-card shadow-2xs">
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
@@ -326,12 +326,12 @@ export default function TicketsPage() {
 
           {/* Ticket Card Items List */}
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-20 bg-card border border-border rounded-xl">
+            <div className="flex flex-col items-center justify-center py-20 bg-card border border-border rounded-sm">
               <RefreshCw className="h-8 w-8 text-primary animate-spin mb-3" />
               <p className="text-sm font-medium text-muted-foreground">Loading support tickets...</p>
             </div>
           ) : tickets.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-12 border border-border rounded-xl bg-card text-center">
+            <div className="flex flex-col items-center justify-center p-12 border border-border rounded-sm bg-card text-center">
               <HelpCircle className="h-12 w-12 text-muted-foreground/30 mb-3" />
               <h3 className="text-base font-bold text-foreground">No Support Tickets</h3>
               <p className="text-xs text-muted-foreground max-w-sm mt-1 mb-4">
@@ -347,7 +347,7 @@ export default function TicketsPage() {
                 <div
                   key={ticket.id}
                   onClick={() => openTicketDetail(ticket)}
-                  className="group cursor-pointer rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="group cursor-pointer rounded-sm border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="space-y-2 flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">

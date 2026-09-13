@@ -8,13 +8,13 @@ import { CHAT_ACCENT_COLOR, DEFAULT_CHATBOT_APPEARANCE, DEFAULT_CHATBOT_PRIMARY_
 
 const DASHBOARD_FIELDS = [
   "id", "name", "websiteUrl", "welcomeMessage", "aiEnabled",
-  "aiModel", "aiInstructions", "mode", "responseStyle", "isActive", "domains",
+  "aiInstructions", "mode", "responseStyle", "isActive", "domains",
   "createdAt", "updatedAt",
 ] as const;
 
 // Public widget config — knowledge base only (no store-platform flags, no timestamps)
 const WIDGET_FIELDS = [
-  "id", "name", "welcomeMessage", "aiEnabled", "aiModel",
+  "id", "name", "welcomeMessage", "aiEnabled",
   "aiInstructions", "mode", "isActive", "domains",
 ] as const;
 
@@ -52,7 +52,7 @@ export async function GET(
           where: { id, userId: user.userId },
           select: {
             id: true, name: true, websiteUrl: true, welcomeMessage: true, aiEnabled: true,
-            aiModel: true, aiInstructions: true, mode: true, responseStyle: true, isActive: true, domains: true,
+            aiInstructions: true, mode: true, responseStyle: true, isActive: true, domains: true,
             woocommerceDomain: true, woocommerceUsername: true, woocommerceAppPassword: true,
             woocommerceEnabled: true, createdAt: true, updatedAt: true,
           },
@@ -137,7 +137,6 @@ export async function PUT(
       ...(data.websiteUrl !== undefined && { websiteUrl }),
       ...(data.welcomeMessage !== undefined && { welcomeMessage: data.welcomeMessage }),
       ...(data.aiEnabled !== undefined && { aiEnabled: data.aiEnabled }),
-      ...(data.aiModel !== undefined && { aiModel: data.aiModel }),
       ...(data.aiInstructions !== undefined && { aiInstructions: data.aiInstructions }),
       ...(data.mode !== undefined && { mode: data.mode }),
       ...(data.responseStyle !== undefined && { responseStyle: data.responseStyle }),

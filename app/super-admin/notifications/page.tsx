@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
-import { ROLES } from "@/lib/roles";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,9 +28,6 @@ import {
   Bell,
   Send,
   Users,
-  User,
-  CheckCircle,
-  AlertCircle,
   Search,
   FileText,
   Plus,
@@ -39,8 +36,15 @@ import {
   Save,
   X,
   Sparkles,
-  Mail,
+  Zap,
+  Check,
+  Copy,
+  Filter,
+  ArrowRight,
+  Tag,
+  Folder,
 } from "lucide-react";
+import { ROLES } from "@/lib/roles";
 
 interface Template {
   id: string;
@@ -54,11 +58,10 @@ interface Template {
 }
 
 const AVAILABLE_VARIABLES = [
-  { key: "{{userName}}", label: "User Name", description: "User's name" },
-  { key: "{{userEmail}}", label: "User Email", description: "User's email" },
-  { key: "{{date}}", label: "Current Date", description: "Current date" },
-  { key: "{{time}}", label: "Current Time", description: "Current time" },
-  { key: "{{siteName}}", label: "Site Name", description: "Site name" },
+  { key: "{{userName}}", label: "User Name" },
+  { key: "{{userEmail}}", label: "User Email" },
+  { key: "{{date}}", label: "Current Date" },
+  { key: "{{siteName}}", label: "Site Name" },
 ];
 
 export default function AdminNotificationsPage() {
@@ -66,23 +69,18 @@ export default function AdminNotificationsPage() {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [isEditTemplateOpen, setIsEditTemplateOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
   const [templateCategoryFilter, setTemplateCategoryFilter] = useState<string>("all");
-  
-  // Send notification states
-  const [notification, setNotification] = useState({
-    title: "",
-    message: "",
-  });
+
+  const [notification, setNotification] = useState({ title: "", message: "" });
   const [sendToAll, setSendToAll] = useState(false);
   const [userSearchQuery, setUserSearchQuery] = useState("");
   const [availableUsers, setAvailableUsers] = useState<any[]>([]);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
-  const [selectedUsers, setSelectedUsers] = useState<any[]>([]); // Store full user objects
+  const [selectedUsers, setSelectedUsers] = useState<any[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
 
   const [newTemplate, setNewTemplate] = useState({
@@ -97,7 +95,6 @@ export default function AdminNotificationsPage() {
     fetchTemplates();
   }, [templateCategoryFilter]);
 
-  // Fetch users when search query changes
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       if (userSearchQuery.trim().length > 0) {
@@ -122,9 +119,8 @@ export default function AdminNotificationsPage() {
 
       if (res.ok) {
         const data = await res.json();
-        // API returns { users: [...], pagination: {...} }
-        const users = data.users || data;
-        setAvailableUsers(Array.isArray(users) ? users.filter((u: any) => u.role === ROLES.ADMIN) : []);
+        const list = data.users || data;
+        setAvailableUsers(Array.isArray(list) ? list.filter((u: any) => u.role === ROLES.ADMIN) : []);
       }
     } catch (error) {
       console.error("Failed to search users:", error);
@@ -136,23 +132,17 @@ export default function AdminNotificationsPage() {
   const fetchTemplates = async () => {
     try {
       const token = localStorage.getItem("token");
-      if (!token) {
-        router.push("/login");
-        return;
-      }
+      if (!token) return;
 
       const params = new URLSearchParams();
-      if (templateCategoryFilter !== "all") {
-        params.append("category", templateCategoryFilter);
-      }
+      if (templateCategoryFilter !== "all") params.append("category", templateCategoryFilter);
 
       const res = await fetch(`/api/super-admin/notification-templates?${params}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
       if (res.ok) {
-        const data = await res.json();
-        setTemplates(data);
+        setTemplates(await res.json());
       }
     } catch (error) {
       console.error("Failed to fetch templates:", error);
@@ -161,67 +151,18 @@ export default function AdminNotificationsPage() {
     }
   };
 
-  const applyTemplate = (template: Template) => {
-    setNotification({
-      title: template.title,
-      message: template.message,
-    });
-    setSelectedTemplate(template.id);
-    
-    // Update usage count
-    updateTemplateUsage(template.id);
-  };
-
-  const updateTemplateUsage = async (templateId: string) => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const template = templates.find((t) => t.id === templateId);
-      if (!template) return;
-
-      await fetch(`/api/super-admin/notification-templates/${templateId}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          ...template,
-          usageCount: template.usageCount + 1,
-        }),
-      });
-
-      fetchTemplates();
-    } catch (error) {
-      console.error("Failed to update template usage:", error);
-    }
+  const applyTemplate = (t: Template) => {
+    setNotification({ title: t.title, message: t.message });
+    setSelectedTemplate(t.id);
   };
 
   const insertVariable = (variable: string) => {
-    const textarea = document.getElementById("message") as HTMLTextAreaElement;
-    if (textarea) {
-      const start = textarea.selectionStart;
-      const end = textarea.selectionEnd;
-      const text = notification.message;
-      const newText = text.substring(0, start) + variable + text.substring(end);
-      setNotification({ ...notification, message: newText });
-      
-      setTimeout(() => {
-        textarea.focus();
-        textarea.setSelectionRange(start + variable.length, start + variable.length);
-      }, 0);
-    }
+    setNotification((prev) => ({ ...prev, message: prev.message + " " + variable }));
   };
 
   const sendNotification = async () => {
     if (!notification.title.trim() || !notification.message.trim()) {
       alert("Title and message are required");
-      return;
-    }
-
-    if (!sendToAll && selectedUserIds.length === 0) {
-      alert("Please select users or select 'Send to All'");
       return;
     }
 
@@ -233,47 +174,23 @@ export default function AdminNotificationsPage() {
       let userIds: string[] = [];
 
       if (sendToAll) {
-        // Get all users (paginated, fetch all pages)
-        let allUsers: any[] = [];
-        let page = 1;
-        let hasMore = true;
-
-        while (hasMore) {
-          const usersRes = await fetch(`/api/super-admin/admins?page=${page}&limit=100`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (usersRes.ok) {
-            const data = await usersRes.json();
-            // API returns { users: [...], pagination: {...} }
-            const users = data.users || data;
-            const userArray = Array.isArray(users) ? users : [];
-            allUsers = [...allUsers, ...userArray];
-            hasMore = data.pagination?.hasNextPage || false;
-            page++;
-          } else {
-            hasMore = false;
-          }
+        const res = await fetch("/api/super-admin/admins?limit=500", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const list = data.users || data;
+          userIds = (Array.isArray(list) ? list : []).map((u: any) => u.id);
         }
-
-        userIds = allUsers
-          .filter((u: any) => u.role === ROLES.ADMIN)
-          .map((u: any) => u.id);
-      } else if (selectedUserIds.length > 0) {
-        // Use selected user IDs
-        userIds = selectedUserIds;
       } else {
-        alert("Please select users or select 'Send to All'");
-        setSending(false);
-        return;
+        userIds = selectedUserIds;
       }
 
       if (userIds.length === 0) {
-        alert("No valid users found");
+        alert("Please select recipients or check 'Send to All'");
         setSending(false);
         return;
       }
-
-      console.log("Sending notification to users:", userIds.length, "users");
 
       const res = await fetch("/api/super-admin/notifications", {
         method: "POST",
@@ -281,37 +198,21 @@ export default function AdminNotificationsPage() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          userIds,
-          title: notification.title,
-          message: notification.message,
-        }),
+        body: JSON.stringify({ userIds, title: notification.title, message: notification.message }),
       });
 
-      console.log("Notification response status:", res.status);
-
       if (res.ok) {
-        const data = await res.json();
-        alert(data.message || "Notification sent successfully!");
-        
-        // Reset form
-        setNotification({
-          title: "",
-          message: "",
-        });
-        setSendToAll(false);
+        alert("Broadcast notification sent successfully!");
+        setNotification({ title: "", message: "" });
         setSelectedUserIds([]);
         setSelectedUsers([]);
-        setUserSearchQuery("");
-        setSelectedTemplate(null);
+        setSendToAll(false);
       } else {
-        const errorData = await res.json().catch(() => ({ error: `HTTP ${res.status}: ${res.statusText}` }));
-        console.error("Notification API error:", errorData);
-        alert(errorData.error || `Failed to send notification (${res.status})`);
+        const error = await res.json();
+        alert(error.error || "Failed to send notification");
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Failed to send notification:", error);
-      alert(`Failed to send notification: ${error.message || "Unknown error"}`);
     } finally {
       setSending(false);
     }
@@ -338,26 +239,47 @@ export default function AdminNotificationsPage() {
 
       if (res.ok) {
         setIsTemplateDialogOpen(false);
-        setNewTemplate({
-          name: "",
-          title: "",
-          message: "",
-          category: "",
-          tags: [],
-        });
+        setNewTemplate({ name: "", title: "", message: "", category: "", tags: [] });
         fetchTemplates();
-      } else {
-        const error = await res.json();
-        alert(error.error || "Failed to save template");
       }
     } catch (error) {
       console.error("Failed to save template:", error);
-      alert("Failed to save template");
     }
   };
 
+  const deleteTemplate = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this template preset?")) return;
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+
+      const res = await fetch(`/api/super-admin/notification-templates/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (res.ok) {
+        setTemplates((prev) => prev.filter((t) => t.id !== id));
+        if (selectedTemplate === id) setSelectedTemplate(null);
+      } else {
+        const error = await res.json();
+        alert(error.error || "Failed to delete template");
+      }
+    } catch (error) {
+      console.error("Failed to delete template:", error);
+    }
+  };
+
+  const handleOpenEdit = (t: Template) => {
+    setEditingTemplate({ ...t });
+    setIsEditTemplateOpen(true);
+  };
+
   const updateTemplate = async () => {
-    if (!editingTemplate) return;
+    if (!editingTemplate || !editingTemplate.name || !editingTemplate.title || !editingTemplate.message) {
+      alert("Name, title, and message are required");
+      return;
+    }
 
     try {
       const token = localStorage.getItem("token");
@@ -369,7 +291,13 @@ export default function AdminNotificationsPage() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(editingTemplate),
+        body: JSON.stringify({
+          name: editingTemplate.name,
+          title: editingTemplate.title,
+          message: editingTemplate.message,
+          category: editingTemplate.category || null,
+          tags: editingTemplate.tags || [],
+        }),
       });
 
       if (res.ok) {
@@ -382,599 +310,607 @@ export default function AdminNotificationsPage() {
       }
     } catch (error) {
       console.error("Failed to update template:", error);
-      alert("Failed to update template");
     }
   };
 
-  const deleteTemplate = async (templateId: string) => {
-    if (!confirm("Are you sure you want to delete this template?")) return;
+  const [templateSearchQuery, setTemplateSearchQuery] = useState("");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const res = await fetch(`/api/super-admin/notification-templates/${templateId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (res.ok) {
-        fetchTemplates();
-      } else {
-        const error = await res.json();
-        alert(error.error || "Failed to delete template");
-      }
-    } catch (error) {
-      console.error("Failed to delete template:", error);
-      alert("Failed to delete template");
-    }
-  };
-
-  const saveCurrentAsTemplate = () => {
-    if (!notification.title || !notification.message) {
-      alert("Please fill in title and message first");
-      return;
-    }
-    setNewTemplate({
-      name: "",
-      title: notification.title,
-      message: notification.message,
-      category: "",
-      tags: [],
-    });
-    setIsTemplateDialogOpen(true);
+  const handleCopyMessage = (t: Template) => {
+    navigator.clipboard.writeText(`${t.title}\n\n${t.message}`);
+    setCopiedId(t.id);
+    setTimeout(() => setCopiedId(null), 2000);
   };
 
   const categories = Array.from(new Set(templates.map((t) => t.category).filter(Boolean)));
 
-  if (loading) {
-    return (
-      <SuperAdminLayout
-        title="Notifications"
-        description="Manage templates and send notifications to users"
-      >
-        <SuperAdminPageBody>
-          <div className="flex items-center justify-center h-64">
-            <div className="text-center">
-              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary mb-4"></div>
-              <p className="text-muted-foreground">Loading...</p>
-            </div>
-          </div>
-        </SuperAdminPageBody>
-      </SuperAdminLayout>
-    );
-  }
+  const filteredTemplates = templates.filter((t) => {
+    const query = templateSearchQuery.toLowerCase().trim();
+    const matchesSearch =
+      !query ||
+      t.name.toLowerCase().includes(query) ||
+      t.title.toLowerCase().includes(query) ||
+      t.message.toLowerCase().includes(query) ||
+      (t.category && t.category.toLowerCase().includes(query));
+
+    const matchesCategory =
+      templateCategoryFilter === "all" ||
+      (t.category && t.category.toLowerCase() === templateCategoryFilter.toLowerCase());
+
+    return matchesSearch && matchesCategory;
+  });
 
   return (
     <SuperAdminLayout
-      title="Notifications"
-      description="Manage templates and send notifications to users"
+      title="Broadcast Notifications"
+      description="Manage templates and send push notifications to organization admins."
     >
       <SuperAdminPageBody>
         <Tabs defaultValue="send" className="space-y-4">
-          {/* Horizontal tabs styled like left sidebar nav */}
-<TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="send" className="flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
-                <Send className="h-3.5 w-3.5 shrink-0" />
-                <span>Send Notification</span>
+          <Card className="w-full border-border bg-card p-3">
+            <TabsList className="inline-flex h-9 items-center justify-center rounded-lg bg-muted p-1 text-muted-foreground border border-border">
+              <TabsTrigger
+                value="send"
+                className="flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-semibold transition-all data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-2xs"
+              >
+                <Send className="h-3.5 w-3.5" />
+                <span>Send Broadcast</span>
               </TabsTrigger>
-              <TabsTrigger value="templates" className="flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors data-[state=active]:bg-brand-blue/15 data-[state=active]:text-brand-blue-dark data-[state=inactive]:text-gray-700 hover:bg-gray-100 hover:text-gray-900">
-                <FileText className="h-3.5 w-3.5 shrink-0" />
-                <span>Manage Templates</span>
+              <TabsTrigger
+                value="templates"
+                className="flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-semibold transition-all data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-2xs"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                <span>Templates ({templates.length})</span>
               </TabsTrigger>
             </TabsList>
+          </Card>
 
-          {/* Send Notification Tab */}
           <TabsContent value="send" className="space-y-4">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              {/* Template Selection (Optional) */}
-              <section className="space-y-3 sm:space-y-4">
-                <div>
-                  <h2 className="flex items-center gap-2 text-base font-semibold">
-                    <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                    <span className="hidden sm:inline">Select Template (Optional)</span>
-                    <span className="sm:hidden">Templates</span>
-                  </h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Pick a template to prefill the form
-                  </p>
-                </div>
-                <Select value={templateCategoryFilter} onValueChange={setTemplateCategoryFilter}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Filter by category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Categories</SelectItem>
-                    {categories.map((cat) => (
-                      <SelectItem key={cat} value={cat || ""}>
-                        {cat}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <div className="max-h-[300px] sm:max-h-[500px] overflow-y-auto divide-y border-t border-gray-200">
-                  {templates.length === 0 ? (
-                    <p className="text-[11px] sm:text-xs text-muted-foreground text-center py-6 sm:py-8">
-                      No templates available
-                    </p>
-                  ) : (
-                    templates.map((template) => (
-                      <div
-                        key={template.id}
-                        className={`p-2.5 sm:p-3 cursor-pointer transition-colors ${
-                          selectedTemplate === template.id
-                            ? "bg-primary/10"
-                            : "hover:bg-muted/50"
-                        }`}
-                        onClick={() => applyTemplate(template)}
-                      >
-                        <h4 className="font-semibold text-[11px] sm:text-xs">{template.name}</h4>
-                        {template.category && (
-                          <Badge variant="outline" className="mt-1 text-[10px] sm:text-xs">
-                            {template.category}
-                          </Badge>
-                        )}
-                        <p className="text-[10px] sm:text-[11px] text-muted-foreground line-clamp-2 mt-1">{template.title}</p>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </section>
-
-              {/* Notification Form */}
-              <section className="lg:col-span-2 space-y-3 sm:space-y-4 lg:border-l lg:border-gray-200 lg:pl-6">
-                <div>
-                  <h2 className="flex items-center gap-2 text-base font-semibold">
-                    <Bell className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                    Notification Details
-                  </h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Compose and send a notification
-                  </p>
-                </div>
-                <div>
-                  <Label htmlFor="title" className="text-xs">Title *</Label>
-                  <Input
-                    id="title"
-                    value={notification.title}
-                    onChange={(e) =>
-                      setNotification({ ...notification, title: e.target.value })
-                    }
-                    placeholder="Notification title"
-                    className="h-10 text-sm sm:text-base"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
-                    <Label htmlFor="message" className="text-xs">Message *</Label>
-                    <div className="flex gap-1 flex-wrap">
-                      {AVAILABLE_VARIABLES.map((variable) => (
-                        <Button
-                          key={variable.key}
-                          variant="outline"
-                          size="sm"
-                          className="text-[10px] sm:text-xs h-6 sm:h-7 px-2"
-                          onClick={() => insertVariable(variable.key)}
-                          title={variable.description}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              {/* Quick Templates Drawer */}
+              <Card className="lg:col-span-4 border-border bg-card">
+                <CardHeader className="border-b border-border pb-3">
+                  <CardTitle className="font-semibold text-foreground text-sm flex items-center gap-2">
+                    <Zap className="h-4 w-4 text-primary" /> Quick Presets
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground">Pick a template to prefill</p>
+                </CardHeader>
+                <CardContent className="p-3 space-y-2">
+                  <div className="max-h-[420px] overflow-y-auto space-y-2">
+                    {templates.length === 0 ? (
+                      <p className="text-xs text-muted-foreground text-center py-6">No presets available</p>
+                    ) : (
+                      templates.map((t) => (
+                        <div
+                          key={t.id}
+                          onClick={() => applyTemplate(t)}
+                          className={`p-3 rounded-lg border cursor-pointer transition-all ${
+                            selectedTemplate === t.id
+                              ? "border-primary bg-primary/5 shadow-2xs"
+                              : "border-border/60 hover:bg-muted/40"
+                          }`}
                         >
-                          <Sparkles className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5 sm:mr-1" />
-                          <span className="hidden sm:inline">{variable.label}</span>
-                          <span className="sm:hidden">{variable.label.replace('User ', '').replace('Current ', '').replace('Site ', '')}</span>
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                  <Textarea
-                    id="message"
-                    value={notification.message}
-                    onChange={(e) =>
-                      setNotification({ ...notification, message: e.target.value })
-                    }
-                    placeholder="Notification message. Use variables like {{userName}}, {{userEmail}}, {{date}}, {{time}}, {{siteName}}"
-                    rows={6}
-                    className="text-sm sm:text-base"
-                  />
-                  <p className="text-[10px] text-muted-foreground mt-1">
-                    Click variable buttons above to insert them into your message
-                  </p>
-                </div>
-
-                <div className="space-y-3 sm:space-y-4">
-                  <div className="flex items-center gap-2 py-2">
-                    <input
-                      type="checkbox"
-                      id="sendToAll"
-                      checked={sendToAll}
-                      onChange={(e) => {
-                        setSendToAll(e.target.checked);
-                        if (e.target.checked) {
-                          setSelectedUserIds([]);
-                          setSelectedUsers([]);
-                          setUserSearchQuery("");
-                        }
-                      }}
-                      className="rounded"
-                    />
-                    <Label htmlFor="sendToAll" className="cursor-pointer flex-1 text-xs">
-                      Send to all users
-                    </Label>
-                  </div>
-
-                  {!sendToAll && (
-                    <div className="space-y-3 sm:space-y-4">
-                      {/* User Search and Selection */}
-                      <div>
-                        <Label htmlFor="userSearch" className="text-xs">Search and Select Users</Label>
-                        <div className="relative">
-                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
-                          <Input
-                            id="userSearch"
-                            value={userSearchQuery}
-                            onChange={(e) => setUserSearchQuery(e.target.value)}
-                            placeholder="Search users..."
-                            className="pl-9 sm:pl-10 h-10 text-sm sm:text-base"
-                          />
+                          <p className="font-bold text-xs text-foreground">{t.name}</p>
+                          <p className="text-[11px] text-muted-foreground truncate">{t.title}</p>
                         </div>
-                        
-                        {/* User Search Results */}
-                        {userSearchQuery.trim().length > 0 && (
-                          <div className="mt-2 border-t border-gray-200 max-h-60 overflow-y-auto">
-                            {loadingUsers ? (
-                              <div className="p-4 text-center text-[11px] text-muted-foreground">
-                                Searching...
-                              </div>
-                            ) : availableUsers.length === 0 ? (
-                              <div className="p-4 text-center text-[11px] text-muted-foreground">
-                                No users found
-                              </div>
-                            ) : (
-                              <div className="divide-y">
-                                {availableUsers.map((user) => {
-                                  const isSelected = selectedUserIds.includes(user.id);
-                                  return (
-                                    <div
-                                      key={user.id}
-                                      className={`p-3 cursor-pointer hover:bg-muted transition-colors ${
-                                        isSelected ? "bg-primary/10" : ""
-                                      }`}
-                                      onClick={() => {
-                                        if (isSelected) {
-                                          setSelectedUserIds(selectedUserIds.filter(id => id !== user.id));
-                                          setSelectedUsers(selectedUsers.filter(u => u.id !== user.id));
-                                        } else {
-                                          setSelectedUserIds([...selectedUserIds, user.id]);
-                                          setSelectedUsers([...selectedUsers, user]);
-                                        }
-                                      }}
-                                    >
-                                      <div className="flex items-center justify-between">
-                                        <div className="flex-1">
-                                          <p className="font-medium text-xs">{user.name || "No name"}</p>
-                                          <p className="text-[11px] text-muted-foreground">{user.email}</p>
-                                        </div>
-                                        {isSelected && (
-                                          <CheckCircle className="h-5 w-5 text-primary" />
-                                        )}
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        )}
+                      ))
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
 
-                        {/* Selected Users */}
+              {/* Compose Form */}
+              <Card className="lg:col-span-8 border-border bg-card">
+                <CardHeader className="border-b border-border pb-3">
+                  <CardTitle className="font-semibold text-foreground text-sm flex items-center gap-2">
+                    <Bell className="h-4 w-4 text-primary" /> Compose Broadcast Message
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground">Send announcement to organization admins</p>
+                </CardHeader>
+                <CardContent className="p-4 space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="title" className="text-xs font-medium">Subject / Title</Label>
+                    <Input
+                      id="title"
+                      value={notification.title}
+                      onChange={(e) => setNotification({ ...notification, title: e.target.value })}
+                      placeholder="Notification title..."
+                      className="h-9 text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="message" className="text-xs font-medium">Message Body</Label>
+                      <div className="flex gap-1">
+                        {AVAILABLE_VARIABLES.map((v) => (
+                          <button
+                            key={v.key}
+                            type="button"
+                            onClick={() => insertVariable(v.key)}
+                            className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted hover:bg-muted/80 border border-border"
+                          >
+                            {v.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <Textarea
+                      id="message"
+                      value={notification.message}
+                      onChange={(e) => setNotification({ ...notification, message: e.target.value })}
+                      placeholder="Write message content here..."
+                      rows={6}
+                      className="text-xs"
+                    />
+                  </div>
+
+                  <div className="p-3 rounded-lg border border-border bg-muted/20 space-y-3">
+                    <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={sendToAll}
+                        onChange={(e) => setSendToAll(e.target.checked)}
+                        className="h-4 w-4 rounded accent-primary"
+                      />
+                      Broadcast to ALL customer admins
+                    </label>
+
+                    {!sendToAll && (
+                      <div className="space-y-2 pt-2 border-t border-border">
+                        <Input
+                          value={userSearchQuery}
+                          onChange={(e) => setUserSearchQuery(e.target.value)}
+                          placeholder="Search admins by email..."
+                          className="h-8 text-xs bg-card"
+                        />
                         {selectedUsers.length > 0 && (
-                          <div className="mt-2">
-                            <p className="text-xs font-medium mb-2">
-                              Selected Users ({selectedUsers.length})
-                            </p>
-                            <div className="flex flex-wrap gap-2">
-                              {selectedUsers.map((user) => (
-                                <Badge
-                                  key={user.id}
-                                  variant="secondary"
-                                  className="flex items-center gap-1 pr-1"
-                                >
-                                  {user.name || user.email}
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setSelectedUserIds(selectedUserIds.filter(id => id !== user.id));
-                                      setSelectedUsers(selectedUsers.filter(u => u.id !== user.id));
-                                    }}
-                                    className="ml-1 hover:bg-destructive/20 rounded-md p-0.5"
-                                  >
-                                    <X className="h-3 w-3" />
-                                  </button>
-                                </Badge>
-                              ))}
-                            </div>
+                          <div className="flex flex-wrap gap-1">
+                            {selectedUsers.map((u) => (
+                              <Badge key={u.id} variant="secondary" className="text-[10px]">
+                                {u.email}
+                              </Badge>
+                            ))}
                           </div>
                         )}
                       </div>
+                    )}
+                  </div>
 
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={saveCurrentAsTemplate}
-                    disabled={!notification.title.trim() || !notification.message.trim()}
-                    className="flex-1 h-10 text-sm"
-                  >
-                    <Save className="mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                    <span className="hidden sm:inline">Save as Template</span>
-                    <span className="sm:hidden">Save Template</span>
-                  </Button>
-                  <Button
-                    onClick={sendNotification}
-                    disabled={sending || !notification.title.trim() || !notification.message.trim()}
-                    className="flex-1 h-10 text-sm"
-                  >
-                    <Send className="mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                    {sending ? "Sending..." : "Send Notification"}
-                  </Button>
-                </div>
-              </section>
+                  <div className="flex justify-end gap-2 pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setIsTemplateDialogOpen(true)}
+                      className="h-8 text-xs font-medium"
+                    >
+                      <Save className="mr-1.5 h-3.5 w-3.5" /> Save Preset
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={sendNotification}
+                      disabled={sending}
+                      className="h-8 text-xs font-medium"
+                    >
+                      <Send className="mr-1.5 h-3.5 w-3.5" />
+                      {sending ? "Sending..." : "Send Broadcast"}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           </TabsContent>
 
-          {/* Manage Templates Tab */}
-          <TabsContent value="templates" className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg">Notification Templates</h2>
-                <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">
-                  Create and manage notification templates
-                </p>
-              </div>
-              <Button onClick={() => setIsTemplateDialogOpen(true)} className="self-start sm:self-auto">
-                <Plus className="mr-2 h-4 w-4" />
-                New Template
-              </Button>
-            </div>
-
-            <div className="flex gap-2 sm:gap-4">
-              <Select value={templateCategoryFilter} onValueChange={setTemplateCategoryFilter}>
-                <SelectTrigger className="w-full sm:w-[200px]">
-                  <SelectValue placeholder="Filter by category" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
-                  {categories.map((cat) => (
-                    <SelectItem key={cat} value={cat || ""}>
-                      {cat}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="divide-y border-t border-gray-200">
-              {templates.length === 0 ? (
-                <div className="py-8 sm:py-12 text-center">
-                  <FileText className="h-10 w-10 sm:h-12 sm:w-12 mx-auto mb-3 sm:mb-4 text-muted-foreground" />
-                  <p className="text-xs sm:text-base text-muted-foreground mb-3 sm:mb-4">No templates yet</p>
-                  <Button onClick={() => setIsTemplateDialogOpen(true)}>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Create Your First Template
-                  </Button>
+          <TabsContent value="templates" className="space-y-6">
+            {/* Header & Filter Card */}
+            <Card className="border-border bg-card p-5 sm:p-6 shadow-2xs">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <FileText className="h-5 w-5 text-primary" />
+                    <h3 className="text-base font-bold text-foreground">Preset Templates</h3>
+                    <Badge variant="secondary" className="text-xs font-semibold px-2.5 py-0.5">
+                      {templates.length} Total
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Manage reusable message blueprints, placeholders, and quick dispatch notification presets.
+                  </p>
                 </div>
-              ) : (
-                templates.map((template) => (
-                  <div key={template.id} className="py-4 sm:py-5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-sm sm:text-base font-semibold truncate">{template.name}</h3>
-                        {template.category && (
-                          <Badge variant="outline" className="mt-1.5 sm:mt-2 text-xs">
-                            {template.category}
-                          </Badge>
+
+                <Button
+                  size="sm"
+                  onClick={() => setIsTemplateDialogOpen(true)}
+                  className="h-9 px-4 text-xs font-semibold shadow-xs gap-1.5 self-start sm:self-auto"
+                >
+                  <Plus className="h-4 w-4" /> Create Preset Template
+                </Button>
+              </div>
+
+              {/* Search & Category Filter Bar */}
+              <div className="mt-5 pt-4 border-t border-border/60 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+                {/* Search Box */}
+                <div className="relative flex-1 max-w-md">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                  <Input
+                    placeholder="Search templates by name, title, category..."
+                    value={templateSearchQuery}
+                    onChange={(e) => setTemplateSearchQuery(e.target.value)}
+                    className="pl-9 h-9 text-xs bg-muted/20 border-border"
+                  />
+                  {templateSearchQuery && (
+                    <button
+                      onClick={() => setTemplateSearchQuery("")}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Categories Pill Bar */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+                  <span className="text-[11px] font-medium text-muted-foreground mr-1 flex items-center gap-1">
+                    <Filter className="h-3 w-3" /> Category:
+                  </span>
+                  <button
+                    onClick={() => setTemplateCategoryFilter("all")}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all whitespace-nowrap ${
+                      templateCategoryFilter === "all"
+                        ? "bg-primary text-primary-foreground shadow-2xs"
+                        : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    }`}
+                  >
+                    All ({templates.length})
+                  </button>
+                  {categories.map((cat) => {
+                    if (!cat) return null;
+                    const count = templates.filter((t) => t.category === cat).length;
+                    return (
+                      <button
+                        key={cat}
+                        onClick={() => setTemplateCategoryFilter(cat)}
+                        className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all whitespace-nowrap capitalize ${
+                          templateCategoryFilter === cat
+                            ? "bg-primary text-primary-foreground shadow-2xs"
+                            : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        }`}
+                      >
+                        {cat} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </Card>
+
+            {/* Templates Grid */}
+            {filteredTemplates.length === 0 ? (
+              <Card className="border-border bg-card p-12 text-center flex flex-col items-center justify-center">
+                <div className="w-12 h-12 rounded-full bg-muted/60 flex items-center justify-center mb-3">
+                  <FileText className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <h4 className="text-sm font-semibold text-foreground">No templates found</h4>
+                <p className="text-xs text-muted-foreground max-w-sm mt-1 mb-4">
+                  {templateSearchQuery || templateCategoryFilter !== "all"
+                    ? "No templates match your active search query or filter. Try clearing filters."
+                    : "You haven't created any preset notification templates yet."}
+                </p>
+                {templateSearchQuery || templateCategoryFilter !== "all" ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setTemplateSearchQuery("");
+                      setTemplateCategoryFilter("all");
+                    }}
+                    className="text-xs h-8"
+                  >
+                    Reset Search & Filters
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    onClick={() => setIsTemplateDialogOpen(true)}
+                    className="text-xs h-8 gap-1.5"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Create First Preset
+                  </Button>
+                )}
+              </Card>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredTemplates.map((t) => (
+                  <Card
+                    key={t.id}
+                    className="border-border bg-card flex flex-col justify-between hover:border-primary/40 hover:shadow-md transition-all duration-200 group"
+                  >
+                    <div>
+                      {/* Card Header Top */}
+                      <CardHeader className="p-4 pb-3 border-b border-border/50 bg-muted/20">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="space-y-1 overflow-hidden">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-xs text-foreground truncate">{t.name}</span>
+                              {t.category && (
+                                <Badge variant="outline" className="text-[10px] uppercase tracking-wider px-1.5 py-0 font-medium bg-background/80">
+                                  {t.category}
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="text-xs font-semibold text-primary/90 truncate">
+                              {t.title}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity shrink-0">
+                            <button
+                              onClick={() => handleCopyMessage(t)}
+                              title="Copy template content"
+                              className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                            >
+                              {copiedId === t.id ? (
+                                <Check className="h-3.5 w-3.5 text-emerald-500" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                            <button
+                              onClick={() => handleOpenEdit(t)}
+                              title="Edit template"
+                              className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                            >
+                              <Edit className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              onClick={() => deleteTemplate(t.id)}
+                              title="Delete template"
+                              className="p-1 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </CardHeader>
+
+                      {/* Message Body Preview */}
+                      <CardContent className="p-4 space-y-3">
+                        <div className="bg-muted/30 p-3 rounded-lg border border-border/40 text-xs text-muted-foreground leading-relaxed font-sans min-h-[75px] max-h-[120px] overflow-y-auto whitespace-pre-wrap">
+                          {t.message}
+                        </div>
+
+                        {t.tags && t.tags.length > 0 && (
+                          <div className="flex items-center gap-1 flex-wrap pt-1">
+                            {t.tags.map((tag, idx) => (
+                              <span key={idx} className="inline-flex items-center text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded border border-border/40">
+                                #{tag}
+                              </span>
+                            ))}
+                          </div>
                         )}
-                      </div>
-                      <div className="flex gap-0.5 sm:gap-1 flex-shrink-0">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 sm:h-8 sm:w-8"
-                          onClick={() => {
-                            setEditingTemplate(template);
-                            setIsEditTemplateOpen(true);
-                          }}
-                        >
-                          <Edit className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 sm:h-8 sm:w-8"
-                          onClick={() => deleteTemplate(template.id)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                        </Button>
-                      </div>
+                      </CardContent>
                     </div>
-                    <p className="text-[11px] sm:text-xs font-medium mb-1 mt-2">{template.title}</p>
-                    <p className="text-[10px] sm:text-[11px] text-muted-foreground line-clamp-3 mb-2 sm:mb-3">
-                      {template.message}
-                    </p>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] sm:text-[11px] text-muted-foreground">
-                        Used {template.usageCount} time{template.usageCount !== 1 ? "s" : ""}
-                      </span>
+
+                    {/* Action Footer */}
+                    <div className="p-4 pt-0">
                       <Button
                         size="sm"
-                        variant="outline"
-                        className="h-7 text-xs"
+                        className="w-full h-8 text-xs font-semibold gap-1.5 shadow-2xs group-hover:bg-primary"
                         onClick={() => {
-                          setSelectedTemplate(template.id);
-                          applyTemplate(template);
-                          // Switch to send tab
+                          applyTemplate(t);
                           const sendTab = document.querySelector('[value="send"]') as HTMLElement;
                           if (sendTab) sendTab.click();
                         }}
                       >
-                        Use
+                        <Send className="h-3.5 w-3.5" />
+                        <span>Use Template</span>
+                        <ArrowRight className="h-3.5 w-3.5 ml-auto opacity-70 group-hover:translate-x-0.5 transition-transform" />
                       </Button>
                     </div>
-                  </div>
-                ))
-              )}
-            </div>
+                  </Card>
+                ))}
+              </div>
+            )}
           </TabsContent>
         </Tabs>
-      </SuperAdminPageBody>
 
-      {/* Create Template Dialog */}
-      <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
-        <DialogContent className="w-[95vw] max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-xl">Create Notification Template</DialogTitle>
-            <DialogDescription className="text-xs sm:text-sm">
-              Save this notification as a reusable template
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="templateName">Template Name *</Label>
-              <Input
-                id="templateName"
-                value={newTemplate.name}
-                onChange={(e) =>
-                  setNewTemplate({ ...newTemplate, name: e.target.value })
-                }
-                placeholder="e.g., Welcome Message, System Update"
-              />
-            </div>
-            <div>
-              <Label htmlFor="templateCategory">Category</Label>
-              <Input
-                id="templateCategory"
-                value={newTemplate.category}
-                onChange={(e) =>
-                  setNewTemplate({ ...newTemplate, category: e.target.value })
-                }
-                placeholder="e.g., Welcome, Update, Alert"
-              />
-            </div>
-            <div>
-              <Label htmlFor="templateTitle">Title *</Label>
-              <Input
-                id="templateTitle"
-                value={newTemplate.title}
-                onChange={(e) =>
-                  setNewTemplate({ ...newTemplate, title: e.target.value })
-                }
-                placeholder="Template title"
-              />
-            </div>
-            <div>
-              <Label htmlFor="templateMessage">Message *</Label>
-              <Textarea
-                id="templateMessage"
-                value={newTemplate.message}
-                onChange={(e) =>
-                  setNewTemplate({ ...newTemplate, message: e.target.value })
-                }
-                placeholder="Template message"
-                rows={6}
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setIsTemplateDialogOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button onClick={saveTemplate}>
-                <Save className="mr-2 h-4 w-4" />
-                Save Template
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+        {/* New Template Modal */}
+        <Dialog open={isTemplateDialogOpen} onOpenChange={setIsTemplateDialogOpen}>
+          <DialogContent className="sm:max-w-lg rounded-sm border border-border bg-card p-6 shadow-xl">
+            <DialogHeader>
+              <DialogTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                <Plus className="h-4 w-4 text-primary" /> Create Preset Template
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground">
+                Save notification pattern for future broadcasts and quick team presets.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="tName" className="text-xs font-semibold">Template Name *</Label>
+                  <Input
+                    id="tName"
+                    value={newTemplate.name}
+                    onChange={(e) => setNewTemplate({ ...newTemplate, name: e.target.value })}
+                    placeholder="e.g. Scheduled Maintenance"
+                    className="h-8.5 text-xs bg-muted/20"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="tCategory" className="text-xs font-semibold">Category</Label>
+                  <Input
+                    id="tCategory"
+                    value={newTemplate.category || ""}
+                    onChange={(e) => setNewTemplate({ ...newTemplate, category: e.target.value })}
+                    placeholder="e.g. system, update, promo"
+                    className="h-8.5 text-xs bg-muted/20"
+                  />
+                </div>
+              </div>
 
-      {/* Edit Template Dialog */}
-      <Dialog open={isEditTemplateOpen} onOpenChange={setIsEditTemplateOpen}>
-        <DialogContent className="w-[95vw] max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-xl">Edit Template</DialogTitle>
-            <DialogDescription className="text-xs sm:text-sm">
-              Update notification template
-            </DialogDescription>
-          </DialogHeader>
-          {editingTemplate && (
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="editTemplateName">Template Name *</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="tTitle" className="text-xs font-semibold">Subject / Title *</Label>
                 <Input
-                  id="editTemplateName"
-                  value={editingTemplate.name}
-                  onChange={(e) =>
-                    setEditingTemplate({ ...editingTemplate, name: e.target.value })
-                  }
+                  id="tTitle"
+                  value={newTemplate.title}
+                  onChange={(e) => setNewTemplate({ ...newTemplate, title: e.target.value })}
+                  placeholder="Notification subject line..."
+                  className="h-8.5 text-xs bg-muted/20"
                 />
               </div>
-              <div>
-                <Label htmlFor="editTemplateCategory">Category</Label>
-                <Input
-                  id="editTemplateCategory"
-                  value={editingTemplate.category || ""}
-                  onChange={(e) =>
-                    setEditingTemplate({ ...editingTemplate, category: e.target.value || null })
-                  }
-                />
-              </div>
-              <div>
-                <Label htmlFor="editTemplateTitle">Title *</Label>
-                <Input
-                  id="editTemplateTitle"
-                  value={editingTemplate.title}
-                  onChange={(e) =>
-                    setEditingTemplate({ ...editingTemplate, title: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <Label htmlFor="editTemplateMessage">Message *</Label>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="tMsg" className="text-xs font-semibold">Message Content *</Label>
+                  <span className="text-[11px] text-muted-foreground">Click variable to insert</span>
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap pb-1">
+                  {AVAILABLE_VARIABLES.map((v) => (
+                    <button
+                      key={v.key}
+                      type="button"
+                      onClick={() =>
+                        setNewTemplate((prev) => ({
+                          ...prev,
+                          message: prev.message + " " + v.key,
+                        }))
+                      }
+                      className="text-[11px] px-2 py-0.5 rounded bg-muted/70 hover:bg-primary/10 hover:text-primary border border-border/60 transition-colors font-mono"
+                    >
+                      + {v.key}
+                    </button>
+                  ))}
+                </div>
                 <Textarea
-                  id="editTemplateMessage"
-                  value={editingTemplate.message}
-                  onChange={(e) =>
-                    setEditingTemplate({ ...editingTemplate, message: e.target.value })
-                  }
-                  rows={6}
+                  id="tMsg"
+                  value={newTemplate.message}
+                  onChange={(e) => setNewTemplate({ ...newTemplate, message: e.target.value })}
+                  placeholder="Compose notification message body..."
+                  rows={4}
+                  className="text-xs bg-muted/20 leading-relaxed"
                 />
               </div>
-              <div className="flex justify-end gap-2">
+
+              <div className="flex justify-end items-center gap-2 pt-3 border-t border-border/60">
                 <Button
-                  variant="outline"
-                  onClick={() => {
-                    setIsEditTemplateOpen(false);
-                    setEditingTemplate(null);
-                  }}
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsTemplateDialogOpen(false)}
+                  className="h-8 text-xs"
                 >
                   Cancel
                 </Button>
-                <Button onClick={updateTemplate}>
-                  <Save className="mr-2 h-4 w-4" />
-                  Update Template
+                <Button size="sm" onClick={saveTemplate} className="h-8 text-xs font-semibold gap-1 px-4">
+                  <Save className="h-3.5 w-3.5" /> Save Template
                 </Button>
               </div>
             </div>
-          )}
-        </DialogContent>
-      </Dialog>
+          </DialogContent>
+        </Dialog>
+
+        {/* Edit Template Modal */}
+        <Dialog open={isEditTemplateOpen} onOpenChange={setIsEditTemplateOpen}>
+          <DialogContent className="sm:max-w-lg rounded-sm border border-border bg-card p-6 shadow-xl">
+            <DialogHeader>
+              <DialogTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                <Edit className="h-4 w-4 text-primary" /> Edit Preset Template
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground">
+                Update template details and default broadcast messaging.
+              </DialogDescription>
+            </DialogHeader>
+            {editingTemplate && (
+              <div className="space-y-4 py-2 text-xs">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="editName" className="text-xs font-semibold">Template Name *</Label>
+                    <Input
+                      id="editName"
+                      value={editingTemplate.name}
+                      onChange={(e) =>
+                        setEditingTemplate({ ...editingTemplate, name: e.target.value })
+                      }
+                      className="h-8.5 text-xs bg-muted/20"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="editCategory" className="text-xs font-semibold">Category</Label>
+                    <Input
+                      id="editCategory"
+                      value={editingTemplate.category || ""}
+                      onChange={(e) =>
+                        setEditingTemplate({ ...editingTemplate, category: e.target.value })
+                      }
+                      placeholder="e.g. system, update"
+                      className="h-8.5 text-xs bg-muted/20"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="editTitle" className="text-xs font-semibold">Subject / Title *</Label>
+                  <Input
+                    id="editTitle"
+                    value={editingTemplate.title}
+                    onChange={(e) =>
+                      setEditingTemplate({ ...editingTemplate, title: e.target.value })
+                    }
+                    className="h-8.5 text-xs bg-muted/20"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="editMsg" className="text-xs font-semibold">Message Content *</Label>
+                    <span className="text-[11px] text-muted-foreground">Click variable to insert</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap pb-1">
+                    {AVAILABLE_VARIABLES.map((v) => (
+                      <button
+                        key={v.key}
+                        type="button"
+                        onClick={() =>
+                          setEditingTemplate((prev) =>
+                            prev ? { ...prev, message: prev.message + " " + v.key } : null
+                          )
+                        }
+                        className="text-[11px] px-2 py-0.5 rounded bg-muted/70 hover:bg-primary/10 hover:text-primary border border-border/60 transition-colors font-mono"
+                      >
+                        + {v.key}
+                      </button>
+                    ))}
+                  </div>
+                  <Textarea
+                    id="editMsg"
+                    value={editingTemplate.message}
+                    onChange={(e) =>
+                      setEditingTemplate({ ...editingTemplate, message: e.target.value })
+                    }
+                    rows={4}
+                    className="text-xs bg-muted/20 leading-relaxed"
+                  />
+                </div>
+
+                <div className="flex justify-end items-center gap-2 pt-3 border-t border-border/60">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setIsEditTemplateOpen(false)}
+                    className="h-8 text-xs"
+                  >
+                    Cancel
+                  </Button>
+                  <Button size="sm" onClick={updateTemplate} className="h-8 text-xs font-semibold gap-1 px-4">
+                    <Save className="h-3.5 w-3.5" /> Update Template
+                  </Button>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      </SuperAdminPageBody>
     </SuperAdminLayout>
   );
 }
-
-

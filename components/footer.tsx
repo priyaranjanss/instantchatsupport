@@ -56,7 +56,7 @@ export default function Footer() {
   const visibleSocial = socialLinks.filter((link) => socialMedia[link.key]);
 
   return (
-    <footer className="footer-bg relative z-10 py-6 px-4">
+    <footer className="footer-bg relative z-10 py-8 px-4 border-t border-white/10">
       <div className="container mx-auto max-w-7xl">
         {/* Brand + nav row */}
         <div className="flex flex-col md:flex-row md:items-center gap-6 md:gap-8 mb-6 justify-between">
@@ -69,15 +69,15 @@ export default function Footer() {
                     alt={siteName}
                     width={120}
                     height={28}
-                    className="h-7 w-auto object-contain"
+                    className="h-7 w-auto object-contain brightness-0 invert"
                   />
                 </div>
-                <span className="text-base text-slate-950">{siteName}</span>
+                <span className="text-base font-bold text-white tracking-tight">{siteName}</span>
               </>
             ) : (
               <>
-                <MessageSquare className="h-7 w-7 text-brand-cyan transition-all duration-300 group-hover:scale-110 group-hover:rotate-12" />
-                <span className="text-base text-slate-950">{siteName}</span>
+                <MessageSquare className="h-7 w-7 text-[#436CF4] fill-[#436CF4]/20 transition-all duration-300 group-hover:scale-110" />
+                <span className="text-base font-bold text-white tracking-tight">{siteName}</span>
               </>
             )}
           </Link>
@@ -88,7 +88,7 @@ export default function Footer() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="text-sm text-muted-foreground hover:text-slate-950 transition-colors"
+                  className="text-sm font-medium text-blue-100/80 hover:text-white transition-colors"
                 >
                   {link.label}
                 </Link>
@@ -116,23 +116,23 @@ export default function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="border-t border-slate-400/60 pt-5">
+        <div className="border-t border-white/10 pt-5">
           <div className="flex flex-col md:flex-row justify-between items-center gap-3">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-blue-200/70">
               {siteConfig.copyright ||
                 `© ${year} ${siteName || "ICS"}. All rights reserved.`}
             </p>
-            <div className="flex flex-wrap gap-4 text-sm">
+            <div className="flex flex-wrap gap-4 text-xs">
               <Link
                 href="/privacy-policy"
-                className="text-muted-foreground hover:text-slate-950 transition-colors"
+                className="text-blue-200/70 hover:text-white transition-colors"
               >
                 Privacy Policy
               </Link>
-              <span className="text-slate-500">•</span>
+              <span className="text-blue-300/40">•</span>
               <Link
                 href="/terms-of-service"
-                className="text-muted-foreground hover:text-slate-950 transition-colors"
+                className="text-blue-200/70 hover:text-white transition-colors"
               >
                 Terms of Service
               </Link>

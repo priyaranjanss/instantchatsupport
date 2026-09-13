@@ -53,10 +53,10 @@ export function LeadKanbanBoard({
         return (
           <div
             key={column.id}
-            className="flex-shrink-0 w-80 rounded-xl border border-border bg-card/60 backdrop-blur-sm flex flex-col h-full min-h-0"
+            className="flex-shrink-0 w-80 rounded-sm border border-border bg-card/60 backdrop-blur-sm flex flex-col h-full min-h-0"
           >
             {/* Column Header */}
-            <div className={`p-3.5 border-b border-border flex items-center justify-between rounded-t-xl ${column.bg}`}>
+            <div className={`p-3.5 border-b border-border flex items-center justify-between rounded-t-sm ${column.bg}`}>
               <div className="flex items-center gap-2">
                 <span className={`h-2.5 w-2.5 rounded-full ${column.color}`} />
                 <h3 className="font-bold text-sm text-foreground">{column.label}</h3>
@@ -72,7 +72,7 @@ export function LeadKanbanBoard({
             {/* Column Cards Container */}
             <div className="p-3 space-y-3 overflow-y-auto flex-1 custom-scrollbar">
               {columnLeads.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-36 border border-dashed border-border rounded-lg text-center p-4">
+                <div className="flex flex-col items-center justify-center h-36 border border-dashed border-border rounded-sm text-center p-4">
                   <p className="text-xs text-muted-foreground font-medium">No leads in {column.label.toLowerCase()}</p>
                 </div>
               ) : (
@@ -82,7 +82,7 @@ export function LeadKanbanBoard({
                     <div
                       key={lead.id}
                       onClick={() => onSelectLead(lead)}
-                      className={`group relative p-3.5 rounded-lg border transition-all duration-200 cursor-pointer bg-card hover:shadow-md ${
+                      className={`group relative p-3.5 rounded-sm border transition-all duration-200 cursor-pointer bg-card hover:shadow-md ${
                         isSelected
                           ? "border-primary ring-1 ring-primary/50 shadow-sm"
                           : "border-border hover:border-primary/40"

@@ -67,7 +67,7 @@ export function CreateLeadDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[100] p-4">
-        <div className="bg-card border border-border rounded-xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+        <div className="bg-card border border-border rounded-sm max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
           {/* Dialog Header */}
           <div className="p-5 border-b border-border flex items-center justify-between bg-muted/30">
             <div>

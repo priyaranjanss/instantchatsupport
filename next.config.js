@@ -35,15 +35,22 @@ const nextConfig = {
   async headers() {
     return [
       {
-        // Widget.js only needs method and headers (origin will be checked dynamically)
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-DNS-Prefetch-Control', value: 'on' },
+        ],
+      },
+      {
         source: '/widget.js',
         headers: [
           { key: 'Access-Control-Allow-Methods', value: 'GET, OPTIONS' },
-          { key: 'Access-Control-Allow-Headers', value: 'Content-Type' },
+          { key: 'Access-Control-Allow-Headers', value: 'Content-Type, X-Visitor-Token' },
           { key: 'Cache-Control', value: 'no-cache, must-revalidate' },
         ],
       },
-      // API routes CORS headers removed - dynamic check will be used
     ];
   },
 }

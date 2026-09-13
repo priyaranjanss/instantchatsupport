@@ -14,12 +14,11 @@ import { Save, Lock } from "lucide-react";
 type Profile = {
   name: string;
   email: string;
-  isDemoAccount: boolean;
 };
 
 export default function SuperAdminAccountSettingsPage() {
   const router = useRouter();
-  const [profile, setProfile] = useState<Profile>({ name: "", email: "", isDemoAccount: false });
+  const [profile, setProfile] = useState<Profile>({ name: "", email: "" });
   const [passwords, setPasswords] = useState({ current: "", new: "", confirm: "" });
   const [loading, setLoading] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -47,7 +46,6 @@ export default function SuperAdminAccountSettingsPage() {
           setProfile({
             name: data.name || "",
             email: data.email || "",
-            isDemoAccount: !!data.isDemoAccount,
           });
         }
       } catch (error) {
@@ -61,7 +59,6 @@ export default function SuperAdminAccountSettingsPage() {
   }, [router]);
 
   const handleSaveProfile = async () => {
-    if (profile.isDemoAccount) return;
     if (!profile.name.trim()) {
       alert("Name is required");
       return;
@@ -98,7 +95,6 @@ export default function SuperAdminAccountSettingsPage() {
       setProfile({
         name: data.name || "",
         email: data.email || "",
-        isDemoAccount: !!data.isDemoAccount,
       });
       setPasswords({ current: "", new: "", confirm: "" });
       alert("Profile saved successfully!");
@@ -141,11 +137,6 @@ export default function SuperAdminAccountSettingsPage() {
               </p>
             </div>
           </div>
-          {profile.isDemoAccount && (
-            <span className="inline-flex w-fit items-center rounded-md border border-brand-blue/20 bg-brand-blue/5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-brand-blue">
-              Demo · Read only
-            </span>
-          )}
         </div>
 
         <section className="space-y-4">
@@ -161,7 +152,6 @@ export default function SuperAdminAccountSettingsPage() {
               <Input
                 id="profile-name"
                 value={profile.name}
-                disabled={profile.isDemoAccount}
                 onChange={(e) => setProfile({ ...profile, name: e.target.value })}
                 className="h-11"
               />
@@ -172,7 +162,6 @@ export default function SuperAdminAccountSettingsPage() {
                 id="profile-email"
                 type="email"
                 value={profile.email}
-                disabled={profile.isDemoAccount}
                 onChange={(e) => setProfile({ ...profile, email: e.target.value })}
                 className="h-11"
               />
@@ -187,9 +176,7 @@ export default function SuperAdminAccountSettingsPage() {
               Security
             </h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {profile.isDemoAccount
-                ? "Password is locked on demo accounts so visitors can always sign in."
-                : "Leave blank to keep your current password."}
+              Leave blank to keep your current password.
             </p>
           </div>
           <div className="space-y-2">
@@ -197,10 +184,9 @@ export default function SuperAdminAccountSettingsPage() {
             <PasswordInput
               id="current-password"
               value={passwords.current}
-              disabled={profile.isDemoAccount}
               onChange={(e) => setPasswords({ ...passwords, current: e.target.value })}
               className="h-11"
-              placeholder={profile.isDemoAccount ? "••••••••" : "Enter current password"}
+              placeholder="Enter current password"
             />
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -209,10 +195,9 @@ export default function SuperAdminAccountSettingsPage() {
               <PasswordInput
                 id="new-password"
                 value={passwords.new}
-                disabled={profile.isDemoAccount}
                 onChange={(e) => setPasswords({ ...passwords, new: e.target.value })}
                 className="h-11"
-                placeholder={profile.isDemoAccount ? "••••••••" : "At least 8 characters"}
+                placeholder="At least 8 characters"
               />
             </div>
             <div className="space-y-2">
@@ -220,10 +205,9 @@ export default function SuperAdminAccountSettingsPage() {
               <PasswordInput
                 id="confirm-password"
                 value={passwords.confirm}
-                disabled={profile.isDemoAccount}
                 onChange={(e) => setPasswords({ ...passwords, confirm: e.target.value })}
                 className="h-11"
-                placeholder={profile.isDemoAccount ? "••••••••" : "Repeat new password"}
+                placeholder="Repeat new password"
               />
             </div>
           </div>
@@ -231,13 +215,11 @@ export default function SuperAdminAccountSettingsPage() {
 
         <div className="flex flex-col-reverse gap-3 border-t border-gray-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">
-            {profile.isDemoAccount
-              ? "Editing is disabled while signed in with a demo account."
-              : "Changes apply immediately after saving."}
+            Changes apply immediately after saving.
           </p>
           <Button
             onClick={handleSaveProfile}
-            disabled={savingProfile || profile.isDemoAccount}
+            disabled={savingProfile}
             className="w-full sm:w-auto"
           >
             <Save className="mr-2 h-4 w-4" />
@@ -248,6 +230,3 @@ export default function SuperAdminAccountSettingsPage() {
     </SuperAdminLayout>
   );
 }
-
-
-

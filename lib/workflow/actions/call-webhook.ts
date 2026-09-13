@@ -6,7 +6,9 @@ export async function callWebhook(
     const { url, method, headers, body } = config;
 
     try {
-        const response = await fetch(url, {
+        const { assertSafeWebhookUrl } = await import("@/lib/safe-webhook");
+        const safeUrl = assertSafeWebhookUrl(url);
+        const response = await fetch(safeUrl, {
             method: method || "POST",
             headers: {
                 "Content-Type": "application/json",

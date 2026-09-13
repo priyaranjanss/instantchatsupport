@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CreditCard } from "lucide-react";
-import SectionAmbientGlow from "@/components/section-ambient-glow";
 import PlanCard from "@/components/plan-card";
 import { cn } from "@/lib/utils";
 import {
@@ -103,8 +102,8 @@ export default function PricingPlans({
           className={cn(
             "rounded-md px-3 py-1.5 text-xs font-semibold transition-all",
             billingCycle === "monthly"
-              ? "bg-gradient-to-r from-brand-blue to-brand-blue-dark text-white shadow-[0_2px_8px_rgba(59,130,246,0.25)]"
-              : "text-gray-600 hover:text-brand-blue"
+              ? "bg-primary text-white shadow-sm"
+              : "text-gray-600 hover:text-[#2D4FD6]"
           )}
         >
           Monthly
@@ -115,11 +114,19 @@ export default function PricingPlans({
           className={cn(
             "rounded-md px-3 py-1.5 text-xs font-semibold transition-all flex items-center gap-1.5",
             billingCycle === "yearly"
-              ? "bg-gradient-to-r from-brand-blue to-brand-blue-dark text-white shadow-[0_2px_8px_rgba(59,130,246,0.25)]"
-              : "text-gray-600 hover:text-brand-blue"
+              ? "bg-primary text-white shadow-sm"
+              : "text-gray-600 hover:text-[#2D4FD6]"
           )}
         >
-          Yearly            <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-md bg-brand-emerald/10 text-brand-emerald">
+          Yearly
+          <span
+            className={cn(
+              "text-xs font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-md",
+              billingCycle === "yearly"
+                ? "bg-white/20 text-white"
+                : "bg-primary/10 text-primary"
+            )}
+          >
             Save {YEARLY_DISCOUNT_PERCENT}%
           </span>
         </button>
@@ -133,31 +140,21 @@ export default function PricingPlans({
       className={cn(
         embedded
           ? "relative scroll-mt-24"
-          : "section-zone-pricing landing-section scroll-mt-24",
+          : "py-16 lg:py-24 bg-white scroll-mt-24",
         className
       )}
     >
-      {!embedded && (
-        <SectionAmbientGlow primary="bg-brand-blue/10" secondary="bg-brand-cyan/10" />
-      )}
-      <div className="container mx-auto px-4 relative z-10 w-full max-w-7xl">
+      <div className="container mx-auto px-4 lg:px-8 max-w-7xl">
         {showSectionHeader ? (
-          <div className="w-full mb-8 md:mb-10 max-w-7xl mx-auto">
-            <div className="mb-2.5">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-brand-blue/10 border border-brand-blue/30">
-                <CreditCard className="h-4 w-4 text-brand-blue" />
-                <span className="text-xs font-semibold tracking-wider uppercase text-brand-blue-dark">
-                  Pricing
-                </span>
+          <div className="mb-10">
+            <div className="mb-3">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-blue-50 border border-blue-100 text-primary text-xs font-semibold uppercase tracking-wider">
+                <CreditCard className="h-3.5 w-3.5" />
+                <span>Pricing</span>
               </div>
             </div>
-            <div className="flex flex-nowrap items-center justify-between gap-4">
-              <h2
-                className={cn(
-                  "font-bold tracking-tight leading-tight text-left text-gray-900 whitespace-nowrap shrink min-w-0",
-                  "text-[clamp(0.95rem,2.4vw,2.1875rem)]"
-                )}
-              >
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+              <h2 className="text-2xl font-bold tracking-tight text-gray-900">
                 Choose the best plan for your business
               </h2>
               {billingSwitch}
@@ -168,7 +165,7 @@ export default function PricingPlans({
             <div
               className={`transition-all duration-700 ${isVisible ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-8"}`}
             >
-              <h2 className="text-[30px] font-semibold text-gray-900 whitespace-nowrap">
+              <h2 className="text-2xl font-bold tracking-tight text-gray-900">
                 Simple pricing that scales with you
               </h2>
             </div>

@@ -5,6 +5,7 @@ import { routeError } from "@/lib/api-route";
 import { checkChatbotLimit } from "@/lib/subscription";
 import { mergeDomains } from "@/lib/utils";
 import { DEFAULT_CHATBOT_APPEARANCE, DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib/chatbot-defaults";
+import { getChatModel } from "@/lib/ai-config";
 
 // Get all chatbots for user
 export async function GET(request: NextRequest) {
@@ -17,7 +18,12 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json(chatbots);
+    return NextResponse.json(
+      chatbots.map(({ woocommerceAppPassword, ...chatbot }) => ({
+        ...chatbot,
+        storeApiPasswordSet: !!woocommerceAppPassword,
+      }))
+    );
   } catch (error) {
     return routeError("Get chatbots error:", error, "An error occurred");
   }
@@ -56,7 +62,7 @@ export async function POST(request: NextRequest) {
         primaryColor: DEFAULT_CHATBOT_PRIMARY_COLOR,
         position: String(DEFAULT_CHATBOT_APPEARANCE.position),
         aiEnabled: data.aiEnabled ?? true,
-        aiModel: data.aiModel || "openai/gpt-oss-120b",
+        aiModel: getChatModel(),
         aiInstructions: data.aiInstructions || "You are a helpful customer support assistant.",
         domains: mergeDomains(websiteUrl, data.domains),
         appearanceSettings: DEFAULT_CHATBOT_APPEARANCE,

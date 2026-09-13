@@ -14,12 +14,13 @@ export function toStoreConnector(chatbot: {
   woocommerceDomain?: string | null;
   woocommerceUsername?: string | null;
   woocommerceAppPassword?: string | null;
-}): StoreConnectorConfig {
+}): StoreConnectorConfig & { storeApiPasswordSet: boolean } {
   return {
     storeConnectorEnabled: !!chatbot.woocommerceEnabled,
     storeBaseUrl: chatbot.woocommerceDomain || null,
     storeApiUsername: chatbot.woocommerceUsername || null,
-    storeApiPassword: chatbot.woocommerceAppPassword || null,
+    storeApiPassword: "",
+    storeApiPasswordSet: !!chatbot.woocommerceAppPassword,
   };
 }
 
@@ -46,12 +47,15 @@ export function storeConnectorToPrisma(data: Record<string, any>) {
         : data.woocommerceUsername !== undefined
           ? data.woocommerceUsername || null
           : undefined,
-    woocommerceAppPassword:
-      data.storeApiPassword !== undefined
-        ? data.storeApiPassword || null
-        : data.woocommerceAppPassword !== undefined
-          ? data.woocommerceAppPassword || null
-          : undefined,
+    woocommerceAppPassword: (() => {
+      const incoming =
+        data.storeApiPassword !== undefined
+          ? data.storeApiPassword
+          : data.woocommerceAppPassword;
+      if (incoming === undefined) return undefined;
+      if (!incoming || incoming === "********") return undefined;
+      return incoming;
+    })(),
 
   };
 }

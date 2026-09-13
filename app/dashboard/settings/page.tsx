@@ -243,15 +243,6 @@ function SettingsContent() {
           {/* TAB 1: BILLING & PLANS */}
           {activeTab === "billing" && (
             <div className="space-y-4">
-              {subscription.isDemoAccount && (
-                <div className="p-4 rounded-xl border border-blue-500/20 bg-blue-500/5 text-xs text-foreground flex items-center gap-3">
-                  <Info className="h-5 w-5 text-primary shrink-0" />
-                  <div>
-                    <span className="font-bold text-primary">Demo Account Active:</span>{" "}
-                    You have full Enterprise Pro access. Plan modifications are disabled in demo mode.
-                  </div>
-                </div>
-              )}
 
               {/* Available Plans Grid */}
               <div>
@@ -290,11 +281,11 @@ function SettingsContent() {
               </div>
 
               {/* Cancel Subscription Area */}
-              {!subscription.isDemoAccount && subscription.plan !== "FREE" && (
-                <div className="p-6 rounded-2xl border border-border/80 bg-card shadow-xs space-y-5">
+              {subscription.plan !== "FREE" && (
+                <div className="p-6 rounded-sm border border-border/80 bg-card shadow-xs space-y-5">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border/60">
                     <div className="flex items-center gap-3.5">
-                      <div className="h-10 w-10 rounded-xl bg-rose-500/10 text-rose-600 font-bold flex items-center justify-center shrink-0 border border-rose-500/20">
+                      <div className="h-10 w-10 rounded-sm bg-rose-500/10 text-rose-600 font-bold flex items-center justify-center shrink-0 border border-rose-500/20">
                         <AlertTriangle className="h-5 w-5" />
                       </div>
                       <div>
@@ -399,7 +390,7 @@ function SettingsContent() {
                   <User className="h-3.5 w-3.5 text-primary" /> Profile Information
                 </h3>
 
-                <div className="p-5 border border-border/80 rounded-xl bg-card space-y-4 shadow-2xs">
+                <div className="p-5 border border-border/80 rounded-sm bg-card space-y-4 shadow-2xs">
                   <div className="flex items-center gap-4 pb-4 border-b border-border">
                     <div className="h-12 w-12 rounded-full bg-primary/10 text-primary font-bold text-lg flex items-center justify-center border border-primary/20">
                       {user.name?.charAt(0).toUpperCase() || "?"}
@@ -428,19 +419,15 @@ function SettingsContent() {
                         type="email"
                         value={user.email}
                         onChange={(e) => setUser({ ...user, email: e.target.value })}
-                        disabled={!!subscription.isDemoAccount}
-                        className="text-xs h-9 disabled:opacity-70"
+                        className="text-xs h-9"
                       />
-                      {subscription.isDemoAccount && (
-                        <p className="text-[11px] text-muted-foreground mt-1">Demo email cannot be modified.</p>
-                      )}
                     </div>
                   </div>
 
                   <div className="pt-2 flex justify-end">
                     <Button
                       onClick={handleSaveProfile}
-                      disabled={savingProfile || !!subscription.isDemoAccount}
+                      disabled={savingProfile}
                       className="bg-primary hover:bg-primary/90 text-xs font-bold h-9 px-4"
                     >
                       <Save className="h-3.5 w-3.5 mr-1.5" />
@@ -460,13 +447,8 @@ function SettingsContent() {
                   <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Password & Security Controls
                 </h3>
 
-                <div className="p-5 border border-border/80 rounded-xl bg-card space-y-4 shadow-2xs">
-                  {subscription.isDemoAccount ? (
-                    <div className="p-4 rounded-xl bg-muted/40 border border-border text-xs text-muted-foreground">
-                      Password updates are disabled on demo accounts to keep access available.
-                    </div>
-                  ) : (
-                    <form onSubmit={(e) => { e.preventDefault(); alert("Password updated successfully!"); }} className="space-y-3">
+                <div className="p-5 border border-border/80 rounded-sm bg-card space-y-4 shadow-2xs">
+                  <form onSubmit={(e) => { e.preventDefault(); alert("Password updated successfully!"); }} className="space-y-3">
                       <div>
                         <Label htmlFor="current" className="text-xs font-bold text-foreground mb-1 block">Current Password</Label>
                         <PasswordInput id="current" className="text-xs h-9" required />
@@ -489,12 +471,11 @@ function SettingsContent() {
                         </Button>
                       </div>
                     </form>
-                  )}
-                </div>
+                  </div>
               </div>
 
               {/* Danger Zone */}
-              <div className="p-5 rounded-xl border border-rose-500/20 bg-rose-500/5 space-y-3">
+              <div className="p-5 rounded-sm border border-rose-500/20 bg-rose-500/5 space-y-3">
                 <div className="flex items-start gap-3">
                   <Trash2 className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
                   <div>

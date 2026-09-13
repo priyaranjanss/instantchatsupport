@@ -17,16 +17,11 @@ export async function POST(request: NextRequest) {
       return jsonError("Country is required", 400);
     }
 
-    await prisma.subscription.upsert({
+    const { ensureFreeSubscription } = await import("@/lib/subscription-access");
+    await ensureFreeSubscription(user.userId);
+    await prisma.subscription.update({
       where: { userId: user.userId },
-      update: {
-        billingCountry: country.trim(),
-        billingAddress: address?.trim() || "",
-      },
-      create: {
-        userId: user.userId,
-        plan: "FREE",
-        status: "TRIALING",
+      data: {
         billingCountry: country.trim(),
         billingAddress: address?.trim() || "",
       },

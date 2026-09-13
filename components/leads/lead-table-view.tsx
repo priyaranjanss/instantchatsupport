@@ -48,7 +48,7 @@ export function LeadTableView({
 
   if (leads.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 border border-border rounded-xl bg-card text-center">
+      <div className="flex flex-col items-center justify-center p-12 border border-border rounded-sm bg-card text-center">
         <Bot className="h-12 w-12 text-muted-foreground/40 mb-3" />
         <h3 className="font-bold text-base text-foreground">No leads found</h3>
         <p className="text-xs text-muted-foreground mt-1 max-w-sm">
@@ -59,7 +59,7 @@ export function LeadTableView({
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
+    <div className="overflow-x-auto rounded-sm border border-border bg-card shadow-sm">
       <table className="w-full text-left text-xs">
         <thead className="bg-muted/60 text-muted-foreground font-semibold border-b border-border uppercase tracking-wider">
           <tr>

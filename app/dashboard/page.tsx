@@ -134,7 +134,7 @@ export default function DashboardPage() {
           {loading ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {[...Array(4)].map((_, i) => (
-                <div key={i} className="h-28 animate-pulse rounded-xl bg-card border border-border" />
+                <div key={i} className="h-28 animate-pulse rounded-sm bg-card border border-border" />
               ))}
             </div>
           ) : (
@@ -145,8 +145,8 @@ export default function DashboardPage() {
                   value: stats.totalChatbots,
                   icon: Bot,
                   href: "/dashboard/chatbots",
-                  gradient: "from-blue-500/10 via-indigo-500/5 to-transparent border-blue-500/20 text-blue-600 dark:text-blue-400",
-                  iconBg: "bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400",
+                  glow: "from-blue-500/25 via-indigo-500/15 to-transparent",
+                  iconBg: "bg-blue-500/15 text-blue-600 border border-blue-500/25 dark:bg-blue-500/25 dark:text-blue-400 dark:border-blue-500/35",
                   badge: "Configured",
                   subtext: "Deployed AI Assistants",
                 },
@@ -155,8 +155,8 @@ export default function DashboardPage() {
                   value: stats.totalConversations,
                   icon: MessageCircle,
                   href: "/dashboard/conversations",
-                  gradient: "from-violet-500/10 via-purple-500/5 to-transparent border-violet-500/20 text-violet-600 dark:text-violet-400",
-                  iconBg: "bg-violet-500/10 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400",
+                  glow: "from-violet-500/25 via-purple-500/15 to-transparent",
+                  iconBg: "bg-violet-500/15 text-violet-600 border border-violet-500/25 dark:bg-violet-500/25 dark:text-violet-400 dark:border-violet-500/35",
                   badge: `${stats.totalMessages} msgs`,
                   subtext: "Customer Dialogs",
                 },
@@ -165,8 +165,8 @@ export default function DashboardPage() {
                   value: stats.activeConversations,
                   icon: Users,
                   href: "/dashboard/conversations",
-                  gradient: "from-emerald-500/10 via-teal-500/5 to-transparent border-emerald-500/20 text-emerald-600 dark:text-emerald-400",
-                  iconBg: "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400",
+                  glow: "from-emerald-500/25 via-teal-500/15 to-transparent",
+                  iconBg: "bg-emerald-500/15 text-emerald-600 border border-emerald-500/25 dark:bg-emerald-500/25 dark:text-emerald-400 dark:border-emerald-500/35",
                   badge: "Live",
                   subtext: "Ongoing Interactions",
                 },
@@ -175,8 +175,8 @@ export default function DashboardPage() {
                   value: stats.totalLeads,
                   icon: UserCheck,
                   href: "/dashboard/leads",
-                  gradient: "from-amber-500/10 via-orange-500/5 to-transparent border-amber-500/20 text-amber-600 dark:text-amber-400",
-                  iconBg: "bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400",
+                  glow: "from-amber-500/25 via-orange-500/15 to-transparent",
+                  iconBg: "bg-amber-500/15 text-amber-600 border border-amber-500/25 dark:bg-amber-500/25 dark:text-amber-400 dark:border-amber-500/35",
                   badge: "CRM",
                   subtext: "Auto-captured Leads",
                 },
@@ -187,20 +187,18 @@ export default function DashboardPage() {
                     key={stat.title}
                     type="button"
                     onClick={() => router.push(stat.href)}
-                    className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 text-left transition-all duration-300 hover:shadow-md hover:border-primary/40 hover:-translate-y-0.5"
+                    className="group relative overflow-hidden rounded-sm border border-border bg-card p-4 text-left transition-all duration-300 hover:shadow-md hover:border-primary/40 hover:-translate-y-0.5"
                   >
-                    <div className={`absolute top-0 right-0 w-24 h-24 bg-gradient-to-br ${stat.gradient} opacity-40 rounded-bl-full pointer-events-none transition-transform duration-300 group-hover:scale-110`} />
-
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center justify-between mb-2 relative z-10">
                       <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         {stat.title}
                       </span>
-                      <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${stat.iconBg} transition-transform duration-300 group-hover:scale-110`}>
-                        <Icon className="h-4 w-4" />
+                      <div className={`flex h-9 w-9 items-center justify-center rounded-sm ${stat.iconBg} shadow-2xs transition-transform duration-300 group-hover:scale-110`}>
+                        <Icon className="h-4.5 w-4.5" />
                       </div>
                     </div>
 
-                    <div className="flex items-baseline justify-between mt-1">
+                    <div className="flex items-baseline justify-between mt-1 relative z-10">
                       <h3 className="text-2xl font-extrabold tracking-tight text-foreground">
                         {stat.value}
                       </h3>
@@ -209,7 +207,7 @@ export default function DashboardPage() {
                       </span>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/60">
+                    <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">
                       <span className="truncate">{stat.subtext}</span>
                       <span className="flex items-center gap-0.5 font-bold text-primary opacity-80 group-hover:opacity-100 transition-opacity">
                         View <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

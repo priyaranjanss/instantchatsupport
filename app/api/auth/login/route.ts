@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { comparePassword, generateToken, hashPassword } from "@/lib/auth";
+import { comparePassword, generateToken } from "@/lib/auth";
 import { apiErrorResponse } from "@/lib/api-errors";
 import { jsonError } from "@/lib/api-route";
-import { isSuperAdmin, normalizeEmail, normalizeRole, ROLES } from "@/lib/roles";
+import { isSuperAdmin, normalizeEmail, normalizeRole } from "@/lib/roles";
 import { findUserByEmail } from "@/lib/user-lookup";
-import { DEMO_ACCOUNT, isDemoEmail } from "@/lib/demo-credentials";
 import { jsonWithAuthCookie } from "@/lib/auth-cookie";
+import { ensureFreeSubscription } from "@/lib/subscription-access";
+import {
+  getLoginLock,
+  recordLoginFailure,
+  recordLoginSuccess,
+} from "@/lib/login-lockout";
 
 export async function POST(request: NextRequest) {
   try {
@@ -17,70 +21,21 @@ export async function POST(request: NextRequest) {
       return jsonError("Email and password are required", 400);
     }
 
-    // 1) Demo admin — fixed credentials → /dashboard
-    if (
-      normalizedEmail === DEMO_ACCOUNT.email &&
-      password === DEMO_ACCOUNT.password
-    ) {
-      const hashedPassword = await hashPassword(DEMO_ACCOUNT.password);
-      const user = await prisma.user.upsert({
-        where: { email: DEMO_ACCOUNT.email },
-        create: {
-          email: DEMO_ACCOUNT.email,
-          password: hashedPassword,
-          name: DEMO_ACCOUNT.label,
-          role: ROLES.ADMIN,
-          emailVerified: true,
+    const lock = await getLoginLock(normalizedEmail);
+    if (lock.locked) {
+      return NextResponse.json(
+        {
+          error: "Too many failed login attempts. Try again later.",
+          retryAfter: lock.retryAfterSec,
         },
-        update: {
-          password: hashedPassword,
-          role: ROLES.ADMIN,
-          emailVerified: true,
-          isSuspended: false,
-          lockedUntil: null,
-        },
-      });
-
-      try {
-        await prisma.subscription.upsert({
-          where: { userId: user.id },
-          create: {
-            userId: user.id,
-            plan: DEMO_ACCOUNT.plan,
-            status: "ACTIVE",
-          },
-          update: {
-            plan: DEMO_ACCOUNT.plan,
-            status: "ACTIVE",
-            currentPeriodEnd: null,
-          },
-        });
-      } catch {
-        // ignore — demo can still log in
-      }
-
-      const token = generateToken({
-        userId: user.id,
-        email: user.email,
-        role: ROLES.ADMIN,
-      });
-
-      return jsonWithAuthCookie({
-        user: {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: ROLES.ADMIN,
-          isDemoAccount: true,
-        },
-        token,
-      });
+        { status: 429 }
+      );
     }
 
-    // 2) Registered users — validate against database
     const user = await findUserByEmail(normalizedEmail);
 
     if (!user) {
+      await recordLoginFailure(normalizedEmail, request);
       return jsonError("Invalid email or password", 401);
     }
 
@@ -106,8 +61,18 @@ export async function POST(request: NextRequest) {
 
     const isValidPassword = await comparePassword(password, user.password);
     if (!isValidPassword) {
+      const failure = await recordLoginFailure(normalizedEmail, request, user.id);
+      if (failure.locked) {
+        return NextResponse.json(
+          { error: "Too many failed login attempts. Try again later." },
+          { status: 429 }
+        );
+      }
       return jsonError("Invalid email or password", 401);
     }
+
+    await recordLoginSuccess(normalizedEmail, request, user.id);
+    await ensureFreeSubscription(user.id);
 
     const role = normalizeRole(user.role);
     const token = generateToken({
@@ -122,7 +87,6 @@ export async function POST(request: NextRequest) {
         email: user.email,
         name: user.name,
         role,
-        isDemoAccount: isDemoEmail(user.email),
       },
       token,
     });

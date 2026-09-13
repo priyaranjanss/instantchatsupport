@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
-import { demoWriteForbiddenResponse, isDemoEmail } from "@/lib/demo-credentials";
 import { jsonError, routeError } from "@/lib/api-route";
 
 /**
@@ -12,10 +11,6 @@ import { jsonError, routeError } from "@/lib/api-route";
 export async function PATCH(request: NextRequest) {
   try {
     const user = await requireAuth(request);
-
-    if (isDemoEmail(user.email)) {
-      return NextResponse.json(demoWriteForbiddenResponse(), { status: 403 });
-    }
 
     const { token } = await request.json();
 

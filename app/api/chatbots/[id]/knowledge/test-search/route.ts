@@ -36,8 +36,9 @@ export async function POST(
 
     console.log(`[Test Search] Chatbot: ${id}, Query: "${query}", Type: ${searchType}`);
 
-    const { getDefaultEmbeddingModel } = await import("@/lib/embeddings");
-    const embeddingModel = getDefaultEmbeddingModel(chatbot.aiModel);
+    const { getEmbeddingProvider, getEmbeddingVersion } = await import("@/lib/embeddings");
+    const embeddingProvider = getEmbeddingProvider();
+    const embeddingVersion = getEmbeddingVersion();
     let results: any[] = [];
     let searchMethod = searchType;
     let error = null;
@@ -45,23 +46,10 @@ export async function POST(
     try {
       if (searchType === "semantic") {
         // Pure semantic search (RAG)
-        results = await semanticSearch(
-          id,
-          query,
-          topK,
-          minSimilarity,
-          embeddingModel,
-          chatbot.aiModel
-        );
+        results = await semanticSearch(id, query, topK, minSimilarity);
       } else if (searchType === "hybrid") {
         // Hybrid search (semantic + keyword)
-        results = await hybridSearch(
-          id,
-          query,
-          topK,
-          embeddingModel,
-          chatbot.aiModel
-        );
+        results = await hybridSearch(id, query, topK);
       } else {
         // Keyword-only search (fallback)
         const keywordResults = await prisma.knowledgeBase.findMany({
@@ -149,7 +137,8 @@ export async function POST(
       success: true,
       query,
       searchMethod,
-      embeddingModel,
+      embeddingModel: embeddingProvider,
+      embeddingVersion,
       results: results.map(r => ({
         id: r.id,
         title: r.title,

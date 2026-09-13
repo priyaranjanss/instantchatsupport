@@ -1,6 +1,5 @@
 import type { JWTPayload } from "@/lib/auth";
 import { getPostLoginPath } from "@/lib/roles";
-import { isDemoEmail } from "@/lib/demo-credentials";
 
 export function getClientAuthPayload(): JWTPayload | null {
   if (typeof window === "undefined") return null;
@@ -27,10 +26,8 @@ export function getClientPostLoginPath(): string | null {
   return getPostLoginPath(payload.role);
 }
 
-/** True when the signed-in client session is a built-in demo account. */
 export function isClientDemoUser(): boolean {
-  const payload = getClientAuthPayload();
-  return isDemoEmail(payload?.email);
+  return false;
 }
 
 export function getAuthToken(): string | null {

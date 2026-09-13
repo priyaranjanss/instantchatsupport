@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { jsonError } from "@/lib/api-route";
+import { getVisitorToken, secretsMatch } from "@/lib/access-secret";
 
 // OPTIONS handler for CORS
 export async function OPTIONS(
@@ -50,7 +51,11 @@ export async function POST(
     );
 
     if (securityResponse) {
-      return securityResponse; // Security error
+      return securityResponse;
+    }
+
+    if (!secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
+      return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
     }
 
     // Update lastSeenAt

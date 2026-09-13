@@ -25,11 +25,11 @@ export function AuthBackLink({
     <Link
       href={returnPath}
       className={cn(
-        "inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-brand-blue",
+        "inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all bg-white/10 text-white hover:bg-white/20 border border-white/15 backdrop-blur-sm shadow-sm group",
         className
       )}
     >
-      <ArrowLeft className="h-4 w-4 shrink-0" />
+      <ArrowLeft className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:-translate-x-0.5" />
       {label}
     </Link>
   );

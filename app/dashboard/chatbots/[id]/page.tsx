@@ -20,7 +20,6 @@ import {
 import {
   Save,
   Globe,
-  Sparkles,
   Cpu,
   Settings2,
   Trash2,
@@ -33,12 +32,6 @@ import {
 import { PremiumProtection } from "@/components/route-protection";
 import { DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib/chatbot-defaults";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-
-const AI_MODELS = [
-  { value: "openai/gpt-oss-120b", label: "GPT-OSS 120B (Groq)" },
-  { value: "openai/gpt-oss-20b", label: "GPT-OSS 20B (Groq)" },
-  { value: "qwen/qwen3.6-27b", label: "Qwen 3.6 27B (Groq)" },
-];
 
 const RESPONSE_STYLES = [
   {
@@ -202,8 +195,6 @@ export default function ChatbotSettingsPage() {
                   </Badge>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
-                  <span className="font-semibold text-foreground/80">AI Model: {chatbot?.aiModel || "GPT-OSS"}</span>
-                  <span>•</span>
                   <span className="truncate text-muted-foreground">
                     {chatbot?.websiteUrl || "Global Domain"}
                   </span>
@@ -236,10 +227,10 @@ export default function ChatbotSettingsPage() {
           {/* Main 2-Column Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* CARD 1: GENERAL CONFIGURATION */}
-            <div className="rounded-xl border border-border bg-card p-5 shadow-2xs flex flex-col justify-between space-y-5">
+            <div className="rounded-sm border border-border bg-card p-5 shadow-2xs flex flex-col justify-between space-y-5">
               <div className="space-y-4">
                 <div className="flex items-center gap-3 pb-4 border-b border-border">
-                  <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
+                  <div className="h-10 w-10 rounded-sm bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
                     <Settings2 className="h-5 w-5" />
                   </div>
                   <div>
@@ -289,7 +280,7 @@ export default function ChatbotSettingsPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between p-3.5 rounded-xl border border-border bg-muted/40">
+                  <div className="flex items-center justify-between p-3.5 rounded-sm border border-border bg-muted/40">
                     <div className="space-y-0.5">
                       <Label htmlFor="active" className="cursor-pointer text-xs font-bold text-foreground">Active Chatbot Status</Label>
                       <p className="text-[11px] text-muted-foreground">Enable visitors to chat with this bot on your website</p>
@@ -312,15 +303,15 @@ export default function ChatbotSettingsPage() {
             </div>
 
             {/* CARD 2: AI ENGINE CONFIGURATION */}
-            <div className="rounded-xl border border-border bg-card p-5 shadow-2xs flex flex-col justify-between space-y-5">
+            <div className="rounded-sm border border-border bg-card p-5 shadow-2xs flex flex-col justify-between space-y-5">
               <div className="space-y-4">
                 <div className="flex items-center gap-3 pb-4 border-b border-border">
-                  <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
+                  <div className="h-10 w-10 rounded-sm bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
                     <Cpu className="h-5 w-5" />
                   </div>
                   <div>
                     <h3 className="font-bold text-base text-foreground">AI Engine Configuration</h3>
-                    <p className="text-xs text-muted-foreground">AI response model, instructions, and reply behavior</p>
+                    <p className="text-xs text-muted-foreground">Instructions and reply behavior. Model and API keys are set on the server.</p>
                   </div>
                 </div>
 
@@ -335,25 +326,6 @@ export default function ChatbotSettingsPage() {
                       checked={chatbot.aiEnabled}
                       onCheckedChange={(checked) => setChatbot({ ...chatbot, aiEnabled: checked })}
                     />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="model" className="text-xs font-bold text-foreground mb-1 block">AI Model Provider</Label>
-                    <div className="relative">
-                      <Sparkles className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-primary" />
-                      <select
-                        id="model"
-                        value={chatbot.aiModel}
-                        onChange={(e) => setChatbot({ ...chatbot, aiModel: e.target.value })}
-                        className="w-full h-9 pl-9 pr-3 rounded-md border border-border bg-background text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-primary"
-                      >
-                        {AI_MODELS.map((m) => (
-                          <option key={m.value} value={m.value}>
-                            {m.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
                   </div>
 
                   <div className="space-y-2">

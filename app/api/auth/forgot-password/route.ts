@@ -4,7 +4,6 @@ import { sendPasswordResetEmail } from "@/lib/email";
 import { apiErrorResponse } from "@/lib/api-errors";
 import { jsonError } from "@/lib/api-route";
 import { findUserByEmail } from "@/lib/user-lookup";
-import { isDemoEmail } from "@/lib/demo-credentials";
 import crypto from "crypto";
 
 /** Identical in every case, so the reply can never be used to enumerate emails. */
@@ -22,9 +21,7 @@ export async function POST(request: NextRequest) {
 
     const user = await findUserByEmail(email);
 
-    // Unknown email, the demo account (its credentials stay fixed for public
-    // try-outs) and unverified accounts all get the same reply without a mail.
-    if (!user || isDemoEmail(user.email) || !user.emailVerified) {
+    if (!user || !user.emailVerified) {
       return NextResponse.json(RESET_LINK_SENT);
     }
 

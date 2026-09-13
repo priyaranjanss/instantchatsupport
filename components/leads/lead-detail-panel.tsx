@@ -61,8 +61,8 @@ export function LeadDetailPanel({
 
   if (!lead) {
     return (
-      <div className="flex flex-col items-center justify-center h-full p-8 text-center text-muted-foreground border border-border rounded-xl bg-card shadow-2xs">
-        <div className="h-14 w-14 rounded-2xl bg-muted/50 border border-border flex items-center justify-center mb-3">
+      <div className="flex flex-col items-center justify-center h-full p-8 text-center text-muted-foreground border border-border rounded-sm bg-card shadow-2xs">
+        <div className="h-14 w-14 rounded-sm bg-muted/50 border border-border flex items-center justify-center mb-3">
           <Bot className="h-7 w-7 text-muted-foreground/50" />
         </div>
         <h3 className="text-base font-bold text-foreground">No Lead Selected</h3>
@@ -96,7 +96,7 @@ export function LeadDetailPanel({
   };
 
   return (
-    <div className="flex flex-col h-full min-h-0 bg-card border border-border rounded-xl overflow-hidden shadow-xs">
+    <div className="flex flex-col h-full min-h-0 bg-card border border-border rounded-sm overflow-hidden shadow-xs">
       {/* Mobile Back Bar / Header Toolbar */}
       {(onCloseMobile || onClose) && (
         <div className="px-4 py-2.5 border-b border-border bg-muted/30 flex items-center justify-between">
@@ -244,7 +244,7 @@ export function LeadDetailPanel({
                 <User className="h-3.5 w-3.5 text-primary" /> Contact Details
               </h3>
 
-              <div className="border border-border/80 rounded-xl bg-card divide-y divide-border/60 overflow-hidden text-xs">
+              <div className="border border-border/80 rounded-sm bg-card divide-y divide-border/60 overflow-hidden text-xs">
                 {/* Email Row */}
                 <div className="flex items-center justify-between p-3 hover:bg-muted/20 transition-colors">
                   <div className="flex items-center gap-2 text-muted-foreground font-semibold w-1/3 min-w-[120px]">
@@ -441,7 +441,7 @@ export function LeadDetailPanel({
                 <span className="absolute -left-6 top-0.5 h-4 w-4 rounded-full bg-blue-500 text-white flex items-center justify-center text-[9px] font-bold">
                   ✓
                 </span>
-                <div className="bg-card p-3 rounded-xl border border-border shadow-2xs">
+                <div className="bg-card p-3 rounded-sm border border-border shadow-2xs">
                   <div className="font-bold text-xs text-foreground">Lead Captured</div>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Lead profile created via {lead.source || "Chatbot"} ({lead.chatbot?.name || "Default Bot"})
@@ -457,7 +457,7 @@ export function LeadDetailPanel({
                   <span className="absolute -left-6 top-0.5 h-4 w-4 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[9px] font-bold">
                     ✓
                   </span>
-                  <div className="bg-card p-3 rounded-xl border border-border shadow-2xs">
+                  <div className="bg-card p-3 rounded-sm border border-border shadow-2xs">
                     <div className="font-bold text-xs text-foreground">Lead Record Updated</div>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       Lead details, notes, or deal status updated.

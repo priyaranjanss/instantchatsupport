@@ -68,10 +68,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         success: true,
         emailSent: emailResult.sent,
-        verificationUrl: emailResult.sent ? undefined : emailResult.verificationUrl,
         message: emailResult.sent
           ? "Verification email has been sent. Please check your inbox."
-          : "Email could not be sent. Use the verification link below.",
+          : "Email could not be sent. Check SMTP configuration and try again.",
       });
     } catch (emailError) {
       return apiErrorResponse(emailError, "Failed to send verification email");

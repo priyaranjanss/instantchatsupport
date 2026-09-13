@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
-import { routeError } from "@/lib/api-route";
+import { jsonError, routeError } from "@/lib/api-route";
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,26 +12,26 @@ export async function POST(request: NextRequest) {
     });
 
     if (!subscription) {
-      return NextResponse.json(
-        { error: "No active subscription found" },
-        { status: 404 }
-      );
+      return jsonError("No active subscription found", 404);
     }
 
     if (subscription.plan === "FREE") {
-      return NextResponse.json(
-        { error: "Free plan cannot be canceled" },
-        { status: 400 }
-      );
+      return jsonError("Free plan cannot be canceled", 400);
     }
 
-    // Set status to CANCELED — access continues until period end
+    if (subscription.status === "CANCELED") {
+      return NextResponse.json({ success: true, alreadyCanceled: true });
+    }
+
     await prisma.subscription.update({
       where: { id: subscription.id },
       data: { status: "CANCELED" },
     });
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({
+      success: true,
+      accessUntil: subscription.currentPeriodEnd,
+    });
   } catch (error: any) {
     console.error("Cancel subscription error:", error);
     return routeError("Failed to cancel subscription:", error, "Failed to cancel subscription");

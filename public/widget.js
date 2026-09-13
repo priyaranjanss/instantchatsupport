@@ -193,6 +193,32 @@
     console.log('ICS Widget: Loaded conversationId from localStorage:', conversationId);
   }
 
+  function visitorHeaders(opts) {
+    var headers = {};
+    if (!opts || opts.json !== false) {
+      headers['Content-Type'] = 'application/json';
+    }
+    var token = conversationId
+      ? localStorage.getItem('ics_visitor_token_' + chatbotId + '_' + conversationId)
+      : null;
+    if (token) headers['X-Visitor-Token'] = token;
+    return headers;
+  }
+
+  function rememberVisitorToken(convId, token) {
+    if (convId && token) {
+      localStorage.setItem('ics_visitor_token_' + chatbotId + '_' + convId, token);
+    }
+  }
+
+  function clearVisitorConversation(convId) {
+    if (convId) {
+      localStorage.removeItem('ics_visitor_token_' + chatbotId + '_' + convId);
+    }
+    localStorage.removeItem('ics_conversation_' + chatbotId);
+    conversationId = null;
+  }
+
 
 
   // Shadow DOM setup
@@ -1643,9 +1669,7 @@
 
     fetch(apiUrl + '/api/chatbots/' + chatbotId, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit'
     })
@@ -2209,19 +2233,16 @@
 
     fetch(apiUrl + '/api/conversations/' + conversationId + '/messages', {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
     })
       .then(function (response) {
         if (!response.ok) {
           console.error('ICS Widget: Failed to load messages, status:', response.status);
-          if (response.status === 404) {
+          if (response.status === 404 || response.status === 403) {
             console.log('ICS Widget: Conversation not found, clearing conversation ID');
-            localStorage.removeItem('ics_conversation_' + chatbotId);
-            conversationId = null;
+            clearVisitorConversation(conversationId);
           }
           return null;
         }
@@ -2548,9 +2569,7 @@
 
     fetch(apiUrl + '/api/conversations/' + conversationId + '/heartbeat', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
     })
@@ -2580,9 +2599,7 @@
     // Get AI response with PDF
     fetch(apiUrl + '/api/ai/chat?chatbotId=' + encodeURIComponent(chatbotId), {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
       body: JSON.stringify({
@@ -2637,9 +2654,7 @@
     // Get AI response with image
     fetch(apiUrl + '/api/ai/chat?chatbotId=' + encodeURIComponent(chatbotId), {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
       body: JSON.stringify({
@@ -2742,9 +2757,7 @@
     // Get AI response
     fetch(requestUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
       body: JSON.stringify(requestBody),
@@ -3084,7 +3097,7 @@
       method: 'POST',
       mode: 'cors',
       credentials: 'omit',
-      headers: {},
+      headers: visitorHeaders({ json: false }),
       body: formData,
     })
       .then(function (response) {
@@ -3188,9 +3201,7 @@
   function saveMessageWithFile(data) {
     return fetch(apiUrl + '/api/conversations/' + conversationId + '/messages', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
       body: JSON.stringify(data),
@@ -3212,9 +3223,7 @@
   function saveMessage(content, sender) {
     return fetch(apiUrl + '/api/conversations/' + conversationId + '/messages', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
       body: JSON.stringify({
@@ -3414,9 +3423,7 @@
 
     fetch(apiUrl + '/api/conversations/' + conversationId, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
     })
@@ -5113,9 +5120,7 @@
 
     fetch(apiUrl + '/api/conversations/' + conversationId + '/widget', {
       method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
       body: JSON.stringify({
@@ -5175,9 +5180,7 @@
 
     fetch(requestUrl, {
       method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
       body: JSON.stringify({
@@ -5359,9 +5362,7 @@
     // Fetch conversation status from API
     fetch(apiUrl + '/api/conversations/' + conversationId, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
     })
@@ -5447,9 +5448,7 @@
 
     fetch(apiUrl + '/api/conversations?chatbotId=' + encodeURIComponent(chatbotId), {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
       body: JSON.stringify({
@@ -5471,6 +5470,7 @@
       .then(function (data) {
         conversationId = data.id;
         console.log('ICS Widget: Conversation created:', conversationId);
+        rememberVisitorToken(conversationId, data.visitorToken);
 
         // Save conversation ID to localStorage
         if (conversationId) {

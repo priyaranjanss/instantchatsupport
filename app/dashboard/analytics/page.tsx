@@ -175,14 +175,14 @@ export default function AnalyticsPage() {
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {/* Metric 1 */}
                 <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between mb-2 relative z-10">
                     <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Total Messages</span>
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
-                      <MessageCircle className="h-4 w-4" />
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/15 text-blue-600 border border-blue-500/25 dark:bg-blue-500/25 dark:text-blue-400 dark:border-blue-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                      <MessageCircle className="h-4.5 w-4.5" />
                     </div>
                   </div>
-                  <div className="text-2xl font-extrabold tracking-tight text-foreground">{stats.totalMessages.toLocaleString()}</div>
-                  <div className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 flex items-center justify-between">
+                  <div className="text-2xl font-extrabold tracking-tight text-foreground relative z-10">{stats.totalMessages.toLocaleString()}</div>
+                  <div className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 flex items-center justify-between relative z-10">
                     <span>
                       {(() => {
                         const change = calculateChange(stats.totalMessages, stats.previousPeriod.totalMessages);
@@ -201,14 +201,14 @@ export default function AnalyticsPage() {
 
                 {/* Metric 2 */}
                 <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between mb-2 relative z-10">
                     <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Avg. Response Time</span>
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400">
-                      <Clock className="h-4 w-4" />
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/15 text-violet-600 border border-violet-500/25 dark:bg-violet-500/25 dark:text-violet-400 dark:border-violet-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                      <Clock className="h-4.5 w-4.5" />
                     </div>
                   </div>
-                  <div className="text-2xl font-extrabold tracking-tight text-foreground">{formatResponseTime(stats.avgResponseTime)}</div>
-                  <div className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 flex items-center justify-between">
+                  <div className="text-2xl font-extrabold tracking-tight text-foreground relative z-10">{formatResponseTime(stats.avgResponseTime)}</div>
+                  <div className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 flex items-center justify-between relative z-10">
                     <span>
                       {(() => {
                         const change = calculateChange(stats.avgResponseTime, stats.previousPeriod.avgResponseTime);
@@ -227,14 +227,14 @@ export default function AnalyticsPage() {
 
                 {/* Metric 3 */}
                 <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between mb-2 relative z-10">
                     <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Satisfaction Rate</span>
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
-                      <TrendingUp className="h-4 w-4" />
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 border border-emerald-500/25 dark:bg-emerald-500/25 dark:text-emerald-400 dark:border-emerald-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                      <TrendingUp className="h-4.5 w-4.5" />
                     </div>
                   </div>
-                  <div className="text-2xl font-extrabold tracking-tight text-foreground">{stats.satisfactionRate.toFixed(1)}%</div>
-                  <div className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 flex items-center justify-between">
+                  <div className="text-2xl font-extrabold tracking-tight text-foreground relative z-10">{stats.satisfactionRate.toFixed(1)}%</div>
+                  <div className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 flex items-center justify-between relative z-10">
                     <span className="font-bold text-emerald-600 dark:text-emerald-400">+CSAT Score</span>
                     <span className="text-[10px] text-muted-foreground">Positive feedback</span>
                   </div>
@@ -242,14 +242,14 @@ export default function AnalyticsPage() {
 
                 {/* Metric 4 */}
                 <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between mb-2 relative z-10">
                     <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Active Chats</span>
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
-                      <BarChart3 className="h-4 w-4" />
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 border border-amber-500/25 dark:bg-amber-500/25 dark:text-amber-400 dark:border-amber-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                      <BarChart3 className="h-4.5 w-4.5" />
                     </div>
                   </div>
-                  <div className="text-2xl font-extrabold tracking-tight text-foreground">{stats.activeChats}</div>
-                  <div className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 flex items-center justify-between">
+                  <div className="text-2xl font-extrabold tracking-tight text-foreground relative z-10">{stats.activeChats}</div>
+                  <div className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 flex items-center justify-between relative z-10">
                     <span className="font-bold text-foreground">Live Sessions</span>
                     <span className="text-[10px] text-muted-foreground">Ongoing now</span>
                   </div>
@@ -267,60 +267,60 @@ export default function AnalyticsPage() {
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {/* Lead Metric 1 */}
               <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center justify-between mb-2 relative z-10">
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Total Captured Leads</span>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600">
-                    <UserCheck className="h-4 w-4" />
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/15 text-blue-600 border border-blue-500/25 dark:bg-blue-500/25 dark:text-blue-400 dark:border-blue-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                    <UserCheck className="h-4.5 w-4.5" />
                   </div>
                 </div>
-                <div className="text-2xl font-extrabold tracking-tight text-foreground">{leadStats.totalLeads}</div>
-                <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Auto-captured from AI chats</p>
+                <div className="text-2xl font-extrabold tracking-tight text-foreground relative z-10">{leadStats.totalLeads}</div>
+                <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">Auto-captured from AI chats</p>
               </div>
 
               {/* Lead Metric 2 */}
               <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center justify-between mb-2 relative z-10">
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Conversion Rate</span>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-500/10 text-purple-600">
-                    <Target className="h-4 w-4" />
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-500/15 text-purple-600 border border-purple-500/25 dark:bg-purple-500/25 dark:text-purple-400 dark:border-purple-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                    <Target className="h-4.5 w-4.5" />
                   </div>
                 </div>
-                <div className="text-2xl font-extrabold tracking-tight text-foreground">
+                <div className="text-2xl font-extrabold tracking-tight text-foreground relative z-10">
                   {leadStats.totalLeads > 0
                     ? `${((leadStats.convertedLeads / leadStats.totalLeads) * 100).toFixed(1)}%`
                     : "0%"}
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">
-                  {leadStats.convertedLeads} deals qualified
+                <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">
+                  {leadStats.convertedLeads} qualified deals
                 </p>
               </div>
 
               {/* Lead Metric 3 */}
               <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center justify-between mb-2 relative z-10">
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Est. Pipeline Value</span>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
-                    <DollarSign className="h-4 w-4" />
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 border border-emerald-500/25 dark:bg-emerald-500/25 dark:text-emerald-400 dark:border-emerald-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                    <DollarSign className="h-4.5 w-4.5" />
                   </div>
                 </div>
-                <div className="text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">
+                <div className="text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400 relative z-10">
                   {formatCurrency(leadStats.estimatedValue)}
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Gross pipeline value</p>
+                <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">Gross pipeline value</p>
               </div>
 
               {/* Lead Metric 4 */}
               <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center justify-between mb-2 relative z-10">
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">AI Confidence</span>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
-                    <Sparkles className="h-4 w-4" />
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 border border-amber-500/25 dark:bg-amber-500/25 dark:text-amber-400 dark:border-amber-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                    <Sparkles className="h-4.5 w-4.5" />
                   </div>
                 </div>
-                <div className="text-2xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">
+                <div className="text-2xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400 relative z-10">
                   {leadStats.avgConfidence || 0}%
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Average deal score</p>
+                <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">Average deal score</p>
               </div>
             </div>
           </div>

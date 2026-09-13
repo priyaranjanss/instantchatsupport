@@ -112,7 +112,8 @@ export default function LimitsPage() {
           max: limits.chatbot.max,
           canUse: limits.chatbot.canCreate,
           percentage: limits.chatbot.percentage,
-          iconBg: "bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400",
+          glow: "from-blue-500/25 to-indigo-500/15",
+          iconBg: "bg-blue-500/15 text-blue-600 border border-blue-500/25 dark:bg-blue-500/25 dark:text-blue-400 dark:border-blue-500/35",
         },
         {
           title: "CONVERSATIONS",
@@ -122,7 +123,8 @@ export default function LimitsPage() {
           canUse: limits.conversation.canCreate,
           percentage: limits.conversation.percentage,
           resetDate: limits.conversation.resetDate,
-          iconBg: "bg-violet-500/10 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400",
+          glow: "from-violet-500/25 to-purple-500/15",
+          iconBg: "bg-violet-500/15 text-violet-600 border border-violet-500/25 dark:bg-violet-500/25 dark:text-violet-400 dark:border-violet-500/35",
         },
         {
           title: "AI RESPONSES",
@@ -132,7 +134,8 @@ export default function LimitsPage() {
           canUse: limits.aiResponse.canSend,
           percentage: limits.aiResponse.percentage,
           resetDate: limits.aiResponse.resetDate,
-          iconBg: "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400",
+          glow: "from-emerald-500/25 to-teal-500/15",
+          iconBg: "bg-emerald-500/15 text-emerald-600 border border-emerald-500/25 dark:bg-emerald-500/25 dark:text-emerald-400 dark:border-emerald-500/35",
         },
         {
           title: "TOTAL LEADS",
@@ -142,7 +145,8 @@ export default function LimitsPage() {
           canUse: limits.lead.canCreate,
           percentage: limits.lead.percentage,
           resetDate: limits.lead.resetDate,
-          iconBg: "bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400",
+          glow: "from-amber-500/25 to-orange-500/15",
+          iconBg: "bg-amber-500/15 text-amber-600 border border-amber-500/25 dark:bg-amber-500/25 dark:text-amber-400 dark:border-amber-500/35",
         },
         {
           title: "LOGGED MESSAGES",
@@ -151,7 +155,8 @@ export default function LimitsPage() {
           max: limits.message.max,
           canUse: true,
           percentage: 0,
-          iconBg: "bg-cyan-500/10 text-cyan-600 dark:bg-cyan-500/20 dark:text-cyan-400",
+          glow: "from-cyan-500/25 to-blue-500/15",
+          iconBg: "bg-cyan-500/15 text-cyan-600 border border-cyan-500/25 dark:bg-cyan-500/25 dark:text-cyan-400 dark:border-cyan-500/35",
           note: "Message quotas are evaluated per conversation context window",
         },
       ]
@@ -212,10 +217,10 @@ export default function LimitsPage() {
                   return (
                     <div
                       key={item.title}
-                      className="rounded-xl border border-border/80 bg-card p-4 shadow-2xs flex flex-col justify-between space-y-3.5 hover:border-border transition-colors"
+                      className="group relative overflow-hidden rounded-xl border border-border/80 bg-card p-4 shadow-2xs flex flex-col justify-between space-y-3.5 hover:border-border transition-colors"
                     >
                       {/* Upper Section (Left: Title + Count; Right: Icon + Badge) */}
-                      <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start justify-between gap-2 relative z-10">
                         {/* Left Column */}
                         <div className="space-y-2 min-w-0">
                           <span className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase block truncate">
@@ -233,8 +238,8 @@ export default function LimitsPage() {
 
                         {/* Right Column */}
                         <div className="flex flex-col items-end gap-3 shrink-0">
-                          <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${item.iconBg}`}>
-                            <Icon className="h-4 w-4" />
+                          <div className={`h-9 w-9 rounded-xl flex items-center justify-center ${item.iconBg} shadow-2xs transition-transform duration-300 group-hover:scale-110`}>
+                            <Icon className="h-4.5 w-4.5" />
                           </div>
 
                           <Badge

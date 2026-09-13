@@ -62,7 +62,7 @@ const PLAN_NAMES: Record<string, string> = {
 };
 
 function formatMoney(value: number) {
-  return `$${value.toFixed(2)}`;
+  return `₹${value.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 }
 
 function formatLimit(value: number | undefined | null): string | null {
@@ -253,7 +253,7 @@ function PaymentContent() {
         body: JSON.stringify({ country: "India", address: "N/A" }),
       }).catch(() => {});
 
-      const amountInPaise = Math.round(price * 100);
+      const sessionToken = searchParams.get("session");
 
       const orderRes = await fetch("/api/razorpay/create-order", {
         method: "POST",
@@ -262,9 +262,7 @@ function PaymentContent() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          amount: amountInPaise,
-          currency: "INR",
-          receipt: `rcpt_${plan}_${Date.now()}`,
+          sessionToken,
         }),
       });
 
@@ -294,7 +292,6 @@ function PaymentContent() {
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
-                plan,
               }),
             });
 

@@ -26,15 +26,10 @@ export async function validateWidgetRequest(
         websiteUrl: true,
         welcomeMessage: true,
         aiEnabled: true,
-        aiModel: true,
         aiInstructions: true,
         mode: true,
         isActive: true,
         domains: true,
-        woocommerceDomain: true,
-        woocommerceUsername: true,
-        woocommerceAppPassword: true,
-        woocommerceEnabled: true,
         userId: true, // Required for subscription check
       },
     });
@@ -47,7 +42,64 @@ export async function validateWidgetRequest(
       };
     }
 
-    // Domain check removed - now all domains are allowed
+    if (process.env.DISABLE_CORS_CHECK === "true" || process.env.DISABLE_CORS_CHECK === "1") {
+      return {
+        isValid: true,
+        chatbot,
+      };
+    }
+
+    const origin = request.headers.get("origin") || request.headers.get("referer");
+    const allowedHosts = new Set<string>();
+
+    const rememberHost = (value?: string | null) => {
+      if (!value) return;
+      try {
+        const raw = value.startsWith("http://") || value.startsWith("https://")
+          ? value
+          : `https://${value}`;
+        allowedHosts.add(new URL(raw).hostname.replace(/^www\./, "").toLowerCase());
+      } catch {
+        // ignore malformed domain entries
+      }
+    };
+
+    rememberHost(chatbot.websiteUrl);
+    rememberHost(process.env.NEXT_PUBLIC_APP_URL);
+    for (const domain of chatbot.domains || []) rememberHost(domain);
+
+    if (!origin) {
+      return {
+        isValid: false,
+        error: "Missing request origin",
+        statusCode: 403,
+      };
+    }
+
+    if (allowedHosts.size === 0) {
+      return {
+        isValid: false,
+        error: "This chatbot has no allowed domains configured",
+        statusCode: 403,
+      };
+    }
+
+    try {
+      const originHost = new URL(origin).hostname.replace(/^www\./, "").toLowerCase();
+      if (!allowedHosts.has(originHost)) {
+        return {
+          isValid: false,
+          error: "This chatbot is not allowed on this domain",
+          statusCode: 403,
+        };
+      }
+    } catch {
+      return {
+        isValid: false,
+        error: "Invalid request origin",
+        statusCode: 403,
+      };
+    }
 
     return {
       isValid: true,

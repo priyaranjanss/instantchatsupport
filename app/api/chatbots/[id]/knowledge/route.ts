@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
-import { createEmbedding, chunkText, chunkTextByTokens, getTokenCount } from "@/lib/embeddings";
+import {
+  createEmbedding,
+  chunkText,
+  chunkTextByTokens,
+  getTokenCount,
+  getEmbeddingProvider,
+  getEmbeddingVersion,
+} from "@/lib/embeddings";
 import { jsonError, routeError } from "@/lib/api-route";
 
 const findOwnedChatbot = (id: string, userId: string) =>
@@ -23,6 +30,18 @@ export async function GET(
     const entries = await prisma.knowledgeBase.findMany({
       where: { chatbotId: id },
       orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        title: true,
+        content: true,
+        category: true,
+        chunkIndex: true,
+        createdAt: true,
+        updatedAt: true,
+        isActive: true,
+        metadata: true,
+        sourceUrl: true,
+      },
     });
 
     return NextResponse.json(entries);
@@ -45,10 +64,8 @@ export async function POST(
 
     if (!chatbot) return jsonError("Chatbot not found", 404);
 
-    // Determine which embedding model to use
-    // Priority: ENV (EMBEDDING_MODEL) > chatbot AI model detection > openai
-    const embeddingModel = await import("@/lib/embeddings").then(m => m.getDefaultEmbeddingModel(chatbot.aiModel));
-    console.log(`[Knowledge Base] Creating entry with ${embeddingModel} embeddings`);
+    const embeddingProvider = getEmbeddingProvider();
+    console.log(`[Knowledge Base] Creating entry with ${embeddingProvider} embeddings`);
 
     // Token-based chunking for more accurate chunk sizes
     // Target: 200-300 tokens per chunk with 15-20% overlap
@@ -77,7 +94,7 @@ export async function POST(
       let embedding: number[] | null = null;
 
       try {
-        embedding = await createEmbedding(textForEmbedding, embeddingModel, 3, chatbot.aiModel);
+        embedding = await createEmbedding(textForEmbedding);
         console.log(`[Knowledge Base] Embedding created for chunk ${i + 1}/${chunks.length}`);
       } catch (embeddingError: any) {
         console.error(`[Knowledge Base] Failed to create embedding:`, embeddingError);
@@ -85,19 +102,12 @@ export async function POST(
       }
 
       // Build metadata with embedding info
-      const getEmbeddingVersion = () => {
-        if (!embedding) return null;
-        if (embeddingModel === "openai") return "text-embedding-3-small";
-        if (embeddingModel === "gemini") return "embedding-001";
-        if (embeddingModel === "openrouter") return process.env.OPENROUTER_EMBEDDING_MODEL || "qwen/qwen3-embedding-8b";
-        if (embeddingModel === "sentence-transformers") return "all-MiniLM-L6-v2";
-        return "unknown";
-      };
+      const embeddingVersion = embedding ? getEmbeddingVersion() : null;
 
       const metadataObj = {
         ...(data.metadata || {}),
-        embedding_model: embedding ? embeddingModel : null,
-        embedding_version: getEmbeddingVersion(),
+        embedding_model: embedding ? embeddingProvider : null,
+        embedding_version: embeddingVersion,
         embedding_created_at: embedding ? new Date().toISOString() : null,
         chunk_total: chunks.length > 1 ? chunks.length : null,
         chunk_tokens: getTokenCount(chunk),
@@ -163,16 +173,15 @@ export async function PATCH(
     console.log(`[Knowledge Base PATCH] Updating entry ${entryId}, content changed: ${contentChanged}`);
 
     if (contentChanged) {
-      // Determine embedding model (uses ENV or chatbot AI model)
-      const embeddingModel = await import("@/lib/embeddings").then(m => m.getDefaultEmbeddingModel(chatbot.aiModel));
-      console.log(`[Knowledge Base PATCH] Re-creating ${embeddingModel} embedding`);
+      const embeddingProvider = getEmbeddingProvider();
+      console.log(`[Knowledge Base PATCH] Re-creating ${embeddingProvider} embedding`);
 
       // Create new embedding
       const textForEmbedding = `${data.title}\n\n${data.content}`;
       let embedding: number[] | null = null;
 
       try {
-        embedding = await createEmbedding(textForEmbedding, embeddingModel, 3, chatbot.aiModel);
+        embedding = await createEmbedding(textForEmbedding);
         console.log(`[Knowledge Base PATCH] New embedding created`);
       } catch (embeddingError: any) {
         console.error(`[Knowledge Base PATCH] Failed to create embedding:`, embeddingError);
@@ -191,14 +200,8 @@ export async function PATCH(
             embedding,
             metadata: {
               ...(existingEntry.metadata as any || {}),
-              embedding_model: embeddingModel,
-              embedding_version: embeddingModel === "openai"
-                ? "text-embedding-3-small"
-                : embeddingModel === "gemini"
-                  ? "embedding-001"
-                  : embeddingModel === "openrouter"
-                    ? process.env.OPENROUTER_EMBEDDING_MODEL || "qwen/qwen3-embedding-8b"
-                    : "unknown",
+              embedding_model: embeddingProvider,
+              embedding_version: getEmbeddingVersion(),
               embedding_updated_at: new Date().toISOString(),
             },
           },

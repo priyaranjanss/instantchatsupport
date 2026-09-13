@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
-import { createEmbedding, getDefaultEmbeddingModel } from "@/lib/embeddings";
+import { createEmbedding, getEmbeddingProvider, getEmbeddingVersion } from "@/lib/embeddings";
 import { jsonError, routeError } from "@/lib/api-route";
 
 function hasEmbedding(embedding: number[] | null | undefined): boolean {
@@ -32,8 +32,8 @@ export async function POST(
 
     if (!chatbot) return jsonError("Chatbot not found", 404);
 
-    const embeddingModel = getDefaultEmbeddingModel(chatbot.aiModel);
-    console.log(`[Knowledge Base Reindex] Using ${embeddingModel} embeddings`);
+    const embeddingProvider = getEmbeddingProvider();
+    console.log(`[Knowledge Base Reindex] Using ${embeddingProvider} embeddings`);
 
     const whereConditions: any = {
       chatbotId: id,
@@ -86,7 +86,7 @@ export async function POST(
         console.log(`[Knowledge Base Reindex] Processing: ${entry.title} (${entry.id})`);
 
         const textForEmbedding = `${entry.title}\n\n${entry.content}`;
-        const embedding = await createEmbedding(textForEmbedding, embeddingModel);
+        const embedding = await createEmbedding(textForEmbedding);
 
         await prisma.knowledgeBase.update({
           where: { id: entry.id },
@@ -94,14 +94,8 @@ export async function POST(
             embedding,
             metadata: {
               ...(entry.metadata as any || {}),
-              embedding_model: embeddingModel,
-              embedding_version: embeddingModel === "openai"
-                ? "text-embedding-3-small"
-                : embeddingModel === "gemini"
-                  ? "embedding-001"
-                  : embeddingModel === "openrouter"
-                    ? process.env.OPENROUTER_EMBEDDING_MODEL || "qwen/qwen3-embedding-8b"
-                    : "unknown",
+              embedding_model: embeddingProvider,
+              embedding_version: getEmbeddingVersion(),
               embedding_created_at: new Date().toISOString(),
             },
           },
@@ -131,7 +125,8 @@ export async function POST(
       errors,
       total: entries.length,
       errorDetails: errorDetails.length > 0 ? errorDetails : undefined,
-      embeddingModel,
+      embeddingModel: embeddingProvider,
+      embeddingVersion: getEmbeddingVersion(),
     });
   } catch (error) {
     return routeError("[Knowledge Base Reindex] Error:", error, "Failed to reindex knowledge base");
@@ -173,7 +168,8 @@ export async function GET(
       withEmbeddings,
       withoutEmbeddings,
       percentage,
-      embeddingModel: getDefaultEmbeddingModel(chatbot.aiModel),
+      embeddingModel: getEmbeddingProvider(),
+      embeddingVersion: getEmbeddingVersion(),
     });
   } catch (error) {
     return routeError("[Knowledge Base Reindex Status] Error:", error, "Failed to get reindex status");

@@ -211,7 +211,7 @@ export default function ChatbotKnowledgePage() {
       >
         <div className="space-y-4">
           {/* Executive Header Banner Card */}
-          <div className="p-5 rounded-2xl border border-border/80 bg-card shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="p-5 rounded-sm border border-border/80 bg-card shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
               <Button
                 variant="outline"
@@ -280,55 +280,55 @@ export default function ChatbotKnowledgePage() {
 
           {/* KPI Stat Header Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-              <div className="flex items-center justify-between mb-2">
+            <div className="group relative overflow-hidden rounded-sm border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2 relative z-10">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Total Entries</span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
-                  <FileText className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-sm bg-blue-500/15 text-blue-600 border border-blue-500/25 dark:bg-blue-500/25 dark:text-blue-400 dark:border-blue-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                  <FileText className="h-4.5 w-4.5" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold tracking-tight text-foreground">{stats.totalEntries}</div>
-              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Trained FAQs & topics</p>
+              <div className="text-2xl font-extrabold tracking-tight text-foreground relative z-10">{stats.totalEntries}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">Trained FAQs & topics</p>
             </div>
 
-            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-              <div className="flex items-center justify-between mb-2">
+            <div className="group relative overflow-hidden rounded-sm border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2 relative z-10">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Total Words</span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400">
-                  <BookOpen className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-sm bg-violet-500/15 text-violet-600 border border-violet-500/25 dark:bg-violet-500/25 dark:text-violet-400 dark:border-violet-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                  <BookOpen className="h-4.5 w-4.5" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold tracking-tight text-foreground">{stats.totalWords.toLocaleString()}</div>
-              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Words in knowledge base</p>
+              <div className="text-2xl font-extrabold tracking-tight text-foreground relative z-10">{stats.totalWords.toLocaleString()}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">Words in knowledge base</p>
             </div>
 
-            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-              <div className="flex items-center justify-between mb-2">
+            <div className="group relative overflow-hidden rounded-sm border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2 relative z-10">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Categories</span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
-                  <Filter className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-sm bg-emerald-500/15 text-emerald-600 border border-emerald-500/25 dark:bg-emerald-500/25 dark:text-emerald-400 dark:border-emerald-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                  <Filter className="h-4.5 w-4.5" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold tracking-tight text-foreground">{stats.categoriesCount}</div>
-              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Organized topic tags</p>
+              <div className="text-2xl font-extrabold tracking-tight text-foreground relative z-10">{stats.categoriesCount}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">Organized topic tags</p>
             </div>
 
-            <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-              <div className="flex items-center justify-between mb-2">
+            <div className="group relative overflow-hidden rounded-sm border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2 relative z-10">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Vector Database</span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
-                  <Sparkles className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-sm bg-amber-500/15 text-amber-600 border border-amber-500/25 dark:bg-amber-500/25 dark:text-amber-400 dark:border-amber-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                  <Sparkles className="h-4.5 w-4.5" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+              <div className="text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 relative z-10">
                 <CheckCircle2 className="h-5 w-5" /> 100% Synced
               </div>
-              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">AI embeddings updated</p>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">AI embeddings updated</p>
             </div>
           </div>
 
           {/* Search & Category Filter Toolbar Card */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-card shadow-2xs">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-sm border border-border bg-card shadow-2xs">
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
@@ -442,7 +442,7 @@ export default function ChatbotKnowledgePage() {
 
           {/* Knowledge Entries Grid */}
           {filteredEntries.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-12 border border-border rounded-xl bg-card text-center">
+            <div className="flex flex-col items-center justify-center p-12 border border-border rounded-sm bg-card text-center">
               <FileText className="h-12 w-12 text-muted-foreground/30 mb-3" />
               <h3 className="text-base font-bold text-foreground">
                 {knowledgeEntries.length === 0 ? "No knowledge entries yet" : "No matching entries"}
@@ -463,7 +463,7 @@ export default function ChatbotKnowledgePage() {
 
                 if (isEditing) {
                   return (
-                    <div key={entry.id} className="p-5 rounded-xl border border-primary bg-card shadow-md space-y-3">
+                    <div key={entry.id} className="p-5 rounded-sm border border-primary bg-card shadow-md space-y-3">
                       <h4 className="font-bold text-sm text-primary flex items-center gap-1.5">
                         <Edit3 className="h-4 w-4" /> Edit Knowledge Entry
                       </h4>
@@ -520,7 +520,7 @@ export default function ChatbotKnowledgePage() {
                   <div
                     key={entry.id}
                     onClick={() => handleEditKnowledge(entry)}
-                    className="group cursor-pointer rounded-xl border border-border bg-card p-5 transition-all duration-300 hover:shadow-md hover:border-primary/40 flex flex-col justify-between"
+                    className="group cursor-pointer rounded-sm border border-border bg-card p-5 transition-all duration-300 hover:shadow-md hover:border-primary/40 flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-3 mb-2">

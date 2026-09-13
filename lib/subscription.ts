@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { effectivePlanFromSubscription, ensureFreeSubscription } from "./subscription-access";
 
 type Plan = "FREE" | "STARTER" | "PROFESSIONAL" | "ENTERPRISE";
 
@@ -73,11 +74,16 @@ export async function getPlanLimits(plan: Plan): Promise<PlanLimits> {
   }
 }
 
-/** FREE limits apply when the subscription is missing or not active. */
-function effectivePlan(subscription: { status: string; plan: string } | null): Plan {
-  if (!subscription) return "FREE";
-  const isActive = subscription.status === "ACTIVE" || subscription.status === "TRIALING";
-  return isActive ? (subscription.plan as Plan) : "FREE";
+/** FREE limits apply when the subscription is missing, expired, or unpaid. */
+function effectivePlan(
+  subscription: {
+    status: string;
+    plan: string;
+    currentPeriodEnd?: Date | null;
+    razorpayPaymentId?: string | null;
+  } | null
+): Plan {
+  return effectivePlanFromSubscription(subscription);
 }
 
 function monthBounds() {
@@ -104,37 +110,14 @@ export async function checkChatbotLimit(userId: string): Promise<{
   error?: string;
 }> {
   try {
-    const subscription = await prisma.subscription.findUnique({
-      where: { userId },
-    });
-
-    if (!subscription) {
-      return {
-        canCreate: false,
-        currentCount: 0,
-        maxAllowed: 0,
-        plan: "STARTER",
-        error: "Subscription not found",
-      };
-    }
-
-    // Check if subscription is active
-    if (subscription.status !== "ACTIVE" && subscription.status !== "TRIALING") {
-      return {
-        canCreate: false,
-        currentCount: 0,
-        maxAllowed: 0,
-        plan: subscription.plan,
-        error: "Your subscription is not active",
-      };
-    }
-
-    const limits = await getPlanLimits(subscription.plan as Plan);
+    const subscription = await ensureFreeSubscription(userId);
+    const plan = effectivePlan(subscription);
+    const limits = await getPlanLimits(plan);
     const currentCount = await prisma.chatbot.count({ where: { userId } });
 
     // Unlimited for Enterprise plan
     if (limits.maxChatbots === -1) {
-      return { canCreate: true, currentCount, maxAllowed: -1, plan: subscription.plan };
+      return { canCreate: true, currentCount, maxAllowed: -1, plan };
     }
 
     const canCreate = currentCount < limits.maxChatbots;
@@ -143,7 +126,7 @@ export async function checkChatbotLimit(userId: string): Promise<{
       canCreate,
       currentCount,
       maxAllowed: limits.maxChatbots,
-      plan: subscription.plan,
+      plan,
       error: canCreate
         ? undefined
         : `You have reached your plan limit. Maximum ${limits.maxChatbots} chatbots can be created.`,

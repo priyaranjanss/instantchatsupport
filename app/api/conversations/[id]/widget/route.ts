@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { handleCors, handleOptions, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { jsonError } from "@/lib/api-route";
+import { getVisitorToken, secretsMatch } from "@/lib/access-secret";
 
 // OPTIONS handler for CORS
     export async function OPTIONS(
@@ -53,7 +54,11 @@ export async function PATCH(
     );
 
     if (securityResponse) {
-      return securityResponse; // Security error
+      return securityResponse;
+    }
+
+    if (!secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
+      return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
     }
 
     // Widget users can only update status (CLOSED) and rating

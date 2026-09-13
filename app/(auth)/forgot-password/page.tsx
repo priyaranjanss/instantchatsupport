@@ -6,7 +6,6 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MessageSquare, ArrowRight, Mail, CheckCircle2 } from "lucide-react";
 import { FormError } from "@/components/ui/alert";
 import { requestJson } from "@/lib/api-errors";
@@ -48,125 +47,103 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background bg-brand-mesh flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md">
-        <Link href="/" className="flex items-center justify-center space-x-2 mb-8 group">
-          {siteSettings.logoUrl ? (
-            <Image
-              src={siteSettings.logoUrl}
-              alt={siteSettings.siteName}
-              width={40}
-              height={40}
-              className="transition-transform group-hover:scale-110"
-            />
-          ) : (
-            <div className="relative">
-              <MessageSquare className="h-10 w-10 text-brand-blue transition-transform group-hover:scale-110" />
-              <div className="absolute inset-0 bg-brand-blue/20 blur-xl rounded-md opacity-0 group-hover:opacity-100 transition-opacity" />
-            </div>
-          )}
-          <span className="text-base bg-gradient-to-r from-brand-blue-light to-brand-blue-dark bg-clip-text text-transparent">{siteSettings.siteName}</span>
+    <div className="min-h-screen bg-surface-deep flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+      {/* Subtle Wave SVG background graphics matching landing page */}
+      <div className="absolute inset-0 pointer-events-none opacity-10" aria-hidden>
+        <svg className="w-full h-full" viewBox="0 0 800 800" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M-100 180 C 250 80, 450 380, 950 180" stroke="#FFFFFF" strokeWidth="1.5" />
+          <path d="M-100 480 C 350 380, 550 680, 950 480" stroke="#FFFFFF" strokeWidth="1.5" />
+        </svg>
+      </div>
+
+      <div className="w-full max-w-md relative z-10 space-y-6">
+        <Link href="/" className="flex items-center justify-center gap-2 group mb-2">
+          <span className="text-2xl font-bold tracking-tight text-white">
+            {siteSettings.siteName} - Instant Chat Support
+          </span>
         </Link>
 
-        <Card className="border-2 shadow-xl">
-          <CardHeader className="space-y-1 text-center">
-            <div className="flex justify-center mb-4">
-              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-brand-blue to-brand-purple p-4">
-                <Mail className="w-full h-full text-white" />
+        <div className="rounded-[6px] border border-slate-200/90 bg-white p-7 sm:p-9 shadow-2xl space-y-6 text-slate-900">
+          <div className="text-center space-y-2">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-[6px] bg-[#436CF4]/10 text-[#436CF4]">
+              <Mail className="h-6 w-6" />
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900">Reset your password</h2>
+            <p className="text-sm text-slate-600">
+              {success 
+                ? "Check your inbox for password reset instructions."
+                : "Enter your registered email address to receive a password reset link."
+              }
+            </p>
+          </div>
+
+          {success ? (
+            <div className="space-y-5">
+              <div className="bg-emerald-50 border border-emerald-200 rounded-[6px] p-5 text-center space-y-2">
+                <div className="flex justify-center mb-2">
+                  <CheckCircle2 className="w-10 h-10 text-emerald-600" />
+                </div>
+                <h3 className="text-base font-bold text-slate-900">Reset link dispatched</h3>
+                <p className="text-xs text-slate-700 leading-relaxed">
+                  We sent instructions to <strong className="text-slate-900">{email}</strong>. The link expires in 60 minutes.
+                </p>
+              </div>
+              <div className="space-y-2 text-center">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSuccess(false);
+                    setEmail("");
+                  }}
+                  className="w-full h-10 rounded-[6px] border-slate-200 text-slate-700 text-sm font-semibold hover:bg-blue-50/80 hover:text-primary hover:border-primary/40 transition-colors"
+                >
+                  Try another email
+                </Button>
+                <Link href="/login" className="block">
+                  <Button variant="ghost" className="w-full h-10 rounded-[6px] text-[#436CF4] hover:text-[#2D4FD6] text-sm font-semibold hover:bg-slate-100">
+                    Back to Sign In
+                  </Button>
+                </Link>
               </div>
             </div>
-            <CardTitle className="text-lg">Forgot Password?</CardTitle>
-            <CardDescription className="text-sm">
-              {success 
-                ? "Check your email for reset instructions"
-                : "Enter your email address and we'll send you a link to reset your password"
-              }
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {success ? (
-              <div className="space-y-5">
-                <div className="bg-green-50 border border-green-200 rounded-md p-6 text-center">
-                  <div className="flex justify-center mb-4">
-                    <CheckCircle2 className="w-12 h-12 text-green-600" />
-                  </div>
-                  <h3 className="text-xl text-green-900 mb-2">Email Sent!</h3>
-                  <p className="text-sm text-green-800 mb-4">
-                    We've sent a password reset link to <strong>{email}</strong>
-                  </p>
-                  <p className="text-xs text-green-700">
-                    Click the link in the email to reset your password. The link will expire in 1 hour.
-                  </p>
-                </div>
-                <div className="text-center space-y-2">
-                  <p className="text-sm text-muted-foreground">
-                    Didn't receive the email? Check your spam folder or
-                  </p>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setSuccess(false);
-                      setEmail("");
-                    }}
-                    className="w-full"
-                  >
-                    Try Again
-                  </Button>
-                  <Link href="/login">
-                    <Button variant="ghost" className="w-full">
-                      Back to Login
-                    </Button>
-                  </Link>
-                </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {error && <FormError>{error}</FormError>}
+
+              <div className="space-y-2">
+                <Label htmlFor="email" className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+                  Email Address
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="name@company.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="h-10 rounded-[6px] border-slate-200 bg-slate-50/50 px-3.5 text-slate-900 text-sm outline-none focus:outline-none focus-visible:bg-white focus-visible:ring-0 focus-visible:border-primary transition-all"
+                />
               </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-5">
-                {error && <FormError>{error}</FormError>}
 
-                <div className="space-y-2">
-                  <Label htmlFor="email" className="text-sm font-semibold">Email Address</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="your-email@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    className="h-11"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Enter the email address associated with your account
-                  </p>
-                </div>
+              <Button 
+                type="submit" 
+                disabled={loading}
+                className="w-full h-10 text-sm font-semibold rounded-[6px] bg-primary text-white hover:bg-[#2D4FD6] shadow-sm transition-all flex items-center justify-center gap-2 group mt-2" 
+              >
+                {loading ? "Sending link..." : "Send Reset Link"}
+                {!loading && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />}
+              </Button>
 
-                <Button 
-                  type="submit" 
-                  className="w-full h-11 text-sm font-semibold shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all group" 
-                  disabled={loading}
-                >
-                  {loading ? "Sending..." : "Send Reset Link"}
-                  {!loading && <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />}
-                </Button>
-
-                <div className="text-center text-sm">
-                  Remember your password?{" "}
-                  <Link href="/login" className="text-primary hover:underline font-semibold">
-                    Sign In
-                  </Link>
-                </div>
-              </form>
-            )}
-          </CardContent>
-        </Card>
+              <div className="pt-4 border-t border-slate-100 text-center text-sm text-slate-600">
+                Remember your password?{" "}
+                <Link href="/login" className="font-semibold text-[#436CF4] hover:text-[#2D4FD6] hover:underline transition-colors">
+                  Sign in
+                </Link>
+              </div>
+            </form>
+          )}
+        </div>
       </div>
     </div>
   );
 }
-
-
-
-
-
-
-
-

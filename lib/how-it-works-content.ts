@@ -94,14 +94,14 @@ export const howItWorksPhases: WorkPhase[] = [
         number: "03",
         title: "Create a chatbot",
         description:
-          "Give your bot a name, select an AI model (OpenAI GPT or Google Gemini), and set the response style — from strict knowledge-base-only to open creative replies.",
+          "Give your bot a name, set the welcome message, and choose a response style — from strict knowledge-base-only to open creative replies.",
         icon: Bot,
         accent: "text-brand-blue",
         iconColor: "text-brand-blue",
         badgeClass: "border-brand-blue/50 bg-brand-blue/5",
         details: [
           "Multiple bots per account for different sites or departments",
-          "Choose AI model per chatbot to balance quality and cost",
+          "Response style and custom system prompt for brand voice and policy rules",
           "Custom system prompt for brand voice and policy rules",
         ],
       },

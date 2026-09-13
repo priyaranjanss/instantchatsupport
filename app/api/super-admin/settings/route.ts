@@ -11,7 +11,22 @@ export async function GET(request: NextRequest) {
   try {
     await requireSuperAdmin(request);
     const settings = await getOrCreateSiteSettings();
-    return NextResponse.json(settings);
+    const {
+      razorpayKeySecret: _s1,
+      openaiApiKey: _s2,
+      geminiApiKey: _s3,
+      otherApiKeys: _s4,
+      ...safe
+    } = settings as typeof settings & {
+      razorpayKeySecret?: string | null;
+      openaiApiKey?: string | null;
+      geminiApiKey?: string | null;
+      otherApiKeys?: unknown;
+    };
+    return NextResponse.json({
+      ...safe,
+      razorpayKeyId: settings.razorpayKeyId ? "set" : null,
+    });
   } catch (error) {
     return routeError("Error fetching settings:", error);
   }

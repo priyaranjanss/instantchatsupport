@@ -45,8 +45,8 @@ function ResetPasswordContent() {
       return;
     }
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters");
       return;
     }
 
@@ -176,11 +176,11 @@ function ResetPasswordContent() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
-                        minLength={6}
+                        minLength={8}
                         className="h-11"
                       />
                       <p className="text-xs text-muted-foreground">
-                        Must be at least 6 characters long
+                        Must be at least 8 characters long
                       </p>
                     </div>
 
@@ -192,7 +192,7 @@ function ResetPasswordContent() {
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         required
-                        minLength={6}
+                        minLength={8}
                         className="h-11"
                       />
                     </div>

@@ -47,7 +47,11 @@ function VerifyEmailContent() {
   }, [resendCooldown]);
 
   const verifyEmail = async (verificationToken: string) => {
-    const response = await fetch(`/api/auth/verify-email?token=${verificationToken}`);
+    const response = await fetch("/api/auth/verify-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: verificationToken }),
+    });
     const { data, error: apiError } = await parseApiResponse<{
       success?: boolean;
       token?: string;

@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { bearerAuth, jsonError, routeError } from "@/lib/api-route";
+import { getVisitorToken, secretsMatch } from "@/lib/access-secret";
+import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
+import { handleCorsWithChatbot } from "@/lib/cors";
 
 /**
  * Authenticates the caller and loads the conversation with its chatbot,
  * returning the response to hand back when auth or ownership fails.
  */
 async function loadOwnedConversation(request: NextRequest, id: string) {
-  const user = bearerAuth(request);
+  const user = await bearerAuth(request);
   if (user instanceof NextResponse) return user;
 
   const conversation = await prisma.conversation.findUnique({
@@ -27,9 +30,6 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const user = bearerAuth(request);
-    if (user instanceof NextResponse) return user;
-
     const conversation = await prisma.conversation.findUnique({
       where: { id },
       include: {
@@ -40,9 +40,34 @@ export async function GET(
     });
 
     if (!conversation) return jsonError("Conversation not found", 404);
-    if (conversation.chatbot.userId !== user.userId) return jsonError("Forbidden", 403);
 
-    return NextResponse.json(conversation);
+    const authHeader = request.headers.get("authorization");
+    if (authHeader) {
+      const user = await bearerAuth(request);
+      if (user instanceof NextResponse) return user;
+      if (conversation.chatbot.userId !== user.userId) return jsonError("Forbidden", 403);
+    } else {
+      const { response: securityResponse } = await validateWidgetRequestWithResponse(
+        request,
+        conversation.chatbotId
+      );
+      if (securityResponse) return securityResponse;
+      if (!secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
+        return handleCorsWithChatbot(jsonError("Forbidden", 403), request, conversation.chatbotId);
+      }
+    }
+
+    const { visitorTokenHash: _hash, ...safeConversation } = conversation;
+    return NextResponse.json({
+      ...safeConversation,
+      chatbot: {
+        id: conversation.chatbot.id,
+        name: conversation.chatbot.name,
+        websiteUrl: conversation.chatbot.websiteUrl,
+        userId: conversation.chatbot.userId,
+        isActive: conversation.chatbot.isActive,
+      },
+    });
   } catch (error) {
     return routeError("Get conversation error:", error, "Failed to get conversation");
   }

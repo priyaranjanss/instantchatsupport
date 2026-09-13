@@ -16,7 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Bot, Settings, Eye, AlertCircle, Info, Search, Filter, X } from "lucide-react";
+import { Plus, Bot, Settings, Eye, AlertCircle, Info, Search, Filter, X, Globe, Loader2 } from "lucide-react";
 import { PremiumProtection } from "@/components/route-protection";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -164,63 +164,79 @@ export default function ChatbotsPage() {
         description="Create, manage, and configure your AI chatbots"
       >
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent className="w-[95vw] max-w-md sm:w-full">
-            <DialogHeader>
-              <DialogTitle>Create New Chatbot</DialogTitle>
-              <DialogDescription>
-                Create a new chatbot and add it to your website
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleCreate} className="space-y-5">
-              <div className="space-y-2">
-                <Label htmlFor="name" className="text-sm font-semibold">
-                  Chatbot Name
-                </Label>
-                <Input
-                  id="name"
-                  placeholder="e.g., Customer Support Bot"
-                  value={newChatbotName}
-                  onChange={(e) => setNewChatbotName(e.target.value)}
-                  required
-                  className="h-11"
-                />
+          <DialogContent className="w-[95vw] max-w-lg sm:w-full p-0 gap-0 overflow-hidden rounded-sm border border-border shadow-2xl bg-card">
+            <div className="flex items-center gap-3.5 border-b border-border bg-muted/30 px-6 py-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-primary/20 bg-primary/10 text-primary">
+                <Bot className="h-5 w-5" />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="website" className="text-sm font-semibold">
-                  Website URL
+              <div className="flex-1 min-w-0 pr-6">
+                <DialogTitle className="text-base font-bold text-foreground tracking-tight">
+                  Create New Chatbot
+                </DialogTitle>
+                <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                  Configure your AI chatbot assistant and integrate it into your site
+                </DialogDescription>
+              </div>
+            </div>
+
+            <form onSubmit={handleCreate} className="p-6 space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="name" className="text-xs font-semibold text-foreground flex items-center justify-between">
+                  <span>Chatbot Name <span className="text-destructive">*</span></span>
                 </Label>
-                <Input
-                  id="website"
-                  type="url"
-                  placeholder="https://example.com"
-                  value={newChatbotWebsite}
-                  onChange={(e) => setNewChatbotWebsite(e.target.value)}
-                  className="h-11"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Specify which website this chatbot is for
+                <div className="relative">
+                  <Input
+                    id="name"
+                    placeholder="e.g., Customer Support Bot"
+                    value={newChatbotName}
+                    onChange={(e) => setNewChatbotName(e.target.value)}
+                    required
+                    className="h-10 text-xs rounded-sm bg-background border-input focus:ring-1 focus:ring-primary pl-9"
+                  />
+                  <Bot className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="website" className="text-xs font-semibold text-foreground flex items-center justify-between">
+                  <span>Website URL</span>
+                  <span className="text-[10px] font-normal text-muted-foreground">Optional</span>
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="website"
+                    type="url"
+                    placeholder="https://example.com"
+                    value={newChatbotWebsite}
+                    onChange={(e) => setNewChatbotWebsite(e.target.value)}
+                    className="h-10 text-xs rounded-sm bg-background border-input focus:ring-1 focus:ring-primary pl-9"
+                  />
+                  <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Specify which domain this chatbot will be deployed on
                 </p>
               </div>
 
               {error && (
-                <Alert variant="destructive">
-                  <AlertCircle />
+                <Alert variant="destructive" className="rounded-sm text-xs py-2.5">
+                  <AlertCircle className="h-4 w-4" />
                   <div>
-                    <AlertDescription className="font-semibold">
+                    <AlertDescription className="font-semibold text-xs">
                       {error}
                     </AlertDescription>
                     {limitInfo && (
-                      <div className="mt-2 space-y-1 text-sm">
+                      <div className="mt-1.5 space-y-0.5 text-[11px]">
                         <p>
-                          Current: {limitInfo.currentCount} /{" "}
+                          Current usage: {limitInfo.currentCount} /{" "}
                           {limitInfo.maxAllowed === -1
                             ? "Unlimited"
                             : limitInfo.maxAllowed}
                         </p>
-                        <p className="text-xs">Plan: {limitInfo.plan}</p>
+                        <p>Plan: {limitInfo.plan}</p>
                         {limitInfo.maxAllowed !== -1 && (
-                          <p className="text-xs opacity-80">
-                            Upgrade your plan for more chatbots.
+                          <p className="opacity-80 pt-0.5">
+                            Upgrade your plan to create additional chatbots.
                           </p>
                         )}
                       </div>
@@ -230,36 +246,55 @@ export default function ChatbotsPage() {
               )}
 
               {limitInfo && limitInfo.maxAllowed !== -1 && (
-                <div className="flex items-start gap-2 rounded-md border border-primary/20 bg-primary/5 p-3">
+                <div className="flex items-start gap-2.5 rounded-sm border border-primary/20 bg-primary/5 p-3 text-xs">
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <div className="text-sm">
-                    <p className="font-medium text-primary">Limit Info</p>
-                    <p className="mt-1 text-muted-foreground">
-                      {limitInfo.currentCount} / {limitInfo.maxAllowed}{" "}
-                      chatbots used.
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-primary text-xs">Plan Quota Info</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      {limitInfo.currentCount} / {limitInfo.maxAllowed} chatbots created.
                     </p>
                     <Link
                       href="/plans"
-                      className="mt-1 inline-block text-xs font-medium text-primary hover:underline"
+                      className="mt-1 inline-flex items-center text-xs font-semibold text-primary hover:underline"
                     >
-                      Upgrade Plan →
+                      Upgrade Plan &rarr;
                     </Link>
                   </div>
                 </div>
               )}
 
-              <Button
-                type="submit"
-                className="h-11 w-full font-semibold"
-                disabled={creating}
-              >
-                {creating ? "Creating..." : "Create"}
-              </Button>
+              <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-border">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setOpen(false)}
+                  className="rounded-sm h-9 px-4 text-xs font-medium"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  className="rounded-sm h-9 px-5 text-xs font-semibold bg-primary hover:bg-[#2D4FD6] text-white shadow-sm"
+                  disabled={creating}
+                >
+                  {creating ? (
+                    <>
+                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="mr-1.5 h-3.5 w-3.5" />
+                      Create Chatbot
+                    </>
+                  )}
+                </Button>
+              </div>
             </form>
           </DialogContent>
           <div className="space-y-4">
             {/* Filter & Toolbar Card */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-card shadow-2xs">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-sm border border-border bg-card shadow-2xs">
               <div className="flex items-center gap-2">
                 <Badge
                   variant="outline"
@@ -331,7 +366,7 @@ export default function ChatbotsPage() {
             {loading ? (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {[...Array(4)].map((_, i) => (
-                  <div key={i} className="h-44 animate-pulse rounded-xl border border-border bg-card p-5" />
+                  <div key={i} className="h-44 animate-pulse rounded-sm border border-border bg-card p-5" />
                 ))}
               </div>
             ) : (
@@ -339,7 +374,7 @@ export default function ChatbotsPage() {
                 {filteredChatbots.map((chatbot) => (
                   <div
                     key={chatbot.id}
-                    className="group relative overflow-hidden rounded-xl border border-border bg-card p-5 transition-all duration-300 hover:shadow-md hover:border-primary/40 flex flex-col justify-between"
+                    className="group relative overflow-hidden rounded-sm border border-border bg-card p-5 transition-all duration-300 hover:shadow-md hover:border-primary/40 flex flex-col justify-between"
                   >
                     <div>
                       {/* Bot Icon & Header */}

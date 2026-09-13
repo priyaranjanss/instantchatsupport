@@ -100,47 +100,47 @@ export default function GlobalChatbotTicketsPage() {
           {/* Top Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
             <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-2 relative z-10">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Total Customer Tickets</span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
-                  <Ticket className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/15 text-blue-600 border border-blue-500/25 dark:bg-blue-500/25 dark:text-blue-400 dark:border-blue-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                  <Ticket className="h-4.5 w-4.5" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold tracking-tight text-foreground">{totalTickets}</div>
-              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Across all chatbots</p>
+              <div className="text-2xl font-extrabold tracking-tight text-foreground relative z-10">{totalTickets}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">Across all chatbots</p>
             </div>
 
             <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-2 relative z-10">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Open Tickets</span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
-                  <AlertCircle className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 border border-amber-500/25 dark:bg-amber-500/25 dark:text-amber-400 dark:border-amber-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                  <AlertCircle className="h-4.5 w-4.5" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400">{openCount}</div>
-              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Needs response</p>
+              <div className="text-2xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400 relative z-10">{openCount}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">Needs response</p>
             </div>
 
             <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-2 relative z-10">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">In Progress</span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400">
-                  <Clock className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-600 border border-indigo-500/25 dark:bg-indigo-500/25 dark:text-indigo-400 dark:border-indigo-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                  <Clock className="h-4.5 w-4.5" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold tracking-tight text-foreground">{inProgressCount}</div>
-              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Currently investigating</p>
+              <div className="text-2xl font-extrabold tracking-tight text-foreground relative z-10">{inProgressCount}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">Currently investigating</p>
             </div>
 
             <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-2 relative z-10">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Resolved & Closed</span>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
-                  <CheckCircle2 className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 border border-emerald-500/25 dark:bg-emerald-500/25 dark:text-emerald-400 dark:border-emerald-500/35 shadow-2xs transition-transform duration-300 group-hover:scale-110">
+                  <CheckCircle2 className="h-4.5 w-4.5" />
                 </div>
               </div>
-              <div className="text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">{closedCount}</div>
-              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60">Completed tickets</p>
+              <div className="text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400 relative z-10">{closedCount}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">Completed tickets</p>
             </div>
           </div>
 

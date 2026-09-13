@@ -1,22 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
-import OpenAI from "openai";
 import { prisma } from "@/lib/prisma";
 import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { checkAiResponseLimit } from "@/lib/subscription";
 import { getChatbotProducts, searchOrdersByEmail, getOrderByNumber, formatOrderForAI } from "@/lib/store-catalog";
+import { getChatClient, getChatConfig, getChatModel, getEmbeddingConfig } from "@/lib/ai-config";
 // Optional store connectors can be enabled per chatbot by admins.
 // Knowledge base remains the default answer source.
-const STORE_INTEGRATIONS_ENABLED = true;
+const STORE_INTEGRATIONS_ENABLED = false;
 // @ts-ignore - pdf-parse doesn't have type definitions
 import pdfParse from "pdf-parse";
 import { readFile } from "fs/promises";
-import path from "path";
+import { resolveSafePdfPath, MAX_PDF_BYTES } from "@/lib/safe-pdf";
+import { getVisitorToken, secretsMatch } from "@/lib/access-secret";
+import { analyzeConversationForLead } from "@/lib/lead-analysis";
+import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 
-const groq = new OpenAI({
-  apiKey: process.env.GROQ_API_KEY,
-  baseURL: "https://api.groq.com/openai/v1",
-});
+const chatClient = getChatClient();
 
 // Parse products from AI response (JSON format) to JSON
 function parseProductsFromResponse(text: string): { products: any[], cleanedText: string } {
@@ -528,53 +528,15 @@ export async function OPTIONS(request: NextRequest) {
 // Helper function to extract text from PDF - returns text, page count, and file size
 async function extractTextFromPDF(pdfUrl: string): Promise<{ text: string; pageCount: number; fileSize: number }> {
   try {
-    let pdfBuffer: Buffer | null = null;
-
-    // If it's a full URL, download it
-    if (pdfUrl.startsWith('http')) {
-      console.log('Downloading PDF from URL:', pdfUrl);
-      const response = await fetch(pdfUrl);
-      if (!response.ok) {
-        throw new Error(`PDF could not be downloaded: ${response.statusText} (${response.status})`);
-      }
-      const arrayBuffer = await response.arrayBuffer();
-      pdfBuffer = Buffer.from(arrayBuffer);
-      console.log('PDF downloaded, size:', pdfBuffer.length, 'bytes');
-    } else {
-      // Local file path - try multiple locations
-      const possiblePaths = [
-        path.join(process.cwd(), 'public', pdfUrl.replace(/^\//, '')),
-        path.join(process.cwd(), 'uploads', pdfUrl.replace(/^\/uploads\//, '')),
-        path.join(process.cwd(), pdfUrl.replace(/^\//, '')),
-      ];
-
-      let fileFound = false;
-      for (const filePath of possiblePaths) {
-        try {
-          const fs = await import('fs/promises');
-          await fs.access(filePath);
-          pdfBuffer = await readFile(filePath);
-          console.log('PDF read from local path:', filePath, 'size:', pdfBuffer.length, 'bytes');
-          fileFound = true;
-          break;
-        } catch (fsError) {
-          // Try next path
-          continue;
-        }
-      }
-
-      if (!fileFound) {
-        throw new Error(`PDF file not found: ${pdfUrl}`);
-      }
-    }
+    const filePath = resolveSafePdfPath(pdfUrl);
+    const pdfBuffer = await readFile(filePath);
 
     if (!pdfBuffer || pdfBuffer.length === 0) {
       throw new Error('PDF file is empty');
     }
 
     // Customer Support: Max 5MB file size
-    const maxFileSize = 5 * 1024 * 1024; // 5MB
-    if (pdfBuffer.length > maxFileSize) {
+    if (pdfBuffer.length > MAX_PDF_BYTES) {
       throw new Error(`PDF file is too large (${Math.round(pdfBuffer.length / 1024 / 1024)}MB). Maximum 5MB is supported.`);
     }
 
@@ -673,6 +635,15 @@ export async function POST(request: NextRequest) {
       return handleCorsWithChatbot(response, request, chatbotId);
     }
 
+    const limited = takeRateLimit(rateLimitKey(request, `ai:${chatbotId}`), 40, 60_000);
+    if (!limited.ok) {
+      const response = NextResponse.json(
+        { error: "Too many AI requests. Please wait and try again." },
+        { status: 429, headers: { "Retry-After": String(limited.retryAfterSec) } }
+      );
+      return handleCorsWithChatbot(response, request, chatbotId);
+    }
+
     // Optional store connector: only when feature flag + chatbot toggle are on.
     // Second-platform (legacy) path stays off — one generic connector only.
     if (!STORE_INTEGRATIONS_ENABLED) {
@@ -695,36 +666,63 @@ export async function POST(request: NextRequest) {
       return handleCorsWithChatbot(response, request, chatbotId);
     }
 
-    // Check AI response limit (not for sentiment analysis)
-    if (!sentimentAnalysis) {
-      const aiLimitCheck = await checkAiResponseLimit(chatbot.userId);
+    const aiLimitCheck = await checkAiResponseLimit(chatbot.userId);
 
-      if (!aiLimitCheck.canSend) {
-        const response = NextResponse.json(
-          {
-            error: aiLimitCheck.error || "You have reached your monthly AI response limit",
-            limitInfo: {
-              currentCount: aiLimitCheck.currentCount,
-              maxAllowed: aiLimitCheck.maxAllowed,
-              plan: aiLimitCheck.plan,
-              resetDate: aiLimitCheck.resetDate,
-            }
-          },
-          { status: 403 }
-        );
-        return handleCorsWithChatbot(response, request, chatbotId);
-      }
+    if (!aiLimitCheck.canSend) {
+      const response = NextResponse.json(
+        {
+          error: aiLimitCheck.error || "You have reached your monthly AI response limit",
+          limitInfo: {
+            currentCount: aiLimitCheck.currentCount,
+            maxAllowed: aiLimitCheck.maxAllowed,
+            plan: aiLimitCheck.plan,
+            resetDate: aiLimitCheck.resetDate,
+          }
+        },
+        { status: 403 }
+      );
+      return handleCorsWithChatbot(response, request, chatbotId);
     }
 
-    // Check conversation AI status (skip for sentiment analysis)
     let conversationCustomerName = '';
     let conversationCustomerEmail = '';
-    if (conversationId && !sentimentAnalysis) {
+    if (!isPreview) {
+      if (!conversationId) {
+        return handleCorsWithChatbot(
+          NextResponse.json({ error: "Conversation ID is required" }, { status: 400 }),
+          request,
+          chatbotId
+        );
+      }
+
       const conversation = await prisma.conversation.findUnique({
         where: { id: conversationId },
+        select: {
+          chatbotId: true,
+          aiEnabled: true,
+          visitorName: true,
+          visitorEmail: true,
+          visitorTokenHash: true,
+        },
       });
 
-      if (conversation && conversation.aiEnabled === false) {
+      if (!conversation || conversation.chatbotId !== chatbotId) {
+        return handleCorsWithChatbot(
+          NextResponse.json({ error: "Conversation not found" }, { status: 404 }),
+          request,
+          chatbotId
+        );
+      }
+
+      if (!secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
+        return handleCorsWithChatbot(
+          NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+          request,
+          chatbotId
+        );
+      }
+
+      if (!sentimentAnalysis && conversation.aiEnabled === false) {
         const response = NextResponse.json(
           { error: "AI is disabled for this conversation. Admin is handling manually." },
           { status: 400 }
@@ -732,10 +730,8 @@ export async function POST(request: NextRequest) {
         return handleCorsWithChatbot(response, request, chatbotId);
       }
 
-      if (conversation) {
-        conversationCustomerName = conversation.visitorName || '';
-        conversationCustomerEmail = conversation.visitorEmail || '';
-      }
+      conversationCustomerName = conversation.visitorName || '';
+      conversationCustomerEmail = conversation.visitorEmail || '';
     }
 
     // Get conversation history (optimized: last 5 messages only to reduce token usage)
@@ -791,21 +787,15 @@ export async function POST(request: NextRequest) {
       // RAG: Semantic search for relevant knowledge base entries
       try {
         const { semanticSearch, buildKnowledgeContext } = await import('@/lib/rag');
-        const { getDefaultEmbeddingModel } = await import('@/lib/embeddings');
+        const embedding = getEmbeddingConfig();
 
-        // Determine embedding model (uses ENV or chatbot AI model)
-        const embeddingModel = getDefaultEmbeddingModel(chatbot.aiModel);
+        console.log(`[RAG] Using ${embedding.provider}/${embedding.model} embeddings for semantic search`);
 
-        console.log(`[RAG] Using ${embeddingModel} embeddings for semantic search`);
-
-        // Perform semantic search
         const ragResults = await semanticSearch(
           chatbotId,
           message,
           10, // Top 10 results (Increased for broad context)
           0.5, // Minimum 50% similarity
-          embeddingModel,
-          chatbot.aiModel
         );
 
         if (ragResults && ragResults.length > 0) {
@@ -989,9 +979,9 @@ Return ONLY the JSON object, nothing else.`;
 
         let detectionResult: any = { isOrderQuery: false, email: null, orderNumber: null };
 
-        if (groq && chatbot.aiModel) {
-          const response = await groq.chat.completions.create({
-            model: chatbot.aiModel,
+        if (getChatConfig().apiKey) {
+          const response = await chatClient.chat.completions.create({
+            model: getChatModel(),
             messages: [
               { role: "system", content: "You are a JSON extractor. Return only valid JSON." },
               { role: "user", content: orderDetectionPrompt }
@@ -1125,7 +1115,7 @@ Return ONLY the JSON object, nothing else.`;
         productSearchAttempted = true;
         console.log('[WooCommerce DEBUG] Product search enabled, analyzing message:', message);
         // AI extracts keyword from user message and searches if it's a product query
-        // Use the chatbot's selected AI model for keyword extraction
+        // Use the platform chat model for keyword extraction
         // Pass conversation history to help AI detect if this is a follow-up or new product query
         const productResult = await getChatbotProducts(
           chatbot.woocommerceDomain,
@@ -1133,8 +1123,8 @@ Return ONLY the JSON object, nothing else.`;
           chatbot.woocommerceAppPassword,
           message,
           chatbot.woocommerceEnabled,
-          groq, // Pass Groq instance for keyword extraction
-          chatbot.aiModel, // Pass chatbot's AI model
+          chatClient,
+          getChatModel(),
           undefined, // Gemini instance (not used by stub)
           validHistory // Pass conversation history for context
         );
@@ -1358,7 +1348,7 @@ Return ONLY the JSON object, nothing else.`;
         // Increase max_tokens for PDF (PDF content may be long)
         const maxTokens = pdfUrl && pdfText ? 4000 : (sentimentAnalysis ? 100 : 1000);
 
-        console.log('Sending to Groq, model:', chatbot.aiModel, 'max_tokens:', maxTokens, 'messages count:', groqMessages.length);
+        console.log('Sending to chat provider, model:', getChatModel(), 'max_tokens:', maxTokens, 'messages count:', groqMessages.length);
         if (pdfUrl) {
           console.log('PDF message length:', groqMessages[groqMessages.length - 1]?.content?.length || 0);
         }
@@ -1397,8 +1387,8 @@ Return ONLY the JSON object, nothing else.`;
           });
         }
 
-        const completion = await groq.chat.completions.create({
-          model: chatbot.aiModel,
+        const completion = await chatClient.chat.completions.create({
+          model: getChatModel(),
           messages: groqMessages,
           temperature: sentimentAnalysis ? 0.3 : 0.7, // More deterministic for sentiment
           max_tokens: maxTokens,
@@ -1460,8 +1450,8 @@ Return ONLY the JSON object, nothing else.`;
                   })
                 });
 
-                const followUpCompletion = await groq.chat.completions.create({
-                  model: chatbot.aiModel,
+                const followUpCompletion = await chatClient.chat.completions.create({
+                  model: getChatModel(),
                   messages: groqMessages
                 });
 
@@ -1476,8 +1466,8 @@ Return ONLY the JSON object, nothing else.`;
                   content: JSON.stringify({ error: error.message || "Failed to create return ticket" })
                 });
 
-                const followUpCompletion = await groq.chat.completions.create({
-                  model: chatbot.aiModel,
+                const followUpCompletion = await chatClient.chat.completions.create({
+                  model: getChatModel(),
                   messages: groqMessages
                 });
 
@@ -1610,14 +1600,7 @@ Return ONLY the JSON object, nothing else.`;
 
               console.log(`AI detected conversation end: ${conversationId} marked as RESOLVED (${messageCount} messages)`);
 
-              // Trigger lead analysis in background (don't wait for it)
-              const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-              fetch(`${appUrl}/api/conversations/${conversationId}/analyze-lead`, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-              }).catch(err => {
+              analyzeConversationForLead(conversationId).catch((err) => {
                 console.error('Background lead analysis failed:', err);
               });
             }
@@ -1640,33 +1623,9 @@ Return ONLY the JSON object, nothing else.`;
 
       // Trigger lead analysis in background (don't wait for it)
       if (conversationId) {
-        try {
-          const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-          console.log(`Triggering lead analysis for conversation: ${conversationId}`);
-          fetch(`${appUrl}/api/conversations/${conversationId}/analyze-lead`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-          })
-            .then(res => {
-              if (!res.ok) {
-                console.error(`Lead analysis failed with status: ${res.status}`);
-                return res.text().then(text => {
-                  console.error('Lead analysis error response:', text);
-                });
-              }
-              return res.json();
-            })
-            .then(data => {
-              console.log('Lead analysis completed:', data);
-            })
-            .catch(err => {
-              console.error('Background lead analysis failed:', err);
-            });
-        } catch (error) {
-          console.error('Failed to trigger lead analysis:', error);
-        }
+        analyzeConversationForLead(conversationId).catch((err) => {
+          console.error("Background lead analysis failed:", err);
+        });
       }
     }
 

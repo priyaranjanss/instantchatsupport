@@ -6,7 +6,7 @@ import { AuthBackLink } from "@/components/auth-back-link";
 import { getClientPostLoginPath } from "@/lib/client-auth";
 import { getPublicReturnPath } from "@/lib/auth-navigation";
 
-const HIDE_BACK_PATHS = ["/plans"];
+const HIDE_BACK_PATHS = ["/plans", "/login", "/register"];
 
 /** Signed-in users must not stay on login/signup */
 const GUEST_ONLY_PREFIXES = ["/login", "/register"];

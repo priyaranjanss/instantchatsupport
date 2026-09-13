@@ -37,7 +37,7 @@ const DEFAULT_PLANS = {
 // GET - Fetch subscription plans (authenticated users can access)
 export async function GET(request: NextRequest) {
   try {
-    const auth = bearerAuth(request);
+    const auth = await bearerAuth(request);
     if (auth instanceof NextResponse) return auth;
 
     const settings = await prisma.siteSettings.findFirst();

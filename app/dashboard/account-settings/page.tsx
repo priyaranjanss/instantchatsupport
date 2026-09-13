@@ -16,7 +16,6 @@ function AccountSettingsContent() {
   const [subscription, setSubscription] = useState<any>({
     plan: "FREE",
     status: "TRIALING",
-    isDemoAccount: false,
   });
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -117,28 +116,16 @@ function AccountSettingsContent() {
                 type="email"
                 value={user.email}
                 onChange={(e) => setUser({ ...user, email: e.target.value })}
-                disabled={!!subscription.isDemoAccount}
-                className="disabled:opacity-70"
               />
-              {subscription.isDemoAccount && (
-                <p className="text-xs text-muted-foreground">
-                  Demo email cannot be changed.
-                </p>
-              )}
             </div>
           </div>
           <Button
             onClick={handleSave}
-            disabled={saving || !!subscription.isDemoAccount}
+            disabled={saving}
           >
             <Save className="mr-2 h-4 w-4" />
             {saving ? "Saving..." : "Save Changes"}
           </Button>
-          {subscription.isDemoAccount && (
-            <p className="text-xs text-muted-foreground">
-              Editing is disabled while signed in with a demo account.
-            </p>
-          )}
         </section>
 
         <section className="space-y-4 border-t border-border pt-6">
@@ -148,21 +135,13 @@ function AccountSettingsContent() {
               Change Password
             </h2>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              {subscription.isDemoAccount
-                ? "Demo account passwords are fixed so visitors can always sign in."
-                : "Update your password regularly to keep your account secure"}
+              Update your password regularly to keep your account secure
             </p>
           </div>
-          {subscription.isDemoAccount ? (
-            <p className="text-sm text-muted-foreground">
-              Password changes are disabled on demo accounts.
-            </p>
-          ) : (
-            <>
-              <div className="space-y-2">
-                <Label htmlFor="current">Current Password</Label>
-                <PasswordInput id="current" />
-              </div>
+          <div className="space-y-2">
+            <Label htmlFor="current">Current Password</Label>
+            <PasswordInput id="current" />
+          </div>
               <div className="space-y-2">
                 <Label htmlFor="new">New Password</Label>
                 <PasswordInput id="new" />
@@ -175,8 +154,6 @@ function AccountSettingsContent() {
                 <Lock className="mr-2 h-4 w-4" />
                 Update Password
               </Button>
-            </>
-          )}
         </section>
 
         <section className="space-y-4 border-t border-border pt-6">

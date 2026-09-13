@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifyHs256Jwt } from "@/lib/edge-jwt";
 
 function resolveClientIp(request: NextRequest): string {
   const cfIp = request.headers.get("cf-connecting-ip");
@@ -12,17 +13,55 @@ function resolveClientIp(request: NextRequest): string {
 
   const ua = request.headers.get("user-agent") || "";
   const accept = request.headers.get("accept") || "";
-  const hash = Buffer.from(ua + accept).toString("base64").substring(0, 16);
+  const hash = btoa(ua + accept).substring(0, 16);
   return `fallback_${hash}`;
 }
 
-/** IP header only — page auth is handled by client layouts + API Bearer tokens. */
-export default function middleware(request: NextRequest) {
-  const response = NextResponse.next();
-  response.headers.set("x-real-client-ip", resolveClientIp(request));
-  return response;
+async function getSession(request: NextRequest) {
+  const token = request.cookies.get("auth_token")?.value;
+  const secret = process.env.JWT_SECRET;
+  if (!token || !secret) return null;
+  return verifyHs256Jwt(token, secret);
+}
+
+export default async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith("/api/")) {
+    const response = NextResponse.next();
+    response.headers.set("x-real-client-ip", resolveClientIp(request));
+    return response;
+  }
+
+  const session = await getSession(request);
+
+  if (pathname.startsWith("/dashboard")) {
+    if (!session) {
+      return NextResponse.redirect(new URL("/login", request.url));
+    }
+    if (session.role === "SUPER_ADMIN") {
+      return NextResponse.redirect(new URL("/super-admin", request.url));
+    }
+  }
+
+  if (pathname.startsWith("/super-admin")) {
+    if (!session) {
+      return NextResponse.redirect(new URL("/login", request.url));
+    }
+    if (session.role !== "SUPER_ADMIN") {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+  }
+
+  return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/api/:path*"],
+  matcher: [
+    "/api/:path*",
+    "/dashboard",
+    "/dashboard/:path*",
+    "/super-admin",
+    "/super-admin/:path*",
+  ],
 };

@@ -1,5 +1,9 @@
-import OpenAI from "openai";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import {
+  createProviderClient,
+  getEmbeddingConfig,
+  type EmbeddingProvider,
+} from "./ai-config";
 import {
   getTokenCount,
   trimToTokenLimit,
@@ -8,18 +12,7 @@ import {
 } from "./token-utils";
 
 export { getTokenCount, trimToTokenLimit, chunkTextByTokens, chunkText };
-
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
-
-const genAI = process.env.GEMINI_API_KEY
-  ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
-  : null;
-
-// Embedding model configuration
-// Can be overridden by EMBEDDING_MODEL env variable
-export type EmbeddingModelType = "openai" | "gemini" | "sentence-transformers" | "openrouter";
+export type { EmbeddingProvider as EmbeddingModelType };
 
 /**
  * Providers return 384/768/variable dimensions; normalize to 1536 so every
@@ -33,58 +26,60 @@ function padTo1536(embedding: number[]): number[] {
   return padded;
 }
 
-/** OpenRouter embeddings (supports several hosted models). */
-async function createOpenRouterEmbedding(text: string, model: string): Promise<number[]> {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  const apiUrl = process.env.OPENROUTER_API_URL || "https://openrouter.ai/api/v1";
+function embeddingError(provider: string, error: any): Error {
+  const status = error?.status || error?.code;
+  const message = error?.message || String(error);
+  if (status === 401 || status === 403 || message.includes("401") || message.includes("403")) {
+    return new Error(`${provider} authentication failed. Check EMBEDDING_API_KEY in .env`);
+  }
+  if (status === 429 || message.includes("429") || message.toLowerCase().includes("rate limit")) {
+    return new Error(`${provider} rate limit exceeded. Please wait and try again.`);
+  }
+  return new Error(`Failed to create ${provider} embedding: ${message}`);
+}
 
+async function createCompatibleEmbedding(text: string, provider: string, apiKey: string, model: string): Promise<number[]> {
   if (!apiKey) {
-    throw new Error("OPENROUTER_API_KEY is not set in environment variables");
+    throw new Error("EMBEDDING_API_KEY is not set in environment variables");
   }
 
   try {
-    const response = await fetch(`${apiUrl}/embeddings`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ model, input: text.substring(0, 8000), encoding_format: "float" }),
+    const client = createProviderClient(provider, apiKey);
+    const response = await client.embeddings.create({
+      model,
+      input: text.substring(0, 8000),
+      encoding_format: "float",
     });
-
-    if (!response.ok) {
-      throw new Error(`OpenRouter API error: ${response.status} - ${await response.text()}`);
-    }
-
-    const embedding = (await response.json()).data?.[0]?.embedding;
+    const embedding = response.data?.[0]?.embedding;
     if (!embedding || !Array.isArray(embedding)) {
-      throw new Error("Invalid embedding response from OpenRouter API");
+      throw new Error(`Invalid embedding response from ${provider}`);
     }
-
-    console.log(`[OpenRouter] Created embedding: ${embedding.length} → 1536 dimensions`);
+    console.log(`[${provider}] Created embedding: ${embedding.length} → 1536 dimensions`);
     return padTo1536(embedding);
   } catch (error: any) {
-    console.error("[OpenRouter] Error:", error);
-
-    if (error.message?.includes("401") || error.message?.includes("403")) {
-      throw new Error("OpenRouter authentication failed. Check your OPENROUTER_API_KEY in .env");
-    }
-    if (error.message?.includes("429")) {
-      throw new Error("OpenRouter rate limit exceeded. Please wait and try again.");
-    }
-    throw new Error(`Failed to create OpenRouter embedding: ${error.message}`);
+    throw embeddingError(provider, error);
   }
 }
 
-/** Local/self-hosted Sentence Transformers server (scripts/sentence-transformers-server.py). */
-async function createSentenceTransformersEmbedding(text: string): Promise<number[]> {
+async function createGeminiEmbedding(text: string, apiKey: string, model: string): Promise<number[]> {
+  if (!apiKey) {
+    throw new Error("EMBEDDING_API_KEY is not set in environment variables");
+  }
+
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const embModel = genAI.getGenerativeModel({ model });
+  const result = await embModel.embedContent(text);
+  return padTo1536(result.embedding.values);
+}
+
+async function createSentenceTransformersEmbedding(text: string, model: string): Promise<number[]> {
   const apiUrl = process.env.SENTENCE_TRANSFORMERS_URL || "http://localhost:5001";
 
   try {
     const response = await fetch(`${apiUrl}/embed`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: text.substring(0, 8000), model: "all-MiniLM-L6-v2" }),
+      body: JSON.stringify({ text: text.substring(0, 8000), model }),
     });
 
     if (!response.ok) {
@@ -101,83 +96,39 @@ async function createSentenceTransformersEmbedding(text: string): Promise<number
     console.log(`[Sentence Transformers] Created embedding: ${embedding.length} → 1536 dimensions`);
     return padTo1536(embedding);
   } catch (error: any) {
-    console.error("[Sentence Transformers] Error:", error);
-
     if (error.code === "ECONNREFUSED" || error.message?.includes("ECONNREFUSED")) {
       throw new Error(
         `Sentence Transformers server is not running at ${apiUrl}. ` +
           `Start it with: python scripts/sentence-transformers-server.py ` +
-          `Or change EMBEDDING_MODEL in .env to 'openai' or 'gemini'`
+          `Or set EMBEDDING_PROVIDER to groq, openai, or openrouter`
       );
     }
     throw new Error(`Failed to create Sentence Transformers embedding: ${error.message}`);
   }
 }
 
-/**
- * Get default embedding model from environment or chatbot config
- * Priority: EMBEDDING_MODEL env > chatbot aiModel detection > openai
- */
-export function getDefaultEmbeddingModel(chatbotAiModel?: string): EmbeddingModelType {
-  const envModel = process.env.EMBEDDING_MODEL?.toLowerCase();
-  if (
-    envModel === "openai" ||
-    envModel === "gemini" ||
-    envModel === "sentence-transformers" ||
-    envModel === "openrouter"
-  ) {
-    return envModel;
-  }
-
-  return "openrouter";
+export function getEmbeddingProvider(): EmbeddingProvider {
+  return getEmbeddingConfig().provider as EmbeddingProvider;
 }
 
-/** Dispatches to the selected provider. Every branch returns 1536 dimensions. */
-async function embedOnce(text: string, model: EmbeddingModelType): Promise<number[]> {
-  if (model === "openrouter") {
-    console.log("[Embedding] Using OpenRouter");
-    return createOpenRouterEmbedding(
-      text,
-      process.env.OPENROUTER_EMBEDDING_MODEL || "qwen/qwen3-embedding-8b"
-    );
-  }
-
-  // NO FALLBACK - if the local server is down, fail with a clear error
-  if (model === "sentence-transformers") {
-    console.log("[Embedding] Using Sentence Transformers (no fallback)");
-    return createSentenceTransformersEmbedding(text);
-  }
-
-  if (model === "gemini" && genAI) {
-    console.log("[Embedding] Using Gemini");
-    const embModel = genAI.getGenerativeModel({ model: "embedding-001" });
-    const result = await embModel.embedContent(text);
-    return padTo1536(result.embedding.values);
-  }
-
-  console.log("[Embedding] Using OpenAI");
-  const response = await openai.embeddings.create({
-    model: "text-embedding-3-small", // 1536 dimensions, cheaper than ada-002
-    input: text,
-  });
-  return response.data[0].embedding;
+export function getEmbeddingVersion(): string {
+  return getEmbeddingConfig().model;
 }
 
-/**
- * Create embeddings using OpenAI, Gemini, Sentence Transformers or OpenRouter with retry logic
- * @param text - Text to create embedding for
- * @param model - Embedding model to use
- * @param maxRetries - Maximum number of retries (default: 3)
- * @param chatbotAiModel - Optional chatbot AI model for auto-detection
- * @returns Array of numbers representing the embedding vector (1536 dimensions)
- */
-export async function createEmbedding(
-  text: string,
-  model?: EmbeddingModelType,
-  maxRetries: number = 3,
-  chatbotAiModel?: string
-): Promise<number[]> {
-  const embeddingModel = model || getDefaultEmbeddingModel(chatbotAiModel);
+async function embedOnce(text: string): Promise<number[]> {
+  const { provider, apiKey, model } = getEmbeddingConfig();
+  console.log(`[Embedding] Using ${provider} (${model})`);
+
+  if (provider === "gemini") {
+    return createGeminiEmbedding(text, apiKey, model);
+  }
+  if (provider === "sentence-transformers") {
+    return createSentenceTransformersEmbedding(text, model);
+  }
+  return createCompatibleEmbedding(text, provider, apiKey, model);
+}
+
+export async function createEmbedding(text: string, maxRetries: number = 3): Promise<number[]> {
   let lastError: Error | null = null;
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -185,9 +136,7 @@ export async function createEmbedding(
       if (!text || text.trim().length === 0) {
         throw new Error("Text cannot be empty");
       }
-
-      // OpenAI embedding models support up to 8191 tokens; 8k for safety
-      return await embedOnce(trimToTokenLimit(text, 8000), embeddingModel);
+      return await embedOnce(trimToTokenLimit(text, 8000));
     } catch (error: any) {
       lastError = error;
       console.error(`[Embedding] Attempt ${attempt}/${maxRetries} failed:`, error.message);
@@ -203,7 +152,6 @@ export async function createEmbedding(
         error.code === "ETIMEDOUT" ||
         error.message?.includes("network");
 
-      // Don't retry ECONNREFUSED (server not running) - already handled by fallback
       const isConnectionRefused =
         error.code === "ECONNREFUSED" || error.message?.includes("ECONNREFUSED");
 
@@ -214,7 +162,6 @@ export async function createEmbedding(
         throw new Error(`Failed to create embedding: ${error.message}`);
       }
 
-      // Exponential backoff: 2^attempt seconds, max 30s
       const delayMs = Math.min(Math.pow(2, attempt) * 1000, 30000);
       console.log(`[Embedding] Retrying in ${delayMs}ms...`);
       await new Promise((resolve) => setTimeout(resolve, delayMs));
@@ -226,10 +173,6 @@ export async function createEmbedding(
   );
 }
 
-/**
- * Calculate cosine similarity between two embedding vectors
- * @returns Similarity score between 0 and 1 (1 = identical, 0 = completely different)
- */
 export function cosineSimilarity(a: number[], b: number[]): number {
   if (a.length !== b.length) {
     throw new Error("Vectors must have the same length");

@@ -50,8 +50,7 @@ export default function TicketDetailPage() {
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     const ticketId = params.ticketId as string;
-    const email = searchParams.get("email");
-    const name = searchParams.get("name");
+    const access = searchParams.get("access");
 
     const [ticket, setTicket] = useState<TicketDetail | null>(null);
     const [loading, setLoading] = useState(true);
@@ -59,12 +58,12 @@ export default function TicketDetailPage() {
     const [newMessage, setNewMessage] = useState("");
 
     useEffect(() => {
-        if (!email || !name) {
+        if (!access) {
             router.push("/my-tickets");
             return;
         }
         fetchTicket();
-    }, [ticketId, email, name]);
+    }, [ticketId, access]);
 
     useEffect(() => {
         scrollToBottom();
@@ -77,7 +76,7 @@ export default function TicketDetailPage() {
     const fetchTicket = async () => {
         try {
             setLoading(true);
-            const res = await fetch(`/api/public/my-tickets/${ticketId}?email=${email}&name=${name}`);
+            const res = await fetch(`/api/public/my-tickets/${ticketId}?access=${encodeURIComponent(access || "")}`);
             if (res.ok) {
                 const data = await res.json();
                 setTicket(data);
@@ -93,7 +92,7 @@ export default function TicketDetailPage() {
 
     const handleSendMessage = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!newMessage.trim() || !email || !name) return;
+        if (!newMessage.trim() || !access) return;
 
         setSending(true);
         try {
@@ -101,8 +100,7 @@ export default function TicketDetailPage() {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    email,
-                    name,
+                    accessToken: access,
                     content: newMessage,
                 }),
             });
@@ -191,7 +189,7 @@ export default function TicketDetailPage() {
                         <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => router.push(`/my-tickets?email=${email}&name=${name}`)}
+                            onClick={() => router.push("/my-tickets")}
                         >
                             <ArrowLeft className="h-4 w-4 mr-2" />
                             Back

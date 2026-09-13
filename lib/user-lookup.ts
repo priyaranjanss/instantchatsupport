@@ -32,6 +32,7 @@ function mapRawUser(doc: RawUserDoc): User {
     emailVerificationToken:
       doc.emailVerificationToken != null ? String(doc.emailVerificationToken) : null,
     emailVerified: Boolean(doc.emailVerified),
+    pendingEmail: doc.pendingEmail != null ? String(doc.pendingEmail) : null,
     passwordResetExpires: doc.passwordResetExpires
       ? new Date(doc.passwordResetExpires as string | Date)
       : null,

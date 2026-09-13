@@ -4,7 +4,6 @@ import { hashPassword } from "@/lib/auth";
 import { apiErrorResponse } from "@/lib/api-errors";
 import { jsonError } from "@/lib/api-route";
 import { findUserByPasswordResetToken } from "@/lib/user-lookup";
-import { demoWriteForbiddenResponse, isDemoEmail } from "@/lib/demo-credentials";
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,18 +13,14 @@ export async function POST(request: NextRequest) {
       return jsonError("Token and password are required", 400);
     }
 
-    if (password.length < 6) {
-      return jsonError("Password must be at least 6 characters", 400);
+    if (password.length < 8) {
+      return jsonError("Password must be at least 8 characters", 400);
     }
 
     const user = await findUserByPasswordResetToken(token);
 
     if (!user) {
       return jsonError("Invalid or expired reset token", 400);
-    }
-
-    if (isDemoEmail(user.email)) {
-      return NextResponse.json(demoWriteForbiddenResponse(), { status: 403 });
     }
 
     if (user.passwordResetExpires && user.passwordResetExpires < new Date()) {

@@ -27,7 +27,7 @@ function isCorsDisabled(): boolean {
 export function corsHeaders() {
   const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Visitor-Token, X-Ticket-Access',
   };
 
   // If CORS check is disabled, allow all origins
@@ -78,7 +78,7 @@ export async function getCorsHeadersForChatbot(
 ): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Visitor-Token, X-Ticket-Access',
     'Access-Control-Max-Age': '86400', // 24 hour preflight cache
   };
 

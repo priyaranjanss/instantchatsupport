@@ -25,7 +25,11 @@
 
 ```env
 # Use a single model for all chatbots
-EMBEDDING_MODEL=gemini                    # Cheap and high quality (recommended!)
+EMBEDDING_MODEL=groq                      # Same Groq key as chat (recommended)
+# or
+EMBEDDING_MODEL=openrouter                # Hosted OpenRouter embeddings
+# or
+EMBEDDING_MODEL=gemini                    # Cheap and high quality
 # or
 EMBEDDING_MODEL=openai                    # Highest quality
 # or

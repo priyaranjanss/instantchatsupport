@@ -3,26 +3,12 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import {
-  Shield,
-  Search,
-  Trash2,
-  MoreVertical,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { isSuperAdmin } from "@/lib/roles";
+import { Shield, ShieldAlert, Users, UserCheck, Calendar, Crown, Trash2 } from "lucide-react";
 
-interface Owner {
+interface SuperAdminUser {
   id: string;
   email: string;
   name: string | null;
@@ -30,59 +16,32 @@ interface Owner {
   createdAt: string;
 }
 
-export default function OwnersPage() {
+export default function SuperAdminOwnersPage() {
   const router = useRouter();
-  const [owners, setOwners] = useState<Owner[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
+  const [owners, setOwners] = useState<SuperAdminUser[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [limit] = useState(20);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      try {
-        const payload = JSON.parse(atob(token.split(".")[1]));
-        if (!isSuperAdmin(payload.role)) {
-          router.push("/login");
-          return;
-        }
-        setCurrentUserId(payload.userId || null);
-      } catch {
-        router.push("/login");
-        return;
-      }
-    } else {
-      router.push("/login");
-      return;
-    }
-
     fetchOwners();
-  }, [router, page, searchTerm]);
+  }, []);
 
   const fetchOwners = async () => {
     try {
       setLoading(true);
       const token = localStorage.getItem("token");
-      const params = new URLSearchParams({
-        page: page.toString(),
-        limit: limit.toString(),
-        role: "SUPER_ADMIN",
-      });
-      if (searchTerm) params.append("search", searchTerm);
+      if (!token) return;
 
-      const response = await fetch(`/api/super-admin/admins?${params.toString()}`, {
+      const payload = JSON.parse(atob(token.split(".")[1]));
+      setCurrentUserId(payload.userId || payload.id || null);
+
+      const res = await fetch("/api/super-admin/owners", {
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        setOwners(data.users || []);
-        setTotal(data.pagination?.total || 0);
-        setTotalPages(data.pagination?.totalPages || 1);
+      if (res.ok) {
+        const data = await res.json();
+        setOwners(data);
       }
     } catch (error) {
       console.error("Error fetching owners:", error);
@@ -91,254 +50,137 @@ export default function OwnersPage() {
     }
   };
 
-  const handleDeleteOwner = async (owner: Owner) => {
-    if (owner.id === currentUserId) {
-      alert("You cannot delete your own account.");
-      return;
-    }
-    if (total <= 1) {
-      alert("Cannot delete the last super admin.");
-      return;
-    }
-    if (!confirm(`Are you sure you want to delete super admin ${owner.email}?`)) return;
+  const handleRevoke = async (user: SuperAdminUser) => {
+    if (!confirm(`Revoke Super Admin access for ${user.email}? They will become a standard customer Admin.`)) return;
 
     try {
       const token = localStorage.getItem("token");
-      const response = await fetch(`/api/super-admin/admins/${owner.id}`, {
+      const res = await fetch(`/api/super-admin/owners/${user.id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      if (response.ok) {
-        setOwners(owners.filter((o) => o.id !== owner.id));
-        setTotal((t) => Math.max(0, t - 1));
-        alert("Super admin deleted successfully!");
+      if (res.ok) {
+        setOwners((prev) => prev.filter((o) => o.id !== user.id));
       } else {
-        const data = await response.json();
-        alert(data.error || "Failed to delete super admin");
+        const data = await res.json();
+        alert(data.error || "Failed to revoke access");
       }
     } catch (error) {
-      console.error("Error deleting owner:", error);
-      alert("Error deleting super admin");
+      console.error("Error revoking super admin:", error);
+      alert("Failed to revoke access");
     }
   };
 
-  if (loading) {
-    return (
-      <SuperAdminLayout
-        title="Super Admins Manager"
-        description="Platform Super Admins who operate the SaaS — not customer accounts"
-      >
-        <SuperAdminPageBody>
-          <div className="flex items-center justify-center h-64">
-            <div className="text-muted-foreground">Loading...</div>
-          </div>
-        </SuperAdminPageBody>
-      </SuperAdminLayout>
-    );
-  }
-
   return (
     <SuperAdminLayout
-      title="Super Admins Manager"
-      description="Platform Super Admins who operate the SaaS — not customer accounts"
+      title="Super Admin Team"
+      description="Manage system operators and platform managers with full administrative control."
     >
       <SuperAdminPageBody>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-base sm:text-sm font-semibold tracking-tight">
-            All Super Admins ({total})
-          </h2>
-          <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search super admins..."
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setPage(1);
-              }}
-              className="pl-10"
-            />
-          </div>
-        </div>
-
-        <div className="hidden lg:block overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b">
-                <th className="text-center p-3 text-xs font-semibold text-muted-foreground w-12">#</th>
-                <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Name</th>
-                <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Email</th>
-                <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Role</th>
-                <th className="text-left p-3 text-xs font-semibold text-muted-foreground">Member Since</th>
-                <th className="text-right p-3 text-xs font-semibold text-muted-foreground w-16">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {owners.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="text-center py-12 text-muted-foreground">
-                    No super admins found
-                  </td>
-                </tr>
-              ) : (
-                owners.map((owner) => {
-                  const isYou = owner.id === currentUserId;
-                  return (
-                    <tr key={owner.id} className="border-b hover:bg-muted/50 transition-colors">
-                      <td className="p-3">
-                        <div className="mx-auto w-8 h-8 rounded-full bg-brand-blue/10 flex items-center justify-center text-brand-blue font-semibold text-xs">
-                          {owner.name?.[0]?.toUpperCase() || owner.email[0].toUpperCase()}
-                        </div>
-                      </td>
-                      <td className="p-3">
-                        <span className="font-semibold text-xs">
-                          {owner.name || owner.email}
-                          {isYou && (
-                            <span className="ml-2 text-[10px] font-medium uppercase tracking-wide text-brand-blue">
-                              You
-                            </span>
-                          )}
-                        </span>
-                      </td>
-                      <td className="p-3">
-                        <span className="text-xs text-muted-foreground">{owner.email}</span>
-                      </td>
-                      <td className="p-3">
-                        <Badge variant="destructive" className="gap-1">
-                          <Shield className="h-3 w-3" />
-                          Super Admin
-                        </Badge>
-                      </td>
-                      <td className="p-3">
-                        <span className="text-xs font-semibold">
-                          {new Date(owner.createdAt).toLocaleDateString()}
-                        </span>
-                      </td>
-                      <td className="p-3 text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" disabled={isYou}>
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onClick={() => handleDeleteOwner(owner)}
-                              className="text-red-600"
-                            >
-                              <Trash2 className="mr-2 h-4 w-4" />
-                              Delete Super Admin
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="lg:hidden divide-y">
-          {owners.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              No super admins found
-            </div>
-          ) : (
-            owners.map((owner) => {
-              const isYou = owner.id === currentUserId;
-              return (
-                <div key={owner.id} className="py-4 space-y-3">
-                  {/* Icon + Name row */}
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-brand-blue/10 flex items-center justify-center text-brand-blue font-semibold text-sm flex-shrink-0">
-                      {owner.name?.[0]?.toUpperCase() || owner.email[0].toUpperCase()}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-xs">
-                        {owner.name || owner.email}
-                        {isYou && (
-                          <span className="ml-2 text-[10px] font-medium uppercase tracking-wide text-brand-blue">You</span>
-                        )}
-                      </p>
-                    </div>
-                    {!isYou && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="flex-shrink-0">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => handleDeleteOwner(owner)}
-                            className="text-red-600"
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete Super Admin
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </div>
-
-                  {/* Email, Role, Member Since grid */}
-                    <div className="grid grid-cols-3 gap-3 pt-2 border-t text-[11px]">
-                    <div>
-                      <p className="text-muted-foreground mb-0.5">Email</p>
-                      <p className="font-semibold truncate">{owner.email}</p>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground mb-0.5">Role</p>
-                      <Badge variant="destructive" className="gap-1 text-xs">
-                        <Shield className="h-3 w-3" />
-                        Super Admin
-                      </Badge>
-                    </div>
-                    <div>
-                      <p className="text-muted-foreground mb-0.5">Member Since</p>
-                      <p className="font-semibold">
-                        {new Date(owner.createdAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
+        <div className="space-y-4">
+          {/* KPI Ribbon */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="group relative overflow-hidden rounded-sm border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2 relative z-10">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Platform Operators</span>
+                <div className="flex h-9 w-9 items-center justify-center rounded-sm bg-rose-500/15 text-rose-600 border border-rose-500/25 shadow-2xs">
+                  <Shield className="h-4.5 w-4.5" />
                 </div>
-              );
-            })
-          )}
-        </div>
+              </div>
+              <div className="text-2xl font-extrabold tracking-tight text-foreground relative z-10">{owners.length}</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">Super Admin accounts</p>
+            </div>
 
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between pt-4 border-t">
-            <p className="text-xs text-muted-foreground">
-              Page {page} of {totalPages}
-            </p>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
+            <div className="group relative overflow-hidden rounded-sm border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
+              <div className="flex items-center justify-between mb-2 relative z-10">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Access Privilege</span>
+                <div className="flex h-9 w-9 items-center justify-center rounded-sm bg-emerald-500/15 text-emerald-600 border border-emerald-500/25 shadow-2xs">
+                  <Crown className="h-4.5 w-4.5" />
+                </div>
+              </div>
+              <div className="text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400 relative z-10">FULL</div>
+              <p className="mt-2 text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">System & tenant access</p>
             </div>
           </div>
-        )}
+
+          {/* Table Container Card */}
+          <Card className="border-border bg-card">
+            <CardHeader className="border-b border-border pb-3">
+              <CardTitle className="font-semibold text-foreground">Super Admin Members ({owners.length})</CardTitle>
+              <p className="mt-0.5 text-xs text-muted-foreground">Authorized platform managers with root access privileges</p>
+            </CardHeader>
+
+            <CardContent className="p-0">
+              {loading ? (
+                <div className="py-12 text-center text-xs text-muted-foreground">Loading team members...</div>
+              ) : owners.length === 0 ? (
+                <div className="py-12 text-center text-xs text-muted-foreground">No Super Admins registered.</div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-muted/40 text-muted-foreground font-semibold border-b border-border">
+                      <tr>
+                        <th className="p-3">Operator Name & Email</th>
+                        <th className="p-3">Role</th>
+                        <th className="p-3">Member Since</th>
+                        <th className="p-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {owners.map((o) => {
+                        const isSelf = o.id === currentUserId;
+                        return (
+                          <tr key={o.id} className="hover:bg-muted/40 transition-colors">
+                            <td className="p-3">
+                              <div className="flex items-center gap-2.5">
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600 font-bold border border-rose-500/20">
+                                  {o.email?.[0]?.toUpperCase()}
+                                </div>
+                                <div>
+                                  <div className="flex items-center gap-1.5">
+                                    <p className="font-semibold text-foreground">{o.name || o.email.split("@")[0]}</p>
+                                    {isSelf && (
+                                      <Badge variant="secondary" className="text-[9px] px-1 py-0 font-bold">
+                                        YOU
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  <p className="text-[11px] text-muted-foreground font-mono">{o.email}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="p-3">
+                              <Badge variant="outline" className="bg-rose-500/10 text-rose-600 border-rose-500/30 text-[10px] font-bold">
+                                SUPER ADMIN
+                              </Badge>
+                            </td>
+                            <td className="p-3 text-muted-foreground">
+                              {new Date(o.createdAt).toLocaleDateString()}
+                            </td>
+                            <td className="p-3 text-right">
+                              {!isSelf && owners.length > 1 && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 px-2 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-500/10"
+                                  onClick={() => handleRevoke(o)}
+                                >
+                                  <Trash2 className="mr-1 h-3 w-3" /> Revoke
+                                </Button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </SuperAdminPageBody>
     </SuperAdminLayout>
   );
 }
-
-
-
