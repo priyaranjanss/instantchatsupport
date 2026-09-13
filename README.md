@@ -15,7 +15,7 @@ AI-powered, embeddable customer support chatbot platform with multi-model AI sup
 
 Prerequisites:
 - Node.js 18+ and npm or pnpm
-- A database (Postgres recommended) and a configured `DATABASE_URL`
+- A MongoDB database and a configured `DATABASE_URL`
 
 Install and run locally:
 
@@ -34,7 +34,7 @@ npm start
 ```
 
 Database:
-- Prisma is used for schema and migrations. Run `npx prisma migrate deploy` or `npm run db:push` as appropriate for your environment.
+- Prisma is used for MongoDB object modeling. Run `npm run db:push` or `npm run db:generate` to sync your schema and client.
 
 Useful scripts (see `package.json`):
 - `dev` — Run Next.js dev server

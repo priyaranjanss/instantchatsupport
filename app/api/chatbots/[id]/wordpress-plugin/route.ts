@@ -77,13 +77,13 @@ export async function GET(
           let modifiedContent = fileContent;
           // Replace the activation hook to set chatbot ID automatically
           modifiedContent = modifiedContent.replace(
-            /add_option\('laconai_chatbot_id', ''\);/g,
-            `add_option('laconai_chatbot_id', '${id}');`
+            /add_option\('ICS_chatbot_id', ''\);/g,
+            `add_option('ICS_chatbot_id', '${id}');`
           );
           // Replace API URL with app base URL
           modifiedContent = modifiedContent.replace(
-            /add_option\('laconai_api_url', 'https:\/\/your-app\.com'\);/g,
-            `add_option('laconai_api_url', '${appBaseUrl}');`
+            /add_option\('ICS_api_url', 'https:\/\/your-app\.com'\);/g,
+            `add_option('ICS_api_url', '${appBaseUrl}');`
           );
           modifiedContent = modifiedContent.replace(
             /'https:\/\/your-app\.com'/g,

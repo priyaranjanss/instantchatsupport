@@ -238,7 +238,7 @@ export default function TicketsPage() {
     <PremiumProtection>
       <DashboardLayout
         title="User Support Portal"
-        description="Submit inquiry tickets and communicate directly with Lacon AI technical support"
+        description="Submit inquiry tickets and communicate directly with ICS technical support"
       >
         <div className="space-y-4">
           {/* Top Summary Cards */}
@@ -527,7 +527,7 @@ export default function TicketsPage() {
                           content: msg.content,
                           createdAt: msg.createdAt,
                           role: msg.isAdmin ? "support" : "customer",
-                          author: msg.isAdmin ? "Lacon AI Support Team" : "You",
+                          author: msg.isAdmin ? "ICS Support Team" : "You",
                         }))}
                       />
                     </div>

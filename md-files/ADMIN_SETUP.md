@@ -43,7 +43,7 @@ The script will find the existing user and upgrade them to ADMIN role.
 If you haven't created the `SiteSettings` table yet:
 
 ```bash
-npx prisma migrate dev --name add_site_settings
+npx prisma db push
 npx prisma generate
 ```
 

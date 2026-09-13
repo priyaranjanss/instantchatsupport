@@ -3,12 +3,12 @@ export function getDefaultSiteName(): string {
   return (
     process.env.NEXT_PUBLIC_SITE_NAME ||
     process.env.SITE_NAME ||
-    "ICS"
+    "ICS - Instant Chat Support"
   );
 }
 
 /** Use env-based default only when DB value is empty */
 export function resolveSiteName(stored: string | null | undefined): string {
-  if (!stored || stored === "LaconAI") return getDefaultSiteName();
+  if (!stored) return getDefaultSiteName();
   return stored;
 }

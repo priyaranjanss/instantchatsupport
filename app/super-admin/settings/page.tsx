@@ -53,8 +53,8 @@ export default function SuperAdminSettingsPage() {
     }
 
     setProfile({
-      name: payload.name || "Super Admin",
-      email: payload.email || "admin@laconai.com",
+      name: (payload as any).name || "Super Admin",
+      email: payload.email || "admin@instantchatsupport.com",
       role: payload.role || "SUPER_ADMIN",
     });
     setLoading(false);

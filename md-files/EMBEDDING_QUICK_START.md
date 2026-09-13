@@ -126,7 +126,7 @@ curl -X POST http://localhost:5001/embed \
 
 If you still see it:
 ```bash
-cd /root/aicustomez
+cd /root/instantchatsupport
 PGPASSWORD=ICS_password123 psql -U ICS_user -h localhost -d ICS -f scripts/fix-knowledge-base-columns.sql
 npx prisma generate
 ```

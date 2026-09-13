@@ -34,7 +34,7 @@ function VerifyEmailContent() {
 
   const siteName = siteConfig.siteName;
 
-  const getStorageKey = (emailStr: string) => `lacon_resend_until_${emailStr.trim().toLowerCase()}`;
+  const getStorageKey = (emailStr: string) => `ics_resend_until_${emailStr.trim().toLowerCase()}`;
 
   // Calculate real remaining seconds from stored timestamp
   const syncCooldown = (targetEmail?: string) => {
