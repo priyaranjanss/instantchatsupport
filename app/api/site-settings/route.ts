@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getDefaultSiteName, resolveSiteName } from "@/lib/brand";
 import { requireSuperAdmin } from "@/lib/middleware";
 import { routeError } from "@/lib/api-route";
 
@@ -13,7 +12,7 @@ export async function GET() {
 
     if (!settings) {
       return NextResponse.json({
-        siteName: getDefaultSiteName(),
+        siteName: "ICS",
         siteDescription: "AI-powered customer support platform",
         keywords: "",
         googleAnalyticsId: null,
@@ -48,7 +47,7 @@ export async function GET() {
       : null;
 
     return NextResponse.json({
-      siteName: resolveSiteName(settings.siteName),
+      siteName: "ICS",
       siteDescription: settings.siteDescription || "",
       keywords: settings.keywords || "",
       googleAnalyticsId: settings.googleAnalyticsId || null,
@@ -68,7 +67,7 @@ export async function GET() {
   } catch (error) {
     console.error("Error fetching site settings:", error);
     return NextResponse.json({
-      siteName: getDefaultSiteName(),
+      siteName: "ICS",
       siteDescription: "AI-powered customer support platform",
       keywords: "",
       logoUrl: null,
@@ -98,7 +97,7 @@ export async function POST(request: NextRequest) {
         where: { id: settings.id },
         data: {
           homepageContent: body.homepageContent,
-          siteName: body.siteName,
+          siteName: "ICS",
           siteDescription: body.siteDescription,
         },
       });
@@ -106,7 +105,7 @@ export async function POST(request: NextRequest) {
       settings = await prisma.siteSettings.create({
         data: {
           homepageContent: body.homepageContent,
-          siteName: body.siteName || getDefaultSiteName(),
+          siteName: "ICS",
         },
       });
     }

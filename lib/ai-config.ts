@@ -110,7 +110,7 @@ export function createProviderClient(provider: string, apiKey: string): OpenAI {
     provider === "openrouter"
       ? {
           "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-          "X-Title": process.env.NEXT_PUBLIC_SITE_NAME || "ICS",
+          "X-Title": "ICS",
         }
       : undefined;
 

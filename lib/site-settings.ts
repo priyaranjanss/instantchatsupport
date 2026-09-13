@@ -1,4 +1,3 @@
-import { getDefaultSiteName } from "@/lib/brand";
 import {
   mergeSubscriptionPlans,
   type SubscriptionPlansConfig,
@@ -90,7 +89,7 @@ export type EditableSiteSettings = {
 };
 
 export const defaultSiteSettings: SiteSettings = {
-  siteName: getDefaultSiteName(),
+  siteName: "ICS",
   siteDescription: "AI-powered customer support platform that helps businesses grow and succeed.",
   keywords: "",
   googleAnalyticsId: null,

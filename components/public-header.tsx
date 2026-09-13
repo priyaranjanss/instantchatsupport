@@ -10,8 +10,6 @@ import { usePathname } from "next/navigation";
 import { getClientPostLoginPath } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 
-const SITE_NAME = process.env.NEXT_PUBLIC_NAVBAR_NAME || siteConfig.siteName;
-
 const PRODUCT_LINKS = [
   { href: "/features", label: "Features" },
   { href: "/how-it-works", label: "How it works" },
@@ -32,13 +30,13 @@ function isCurrent(pathname: string | null, href: string) {
   return path === target || path.startsWith(`${target}/`);
 }
 
-function BrandMark({ siteName, logoUrl }: { siteName: string; logoUrl: string | null }) {
+function BrandMark({ logoUrl }: { logoUrl: string | null }) {
   return (
     <Link href="/" className="flex min-w-0 items-center gap-2.5">
       {logoUrl ? (
         <Image
           src={logoUrl}
-          alt={siteName}
+          alt="Instant Chat Support"
           width={112}
           height={28}
           className="h-7 w-auto max-w-[7rem] object-contain brightness-0 invert"
@@ -46,7 +44,7 @@ function BrandMark({ siteName, logoUrl }: { siteName: string; logoUrl: string | 
       ) : (
         <Image
           src="/icon.svg"
-          alt={siteName}
+          alt="Instant Chat Support"
           width={28}
           height={28}
           className="h-7 w-7 object-contain rounded-md invert"
@@ -86,14 +84,13 @@ export default function PublicHeader() {
     };
   }, [menuOpen]);
 
-  const siteName = SITE_NAME;
   const logoUrl = siteConfig.logoUrl;
 
   return (
     <header className="sticky top-0 z-50">
       <div className="on-navy-bar relative z-50">
         <div className="container mx-auto flex h-16 items-center gap-4 px-4 lg:px-8">
-          <BrandMark siteName={siteName} logoUrl={logoUrl} />
+          <BrandMark logoUrl={logoUrl} />
 
           <nav
             aria-label="Primary"

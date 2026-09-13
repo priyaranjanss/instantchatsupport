@@ -17,7 +17,6 @@ import {
   Loader2,
 } from "lucide-react";
 import { requestJson } from "@/lib/api-errors";
-import { siteConfig } from "@/lib/site-settings";
 
 function ResetPasswordContent() {
   const router = useRouter();
@@ -32,7 +31,6 @@ function ResetPasswordContent() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  const siteName = siteConfig.siteName;
 
   useEffect(() => {
     const tokenParam = searchParams.get("token");
@@ -126,12 +124,12 @@ function ResetPasswordContent() {
         <Link href="/" className="flex items-center gap-2.5 text-lg sm:text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity text-center">
           <Image
             src="/icon.svg"
-            alt={siteName}
+            alt="ICS"
             width={28}
             height={28}
             className="h-7 w-7 object-contain rounded-md invert"
           />
-          <span>{siteName} - Instant Chat Support</span>
+          <span>ICS - Instant Chat Support</span>
         </Link>
       </div>
 
@@ -280,7 +278,7 @@ function ResetPasswordContent() {
 
       {/* Bottom Footer */}
       <div className="relative z-10 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/60">
-        <span>&copy; {new Date().getFullYear()} {siteName}. All rights reserved.</span>
+        <span>&copy; {new Date().getFullYear()} ICS. All rights reserved.</span>
         <span className="inline-flex items-center gap-1.5 text-white/80">
           <Lock className="h-3.5 w-3.5 text-emerald-400" />
           256-bit Encrypted Session

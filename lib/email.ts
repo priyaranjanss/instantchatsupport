@@ -1,6 +1,5 @@
 import nodemailer from "nodemailer";
 import { getSiteSettings } from "@/lib/site-settings.server";
-import { getDefaultSiteName } from "@/lib/brand";
 
 export type EmailSendResult = {
   sent: boolean;
@@ -266,7 +265,7 @@ export async function sendVerificationEmail(
   const siteSettings = await getSiteSettings();
   const baseUrl = siteSettings.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const verificationUrl = `${baseUrl}/verification?token=${token}`;
-  const siteName = siteSettings.siteName || getDefaultSiteName();
+  const siteName = "ICS";
 
   const transporter = createTransporter();
 
@@ -334,7 +333,7 @@ export async function sendPasswordResetEmail(
   const siteSettings = await getSiteSettings();
   const baseUrl = siteSettings.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const resetUrl = `${baseUrl}/reset-password?token=${token}`;
-  const siteName = siteSettings.siteName || getDefaultSiteName();
+  const siteName = "ICS";
 
   const transporter = createTransporter();
 
@@ -410,7 +409,7 @@ export async function sendTicketReplyEmail(
   const siteSettings = await getSiteSettings();
   const baseUrl = siteSettings.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const ticketUrl = `${baseUrl}/my-tickets/${ticketId}`;
-  const siteName = siteSettings.siteName || getDefaultSiteName();
+  const siteName = "ICS";
 
   const transporter = createTransporter();
 
@@ -480,7 +479,7 @@ export async function sendReturnTicketEmail(
     name: name,
   }).toString();
   const ticketUrl = `${baseUrl}/my-tickets?${queryParams}`;
-  const siteName = siteSettings.siteName || getDefaultSiteName();
+  const siteName = "ICS";
 
   const transporter = createTransporter();
 
@@ -539,7 +538,7 @@ export async function sendTrialExpiredEmail(
   const siteSettings = await getSiteSettings();
   const baseUrl = siteSettings.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const upgradeUrl = `${baseUrl}/dashboard/billing`;
-  const siteName = siteSettings.siteName || getDefaultSiteName();
+  const siteName = "ICS";
   const displayName = name || "there";
 
   const transporter = createTransporter();

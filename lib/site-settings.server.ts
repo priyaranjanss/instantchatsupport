@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/prisma";
 import { cache } from "react";
-import { getDefaultSiteName, resolveSiteName } from "@/lib/brand";
 import { brand } from "@/tailwind.config";
 import {
   defaultSiteSettings,
@@ -11,7 +10,7 @@ import type { SiteSettings as SiteSettingsRecord } from "@prisma/client";
 
 function mapDbSettings(settings: SiteSettingsRecord): SiteSettings {
   return {
-    siteName: resolveSiteName(settings.siteName),
+    siteName: "ICS",
     siteDescription: settings.siteDescription || "",
     keywords: settings.keywords || "",
     googleAnalyticsId: settings.googleAnalyticsId || null,
@@ -33,10 +32,7 @@ function mapDbSettings(settings: SiteSettingsRecord): SiteSettings {
 
 export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   try {
-    const settings = await prisma.siteSettings.findFirst({
-      orderBy: { createdAt: "asc" },
-    });
-    if (!settings) return defaultSiteSettings;
+    const settings = await getOrCreateSiteSettings();
     return mapDbSettings(settings);
   } catch (error) {
     console.error("Error fetching site settings:", error);
@@ -45,7 +41,7 @@ export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
 });
 
 const defaultCreateData = {
-  siteName: getDefaultSiteName(),
+  siteName: "ICS",
   primaryColor: brand.blue,
   secondaryColor: brand.violet,
   trialEnabled: true,
@@ -64,7 +60,20 @@ export async function getOrCreateSiteSettings(): Promise<SiteSettingsRecord> {
   }
 
   const existing = all[0];
-  if (existing) return existing;
+  if (existing) {
+    if (existing.siteName !== "ICS") {
+      try {
+        const updated = await prisma.siteSettings.update({
+          where: { id: existing.id },
+          data: { siteName: "ICS" },
+        });
+        return updated;
+      } catch (err) {
+        console.error("Failed to update site name:", err);
+      }
+    }
+    return existing;
+  }
 
   return prisma.siteSettings.create({ data: defaultCreateData });
 }

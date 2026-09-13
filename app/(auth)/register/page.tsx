@@ -18,7 +18,6 @@ import {
   TrendingUp,
   CheckCircle2,
 } from "lucide-react";
-import { siteConfig } from "@/lib/site-settings";
 import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
 import { requestJson } from "@/lib/api-errors";
 
@@ -32,8 +31,6 @@ export default function RegisterPage() {
   const [success, setSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [verificationUrl, setVerificationUrl] = useState("");
-
-  const siteName = siteConfig.siteName;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,12 +98,12 @@ export default function RegisterPage() {
           <Link href="/" className="flex items-center gap-2.5 text-base sm:text-lg lg:text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity">
             <Image
               src="/icon.svg"
-              alt={siteName}
+              alt="ICS"
               width={28}
               height={28}
               className="h-7 w-7 object-contain rounded-md invert"
             />
-            <span>{siteName} - Instant Chat Support</span>
+            <span>ICS - Instant Chat Support</span>
           </Link>
         </div>
 
@@ -161,7 +158,7 @@ export default function RegisterPage() {
 
         {/* Bottom Footer */}
         <div className="relative z-10 pt-5 border-t border-white/10 hidden lg:flex items-center justify-between text-xs text-white/60">
-          <span>&copy; {new Date().getFullYear()} {siteName}. All rights reserved.</span>
+          <span>&copy; {new Date().getFullYear()} ICS. All rights reserved.</span>
           <span className="inline-flex items-center gap-1.5 text-white/80">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
             No credit card required

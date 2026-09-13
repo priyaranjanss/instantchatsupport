@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { MessageSquare, ArrowRight, Mail, CheckCircle2, KeyRound, Lock } from "lucide-react";
 import { FormError } from "@/components/ui/alert";
 import { requestJson } from "@/lib/api-errors";
-import { siteConfig } from "@/lib/site-settings";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -17,11 +16,6 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   
-  const siteSettings = {
-    siteName: siteConfig.siteName,
-    logoUrl: siteConfig.logoUrl,
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -64,12 +58,12 @@ export default function ForgotPasswordPage() {
         <Link href="/" className="flex items-center gap-2.5 text-lg sm:text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity text-center">
           <Image
             src="/icon.svg"
-            alt={siteSettings.siteName}
+            alt="ICS"
             width={28}
             height={28}
             className="h-7 w-7 object-contain rounded-md invert"
           />
-          <span>{siteSettings.siteName} - Instant Chat Support</span>
+          <span>ICS - Instant Chat Support</span>
         </Link>
       </div>
 
@@ -169,7 +163,7 @@ export default function ForgotPasswordPage() {
 
       {/* Bottom Footer */}
       <div className="relative z-10 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/60">
-        <span>&copy; {new Date().getFullYear()} {siteSettings.siteName}. All rights reserved.</span>
+        <span>&copy; {new Date().getFullYear()} ICS. All rights reserved.</span>
         <span className="inline-flex items-center gap-1.5 text-white/80">
           <Lock className="h-3.5 w-3.5 text-emerald-400" />
           256-bit Encrypted Session

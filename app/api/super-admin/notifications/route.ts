@@ -38,19 +38,14 @@ export async function POST(request: NextRequest) {
       return jsonError("Database connection error", 500);
     }
 
-    const [users, siteSettings] = await Promise.all([
-      prisma.user.findMany({
-        where: { id: { in: userIds } },
-        select: { id: true, name: true, email: true },
-      }),
-      prisma.siteSettings.findFirst({ orderBy: { createdAt: 'asc' } }),
-    ]);
+    const users = await prisma.user.findMany({
+      where: { id: { in: userIds } },
+      select: { id: true, name: true, email: true },
+    });
 
     if (users.length === 0) {
       return jsonError("No valid users found", 400);
     }
-
-    const siteName = siteSettings?.siteName || "ICS";
 
     const notifications = await Promise.all(
       users.map((user) =>
@@ -58,8 +53,8 @@ export async function POST(request: NextRequest) {
           data: {
             userId: user.id,
             type: "NEW_MESSAGE",
-            title: replaceVariables(title, user, siteName),
-            message: replaceVariables(message, user, siteName),
+            title: replaceVariables(title, user, "ICS"),
+            message: replaceVariables(message, user, "ICS"),
           },
         })
       )

@@ -5,7 +5,6 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, TimerReset, ArrowLeft, ShieldCheck, Loader2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { siteConfig } from "@/lib/site-settings";
 
 function StatusContent() {
   const searchParams = useSearchParams();
@@ -15,7 +14,6 @@ function StatusContent() {
   const isExpired = reason === "expired";
 
   const [countdown, setCountdown] = useState(10);
-  const siteName = siteConfig.siteName;
 
   useEffect(() => {
     if (countdown <= 0) {
@@ -42,7 +40,7 @@ function StatusContent() {
       {/* Top Header Bar */}
       <div className="relative z-10 flex items-center justify-center pt-2 sm:pt-4">
         <Link href="/" className="text-lg sm:text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity text-center">
-          {siteName} - Instant Chat Support
+          ICS - Instant Chat Support
         </Link>
       </div>
 
@@ -104,7 +102,7 @@ function StatusContent() {
 
       {/* Bottom Footer */}
       <div className="relative z-10 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/60">
-        <span>&copy; {new Date().getFullYear()} {siteName}. All rights reserved.</span>
+        <span>&copy; {new Date().getFullYear()} ICS. All rights reserved.</span>
         <span className="inline-flex items-center gap-1.5 text-white/80">
           <Lock className="h-3.5 w-3.5 text-emerald-400" />
           256-bit Encrypted Session

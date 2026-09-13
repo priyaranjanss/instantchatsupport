@@ -30,7 +30,6 @@ import {
 } from "lucide-react";
 import NotificationDropdown from "@/components/notification-dropdown";
 import Image from "next/image";
-import { useSiteSettings } from "@/components/site-settings-provider";
 import PlanLimitsBanner from "@/components/plan-limits-banner";
 import { SubscriptionProvider } from "@/components/subscription-context";
 import { SubscriptionDisclaimerCard } from "@/components/subscription-disclaimer-card";
@@ -51,7 +50,6 @@ export default function DashboardLayout({
   actions,
 }: DashboardLayoutProps) {
   const router = useRouter();
-  const { settings: siteSettings } = useSiteSettings();
   const pathname = usePathname();
   const [user, setUser] = useState<any>(null);
   const [subscription, setSubscription] = useState<any>({
@@ -235,7 +233,6 @@ export default function DashboardLayout({
     pathname === "/dashboard/conversations" ||
     pathname === "/dashboard/leads" ||
     /^\/dashboard\/chatbots\/[^/]+\/tickets\/[^/]+$/.test(pathname);
-  const siteName = process.env.NEXT_PUBLIC_NAVBAR_NAME || siteSettings.siteName || "ICS";
   const planLabel = subscription.hasAccess ? subscription.plan : "Free";
 
   const isActive = (href: string) =>
@@ -275,13 +272,13 @@ export default function DashboardLayout({
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
             <Image
               src="/icon.svg"
-              alt={siteName}
+              alt="ICS"
               width={28}
               height={28}
               className="h-7 w-7 object-contain rounded-md shrink-0"
             />
             <span className="truncate text-sm font-bold tracking-tight text-slate-900">
-              {siteName}
+              ICS
             </span>
           </Link>
           <Badge

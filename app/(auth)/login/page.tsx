@@ -17,7 +17,6 @@ import {
   Zap,
   Mail,
 } from "lucide-react";
-import { siteConfig } from "@/lib/site-settings";
 import { getPostLoginPath } from "@/lib/roles";
 import { requestJson } from "@/lib/api-errors";
 import { FormError } from "@/components/ui/alert";
@@ -38,8 +37,6 @@ export default function LoginPage() {
       setError("Your account has been suspended. Contact platform support for help.");
     }
   }, [searchParams]);
-
-  const siteName = siteConfig.siteName;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,12 +104,12 @@ export default function LoginPage() {
           <Link href="/" className="flex items-center gap-2.5 text-base sm:text-lg lg:text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity">
             <Image
               src="/icon.svg"
-              alt={siteName}
+              alt="ICS"
               width={28}
               height={28}
               className="h-7 w-7 object-contain rounded-md invert"
             />
-            <span>{siteName} - Instant Chat Support</span>
+            <span>ICS - Instant Chat Support</span>
           </Link>
         </div>
 
@@ -168,7 +165,7 @@ export default function LoginPage() {
 
         {/* Bottom Status / Trust Footer */}
         <div className="relative z-10 pt-5 border-t border-white/10 hidden lg:flex items-center justify-between text-xs text-white/60">
-          <span>&copy; {new Date().getFullYear()} {siteName}. All rights reserved.</span>
+          <span>&copy; {new Date().getFullYear()} ICS. All rights reserved.</span>
           <span className="inline-flex items-center gap-1.5 text-white/80">
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
             All systems operational

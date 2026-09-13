@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useSiteSettings } from "@/components/site-settings-provider";
 import NotificationDropdown from "@/components/notification-dropdown";
 import { cn } from "@/lib/utils";
 
@@ -80,19 +79,6 @@ export default function SuperAdminLayout({
   const [isMobile, setIsMobile] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(true);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-
-  let siteSettings = { siteName: "ICS", logoUrl: null as string | null };
-  try {
-    const ctx = useSiteSettings();
-    siteSettings = {
-      siteName: ctx.settings.siteName || "ICS",
-      logoUrl: ctx.settings.logoUrl || null,
-    };
-  } catch {
-    /* defaults */
-  }
-
-  const siteName = process.env.NEXT_PUBLIC_NAVBAR_NAME || siteSettings.siteName;
 
   useEffect(() => {
     const mobile = window.innerWidth < 768;
@@ -185,13 +171,13 @@ export default function SuperAdminLayout({
           <Link href="/super-admin" className="flex min-w-0 items-center gap-2.5">
             <Image
               src="/icon.svg"
-              alt={siteName}
+              alt="ICS"
               width={28}
               height={28}
               className="h-7 w-7 object-contain rounded-md shrink-0"
             />
             <span className="truncate text-sm font-bold tracking-tight text-white">
-              {siteName}
+              ICS
             </span>
           </Link>
           <Badge

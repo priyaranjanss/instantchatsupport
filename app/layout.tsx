@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { getSiteSettings } from "@/lib/site-settings.server";
-import { getDefaultSiteName } from "@/lib/brand";
 import Script from "next/script";
 import { SiteSettingsProvider } from "@/components/site-settings-provider";
 import { PublicPathTracker } from "@/components/public-path-tracker";
@@ -16,7 +15,6 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const tabName = process.env.NEXT_PUBLIC_TAB_NAME || getDefaultSiteName();
   let settings;
   try {
     settings = await getSiteSettings();
@@ -24,13 +22,11 @@ export async function generateMetadata(): Promise<Metadata> {
     // Fallback if settings fetch fails
   }
 
-  const title = settings?.siteName || tabName;
-  const description = settings?.siteDescription || "AI-powered customer support chatbot platform";
   const customFavicon = settings?.faviconUrl;
 
   return {
-    title,
-    description,
+    title: "ICS - Instant Chat Support",
+    description: "AI-powered customer support chatbot platform",
     icons: customFavicon
       ? { icon: customFavicon }
       : {
@@ -63,7 +59,7 @@ export default async function RootLayout({
     console.error("Error fetching site settings in layout:", error);
     // Fallback settings
     settings = {
-      siteName: getDefaultSiteName(),
+      siteName: "ICS",
       siteDescription: "AI-powered customer support platform",
       keywords: "",
       googleAnalyticsId: null,

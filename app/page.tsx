@@ -174,8 +174,6 @@ export default function HomePage() {
     }
   }, [isVisible["stats-section"]]);
 
-  const siteName = siteConfig.siteName;
-
   const homepageContent = siteConfig.homepageContent as any;
   const heroContent = homepageContent?.hero;
   const featuresContent = homepageContent?.features;

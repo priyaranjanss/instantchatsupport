@@ -50,7 +50,6 @@ const socialLinks = [
 
 export default function Footer() {
   const socialMedia = siteConfig.socialMedia || {};
-  const siteName = process.env.NEXT_PUBLIC_FOOTER_NAME || siteConfig.siteName;
   const logoUrl = siteConfig.logoUrl;
   const year = new Date().getFullYear();
   const visibleSocial = socialLinks.filter((link) => socialMedia[link.key]);
@@ -66,7 +65,7 @@ export default function Footer() {
                 <div className="relative h-7 w-auto flex-shrink-0">
                   <Image
                     src={logoUrl}
-                    alt={siteName}
+                    alt="ICS - Instant Chat Support"
                     width={120}
                     height={28}
                     className="h-7 w-auto object-contain brightness-0 invert"
@@ -80,7 +79,7 @@ export default function Footer() {
               <>
                 <Image
                   src="/icon.svg"
-                  alt={siteName}
+                  alt="ICS - Instant Chat Support"
                   width={28}
                   height={28}
                   className="h-7 w-7 object-contain rounded-md transition-transform duration-300 group-hover:scale-105 invert"
@@ -130,7 +129,7 @@ export default function Footer() {
           <div className="flex flex-col md:flex-row justify-between items-center gap-3">
             <p className="text-xs text-blue-200/70">
               {siteConfig.copyright ||
-                `© ${year} ${siteName || "ICS"}. All rights reserved.`}
+                `© ${year} Instant Chat Support. All rights reserved.`}
             </p>
             <div className="flex flex-wrap gap-4 text-xs">
               <Link
