@@ -12,8 +12,9 @@ import {
   Zap,
   AlertCircle,
   Clock,
+  Loader2,
+  Lock,
 } from "lucide-react";
-import SectionAmbientGlow from "@/components/section-ambient-glow";
 import { siteConfig } from "@/lib/site-settings";
 import { cn } from "@/lib/utils";
 
@@ -105,6 +106,7 @@ function PaymentContent() {
   const [planInfo, setPlanInfo] = useState<PlanInfo | null>(null);
   const [sessionCountdown, setSessionCountdown] = useState<number | null>(null);
 
+  const siteName = siteConfig.siteName;
   const planLabel = planInfo?.name || PLAN_NAMES[plan] || plan;
   const features = buildFeaturesList(planInfo).slice(0, 5);
 
@@ -243,7 +245,6 @@ function PaymentContent() {
 
       const token = localStorage.getItem("token");
 
-      // Save billing info (country/address handled by Razorpay internally)
       await fetch("/api/payment-session/billing", {
         method: "POST",
         headers: {
@@ -277,7 +278,7 @@ function PaymentContent() {
         key: RAZORPAY_KEY_ID,
         amount,
         currency,
-        name: siteConfig.siteName,
+        name: siteName,
         description: `${planLabel} Plan - ${formatMoney(price)}/month`,
         order_id,
         handler: async function (response: any) {
@@ -308,7 +309,7 @@ function PaymentContent() {
             setLoading(false);
           }
         },
-        theme: { color: "#f59e0b" },
+        theme: { color: "#436CF4" },
         modal: {
           ondismiss: function () {
             setLoading(false);
@@ -332,211 +333,225 @@ function PaymentContent() {
 
   if (sessionValidating) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="min-h-screen bg-surface-deep flex items-center justify-center text-white">
         <div className="flex flex-col items-center gap-3">
-          <svg className="h-10 w-10 animate-spin text-brand-orange" viewBox="0 0 50 50">
-            <circle className="opacity-20" cx="25" cy="25" r="20" fill="none" stroke="currentColor" strokeWidth="4" />
-            <circle className="opacity-90" cx="25" cy="25" r="20" fill="none" stroke="currentColor" strokeWidth="4" strokeDasharray="80" strokeDashoffset="60" strokeLinecap="round" />
-          </svg>
-          <p className="text-sm text-gray-500">Validating session...</p>
+          <Loader2 className="h-8 w-8 animate-spin text-[#436CF4]" />
+          <p className="text-sm text-slate-300">Validating checkout session...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background overflow-x-clip">
-      <section className="relative section-zone-pricing py-6 md:py-10">
-        <SectionAmbientGlow primary="bg-brand-orange/12" secondary="bg-brand-amber/10" />
+    <div className="min-h-screen bg-surface-deep flex flex-col justify-between p-4 sm:p-6 md:p-10 relative overflow-hidden text-white">
+      {/* Background SVG Wave Overlay */}
+      <div className="absolute inset-0 pointer-events-none opacity-10" aria-hidden>
+        <svg className="w-full h-full" viewBox="0 0 800 800" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M-100 180 C 250 80, 450 380, 950 180" stroke="#FFFFFF" strokeWidth="1.5" />
+          <path d="M-100 480 C 350 380, 550 680, 950 480" stroke="#FFFFFF" strokeWidth="1.5" />
+        </svg>
+      </div>
 
-        <div className="container mx-auto px-4 relative z-10 max-w-7xl">
-          <Link
-            href="/plans"
-            className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-brand-amber-dark"
-          >
-            <ArrowLeft className="h-4 w-4 shrink-0" />
-            Back to plans
-          </Link>
+      {/* Radial Corner Glow */}
+      <div className="absolute -top-24 -left-24 w-96 h-96 bg-[#436CF4]/15 rounded-full blur-3xl pointer-events-none" aria-hidden />
 
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            {/* Checkout panel */}
-            <div className="rounded-md border border-gray-200 bg-white shadow-brand overflow-hidden">
-              <div className="px-5 pt-5 pb-5 sm:px-8 bg-gray-100/70 border-b-2 border-gray-200/70">
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-gray-700 whitespace-nowrap">
-                    <ShieldCheck className="h-4 w-4 text-brand-emerald" />
-                    {siteConfig.siteName} Secured
-                  </span>
-                  <div className="text-center">
-                    <h1 className="text-lg font-extrabold tracking-tight text-gray-900 sm:text-xl">Secure Checkout</h1>
-                    <p className="text-xs text-gray-500">Pay securely with Razorpay</p>
-                  </div>
-                  {sessionCountdown !== null ? (
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-md px-3 py-1 text-[11px] font-semibold tabular-nums whitespace-nowrap",
-                        sessionCountdown <= 60
-                          ? "bg-red-50 text-red-600 ring-1 ring-red-200"
-                          : sessionCountdown <= 180
-                            ? "bg-amber-50 text-amber-700 ring-1 ring-amber-200"
-                            : "bg-gray-100 text-gray-600 ring-1 ring-gray-200"
-                      )}
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
-                      {Math.floor(sessionCountdown / 60)}:
-                      {String(sessionCountdown % 60).padStart(2, "0")}
-                    </span>
-                  ) : (
-                    <div />
+      {/* Top Header Bar */}
+      <div className="relative z-10 flex items-center justify-between pt-2 sm:pt-4 max-w-7xl w-full mx-auto">
+        <Link
+          href="/plans"
+          className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to plans
+        </Link>
+        <Link href="/" className="text-base sm:text-lg font-bold tracking-tight text-white hover:opacity-90 transition-opacity">
+          {siteName} - Instant Chat Support
+        </Link>
+      </div>
+
+      {/* Main Checkout Section */}
+      <div className="w-full max-w-7xl mx-auto my-auto relative z-10 space-y-6 py-6 sm:py-8">
+        
+        {/* Header Badge */}
+        <div className="text-center space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[6px] bg-emerald-500/10 border border-emerald-400/20 text-emerald-300 w-fit mx-auto">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span className="text-[11px] font-semibold uppercase tracking-wider">SECURE CHECKOUT</span>
+          </div>
+        </div>
+
+        {/* 2-Column Grid */}
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] w-full">
+          
+          {/* Left Column: Checkout Card */}
+          <div className="rounded-[6px] border border-slate-200/90 bg-white p-6 sm:p-8 shadow-2xl space-y-6 text-slate-900">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+              <div>
+                <h1 className="text-xl font-bold tracking-tight text-slate-900">
+                  Checkout with Razorpay
+                </h1>
+                <p className="text-xs text-slate-500 mt-1">
+                  Encrypted 256-bit payment transaction
+                </p>
+              </div>
+
+              {sessionCountdown !== null && (
+                <div
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-semibold tabular-nums shrink-0",
+                    sessionCountdown <= 60
+                      ? "bg-red-50 text-red-600 border border-red-200"
+                      : "bg-slate-50 text-slate-700 border border-slate-200"
                   )}
+                >
+                  <Clock className="h-3.5 w-3.5 animate-pulse" />
+                  Expires in {Math.floor(sessionCountdown / 60)}:
+                  {String(sessionCountdown % 60).padStart(2, "0")}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center gap-3.5 rounded-[6px] border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] bg-[#436CF4]/10 text-[#436CF4]">
+                  <CreditCard className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-xs sm:text-sm font-semibold text-slate-900">Razorpay Payment Gateway</p>
+                  <p className="text-xs text-slate-500">
+                    Supports UPI, Credit/Debit Cards, NetBanking &amp; Wallets
+                  </p>
                 </div>
               </div>
 
-              <div className="space-y-4 p-4 sm:p-6">
-                <div className="flex items-center gap-3 rounded-md border border-gray-200 bg-gray-50 p-4">
-                  <CreditCard className="h-6 w-6 text-brand-amber-dark" />
-                  <div>
-                    <p className="text-sm font-semibold text-gray-900">Razorpay Secure Payment</p>
-                    <p className="text-xs text-gray-500">
-                      Supports Cards, UPI, NetBanking, Wallets &amp; more
-                    </p>
-                  </div>
-                </div>
-
-                <Button
-                  size="lg"
-                  onClick={handlePayment}
-                  disabled={loading || !RAZORPAY_KEY_ID}
-                  className="h-12 w-full rounded-md bg-gradient-to-r from-brand-orange to-brand-amber-dark text-sm font-semibold text-white shadow-[0_4px_14px_rgba(245,158,11,0.25)] hover:opacity-90 disabled:opacity-50"
-                >
-                  {loading ? "Processing..." : `Pay ${formatMoney(price)}`}
-                </Button>
-
-                {!RAZORPAY_KEY_ID && (
-                  <div className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-center">
-                    <AlertCircle className="mx-auto mb-2 h-6 w-6 text-destructive" />
-                    <p className="text-sm font-semibold text-gray-900">Razorpay not configured</p>
-                    <p className="mt-0.5 text-[11px] text-gray-500">
-                      Please set NEXT_PUBLIC_RAZORPAY_KEY_ID in your environment variables.
-                    </p>
-                  </div>
+              <Button
+                size="lg"
+                onClick={handlePayment}
+                disabled={loading || !RAZORPAY_KEY_ID}
+                className="w-full h-11 text-sm font-semibold rounded-[6px] bg-primary text-white hover:bg-[#2D4FD6] shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Processing Payment...
+                  </>
+                ) : (
+                  <>
+                    Pay {formatMoney(price)} Now
+                  </>
                 )}
+              </Button>
 
-                {error && (
-                  <p className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs font-medium text-destructive">
-                    {error}
+              {!RAZORPAY_KEY_ID && (
+                <div className="rounded-[6px] border border-red-200 bg-red-50 p-4 text-center text-red-800">
+                  <AlertCircle className="mx-auto mb-1 h-5 w-5 text-red-600" />
+                  <p className="text-xs font-semibold">Razorpay Key ID Not Configured</p>
+                  <p className="text-[11px] text-red-700 mt-0.5">
+                    Please set NEXT_PUBLIC_RAZORPAY_KEY_ID in your environment variables.
                   </p>
-                )}
-
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <span className="flex items-center gap-1 text-[11px] text-gray-500">
-                    <ShieldCheck className="h-3.5 w-3.5 text-brand-emerald" /> 256-bit SSL
-                  </span>
-                  <span className="flex items-center gap-1 text-[11px] text-gray-500">
-                    <Zap className="h-3.5 w-3.5 text-brand-emerald" /> Instant access
-                  </span>
-                  <span className="text-[11px] text-gray-400">Cancel anytime</span>
                 </div>
+              )}
+
+              {error && (
+                <div className="rounded-[6px] border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-800">
+                  {error}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-slate-100 text-xs text-slate-500">
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                  256-bit SSL Encrypted
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Zap className="h-4 w-4 text-[#436CF4]" />
+                  Instant Activation
+                </span>
+                <span>Cancel Anytime</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Order Summary Card */}
+          <aside className="rounded-[6px] border border-slate-200/90 bg-white p-6 shadow-2xl text-slate-900 space-y-5 lg:sticky lg:top-6">
+            <div className="pb-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Order Summary</p>
+                <p className="text-lg font-bold text-slate-900">{planLabel} Plan</p>
+              </div>
+              <div className="text-right">
+                <span className="text-lg font-extrabold text-[#436CF4]">
+                  {formatMoney(price)}
+                </span>
+                <span className="text-xs text-slate-500"> /mo</span>
               </div>
             </div>
 
-            {/* Order summary */}
-            <aside className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-brand lg:sticky lg:top-6">
-              <div className="px-5 pt-5 pb-5 sm:px-8 bg-gray-100/70 border-b-2 border-gray-200/70">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-gray-900">{planLabel} Plan</p>
-                  </div>
-                  <div>
-                    <span className="text-md font-bold text-brand-amber-dark">
-                      {formatMoney(price)}
-                    </span>
-                    <span className="text-[0.7rem] text-black/80"> /month</span>
-                  </div>
-                </div>
-                {planInfo?.description && (
-                  <p className="mt-3 text-[11px] leading-relaxed text-gray-500">{planInfo.description}</p>
-                )}
+            {planInfo?.description && (
+              <p className="text-xs text-slate-600 leading-relaxed">{planInfo.description}</p>
+            )}
+
+            {features.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-slate-900">Included Features:</p>
+                <ul className="space-y-2">
+                  {features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2">
+                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[6px] bg-[#436CF4]/10 text-[#436CF4]">
+                        <Check className="h-2.5 w-2.5 stroke-[3]" />
+                      </span>
+                      <span className="text-xs text-slate-600 leading-snug">{feature}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
+            )}
 
-              {features.length > 0 && (
-                <div className="border-t border-gray-100 px-5 py-4">
-                  <p className="text-xs font-medium text-gray-600 mb-2">Features included in your plan:</p>
-                  <ul className="space-y-2">
-                    {features.map((feature) => (
-                      <li key={feature} className="flex items-start gap-2">
-                        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-amber/15">
-                          <Check className="h-2.5 w-2.5 stroke-[3] text-brand-amber-dark" />
-                        </span>
-                        <span className="text-[11px] leading-snug text-gray-600">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <div className="space-y-2 border-t border-gray-100 px-5 py-4 text-xs">
-                <div className="flex items-center justify-between text-gray-500">
-                  <span>Subtotal</span>
-                  <span className="text-gray-900">{formatMoney(price)}</span>
-                </div>
-                <div className="flex items-center justify-between text-gray-500">
-                  <span>Promo code</span>
-                  <span className="text-gray-900">- {formatMoney(0)}</span>
-                </div>
-                <div className="flex items-center justify-between text-gray-500">
-                  <span>Setup fee</span>
-                  <span className="text-gray-900">{formatMoney(0)}</span>
-                </div>
-                <div className="flex items-center justify-between text-gray-500">
-                  <span>Estimated tax</span>
-                  <span className="text-gray-900">{formatMoney(0)}</span>
-                </div>
+            <div className="space-y-2 pt-3 border-t border-slate-100 text-xs">
+              <div className="flex items-center justify-between text-slate-600">
+                <span>Subtotal</span>
+                <span className="font-semibold text-slate-900">{formatMoney(price)}</span>
               </div>
-
-              <div className="flex items-center justify-between border-t border-gray-100 px-5 py-4">
-                <span className="text-sm font-bold text-gray-900">Total</span>
-                <span className="text-sm font-bold text-brand-amber-dark">{formatMoney(price)}</span>
+              <div className="flex items-center justify-between text-slate-600">
+                <span>Tax / GST</span>
+                <span className="font-semibold text-slate-900">{formatMoney(0)}</span>
               </div>
-
-              {siteConfig.trialEnabled && (
-                <div className="border-t border-gray-100 px-5 py-4">
-                  <p className="text-[11px] leading-relaxed text-gray-500">
-                    Includes a {siteConfig.trialDays ?? 14}-day free trial — you won&apos;t be charged until it ends.
-                  </p>
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 px-5 py-4">
-                <span className="flex items-center gap-1 text-[11px] text-gray-500">
-                  <ShieldCheck className="h-3.5 w-3.5 text-brand-emerald" /> 256-bit SSL
-                </span>
-                <span className="flex items-center gap-1 text-[11px] text-gray-500">
-                  <Zap className="h-3.5 w-3.5 text-brand-emerald" /> Instant access
-                </span>
-                <span className="text-[11px] text-gray-400">Cancel anytime</span>
+              <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-sm font-bold text-slate-900">
+                <span>Total Due</span>
+                <span className="text-[#436CF4]">{formatMoney(price)}</span>
               </div>
-            </aside>
-          </div>
+            </div>
+
+            {siteConfig.trialEnabled && (
+              <div className="p-3 rounded-[6px] bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                Includes a {siteConfig.trialDays ?? 14}-day free trial period. You will only be billed after your trial expires.
+              </div>
+            )}
+          </aside>
         </div>
-      </section>
+      </div>
+
+      {/* Bottom Footer */}
+      <div className="relative z-10 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/60">
+        <span>&copy; {new Date().getFullYear()} {siteName}. All rights reserved.</span>
+        <span className="inline-flex items-center gap-1.5 text-white/80">
+          <Lock className="h-3.5 w-3.5 text-emerald-400" />
+          256-bit Encrypted Session
+        </span>
+      </div>
     </div>
   );
 }
 
 export default function PaymentPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-3">
-          <svg className="h-10 w-10 animate-spin text-brand-orange" viewBox="0 0 50 50">
-            <circle className="opacity-20" cx="25" cy="25" r="20" fill="none" stroke="currentColor" strokeWidth="4" />
-            <circle className="opacity-90" cx="25" cy="25" r="20" fill="none" stroke="currentColor" strokeWidth="4" strokeDasharray="80" strokeDashoffset="60" strokeLinecap="round" />
-          </svg>
-          <p className="text-sm text-gray-500">Loading payment...</p>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-surface-deep flex items-center justify-center text-white">
+          <Loader2 className="h-8 w-8 animate-spin text-[#436CF4]" />
         </div>
-      </div>
-    }>
+      }
+    >
       <PaymentContent />
     </Suspense>
   );

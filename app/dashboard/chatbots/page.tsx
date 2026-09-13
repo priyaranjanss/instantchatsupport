@@ -294,7 +294,7 @@ export default function ChatbotsPage() {
           </DialogContent>
           <div className="space-y-4">
             {/* Filter & Toolbar Card */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-sm border border-border bg-card shadow-2xs">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-card shadow-2xs">
               <div className="flex items-center gap-2">
                 <Badge
                   variant="outline"
@@ -366,15 +366,47 @@ export default function ChatbotsPage() {
             {loading ? (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {[...Array(4)].map((_, i) => (
-                  <div key={i} className="h-44 animate-pulse rounded-sm border border-border bg-card p-5" />
+                  <div key={i} className="h-44 animate-pulse rounded-xl border border-border bg-card p-5" />
                 ))}
+              </div>
+            ) : filteredChatbots.length === 0 ? (
+              <div className="flex flex-col items-center justify-center p-12 border border-border rounded-xl bg-card text-center min-h-[320px]">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 border border-primary/20 text-primary mb-3">
+                  <Bot className="h-7 w-7" />
+                </div>
+                <h3 className="text-base font-bold text-foreground">
+                  {chatbots.length === 0 ? "No Chatbots Created Yet" : "No Chatbots Found"}
+                </h3>
+                <p className="text-xs text-muted-foreground max-w-md mt-1 mb-5 leading-relaxed">
+                  {chatbots.length === 0
+                    ? "Create your first AI chatbot to start training knowledge, handling customer inquiries, and routing live support tickets automatically."
+                    : "No chatbots match your current search term or status filter settings."}
+                </p>
+                {chatbots.length === 0 ? (
+                  <DialogTrigger asChild>
+                    <Button className="bg-primary hover:bg-primary/90 text-xs font-bold px-4 h-9 shadow-sm">
+                      <Plus className="mr-1.5 h-4 w-4" /> Create Your First Chatbot
+                    </Button>
+                  </DialogTrigger>
+                ) : (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setStatusFilter("all");
+                    }}
+                    className="text-xs font-bold h-9"
+                  >
+                    Reset Filters
+                  </Button>
+                )}
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredChatbots.map((chatbot) => (
                   <div
                     key={chatbot.id}
-                    className="group relative overflow-hidden rounded-sm border border-border bg-card p-5 transition-all duration-300 hover:shadow-md hover:border-primary/40 flex flex-col justify-between"
+                    className="group relative overflow-hidden rounded-xl border border-border bg-card p-5 transition-all duration-300 hover:shadow-md hover:border-primary/40 flex flex-col justify-between"
                   >
                     <div>
                       {/* Bot Icon & Header */}

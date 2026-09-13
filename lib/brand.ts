@@ -9,6 +9,6 @@ export function getDefaultSiteName(): string {
 
 /** Use env-based default only when DB value is empty */
 export function resolveSiteName(stored: string | null | undefined): string {
-  if (!stored) return getDefaultSiteName();
+  if (!stored || stored === "LaconAI") return getDefaultSiteName();
   return stored;
 }

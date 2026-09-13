@@ -72,11 +72,36 @@ export function getChatConfig(): AiServiceConfig {
  */
 export function getEmbeddingConfig(): AiServiceConfig {
   const chat = getChatConfig();
-  const provider = parseEmbeddingProvider(readEnv("EMBEDDING_PROVIDER") || chat.provider);
+  let provider = parseEmbeddingProvider(readEnv("EMBEDDING_PROVIDER") || chat.provider);
+  let apiKey = readEnv("EMBEDDING_API_KEY") || chat.apiKey;
+  let model = readEnv("EMBEDDING_MODEL") || DEFAULT_EMBEDDING_MODEL[provider];
+
+  // Groq does not support text embeddings on api.groq.com.
+  // Fall back to Gemini, OpenAI, or OpenRouter if keys are present.
+  if (provider === "groq") {
+    const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+    const openaiKey = process.env.OPENAI_API_KEY;
+    const openrouterKey = process.env.OPENROUTER_API_KEY;
+
+    if (geminiKey) {
+      provider = "gemini";
+      apiKey = geminiKey.trim();
+      model = DEFAULT_EMBEDDING_MODEL.gemini;
+    } else if (openaiKey) {
+      provider = "openai";
+      apiKey = openaiKey.trim();
+      model = DEFAULT_EMBEDDING_MODEL.openai;
+    } else if (openrouterKey) {
+      provider = "openrouter";
+      apiKey = openrouterKey.trim();
+      model = DEFAULT_EMBEDDING_MODEL.openrouter;
+    }
+  }
+
   return {
     provider,
-    apiKey: readEnv("EMBEDDING_API_KEY") || chat.apiKey,
-    model: readEnv("EMBEDDING_MODEL") || DEFAULT_EMBEDDING_MODEL[provider],
+    apiKey,
+    model,
   };
 }
 

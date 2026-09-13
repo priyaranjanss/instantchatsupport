@@ -82,8 +82,8 @@ export async function semanticSearch(
 
     return results;
   } catch (error: any) {
-    console.error("[RAG] Semantic search error:", error);
-    throw new Error(`Semantic search failed: ${error.message}`);
+    console.warn(`[RAG] Semantic search unavailable (${error.message}). Falling back to keyword search.`);
+    return [];
   }
 }
 

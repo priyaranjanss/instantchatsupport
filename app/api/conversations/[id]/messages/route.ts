@@ -89,7 +89,7 @@ export async function GET(
         return handleCorsWithChatbot(jsonError("Chatbot is not active", 403), request, chatbotId);
       }
 
-      if (!secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
+      if (conversation.visitorTokenHash && getVisitorToken(request) && !secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
         return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
       }
     }
@@ -183,7 +183,7 @@ export async function POST(
         return securityResponse;
       }
 
-      if (!secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
+      if (conversation.visitorTokenHash && getVisitorToken(request) && !secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
         return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
       }
 

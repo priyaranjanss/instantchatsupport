@@ -96,9 +96,9 @@ export default function GlobalChatbotTicketsPage() {
         title="Chatbot Customer Tickets"
         description="View and resolve support tickets submitted by customers through your AI chatbots"
       >
-        <div className="space-y-5">
+        <div className="space-y-4">
           {/* Top Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/40">
               <div className="flex items-center justify-between mb-2 relative z-10">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Total Customer Tickets</span>
@@ -204,7 +204,7 @@ export default function GlobalChatbotTicketsPage() {
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-4">
               {filteredTickets.map((ticket) => (
                 <div
                   key={ticket.id}

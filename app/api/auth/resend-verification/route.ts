@@ -4,47 +4,43 @@ import { sendVerificationEmail } from "@/lib/email";
 import { apiErrorResponse } from "@/lib/api-errors";
 import { jsonError } from "@/lib/api-route";
 import { findUserByEmail } from "@/lib/user-lookup";
+import { normalizeEmail } from "@/lib/roles";
 import crypto from "crypto";
 
 export async function POST(request: NextRequest) {
   try {
-    const { email } = await request.json();
-
-    if (!email) {
+    const { email } = await request.json().catch(() => ({}));
+    const normalizedEmail = normalizeEmail(email || "");
+    if (!normalizedEmail) {
       return jsonError("Email is required", 400);
     }
 
-    const user = await findUserByEmail(email);
+    const user = await findUserByEmail(normalizedEmail);
 
     if (!user) {
-      // Don't reveal if user exists or not for security
-      return NextResponse.json({
-        success: true,
-        message: "If an account exists with this email, a verification email has been sent.",
-      });
+      return jsonError("No account found with this email address.", 404);
     }
 
     if (user.emailVerified) {
-      return jsonError("Email is already verified", 400);
+      return jsonError("This email address is already verified. Please sign in.", 400);
     }
 
-    // Rate limiting: emailVerificationExpires is set to 24 hours after an email is
-    // sent, so a remaining lifetime above 23h55m means the last send was <5 min ago.
+    // Rate limiting: 60 seconds between resend requests
     const now = new Date();
-    const fiveMinutesInMs = 5 * 60 * 1000;
+    const cooldownWindowInMs = 60 * 1000;
     const twentyFourHoursInMs = 24 * 60 * 60 * 1000;
 
     if (user.emailVerificationExpires) {
       const timeUntilExpiry = user.emailVerificationExpires.getTime() - now.getTime();
       const timeSinceEmailSent = twentyFourHoursInMs - timeUntilExpiry;
 
-      if (timeSinceEmailSent < fiveMinutesInMs) {
-        const waitMs = fiveMinutesInMs - timeSinceEmailSent;
-        const timeRemaining = Math.ceil(waitMs / 1000 / 60);
+      if (timeSinceEmailSent < cooldownWindowInMs) {
+        const waitMs = cooldownWindowInMs - timeSinceEmailSent;
+        const secondsRemaining = Math.ceil(waitMs / 1000);
         return NextResponse.json(
           {
-            error: `Please wait ${timeRemaining} minute${timeRemaining > 1 ? 's' : ''} before requesting another verification email.`,
-            retryAfter: Math.ceil(waitMs / 1000) // seconds
+            error: `Please wait ${secondsRemaining} second${secondsRemaining > 1 ? 's' : ''} before requesting another verification email.`,
+            retryAfter: secondsRemaining,
           },
           { status: 429 }
         );
@@ -68,9 +64,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         success: true,
         emailSent: emailResult.sent,
+        verificationUrl: emailResult.verificationUrl,
         message: emailResult.sent
           ? "Verification email has been sent. Please check your inbox."
-          : "Email could not be sent. Check SMTP configuration and try again.",
+          : "Email could not be sent via SMTP. Use the direct verification button below.",
       });
     } catch (emailError) {
       return apiErrorResponse(emailError, "Failed to send verification email");

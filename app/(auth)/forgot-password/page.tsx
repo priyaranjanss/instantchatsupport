@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { MessageSquare, ArrowRight, Mail, CheckCircle2 } from "lucide-react";
+import { MessageSquare, ArrowRight, Mail, CheckCircle2, KeyRound, Lock } from "lucide-react";
 import { FormError } from "@/components/ui/alert";
 import { requestJson } from "@/lib/api-errors";
 import { siteConfig } from "@/lib/site-settings";
@@ -47,7 +47,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-deep flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+    <div className="min-h-screen bg-surface-deep flex flex-col justify-between p-4 sm:p-6 md:p-10 relative overflow-hidden text-white">
       {/* Subtle Wave SVG background graphics matching landing page */}
       <div className="absolute inset-0 pointer-events-none opacity-10" aria-hidden>
         <svg className="w-full h-full" viewBox="0 0 800 800" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -56,13 +56,28 @@ export default function ForgotPasswordPage() {
         </svg>
       </div>
 
-      <div className="w-full max-w-md relative z-10 space-y-6">
-        <Link href="/" className="flex items-center justify-center gap-2 group mb-2">
-          <span className="text-2xl font-bold tracking-tight text-white">
-            {siteSettings.siteName} - Instant Chat Support
-          </span>
-        </Link>
+      {/* Radial Corner Glow */}
+      <div className="absolute -top-24 -left-24 w-96 h-96 bg-[#436CF4]/15 rounded-full blur-3xl pointer-events-none" aria-hidden />
 
+      {/* Top Header Bar: Site Name Centered */}
+      <div className="relative z-10 flex items-center justify-center pt-2 sm:pt-4">
+        <Link href="/" className="text-lg sm:text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity text-center">
+          {siteSettings.siteName} - Instant Chat Support
+        </Link>
+      </div>
+
+      {/* Center Container */}
+      <div className="w-full max-w-md mx-auto my-auto relative z-10 space-y-6 py-6 sm:py-8">
+        
+        {/* Red Pill Badge */}
+        <div className="text-center space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[6px] bg-rose-500/10 border border-rose-400/20 text-rose-400 w-fit mx-auto">
+            <KeyRound className="h-3.5 w-3.5" />
+            <span className="text-[11px] font-semibold uppercase tracking-wider">PASSWORD RECOVERY</span>
+          </div>
+        </div>
+
+        {/* Main Card */}
         <div className="rounded-[6px] border border-slate-200/90 bg-white p-7 sm:p-9 shadow-2xl space-y-6 text-slate-900">
           <div className="text-center space-y-2">
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-[6px] bg-[#436CF4]/10 text-[#436CF4]">
@@ -143,6 +158,15 @@ export default function ForgotPasswordPage() {
             </form>
           )}
         </div>
+      </div>
+
+      {/* Bottom Footer */}
+      <div className="relative z-10 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/60">
+        <span>&copy; {new Date().getFullYear()} {siteSettings.siteName}. All rights reserved.</span>
+        <span className="inline-flex items-center gap-1.5 text-white/80">
+          <Lock className="h-3.5 w-3.5 text-emerald-400" />
+          256-bit Encrypted Session
+        </span>
       </div>
     </div>
   );

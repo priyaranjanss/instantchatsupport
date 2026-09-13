@@ -91,7 +91,7 @@ export function ConsoleHeader({
   trailing?: ReactNode;
 }) {
   return (
-    <header className="relative flex h-14 shrink-0 items-center justify-between gap-3 border-b-2 border-black/20 bg-card px-4 sm:px-6">
+    <header className="relative flex h-14 shrink-0 items-center justify-between gap-3 border-b-2 border-black/20 bg-card px-4">
       <div className="flex min-w-0 items-center gap-3">
         <Button
           variant="ghost"

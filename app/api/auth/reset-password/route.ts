@@ -5,6 +5,33 @@ import { apiErrorResponse } from "@/lib/api-errors";
 import { jsonError } from "@/lib/api-route";
 import { findUserByPasswordResetToken } from "@/lib/user-lookup";
 
+export async function GET(request: NextRequest) {
+  try {
+    const token = request.nextUrl.searchParams.get("token");
+
+    if (!token) {
+      return jsonError("Reset token is required", 400);
+    }
+
+    const user = await findUserByPasswordResetToken(token);
+
+    if (!user) {
+      return jsonError("This password reset link is invalid or has already been used.", 400);
+    }
+
+    if (user.passwordResetExpires && user.passwordResetExpires < new Date()) {
+      return jsonError("This password reset link has expired. Please request a new link.", 400);
+    }
+
+    return NextResponse.json({
+      valid: true,
+      email: user.email,
+    });
+  } catch (error) {
+    return apiErrorResponse(error, "Failed to validate reset token");
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const { token, password } = await request.json();
@@ -20,11 +47,11 @@ export async function POST(request: NextRequest) {
     const user = await findUserByPasswordResetToken(token);
 
     if (!user) {
-      return jsonError("Invalid or expired reset token", 400);
+      return jsonError("This password reset link is invalid or has already been used.", 400);
     }
 
     if (user.passwordResetExpires && user.passwordResetExpires < new Date()) {
-      return jsonError("Reset token has expired. Please request a new one.", 400);
+      return jsonError("This password reset link has expired. Please request a new link.", 400);
     }
 
     const hashedPassword = await hashPassword(password);

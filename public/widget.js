@@ -260,10 +260,10 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   #ics-widget {
-    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    color: #1f2937;
+    color: #0F172A;
     z-index: 999999;
     position: fixed;
     inset: 0;
@@ -282,7 +282,7 @@
     width: 56px;
     height: 56px;
     border: none;
-    border-radius: 6px;
+    border-radius: 16px;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -290,35 +290,33 @@
     z-index: 999999;
     background: #173D4D;
     color: #ffffff;
-    opacity: 1;
-    transform: translateY(0);
     box-shadow:
-      0 1px 1px rgba(15, 23, 42, 0.06),
-      0 8px 24px rgba(15, 23, 42, 0.18);
-    transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+      0 8px 24px -4px rgba(23, 61, 77, 0.35),
+      0 4px 12px -2px rgba(0, 0, 0, 0.1);
+    transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
   }
   #ics-button.hidden {
     opacity: 0;
-    transform: translateY(6px) scale(0.96);
+    transform: translateY(6px) scale(0.94);
     pointer-events: none;
   }
   #ics-button:hover:not(.hidden) {
-    background: #122F3C;
-    transform: translateY(-1px);
+    background: #0F2B37;
+    transform: translateY(-2px) scale(1.03);
     box-shadow:
-      0 2px 4px rgba(15, 23, 42, 0.08),
-      0 12px 28px rgba(15, 23, 42, 0.22);
+      0 12px 28px -4px rgba(23, 61, 77, 0.45),
+      0 6px 16px -2px rgba(0, 0, 0, 0.12);
   }
   #ics-button:focus-visible {
     outline: 2px solid #173D4D;
     outline-offset: 3px;
   }
   #ics-button svg {
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.75;
+    stroke-width: 1.85;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
@@ -334,12 +332,11 @@
     max-width: calc(100vw - 24px);
     max-height: calc(100vh - 24px);
     background: #ffffff;
-    border-radius: 6px;
-    border: 1px solid #E5E7EB;
+    border-radius: 16px;
+    border: 1px solid rgba(226, 232, 240, 0.9);
     box-shadow:
-      0 1px 1px rgba(15, 23, 42, 0.04),
-      0 12px 32px rgba(15, 23, 42, 0.10),
-      0 32px 64px rgba(15, 23, 42, 0.08);
+      0 20px 48px -12px rgba(15, 23, 42, 0.22),
+      0 4px 16px -4px rgba(15, 23, 42, 0.08);
     display: none;
     flex-direction: column;
     overflow: hidden;
@@ -347,11 +344,11 @@
   }
   #ics-chat-window.open {
     display: flex;
-    animation: icsPanelIn 0.18s ease-out;
+    animation: icsPanelIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes icsPanelIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
   }
 
   /* —— Header —— */
@@ -361,52 +358,53 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 14px 12px 14px 16px;
+    padding: 14px 16px;
     min-height: 64px;
-    background: #173D4D;
+    background: linear-gradient(135deg, #173D4D 0%, #0F2B37 100%);
     color: #ffffff;
-    border-bottom: 1px solid rgba(255,255,255,0.06);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
   }
   #ics-header-content {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     flex: 1;
     min-width: 0;
   }
   #ics-back-btn {
     display: none;
     flex-shrink: 0;
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
     padding: 0;
     border: none;
-    border-radius: 6px;
+    border-radius: 8px;
     background: transparent;
     color: #ffffff;
     cursor: pointer;
     align-items: center;
     justify-content: center;
-    transition: background 0.12s ease;
+    transition: background 0.15s ease;
   }
-  #ics-back-btn:hover { background: rgba(255,255,255,0.12); }
+  #ics-back-btn:hover { background: rgba(255,255,255,0.15); }
   #ics-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 6px;
-    background: rgba(255,255,255,0.12);
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.2);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
   }
-  #ics-avatar svg { width: 18px; height: 18px; stroke: #ffffff; stroke-width: 1.75; }
+  #ics-avatar svg { width: 19px; height: 19px; stroke: #ffffff; stroke-width: 1.85; }
   #ics-header-text { flex: 1; min-width: 0; }
   #ics-header-text h3 {
     margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
     line-height: 1.25;
     color: #ffffff;
     white-space: nowrap;
@@ -417,8 +415,8 @@
   #ics-status {
     margin: 3px 0 0 0;
     font-size: 12px;
-    font-weight: 400;
-    color: rgba(255,255,255,0.72);
+    font-weight: 500;
+    color: rgba(255,255,255,0.85);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -428,10 +426,11 @@
   }
   #ics-status::before {
     content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 6px;
-    background: #ffffff;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10B981;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
     flex-shrink: 0;
   }
   #ics-header-actions {
@@ -864,62 +863,74 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 24px 20px;
+    padding: 24px 22px;
     background: #ffffff;
   }
-  .ics-form-intro { margin-bottom: 20px; }
+  .ics-form-intro { margin-bottom: 22px; }
   .ics-form-intro h4 {
     margin: 0 0 6px 0;
-    font-size: 16px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    color: #111827;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: #0F172A;
   }
   .ics-form-intro p {
     margin: 0;
     font-size: 13px;
-    color: #6B7280;
-    line-height: 1.45;
+    color: #64748B;
+    line-height: 1.5;
   }
   #ics-form label {
     display: block;
     font-size: 12px;
-    font-weight: 500;
-    color: #374151;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: #334155;
     margin-bottom: 6px;
   }
-  #ics-form .ics-field { margin-bottom: 14px; }
+  #ics-form .ics-field { margin-bottom: 16px; }
   #ics-form input {
     width: 100%;
-    height: 40px;
-    padding: 0 12px;
-    border: 1px solid #E5E7EB;
-    border-radius: 6px;
+    height: 42px;
+    padding: 0 14px;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 10px;
     font-size: 14px;
     outline: none;
-    background: #ffffff;
-    color: #111827;
-    transition: border-color 0.12s ease;
+    background: #F8FAFC;
+    color: #0F172A;
+    transition: all 0.15s ease;
   }
-  #ics-form input:focus { border-color: #173D4D; }
+  #ics-form input::placeholder { color: #94A3B8; }
+  #ics-form input:focus {
+    background: #ffffff;
+    border-color: #173D4D;
+    box-shadow: 0 0 0 3.5px rgba(23, 61, 77, 0.12);
+  }
   #ics-form-submit {
     width: 100%;
-    height: 40px;
-    margin-top: 4px;
+    height: 44px;
+    margin-top: 8px;
     background: #173D4D;
     color: #ffffff;
     border: none;
-    border-radius: 6px;
+    border-radius: 10px;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: 0.01em;
     cursor: pointer;
-    transition: background 0.12s ease;
+    box-shadow: 0 4px 14px -2px rgba(23, 61, 77, 0.3);
+    transition: all 0.15s ease;
   }
-  #ics-form-submit:hover { background: #122F3C; }
+  #ics-form-submit:hover {
+    background: #0F2B37;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px -2px rgba(23, 61, 77, 0.4);
+  }
   .ics-form-privacy {
-    margin-top: 14px;
-    font-size: 11px;
-    color: #9CA3AF;
+    margin-top: 16px;
+    font-size: 12px;
+    color: #94A3B8;
     text-align: center;
     line-height: 1.4;
   }
@@ -1748,14 +1759,14 @@
     }
 
     const brandColor = '#173D4D';
-    const headerColor = '#173D4D';
-    const radiusWindow = 6;
-    const radiusBtn = 6;
-    const textColor = appearance.textColor || appearance.messageBotText || '#1f2937';
+    const headerColor = 'linear-gradient(135deg, #173D4D 0%, #0F2B37 100%)';
+    const radiusWindow = 16;
+    const radiusBtn = 16;
+    const textColor = appearance.textColor || appearance.messageBotText || '#0F172A';
 
     const css = `
       #ics-widget, #ics-chat-window {
-        font-family: ${appearance.fontFamily || '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif'} !important;
+        font-family: ${appearance.fontFamily || '"Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'} !important;
       }
       #ics-chat-window, #ics-chat-window.open {
         background: ${appearance.backgroundColor || '#ffffff'} !important;
@@ -1771,47 +1782,52 @@
         background: ${headerColor} !important;
         color: ${appearance.headerTextColor || '#ffffff'} !important;
       }
-      #ics-avatar, #ics-close, #ics-minimize, #ics-menu-btn, #ics-back-btn,
+      #ics-avatar, #ics-close, #ics-minimize, #ics-menu-btn, #ics-back-btn {
+        border-radius: 10px !important;
+      }
       #ics-menu-dropdown, .ics-menu-item {
-        border-radius: 6px !important;
+        border-radius: 8px !important;
       }
       .ics-message-content,
       .ics-message.user .ics-message-content,
       .ics-message.bot .ics-message-content,
       .ics-message.agent .ics-message-content {
-        background: transparent !important;
         color: ${textColor} !important;
-        border: none !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
       }
       .ics-message.bot .ics-message-avatar,
       .ics-message.agent .ics-message-avatar,
       .ics-typing .ics-message-avatar {
         background: #173D4D !important;
         color: #ffffff !important;
-        border-radius: 6px !important;
+        border-radius: 9px !important;
       }
       .ics-message.user .ics-message-avatar {
         background: rgba(23, 61, 77, 0.12) !important;
         color: #173D4D !important;
-        border-radius: 6px !important;
+        border-radius: 9px !important;
       }
-      #ics-input-container, #ics-input, #ics-send-btn,
-      #ics-form input, #ics-form-submit, #ics-emoji-picker {
-        border-radius: 6px !important;
+      #ics-input-container, #ics-send-btn, #ics-emoji-picker {
+        border-radius: 12px !important;
+      }
+      #ics-form input {
+        border-radius: 10px !important;
+        border: 1.5px solid #E2E8F0 !important;
       }
       #ics-form input:focus {
         border-color: #173D4D !important;
+        box-shadow: 0 0 0 3.5px rgba(23, 61, 77, 0.12) !important;
+      }
+      #ics-form-submit {
+        border-radius: 10px !important;
       }
       #ics-input-container {
         background: ${appearance.inputBg || '#ffffff'} !important;
-        border: 1px solid ${appearance.inputBorder || '#E5E7EB'} !important;
+        border: 1.5px solid ${appearance.inputBorder || '#E2E8F0'} !important;
       }
       #ics-input {
         background: transparent !important;
-        font-size: ${appearance.fontSize || 14}px !important;
-        color: ${appearance.inputText || appearance.textColor || '#1f2937'} !important;
+        font-size: ${appearance.fontSize || 13.5}px !important;
+        color: ${appearance.inputText || appearance.textColor || '#0F172A'} !important;
       }
       #ics-send-btn, #ics-form-submit {
         background: ${appearance.buttonStyle === 'outline' ? 'transparent' : brandColor} !important;
@@ -1819,7 +1835,7 @@
         border: ${appearance.buttonStyle === 'outline' ? '1.5px solid ' + brandColor : 'none'} !important;
       }
       #ics-send-btn:hover:not(:disabled), #ics-form-submit:hover {
-        background: #122F3C !important;
+        background: #0F2B37 !important;
         filter: none;
       }
     `;
@@ -2063,6 +2079,10 @@
     userInfo = { name: name, email: email, subject: subject };
     localStorage.setItem('ics_user_info_' + chatbotId, JSON.stringify(userInfo));
 
+    if (subject) {
+      pendingMessage = subject;
+    }
+
     conversationId = null;
     localStorage.removeItem('ics_conversation_' + chatbotId);
 
@@ -2082,113 +2102,6 @@
 
     // Initialize conversation with user info
     initializeConversation();
-
-    // Send the pending message if available
-    if (pendingMessage) {
-      // Initialize conversation logic will run, and we should trigger send
-      // Note: initializeConversation calls startConversation which calls API
-      // We need to wait for conversationId to be handled or just rely on sendMessage logic if it handles queueing
-      // But sendMessage implementation relies on global conversationId.
-      // initializeConversation sets conversationId.
-
-      // Let's modify logic to ensure we send after init
-      // For now, let's keep it simple: calling sendMessageToBackend manually might fail if conversationId not ready
-      // But initializeConversation is async (not defined as async but makes network calls).
-      // Actually initializeConversation is defined later. Let's look at `initializeConversation`
-      // It's not in the view we saw? We saw `resetUserInfo`, `handleFormSubmit`.
-
-      // We will call sendMessageToBackend(pendingMessage) inside the success callback of initialization if possible
-      // Or simply:
-
-      // We'll let the standard flow proceed. `initializeConversation` usually welcomes user.
-      // We want to send the USER'S message.
-
-      // We'll call a process to send pending message
-      setTimeout(() => {
-        if (pendingMessage) {
-          // conversationId should be set by initializeConversation's logic (if it was synchronous localgen)
-          // If getting ID from server, we might need to wait.
-          // Ideally we'd hook into the promise chain, but `initializeConversation` in this file
-          // (based on previous greps, we didn't see it fully).
-
-          // Let's assume we can try sending.
-          // However, the best place is to use the `pendingMessage` in the startup logic.
-          // But for this patch, let's just try:
-          const input = getElement('ics-input');
-          if (input) input.disabled = false;
-
-          // We already added the message to UI visually in sendMessage interception
-          // So we just need backend send.
-
-          // Reuse send logic but bypass user check (since we just set it)
-          if (conversationId) {
-            // If ID is available immediately (e.g. reused or local ID)
-            sendMessageToBackend(pendingMessage);
-            // If file was pending
-            if (pendingFile) uploadFile(pendingFile, pendingMessage);
-
-            pendingMessage = null;
-            pendingFile = null;
-          } else {
-            // Check again in 500ms
-            setTimeout(() => {
-              if (conversationId) {
-                sendMessageToBackend(pendingMessage);
-                if (pendingFile) uploadFile(pendingFile, pendingMessage);
-                pendingMessage = null;
-                pendingFile = null;
-              }
-            }, 1000);
-          }
-        }
-      }, 500); // Small delay to allow init
-    }
-
-    // Show a personalized welcome message and send subject as first message
-    setTimeout(function () {
-      if (chatbotConfig && chatbotConfig.welcomeMessage) {
-        const personalizedMessage = 'Hello ' + name + '! ' + chatbotConfig.welcomeMessage;
-        addMessage(personalizedMessage, 'bot');
-
-        // Show quick reply buttons after welcome message if ecommerce is enabled
-        if (ecommerceQuickRepliesEnabled) {
-          setTimeout(function () {
-            addQuickReplies();
-          }, 300);
-        }
-      } else {
-        // Even if no welcome message, show quick replies if enabled
-        if (ecommerceQuickRepliesEnabled) {
-          setTimeout(function () {
-            addQuickReplies();
-          }, 300);
-        }
-      }
-
-      // If user provided a subject, send it as their first message
-      if (subject) {
-        addMessage(subject, 'user');
-
-        // Save message first, then trigger AI response
-        saveMessage(subject, 'USER').then(function (savedMessage) {
-          // Update message ID
-          if (savedMessage && savedMessage.id) {
-            const messagesContainer = getElement('ics-messages');
-            if (messagesContainer) {
-              const userMessages = messagesContainer.querySelectorAll('.ics-message.user');
-              const lastUserMessage = userMessages[userMessages.length - 1];
-              if (lastUserMessage && !lastUserMessage.getAttribute('data-message-id')) {
-                lastUserMessage.setAttribute('data-message-id', savedMessage.id);
-              }
-            }
-          }
-          // Trigger AI response after message is saved
-          sendMessageToBackend(subject);
-        }).catch(function (error) {
-          console.error('ICS Widget: Failed to save subject message:', error);
-        });
-      }
-    }, 500);
   }
 
   // Initialize conversation
@@ -2382,11 +2295,12 @@
         .then(function (response) {
           if (!response.ok) {
             console.log('ICS Widget: Poll response not OK:', response.status);
-            return;
+            return null;
           }
           return response.json();
         })
         .then(function (data) {
+          if (!data) return;
           // Handle new response format with conversation status
           var messages = data.messages || data; // Support both old and new format
           var conversationData = data.conversation;
@@ -2627,10 +2541,14 @@
           // Add AI response to chat
           addMessage(data.response, 'bot');
 
-          // Save bot message to backend
-          saveMessage(data.response, 'BOT').catch(function (error) {
-            console.error('ICS Widget: Failed to save bot message:', error);
-          });
+          // Tag DOM element with server-saved message ID if present
+          if (data.messageId) {
+            const messagesContainer = getElement('ics-messages');
+            if (messagesContainer) {
+              const lastBotMsg = messagesContainer.querySelector('.ics-message.bot:not([data-message-id])');
+              if (lastBotMsg) lastBotMsg.setAttribute('data-message-id', data.messageId);
+            }
+          }
         }
       })
       .catch(function (error) {
@@ -2679,41 +2597,40 @@
         console.log('ICS Widget: AI response received:', data);
 
         if (data.response) {
-          // Save bot message
-          saveMessage(data.response, 'BOT').then(function (savedMessage) {
-            console.log('ICS Widget: Bot message saved with ID:', savedMessage?.id);
+          addMessage(data.response, 'bot');
 
-            // Check if human agent was requested
-            if (data.humanAgentRequested) {
-              console.log('ICS Widget: Human agent requested');
-
-              const convIndex = conversations.findIndex(c => c.id === conversationId);
-              if (convIndex !== -1) {
-                conversations[convIndex].status = 'IN_PROGRESS';
+          const botMsgId = data.messageId || data.id;
+          if (botMsgId) {
+            const messagesContainer = getElement('ics-messages');
+            if (messagesContainer) {
+              const botMessages = messagesContainer.querySelectorAll('.ics-message.bot:not([data-message-id])');
+              if (botMessages.length > 0) {
+                const lastBotMsg = botMessages[botMessages.length - 1];
+                lastBotMsg.setAttribute('data-message-id', botMsgId);
               }
-
-              setTimeout(function () {
-                addMessage('✅ A human agent has been notified and will assist you shortly. Please wait...', 'bot');
-              }, 1000);
             }
+          }
 
-            // Check if AI detected conversation ending
-            if (data.conversationEnded) {
-              console.log('ICS Widget: AI detected conversation end');
-
-              const convIndex = conversations.findIndex(c => c.id === conversationId);
-              if (convIndex !== -1) {
-                conversations[convIndex].status = 'RESOLVED';
-              }
-
-              setTimeout(function () {
-                updateInputState();
-                stopMessagePolling();
-              }, 500);
+          if (data.humanAgentRequested) {
+            const convIndex = conversations.findIndex(c => c.id === conversationId);
+            if (convIndex !== -1) {
+              conversations[convIndex].status = 'IN_PROGRESS';
             }
-          }).catch(function (error) {
-            console.error('ICS Widget: Failed to save bot message:', error);
-          });
+            setTimeout(function () {
+              addMessage('✅ A human agent has been notified and will assist you shortly. Please wait...', 'bot');
+            }, 1000);
+          }
+
+          if (data.conversationEnded) {
+            const convIndex = conversations.findIndex(c => c.id === conversationId);
+            if (convIndex !== -1) {
+              conversations[convIndex].status = 'RESOLVED';
+            }
+            setTimeout(function () {
+              updateInputState();
+              stopMessagePolling();
+            }, 500);
+          }
         } else {
           addMessage('Sorry, response could not be generated.', 'bot');
         }
@@ -2933,61 +2850,51 @@
           addMessage('Sorry, response could not be generated. Please try again.', 'bot');
         }
 
-        // Save bot message to backend (use original response for saving)
-        const messageToSave = data.response || messageText;
-        if (messageToSave) {
-          saveMessage(messageToSave, 'BOT').then(function (savedMessage) {
-            console.log('ICS Widget: Bot message saved with ID:', savedMessage?.id);
-
-            // Try to find the last bot message and update its ID to prevent duplication by polling
-            if (savedMessage?.id) {
-              const messagesContainer = getElement('ics-messages');
-              if (messagesContainer) {
-                const botMessages = messagesContainer.querySelectorAll('.ics-message.bot:not([data-message-id])');
-                if (botMessages.length > 0) {
-                  // Update the last one without an ID
-                  const lastBotMsg = botMessages[botMessages.length - 1];
-                  lastBotMsg.setAttribute('data-message-id', savedMessage.id);
-                  console.log('ICS Widget: Updated DOM message with ID:', savedMessage.id);
-                }
-              }
+        // Backend already saved bot message; tag DOM element with server message ID
+        const botMsgId = data.messageId || data.id;
+        if (botMsgId) {
+          const messagesContainer = getElement('ics-messages');
+          if (messagesContainer) {
+            const botMessages = messagesContainer.querySelectorAll('.ics-message.bot:not([data-message-id])');
+            if (botMessages.length > 0) {
+              const lastBotMsg = botMessages[botMessages.length - 1];
+              lastBotMsg.setAttribute('data-message-id', botMsgId);
+              console.log('ICS Widget: Updated DOM message with ID from server:', botMsgId);
             }
+          }
+        }
 
-            // Check if human agent was requested
-            if (data.humanAgentRequested) {
-              console.log('ICS Widget: Human agent requested');
+        // Check if human agent was requested
+        if (data.humanAgentRequested) {
+          console.log('ICS Widget: Human agent requested');
 
-              // Update local conversation status
-              const convIndex = conversations.findIndex(c => c.id === conversationId);
-              if (convIndex !== -1) {
-                conversations[convIndex].status = 'IN_PROGRESS';
-              }
+          // Update local conversation status
+          const convIndex = conversations.findIndex(c => c.id === conversationId);
+          if (convIndex !== -1) {
+            conversations[convIndex].status = 'IN_PROGRESS';
+          }
 
-              // Show info message to user
-              setTimeout(function () {
-                addMessage('✅ A human agent has been notified and will assist you shortly. Please wait...', 'bot');
-              }, 1000);
-            }
+          // Show info message to user
+          setTimeout(function () {
+            addMessage('✅ A human agent has been notified and will assist you shortly. Please wait...', 'bot');
+          }, 1000);
+        }
 
-            // Check if AI detected conversation ending
-            if (data.conversationEnded) {
-              console.log('ICS Widget: AI detected conversation end');
+        // Check if AI detected conversation ending
+        if (data.conversationEnded) {
+          console.log('ICS Widget: AI detected conversation end');
 
-              // Update local conversation status
-              const convIndex = conversations.findIndex(c => c.id === conversationId);
-              if (convIndex !== -1) {
-                conversations[convIndex].status = 'RESOLVED';
-              }
+          // Update local conversation status
+          const convIndex = conversations.findIndex(c => c.id === conversationId);
+          if (convIndex !== -1) {
+            conversations[convIndex].status = 'RESOLVED';
+          }
 
-              // Update UI: disable input and show rating
-              setTimeout(function () {
-                updateInputState();
-                stopMessagePolling();
-              }, 500); // Small delay to ensure bot message is displayed first
-            }
-          }).catch(function (error) {
-            console.error('ICS Widget: Failed to save bot message:', error);
-          });
+          // Update UI: disable input and show rating
+          setTimeout(function () {
+            updateInputState();
+            stopMessagePolling();
+          }, 500); // Small delay to ensure bot message is displayed first
         }
       })
       .catch(function (error) {
@@ -2997,17 +2904,12 @@
       });
   }
 
-  // Send message (from user input)
-  function sendMessage() {
+  // Send message (from user input or programmatically)
+  function sendMessage(textParam) {
     const input = getElement('ics-input');
     const sendBtn = getElement('ics-send-btn');
 
-    if (!input || !sendBtn) {
-      console.error('ICS Widget: Input or send button not found');
-      return;
-    }
-
-    const message = input.value.trim();
+    const message = (typeof textParam === 'string' && textParam.trim()) ? textParam.trim() : (input ? input.value.trim() : '');
 
     // Check if we have either message or file
     if (!message && !selectedFile) {
@@ -3032,8 +2934,8 @@
     console.log('ICS Widget: Sending message:', message, 'File:', selectedFile);
 
     // Disable input
-    input.disabled = true;
-    sendBtn.disabled = true;
+    if (input) input.disabled = true;
+    if (sendBtn) sendBtn.disabled = true;
 
     // If there's a file, upload it first
     if (selectedFile) {
@@ -3041,8 +2943,10 @@
     } else {
       // Add user message to UI immediately (will get ID after save)
       addMessage(message, 'user');
-      input.value = '';
-      input.style.height = 'auto';
+      if (input && !textParam) {
+        input.value = '';
+        input.style.height = 'auto';
+      }
 
       // Send to backend and update message ID when saved
       saveMessage(message, 'USER').then(function (savedMessage) {
@@ -5493,23 +5397,27 @@
         // Show chat view
         showChatView();
 
-        // Show welcome message
+        // Always show welcome greeting from bot at the top of chat
         if (chatbotConfig && chatbotConfig.welcomeMessage) {
-          addMessage(chatbotConfig.welcomeMessage, 'bot');
+          const userName = (userInfo && userInfo.name) ? userInfo.name : '';
+          const personalizedWelcome = userName
+            ? 'Hello ' + userName + '! ' + chatbotConfig.welcomeMessage
+            : chatbotConfig.welcomeMessage;
+          addMessage(personalizedWelcome, 'bot');
+        }
 
-          // Show quick reply buttons after welcome message if ecommerce is enabled
-          if (ecommerceQuickRepliesEnabled) {
-            setTimeout(function () {
-              addQuickReplies();
-            }, 300);
-          }
-        } else {
-          // Even if no welcome message, show quick replies if enabled
-          if (ecommerceQuickRepliesEnabled) {
-            setTimeout(function () {
-              addQuickReplies();
-            }, 300);
-          }
+        const initialQuery = pendingMessage || (userInfo && userInfo.subject ? userInfo.subject : null);
+
+        if (initialQuery) {
+          pendingMessage = null;
+          if (userInfo) userInfo.subject = '';
+          setTimeout(function () {
+            sendMessage(initialQuery);
+          }, 200);
+        } else if (ecommerceQuickRepliesEnabled) {
+          setTimeout(function () {
+            addQuickReplies();
+          }, 300);
         }
 
         // Check if conversation is already closed

@@ -36,23 +36,59 @@ function WidgetPreviewContent() {
     setCurrentView('user-form');
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const nameInput = document.getElementById('ics-form-name') as HTMLInputElement;
     const emailInput = document.getElementById('ics-form-email') as HTMLInputElement;
+    const subjectInput = document.getElementById('ics-form-subject') as HTMLInputElement;
     if (!nameInput?.value.trim() || !emailInput?.value.trim()) return;
 
-    setUserInfo({
-      name: nameInput.value.trim(),
-      email: emailInput.value.trim(),
-    });
-    setMessages([
-      {
-        type: 'bot',
-        content: (appearance?.welcomeMessage as string) || 'Hello! How can I help you today?',
-      },
-    ]);
+    const name = nameInput.value.trim();
+    const email = emailInput.value.trim();
+    const subject = subjectInput ? subjectInput.value.trim() : '';
+
+    setUserInfo({ name, email });
     setCurrentView('chat');
+
+    const welcomeMsg = (appearance?.welcomeMessage as string) || 'Hello! How can I help you today?';
+    const personalizedWelcome = name ? `Hello ${name}! ${welcomeMsg}` : welcomeMsg;
+
+    if (subject) {
+      setMessages([
+        { type: 'bot', content: personalizedWelcome },
+        { type: 'user', content: subject }
+      ]);
+      setIsSending(true);
+      try {
+        const res = await fetch(`/api/ai/chat${chatbotId ? `?chatbotId=${encodeURIComponent(chatbotId)}` : ''}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chatbotId,
+            message: subject,
+            preview: true,
+            history: [],
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        const reply =
+          (typeof data.cleanText === 'string' && data.cleanText.trim()) ||
+          (typeof data.response === 'string' && data.response.trim()) ||
+          'Sorry, I could not generate a preview reply just now. Please try again.';
+        setMessages((prev) => [...prev, { type: 'bot', content: reply }]);
+      } catch {
+        setMessages((prev) => [
+          ...prev,
+          { type: 'bot', content: 'Sorry, I could not generate a preview reply just now. Please try again.' },
+        ]);
+      } finally {
+        setIsSending(false);
+      }
+    } else {
+      setMessages([
+        { type: 'bot', content: personalizedWelcome }
+      ]);
+    }
   };
 
   const handleSendMessage = async () => {
@@ -152,7 +188,7 @@ function WidgetPreviewContent() {
     }
 
     const brandColor = CHAT_ACCENT_COLOR;
-    const radiusBtn = 6;
+    const radiusBtn = 16;
 
     const css = `
       html, body {
@@ -164,8 +200,9 @@ function WidgetPreviewContent() {
       }
       * { box-sizing: border-box; }
       #ics-widget {
-        font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+        font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
         z-index: 999999;
         position: absolute;
         top: 0; left: 0; right: 0; bottom: 0;
@@ -181,11 +218,11 @@ function WidgetPreviewContent() {
         border-radius: ${radiusBtn}px;
         border: none;
         cursor: pointer;
-        box-shadow: 0 1px 1px rgba(15,23,42,0.06), 0 8px 24px rgba(15,23,42,0.18);
+        box-shadow: 0 8px 24px -4px rgba(23, 61, 77, 0.35), 0 4px 12px -2px rgba(0, 0, 0, 0.1);
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+        transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
         z-index: 999999;
         color: #ffffff;
         ${appearance.buttonStyle === 'outline'
@@ -194,15 +231,15 @@ function WidgetPreviewContent() {
         ${Object.entries(positionStyles.button).map(([key, value]) => `${key}: ${value};`).join(' ')}
       }
       #ics-button:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 2px 4px rgba(15,23,42,0.08), 0 12px 28px rgba(15,23,42,0.22);
+        transform: translateY(-2px) scale(1.03);
+        box-shadow: 0 12px 28px -4px rgba(23, 61, 77, 0.45), 0 6px 16px -2px rgba(0, 0, 0, 0.12);
       }
       #ics-button svg {
-        width: 22px;
-        height: 22px;
+        width: 24px;
+        height: 24px;
         fill: none;
         stroke: currentColor;
-        stroke-width: 1.75;
+        stroke-width: 1.85;
         stroke-linecap: round;
         stroke-linejoin: round;
       }
@@ -220,104 +257,109 @@ function WidgetPreviewContent() {
         overflow: hidden;
         z-index: 999998;
       }
-      #ics-chat-window.open { display: flex; animation: icsPanelIn 0.18s ease-out; }
+      #ics-chat-window.open { display: flex; animation: icsPanelIn 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
       @keyframes icsPanelIn {
-        from { opacity: 0; transform: translateY(0); }
-        to { opacity: 1; transform: translateY(0); }
+        from { opacity: 0; transform: translateY(12px) scale(0.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
       }
       #ics-header {
-        padding: 12px 16px;
-        min-height: 56px;
+        padding: 14px 16px;
+        min-height: 64px;
         color: ${appearance.headerTextColor || '#ffffff'};
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        background: ${brandColor};
+        background: linear-gradient(135deg, ${brandColor} 0%, #0F2B37 100%);
         flex-shrink: 0;
         box-sizing: border-box;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
       }
       #ics-header-content {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
         flex: 1;
         min-width: 0;
       }
       #ics-header-text { flex: 1; min-width: 0; }
       #ics-header-text h3 {
         margin: 0;
-        font-size: 14px;
-        font-weight: 600;
-        letter-spacing: -0.02em;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.015em;
         line-height: 1.25;
       }
       #ics-header-text p {
         margin: 3px 0 0 0;
         font-size: 12px;
-        opacity: 0.72;
+        font-weight: 500;
+        opacity: 0.85;
         display: flex;
         align-items: center;
         gap: 6px;
       }
       #ics-header-text p::before {
         content: "";
-        width: 6px;
-        height: 6px;
-        border-radius: 6px;
-        background: #ffffff;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #10B981;
+        box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
       }
       #ics-avatar {
-        width: 36px;
-        height: 36px;
-        border-radius: 6px;
-        background: rgba(255,255,255,0.12);
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: rgba(255,255,255,0.15);
+        border: 1px solid rgba(255,255,255,0.2);
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
       }
-      #ics-avatar svg { width: 18px; height: 18px; stroke: white; stroke-width: 1.75; }
-      #ics-header-actions { display: flex; align-items: center; gap: 2px; }
+      #ics-avatar svg { width: 19px; height: 19px; stroke: white; stroke-width: 1.85; }
+      #ics-header-actions { display: flex; align-items: center; gap: 4px; }
       #ics-close {
         background: transparent;
         border: none;
         color: white;
         cursor: pointer;
-        width: 28px;
-        height: 28px;
-        border-radius: 6px;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
         display: flex;
         align-items: center;
         justify-content: center;
+        font-size: 18px;
+        transition: background 0.15s ease;
       }
-      #ics-close:hover { background: rgba(255,255,255,0.12); }
+      #ics-close:hover { background: rgba(255,255,255,0.15); }
       #ics-messages {
         flex: 1;
         overflow-y: auto;
-        padding: 8px 0 12px;
-        background: #ffffff;
+        padding: 12px 0 16px;
+        background: #F8FAFC;
       }
       .ics-message {
         display: flex;
         align-items: flex-start;
-        gap: 8px;
-        padding: 8px 16px 4px;
+        gap: 10px;
+        padding: 8px 16px;
       }
-      .ics-message:hover { background: #F8FAFC; }
       .ics-message.user,
       .ics-message.bot { justify-content: flex-start; }
       .ics-message-compact { padding-top: 2px; padding-bottom: 2px; }
       .ics-message-compact .ics-message-avatar { visibility: hidden; }
       .ics-message-compact .ics-message-meta { display: none; }
       .ics-message-avatar {
-        width: 36px;
-        height: 36px;
-        border-radius: 6px;
-        background: #173D4D;
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: ${brandColor};
         color: #ffffff;
         font-size: 12px;
-        font-weight: 600;
+        font-weight: 700;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -325,40 +367,46 @@ function WidgetPreviewContent() {
       }
       .ics-message.user .ics-message-avatar {
         background: rgba(23, 61, 77, 0.12);
-        color: #173D4D;
+        color: ${brandColor};
       }
       .ics-message-body { min-width: 0; flex: 1; }
       .ics-message-meta {
         display: flex;
         align-items: baseline;
         gap: 8px;
-        margin-bottom: 2px;
+        margin-bottom: 3px;
       }
       .ics-message-author {
         font-size: 13px;
-        font-weight: 600;
-        color: ${appearance.textColor || '#1f2937'};
+        font-weight: 700;
+        color: #0F172A;
       }
       .ics-message-time {
         font-size: 11px;
-        color: #64748b;
+        color: #94A3B8;
       }
       .ics-message-content {
         max-width: 100%;
-        padding: 0;
-        font-size: ${appearance.fontSize || 13}px;
-        line-height: 1.55;
+        padding: 10px 14px;
+        font-size: ${appearance.fontSize || 13.5}px;
+        line-height: 1.6;
         letter-spacing: -0.01em;
         word-wrap: break-word;
-        background: transparent;
-        color: ${appearance.textColor || appearance.messageBotText || '#1f2937'};
+        border-radius: 12px;
+        color: #1E293B;
+        background: #ffffff;
+        border: 1px solid #E2E8F0;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      }
+      .ics-message.user .ics-message-content {
+        background: ${brandColor};
+        color: #ffffff;
         border: none;
-        border-radius: 0;
       }
       #ics-input-area {
-        padding: 12px;
+        padding: 12px 14px;
         background: ${appearance.inputBg || '#ffffff'};
-        border-top: 1px solid ${appearance.inputBorder || '#E5E7EB'};
+        border-top: 1px solid ${appearance.inputBorder || '#E2E8F0'};
         display: flex;
         gap: 8px;
         align-items: flex-end;
@@ -367,20 +415,24 @@ function WidgetPreviewContent() {
       #ics-input-wrapper { flex: 1; position: relative; }
       #ics-input {
         width: 100%;
-        padding: 10px 96px 10px 12px;
-        border: 1px solid ${appearance.inputBorder || '#E5E7EB'};
-        border-radius: 6px;
-        font-size: ${appearance.fontSize || 14}px;
+        padding: 10px 96px 10px 14px;
+        border: 1.5px solid ${appearance.inputBorder || '#E2E8F0'};
+        border-radius: 12px;
+        font-size: ${appearance.fontSize || 13.5}px;
         outline: none;
-        background: white;
+        background: #ffffff;
         resize: none;
         max-height: 96px;
-        min-height: 40px;
+        min-height: 42px;
         line-height: 1.45;
-        color: ${appearance.inputText || appearance.textColor || '#111827'};
+        color: ${appearance.inputText || appearance.textColor || '#0F172A'};
         font-family: inherit;
+        transition: all 0.15s ease;
       }
-      #ics-input:focus { border-color: #111827; }
+      #ics-input:focus {
+        border-color: ${brandColor};
+        box-shadow: 0 0 0 3px rgba(23, 61, 77, 0.12);
+      }
       #ics-input-buttons {
         position: absolute;
         right: 6px;
@@ -388,7 +440,7 @@ function WidgetPreviewContent() {
         transform: translateY(-50%);
         display: flex;
         align-items: center;
-        gap: 0;
+        gap: 2px;
       }
       #ics-emoji-btn, #ics-file-btn, #ics-mic-btn {
         width: 28px;
@@ -398,22 +450,23 @@ function WidgetPreviewContent() {
         border: none;
         cursor: pointer;
         border-radius: 6px;
-        color: #6B7280;
+        color: #64748B;
         display: flex;
         align-items: center;
         justify-content: center;
+        transition: all 0.15s ease;
       }
       #ics-emoji-btn:hover, #ics-file-btn:hover, #ics-mic-btn:hover {
-        background: #F3F4F6;
-        color: #111827;
+        background: #F1F5F9;
+        color: #0F172A;
       }
       #ics-mic-btn.recording { background: #FEF2F2; color: #DC2626; }
       #ics-send-btn {
-        width: 40px;
-        height: 40px;
+        width: 42px;
+        height: 42px;
         padding: 0;
         border: none;
-        border-radius: 6px;
+        border-radius: 12px;
         color: #ffffff;
         cursor: pointer;
         background: ${brandColor};
@@ -421,31 +474,46 @@ function WidgetPreviewContent() {
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
+        box-shadow: 0 2px 8px rgba(23, 61, 77, 0.25);
+        transition: all 0.15s ease;
+      }
+      #ics-send-btn:hover:not(:disabled) {
+        background: #0F2B37;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(23, 61, 77, 0.35);
       }
       #ics-conversations-list {
         flex: 1;
         overflow-y: auto;
-        background: #FAFAFA;
-        padding: 16px;
+        background: #F8FAFC;
+        padding: 18px;
       }
       #ics-user-form {
-        padding: 24px 20px;
-        background: white;
+        padding: 24px 22px;
+        background: #ffffff;
         height: 100%;
         overflow-y: auto;
       }
       #ics-user-form input {
         width: 100%;
-        height: 40px;
-        padding: 0 12px;
-        border: 1px solid #E5E7EB;
-        border-radius: 6px;
+        height: 42px;
+        padding: 0 14px;
+        border: 1.5px solid #E2E8F0;
+        border-radius: 10px;
         font-size: 14px;
         outline: none;
         box-sizing: border-box;
         font-family: inherit;
+        background: #F8FAFC;
+        color: #0F172A;
+        transition: all 0.15s ease;
       }
-      #ics-user-form input:focus { border-color: ${CHAT_ACCENT_COLOR}; }
+      #ics-user-form input::placeholder { color: #94A3B8; }
+      #ics-user-form input:focus {
+        background: #ffffff;
+        border-color: ${brandColor};
+        box-shadow: 0 0 0 3.5px rgba(23, 61, 77, 0.12);
+      }
     `;
 
     styleElement.textContent = css;

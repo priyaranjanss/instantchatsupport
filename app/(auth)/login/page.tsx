@@ -14,6 +14,7 @@ import {
   Sparkles,
   Shield,
   Zap,
+  Mail,
 } from "lucide-react";
 import { siteConfig } from "@/lib/site-settings";
 import { getPostLoginPath } from "@/lib/roles";
@@ -29,6 +30,8 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [requiresVerification, setRequiresVerification] = useState(false);
+
   useEffect(() => {
     if (searchParams.get("error") === "suspended") {
       setError("Your account has been suspended. Contact platform support for help.");
@@ -40,12 +43,14 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setRequiresVerification(false);
     setLoading(true);
 
     try {
       const { data, error: apiError } = await requestJson<{
         token?: string;
         user?: { role: string };
+        requiresVerification?: boolean;
       }>(
         "/api/auth/login",
         {
@@ -58,6 +63,9 @@ export default function LoginPage() {
 
       if (apiError) {
         setError(apiError);
+        if (data?.requiresVerification || apiError.toLowerCase().includes("verify")) {
+          setRequiresVerification(true);
+        }
         return;
       }
 
@@ -173,6 +181,30 @@ export default function LoginPage() {
             </div>
 
             {error && <FormError>{error}</FormError>}
+
+            {requiresVerification && (
+              <div className="rounded-[6px] border border-blue-200 bg-blue-50/80 p-3.5 space-y-2 text-slate-800 text-xs">
+                <p className="font-semibold text-slate-900">
+                  Haven&apos;t verified your email yet?
+                </p>
+                <p className="text-slate-600 leading-normal">
+                  Request a new verification link to activate your account.
+                </p>
+                <Link
+                  href={email ? `/verify-email?email=${encodeURIComponent(email)}` : "/verify-email"}
+                  className="block pt-1"
+                >
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full h-9 text-xs font-semibold rounded-[6px] border-blue-300 text-[#436CF4] hover:bg-blue-100/70 hover:text-[#2D4FD6]"
+                  >
+                    <Mail className="h-3.5 w-3.5 mr-1.5" />
+                    Request Verification Link
+                  </Button>
+                </Link>
+              </div>
+            )}
 
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-4">

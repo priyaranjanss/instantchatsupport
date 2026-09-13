@@ -117,6 +117,11 @@ export function getEmbeddingVersion(): string {
 
 async function embedOnce(text: string): Promise<number[]> {
   const { provider, apiKey, model } = getEmbeddingConfig();
+  if (provider === "groq") {
+    throw new Error(
+      "Groq does not support text embeddings on api.groq.com. Please configure GEMINI_API_KEY, OPENAI_API_KEY, or OPENROUTER_API_KEY for embeddings."
+    );
+  }
   console.log(`[Embedding] Using ${provider} (${model})`);
 
   if (provider === "gemini") {
@@ -139,6 +144,20 @@ export async function createEmbedding(text: string, maxRetries: number = 3): Pro
       return await embedOnce(trimToTokenLimit(text, 8000));
     } catch (error: any) {
       lastError = error;
+
+      const isNonRetryable =
+        error.status === 404 ||
+        error.code === 404 ||
+        error.message?.includes("404") ||
+        error.message?.includes("does not exist") ||
+        error.message?.includes("not support") ||
+        error.message?.includes("Groq does not support");
+
+      if (isNonRetryable) {
+        console.warn(`[Embedding] Unsupported or missing embedding model: ${error.message}`);
+        throw new Error(`Failed to create embedding: ${error.message}`);
+      }
+
       console.error(`[Embedding] Attempt ${attempt}/${maxRetries} failed:`, error.message);
 
       const isRateLimitError =

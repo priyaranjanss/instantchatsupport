@@ -12,6 +12,7 @@ const SKIP_PREFIXES = [
   "/forgot-password",
   "/reset-password",
   "/verify-email",
+  "/verification",
   "/plans",
 ];
 

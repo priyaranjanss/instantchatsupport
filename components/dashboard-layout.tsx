@@ -361,7 +361,7 @@ export default function DashboardLayout({
       </aside>
 
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-slate-50">
-        <header className="relative flex h-16 shrink-0 items-center justify-between gap-3 border-b-2 border-black/20 bg-white px-4 sm:px-6 rounded-none">
+        <header className="relative flex h-16 shrink-0 items-center justify-between gap-3 border-b-2 border-black/20 bg-white px-4 rounded-none">
           <div className="flex min-w-0 items-center gap-3">
             {pathname.split("/").filter(Boolean).length >= 3 ? (
               <Button
@@ -430,7 +430,7 @@ export default function DashboardLayout({
             */}
             <div
               className={[
-                "mx-auto flex w-full flex-1 flex-col space-y-4 p-4 sm:p-6",
+                "mx-auto flex w-full flex-1 flex-col space-y-4 p-4",
                 isHomePage ? "max-w-[1400px]" : "max-w-none",
                 isWorkspacePage ? "min-h-0 overflow-hidden" : "",
               ]

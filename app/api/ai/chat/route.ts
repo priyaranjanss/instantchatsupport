@@ -908,6 +908,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    if (!sentimentAnalysis && !knowledgeContext) {
+      knowledgeContext = `\n\n=== KNOWLEDGE BASE STATUS ===\nNote: No custom knowledge base documents have been uploaded to this chatbot yet.\nStrict Rules for responding when Knowledge Base is empty:\n1. If the customer asks about business services, company products, pricing, or company background: State clearly and politely that detailed company knowledge base information has not been uploaded yet, and offer to help answer any specific questions or connect them with a support team representative.\n2. NEVER output placeholder text or brackets such as "[brief generic description]" or "[insert services]".\n3. Keep your response concise, professional, and natural.`;
+    }
+
     // Conversation ending detection instruction
     const conversationEndingInstruction = !sentimentAnalysis
       ? `\n\nIMPORTANT INSTRUCTION FOR CONVERSATION MANAGEMENT:
@@ -1687,6 +1691,28 @@ Return ONLY the JSON object, nothing else.`;
     const finalResponseText = cleanResponse || "Sorry, I cannot respond.";
     const finalCleanText = (parsedOrders.cleanText && parsedOrders.cleanText.trim()) || finalResponseText;
 
+    // Save bot message to DB so widget doesn't need to POST sender="BOT" (which returns 403)
+    let savedBotMessageId: string | null = null;
+    if (conversationId && !sentimentAnalysis) {
+      try {
+        const botMsg = await prisma.message.create({
+          data: {
+            conversationId,
+            content: finalCleanText || finalResponseText,
+            sender: "BOT",
+          },
+        });
+        savedBotMessageId = botMsg.id;
+        await prisma.conversation.update({
+          where: { id: conversationId },
+          data: { updatedAt: new Date() },
+        });
+        console.log(`[Backend Response] Saved bot message to DB with ID: ${savedBotMessageId}`);
+      } catch (saveErr: any) {
+        console.error('[Backend Response] Failed to save bot message to DB:', saveErr);
+      }
+    }
+
     console.log('[Backend Response] ========== RESPONSE DEBUG ==========');
     console.log('[Backend Response] finalResponseText length:', finalResponseText.length);
     console.log('[Backend Response] finalCleanText length:', finalCleanText.length);
@@ -1704,7 +1730,8 @@ Return ONLY the JSON object, nothing else.`;
       leadCaptured,
       products: parsedProducts.products || [],
       orders: parsedOrders.orders || [],
-      cleanText: finalCleanText // Text without product/order blocks
+      cleanText: finalCleanText, // Text without product/order blocks
+      messageId: savedBotMessageId,
     });
     return handleCorsWithChatbot(response, request, chatbotId);
   } catch (error: any) {
