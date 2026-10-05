@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
-import { semanticSearch, hybridSearch } from "@/lib/rag";
+import { semanticSearch, retrieveKnowledge } from "@/lib/rag";
 import { jsonError } from "@/lib/api-route";
 
 /**
@@ -45,11 +45,13 @@ export async function POST(
 
     try {
       if (searchType === "semantic") {
-        // Pure semantic search (RAG)
         results = await semanticSearch(id, query, topK, minSimilarity);
       } else if (searchType === "hybrid") {
-        // Hybrid search (semantic + keyword)
-        results = await hybridSearch(id, query, topK);
+        results = await retrieveKnowledge(id, query, {
+          topK,
+          minScore: 0.28,
+          expandNeighbors: true,
+        });
       } else {
         // Keyword-only search (fallback)
         const keywordResults = await prisma.knowledgeBase.findMany({

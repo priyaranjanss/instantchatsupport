@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { createEmbedding, getEmbeddingProvider, getEmbeddingVersion } from "@/lib/embeddings";
+import { buildEmbeddingText } from "@/lib/knowledge-text";
 import { jsonError, routeError } from "@/lib/api-route";
 
 function hasEmbedding(embedding: number[] | null | undefined): boolean {
@@ -85,7 +86,14 @@ export async function POST(
       try {
         console.log(`[Knowledge Base Reindex] Processing: ${entry.title} (${entry.id})`);
 
-        const textForEmbedding = `${entry.title}\n\n${entry.content}`;
+        const meta = (entry.metadata as any) || {};
+        const textForEmbedding = buildEmbeddingText({
+          title: entry.title,
+          content: entry.content,
+          category: entry.category,
+          heading: meta.heading || null,
+          sourceType: meta.sourceType || null,
+        });
         const embedding = await createEmbedding(textForEmbedding);
 
         await prisma.knowledgeBase.update({

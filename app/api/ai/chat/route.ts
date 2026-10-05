@@ -4,17 +4,16 @@ import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChat
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { checkAiResponseLimit } from "@/lib/subscription";
 import { getChatbotProducts, searchOrdersByEmail, getOrderByNumber, formatOrderForAI } from "@/lib/store-catalog";
-import { getChatClient, getChatConfig, getChatModel, getEmbeddingConfig } from "@/lib/ai-config";
+import { getChatClient, getChatConfig, getChatModel } from "@/lib/ai-config";
 // Optional store connectors can be enabled per chatbot by admins.
 // Knowledge base remains the default answer source.
 const STORE_INTEGRATIONS_ENABLED = false;
-// @ts-ignore - pdf-parse doesn't have type definitions
-import pdfParse from "pdf-parse";
 import { readFile } from "fs/promises";
 import { resolveSafePdfPath, MAX_PDF_BYTES } from "@/lib/safe-pdf";
 import { getVisitorToken, secretsMatch } from "@/lib/access-secret";
 import { analyzeConversationForLead } from "@/lib/lead-analysis";
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
+import { parsePdfBuffer } from "@/lib/parse-pdf";
 
 const chatClient = getChatClient();
 
@@ -541,18 +540,17 @@ async function extractTextFromPDF(pdfUrl: string): Promise<{ text: string; pageC
     }
 
     console.log('Parsing PDF, buffer size:', pdfBuffer.length);
-    // @ts-ignore - pdf-parse doesn't have type definitions
-    const data = await pdfParse(pdfBuffer);
-
-    if (!data.text || data.text.trim().length === 0) {
+    const parsed = await parsePdfBuffer(pdfBuffer);
+    const extracted = parsed.text.trim();
+    if (!extracted) {
       throw new Error('Text could not be extracted from PDF file. The file may be image-based or protected.');
     }
 
-    const pageCount = data.numpages || 1;
-    console.log('PDF text extracted successfully, length:', data.text.length, 'pages:', pageCount);
+    const pageCount = parsed.pageCount || 1;
+    console.log('PDF text extracted successfully, length:', extracted.length, 'pages:', pageCount);
 
     return {
-      text: data.text,
+      text: extracted,
       pageCount: pageCount,
       fileSize: pdfBuffer.length
     };
@@ -784,127 +782,53 @@ export async function POST(request: NextRequest) {
         console.log("Warning: Skipping initial bot message for Gemini compatibility");
       }
 
-      // RAG: Semantic search for relevant knowledge base entries
+      // RAG: retrieve only relevant knowledge passages for this question
       try {
-        const { semanticSearch, buildKnowledgeContext } = await import('@/lib/rag');
-        const embedding = getEmbeddingConfig();
+        const { retrieveKnowledge, buildKnowledgeContext } = await import("@/lib/rag");
 
-        console.log(`[RAG] Using ${embedding.provider}/${embedding.model} embeddings for semantic search`);
+        const ragResults = await retrieveKnowledge(chatbotId, message, {
+          topK: 8,
+          minScore: 0.32,
+          expandNeighbors: true,
+          history: validHistory,
+        });
 
-        const ragResults = await semanticSearch(
-          chatbotId,
-          message,
-          10, // Top 10 results (Increased for broad context)
-          0.5, // Minimum 50% similarity
-        );
+        if (ragResults.length > 0) {
+          console.log(`[RAG] Found ${ragResults.length} relevant knowledge passages`);
+          knowledgeContext = buildKnowledgeContext(ragResults, 14000);
 
-        if (ragResults && ragResults.length > 0) {
-          console.log(`[RAG] Found ${ragResults.length} relevant knowledge entries`);
-
-          // RAG Limit increased to 20000 for better context (support broad questions)
-          knowledgeContext = buildKnowledgeContext(ragResults, 20000);
-
-          // Customize instruction based on responseStyle
-          const style = (chatbot as any).responseStyle || 'balanced';
-          let styleInstruction = '';
-
-          if (style === 'strict') {
-            styleInstruction = '\n\nRESPONSE STYLE: STRICT.\nYou must ONLY use the provided knowledge base information. If the answer is not in the knowledge base, politely state that you do not have that information. Do NOT use general knowledge or make up facts.';
-          } else if (style === 'creative') {
-            styleInstruction = '\n\nRESPONSE STYLE: CREATIVE.\nUse the knowledge base as a foundation, but feel free to specific details are missing, use your general knowledge to be helpful and conversational. Engage with the user naturally.';
+          const style = (chatbot as any).responseStyle || "balanced";
+          if (style === "strict") {
+            knowledgeContext += "\n\nRESPONSE STYLE: STRICT.\nUse ONLY the retrieved passages. If they do not contain the answer, politely say you do not have that information. Do not use general knowledge or invent facts.";
+          } else if (style === "creative") {
+            knowledgeContext += "\n\nRESPONSE STYLE: CREATIVE.\nUse the retrieved passages as the source of company facts. You may be conversational, but never contradict or invent company details that are not in the passages.";
           } else {
-            // Balanced (Default)
-            styleInstruction = '\n\nRESPONSE STYLE: BALANCED (Professional & Helpful).\nPrioritize knowledge base facts, but maintain a polite, helpful customer service tone. Answer from the knowledge base first; only mention optional store features if they appear in the provided context.';
+            knowledgeContext += "\n\nRESPONSE STYLE: BALANCED (Professional & Helpful).\nPrioritize facts from the retrieved passages. Stay polite and concise. Do not mention store or catalog features unless they appear in the passages.";
           }
 
-          knowledgeContext += styleInstruction;
-
-          // Track knowledge usage (non-blocking)
           if (!sentimentAnalysis && conversationId) {
-            fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/chatbots/${chatbotId}/knowledge/analytics`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+            fetch(`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/api/chatbots/${chatbotId}/knowledge/analytics`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                entryIds: ragResults.map(r => r.id),
+                entryIds: ragResults.map((r) => r.id),
                 query: message,
-                similarityScores: ragResults.map(r => r.similarity),
+                similarityScores: ragResults.map((r) => r.similarity),
               }),
-            }).catch(err => console.error('[RAG] Failed to track usage:', err));
+            }).catch((err) => console.error("[RAG] Failed to track usage:", err));
           }
         } else {
-          console.log('[RAG] No relevant knowledge found, trying fallback keyword search');
-
-          // Fallback: Simple keyword matching if no vector results
-          const knowledgeBase = await prisma.knowledgeBase.findMany({
-            where: {
-              chatbotId,
-              isActive: true,
-            },
-            take: 10,
+          const kbCount = await prisma.knowledgeBase.count({
+            where: { chatbotId, isActive: true },
           });
 
-          if (knowledgeBase.length > 0) {
-            const messageLower = message.toLowerCase();
-            const relevantEntries = knowledgeBase.filter(entry => {
-              const titleLower = entry.title.toLowerCase();
-              const contentLower = entry.content.toLowerCase();
-              return titleLower.includes(messageLower) ||
-                contentLower.includes(messageLower) ||
-                messageLower.split(' ').some((word: string) =>
-                  word.length > 3 && (titleLower.includes(word) || contentLower.includes(word))
-                );
-            });
-
-            const entriesToShow = relevantEntries.length > 0
-              ? relevantEntries.slice(0, 10)
-              : knowledgeBase.slice(0, 5);
-
-            if (entriesToShow.length > 0) {
-              knowledgeContext = '\n\n=== COMPANY KNOWLEDGE BASE ===\nUse the information below as your primary source of truth. act like a helpful HUMAN assistant.\n\nGUIDELINES:\n1. If the user asks about our business/products: STRICTLY use the information below.\n2. If the user asks a general question: Answer naturally.\n3. **IMPORTANT**: If the user asks a BROAD question (e.g., "tell me about AI", "what features do you have?"): \n   - First, **LIST THE MAIN TOPICS** as bullet points.\n   - Then, provide a **COMPREHENSIVE and DETAILED** summary of each topic.\n   - Summarize ALL relevant points from the information below.\n4. Do not invent store/catalog features unless they appear in the context below.\n5. If the knowledge base doesn\'t have the specific answer: politely say you don\'t have that specific detail.\n\nINFORMATION:\n';
-
-              entriesToShow.forEach((entry, index) => {
-                const content = entry.content.length > 8000
-                  ? entry.content.substring(0, 8000) + '...'
-                  : entry.content;
-                knowledgeContext += `${index + 1}. ${entry.title}\n${content}\n\n`;
-              });
-
-              knowledgeContext += '=== Remember to prioritize the information above for company-specific questions. ===\n';
-            }
+          if (kbCount > 0) {
+            console.log("[RAG] Knowledge exists but nothing relevant matched this question");
+            knowledgeContext = "\n\n=== RETRIEVED COMPANY KNOWLEDGE ===\nNo passages matched this question.\nIf the customer asks about this company's products, policies, pricing, hours, or other specifics, politely say you do not have that information. Do not invent facts. For greetings or general conversation, respond naturally.\n";
           }
         }
       } catch (ragError: any) {
-        console.error('[RAG] Error during semantic search:', ragError);
-        console.log('[RAG] Falling back to basic keyword search');
-
-        // Final fallback: Basic search without RAG
-        const knowledgeBase = await prisma.knowledgeBase.findMany({
-          where: {
-            chatbotId,
-            isActive: true,
-          },
-          take: 5,
-        });
-
-        if (knowledgeBase.length > 0) {
-          const style = (chatbot as any).responseStyle || 'balanced';
-
-          let introText = '\n\n=== COMPANY KNOWLEDGE BASE ===\n';
-
-          if (style === 'strict') {
-            introText += 'STRICTLY use the information below. Do NOT use outside knowledge.\n\n';
-          } else if (style === 'creative') {
-            introText += 'Use the information below as a guide, but feel free to be creative and helpful with your own knowledge.\n\n';
-          } else {
-            introText += 'Use the information below as your primary source. You may use general knowledge to be helpful.\n\n';
-          }
-
-          knowledgeContext = introText;
-
-          knowledgeBase.forEach((entry, index) => {
-            knowledgeContext += `${index + 1}. ${entry.title}\n${entry.content.substring(0, 8000)}...\n\n`;
-          });
-        }
+        console.error("[RAG] Error during retrieval:", ragError);
       }
     }
 

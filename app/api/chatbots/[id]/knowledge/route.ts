@@ -3,12 +3,17 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import {
   createEmbedding,
-  chunkText,
-  chunkTextByTokens,
   getTokenCount,
   getEmbeddingProvider,
   getEmbeddingVersion,
 } from "@/lib/embeddings";
+import {
+  chunkKnowledgeDocument,
+  buildEmbeddingText,
+  cleanExtractedText,
+  RAG_CHUNK_TOKENS,
+  RAG_CHUNK_OVERLAP,
+} from "@/lib/knowledge-text";
 import { jsonError, routeError } from "@/lib/api-route";
 
 const findOwnedChatbot = (id: string, userId: string) =>
@@ -67,64 +72,72 @@ export async function POST(
     const embeddingProvider = getEmbeddingProvider();
     console.log(`[Knowledge Base] Creating entry with ${embeddingProvider} embeddings`);
 
-    // Token-based chunking for more accurate chunk sizes
-    // Target: 200-300 tokens per chunk with 15-20% overlap
-    const maxTokensPerChunk = 250; // Middle of 200-300 range
-    const overlapTokens = 50; // 20% overlap
+    const sourceType = data.sourceType || data.metadata?.sourceType || "text";
+    const cleanedContent = cleanExtractedText(
+      data.content,
+      sourceType === "csv" ? "csv" : sourceType === "pdf" ? "pdf" : sourceType === "web" ? "html" : "plain"
+    ) || String(data.content || "").trim();
 
-    // Get token count for logging
-    const totalTokens = getTokenCount(data.content);
+    if (!cleanedContent) return jsonError("Content is required", 400);
+
+    const maxTokensPerChunk = RAG_CHUNK_TOKENS;
+    const overlapTokens = RAG_CHUNK_OVERLAP;
+    const totalTokens = getTokenCount(cleanedContent);
     console.log(`[Knowledge Base] Content has ${totalTokens} tokens`);
 
-    // Use token-based chunking if content is large
-    const chunks = totalTokens > maxTokensPerChunk
-      ? chunkTextByTokens(data.content, maxTokensPerChunk, overlapTokens, true)
-      : [data.content];
+    const knowledgeChunks = chunkKnowledgeDocument(cleanedContent, maxTokensPerChunk, overlapTokens);
+    console.log(`[Knowledge Base] Content split into ${knowledgeChunks.length} chunk(s) (${maxTokensPerChunk} tokens/chunk, ${overlapTokens} overlap)`);
 
-    console.log(`[Knowledge Base] Content split into ${chunks.length} chunk(s) (${maxTokensPerChunk} tokens/chunk, ${overlapTokens} overlap)`);
-
-    // Create knowledge base entries (one per chunk if chunked)
     const entries = [];
+    const docId = data.docId || data.metadata?.docId || `doc_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
-    for (let i = 0; i < chunks.length; i++) {
-      const chunk = chunks[i];
-
-      // Create embedding for title + content
-      const textForEmbedding = `${data.title}\n\n${chunk}`;
+    for (let i = 0; i < knowledgeChunks.length; i++) {
+      const chunk = knowledgeChunks[i];
+      const textForEmbedding = buildEmbeddingText({
+        title: data.title,
+        content: chunk.content,
+        category: data.category || null,
+        heading: chunk.heading,
+        sourceType,
+      });
       let embedding: number[] | null = null;
 
       try {
         embedding = await createEmbedding(textForEmbedding);
-        console.log(`[Knowledge Base] Embedding created for chunk ${i + 1}/${chunks.length}`);
+        console.log(`[Knowledge Base] Embedding created for chunk ${i + 1}/${knowledgeChunks.length}`);
       } catch (embeddingError: any) {
         console.error(`[Knowledge Base] Failed to create embedding:`, embeddingError);
-        // Continue without embedding (will fallback to keyword search)
       }
 
-      // Build metadata with embedding info
       const embeddingVersion = embedding ? getEmbeddingVersion() : null;
 
       const metadataObj = {
         ...(data.metadata || {}),
+        sourceType,
+        fileName: data.fileName || data.metadata?.fileName || null,
+        fileType: data.fileType || data.metadata?.fileType || null,
+        docId: docId,
+        parentTitle: data.title,
+        heading: chunk.heading,
         embedding_model: embedding ? embeddingProvider : null,
         embedding_version: embeddingVersion,
         embedding_created_at: embedding ? new Date().toISOString() : null,
-        chunk_total: chunks.length > 1 ? chunks.length : null,
-        chunk_tokens: getTokenCount(chunk),
+        chunk_total: knowledgeChunks.length > 1 ? knowledgeChunks.length : null,
+        chunk_tokens: getTokenCount(chunk.content),
         chunk_max_tokens: maxTokensPerChunk,
         chunk_overlap_tokens: overlapTokens,
-        content_length: chunk.length,
+        content_length: chunk.content.length,
       };
 
       const createdEntry = await prisma.knowledgeBase.create({
         data: {
           chatbotId: id,
-          title: chunks.length > 1 ? `${data.title} (Part ${i + 1}/${chunks.length})` : data.title,
-          content: chunk,
+          title: knowledgeChunks.length > 1 ? `${data.title} (Part ${i + 1}/${knowledgeChunks.length})` : data.title,
+          content: chunk.content,
           category: data.category || null,
           isActive: data.isActive !== undefined ? data.isActive : true,
           embedding: embedding ?? [],
-          chunkIndex: chunks.length > 1 ? i : null,
+          chunkIndex: knowledgeChunks.length > 1 ? i : null,
           sourceUrl: data.sourceUrl || null,
           metadata: metadataObj,
         },
@@ -176,8 +189,14 @@ export async function PATCH(
       const embeddingProvider = getEmbeddingProvider();
       console.log(`[Knowledge Base PATCH] Re-creating ${embeddingProvider} embedding`);
 
-      // Create new embedding
-      const textForEmbedding = `${data.title}\n\n${data.content}`;
+      const existingMeta = (existingEntry.metadata as any) || {};
+      const textForEmbedding = buildEmbeddingText({
+        title: data.title,
+        content: data.content,
+        category: data.category ?? existingEntry.category,
+        heading: data.metadata?.heading || existingMeta.heading || null,
+        sourceType: existingMeta.sourceType || null,
+      });
       let embedding: number[] | null = null;
 
       try {
@@ -200,6 +219,7 @@ export async function PATCH(
             embedding,
             metadata: {
               ...(existingEntry.metadata as any || {}),
+              ...(data.metadata || {}),
               embedding_model: embeddingProvider,
               embedding_version: getEmbeddingVersion(),
               embedding_updated_at: new Date().toISOString(),
@@ -241,7 +261,7 @@ export async function PATCH(
   }
 }
 
-// Delete knowledge base entry
+// Delete knowledge base entry (single entry or all entries under a document ID)
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -251,16 +271,34 @@ export async function DELETE(
     const user = await requireAuth(request);
     const { searchParams } = new URL(request.url);
     const entryId = searchParams.get("entryId");
+    const docId = searchParams.get("docId");
 
-    if (!entryId) return jsonError("Entry ID is required", 400);
+    if (!entryId && !docId) return jsonError("Entry ID or Document ID is required", 400);
 
     const chatbot = await findOwnedChatbot(id, user.userId);
 
     if (!chatbot) return jsonError("Chatbot not found", 404);
 
-    await prisma.knowledgeBase.delete({
-      where: { id: entryId },
-    });
+    if (docId) {
+      const allEntries = await prisma.knowledgeBase.findMany({
+        where: { chatbotId: id },
+        select: { id: true, metadata: true },
+      });
+
+      const matchingIds = allEntries
+        .filter((e) => (e.metadata as any)?.docId === docId || e.id === entryId)
+        .map((e) => e.id);
+
+      if (matchingIds.length > 0) {
+        await prisma.knowledgeBase.deleteMany({
+          where: { id: { in: matchingIds } },
+        });
+      }
+    } else if (entryId) {
+      await prisma.knowledgeBase.delete({
+        where: { id: entryId },
+      });
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

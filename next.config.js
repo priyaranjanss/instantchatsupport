@@ -11,6 +11,7 @@ const nextConfig = {
       allowedOrigins: [],
     },
   },
+  serverExternalPackages: ['pdf-parse', 'pdfjs-dist'],
   // Disable static optimization for API routes to prevent Server Action hash errors
   onDemandEntries: {
     maxInactiveAge: 25 * 1000,

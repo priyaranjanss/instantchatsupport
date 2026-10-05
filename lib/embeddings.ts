@@ -45,11 +45,20 @@ async function createCompatibleEmbedding(text: string, provider: string, apiKey:
 
   try {
     const client = createProviderClient(provider, apiKey);
-    const response = await client.embeddings.create({
+    const payload = {
       model,
       input: text.substring(0, 8000),
-      encoding_format: "float",
-    });
+      encoding_format: "float" as const,
+    };
+
+    let response;
+    try {
+      response = await client.embeddings.create({ ...payload, dimensions: 1536 });
+    } catch (dimensionError: any) {
+      const message = String(dimensionError?.message || dimensionError);
+      if (!/dimension/i.test(message)) throw dimensionError;
+      response = await client.embeddings.create(payload);
+    }
     const embedding = response.data?.[0]?.embedding;
     if (!embedding || !Array.isArray(embedding)) {
       throw new Error(`Invalid embedding response from ${provider}`);

@@ -20,6 +20,7 @@ import {
   Sparkles,
   RefreshCw,
   Layers,
+  Loader2,
 } from "lucide-react";
 import { PremiumProtection } from "@/components/route-protection";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -125,7 +126,10 @@ export default function TrainingPage() {
 
           {/* Chatbot Cards Grid */}
           {loading ? (
-            <LoadingSpinner icon={Brain} label="Loading knowledge bases..." />
+            <div className="flex items-center justify-center p-12 border border-border rounded-sm bg-card text-xs text-muted-foreground gap-2">
+              <Loader2 className="h-4 w-4 animate-spin text-primary" />
+              <span>Loading Knowledge Bases...</span>
+            </div>
           ) : filteredChatbots.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-12 border border-border rounded-sm bg-card text-center">
               <Brain className="h-12 w-12 text-muted-foreground/30 mb-3" />

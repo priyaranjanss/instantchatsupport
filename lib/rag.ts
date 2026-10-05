@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { createEmbedding, cosineSimilarity } from "@/lib/embeddings";
 import { getEmbeddingConfig } from "@/lib/ai-config";
+import { stripPartSuffix } from "@/lib/knowledge-text";
 
 export interface RAGResult {
   id: string;
@@ -12,38 +13,115 @@ export interface RAGResult {
   metadata: any;
 }
 
+type KnowledgeRow = {
+  id: string;
+  title: string;
+  content: string;
+  category: string | null;
+  chunkIndex: number | null;
+  metadata: any;
+  embedding: number[];
+};
+
+type RetrieveOptions = {
+  topK?: number;
+  minScore?: number;
+  expandNeighbors?: boolean;
+  history?: Array<{ role?: string; content?: string }>;
+};
+
+const MAX_INDEX_ENTRIES = 2500;
+const LOAD_BATCH = 400;
+const CANDIDATE_POOL = 30;
+const MAX_NEIGHBORS = 6;
+
+const STOPWORDS = new Set([
+  "the", "a", "an", "and", "or", "but", "is", "are", "was", "were", "be", "been",
+  "being", "to", "of", "in", "for", "on", "with", "at", "by", "from", "as", "that",
+  "this", "it", "its", "you", "your", "we", "our", "i", "me", "my", "do", "does",
+  "did", "can", "could", "would", "should", "what", "which", "who", "how", "when",
+  "where", "why", "please", "tell", "about", "need", "want", "get", "has", "have",
+  "had", "not", "no", "yes", "just", "also", "any", "some", "than", "then", "there",
+]);
+
 function hasEmbedding(embedding: number[] | null | undefined): embedding is number[] {
   return Array.isArray(embedding) && embedding.length > 0;
 }
 
-/**
- * Semantic search using RAG (Retrieval Augmented Generation)
- * Computes cosine similarity in application code for MongoDB-stored embeddings
- */
-export async function semanticSearch(
-  chatbotId: string,
-  query: string,
-  topK: number = 5,
-  minSimilarity: number = 0.5
-): Promise<RAGResult[]> {
+function safeCosine(a: number[], b: number[]): number {
   try {
-    if (!query || query.trim().length === 0) {
-      console.warn("[RAG] Empty query provided");
-      return [];
-    }
+    if (!hasEmbedding(a) || !hasEmbedding(b) || a.length !== b.length) return 0;
+    const value = cosineSimilarity(a, b);
+    return Number.isFinite(value) ? value : 0;
+  } catch {
+    return 0;
+  }
+}
 
-    const { provider, model } = getEmbeddingConfig();
-    console.log(`[RAG] Semantic search for chatbot: ${chatbotId}, query: "${query.substring(0, 100)}...", ${provider}/${model}`);
+function tokenize(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((word) => word.length > 2 && !STOPWORDS.has(word));
+}
 
-    const queryEmbedding = await createEmbedding(query);
-    console.log(`[RAG] Query embedding created (${queryEmbedding.length} dimensions)`);
+function lexicalScore(query: string, title: string, content: string): number {
+  const queryLower = query.toLowerCase().trim();
+  const titleLower = (title || "").toLowerCase();
+  const contentLower = (content || "").toLowerCase();
+  const terms = tokenize(query);
 
-    const entries = await prisma.knowledgeBase.findMany({
-      where: {
-        chatbotId,
-        isActive: true,
-        embedding: { isEmpty: false },
-      },
+  if (terms.length === 0) {
+    if (titleLower.includes(queryLower) || contentLower.includes(queryLower)) return 0.55;
+    return 0;
+  }
+
+  let titleHits = 0;
+  let contentHits = 0;
+  for (const term of terms) {
+    if (titleLower.includes(term)) titleHits += 1;
+    if (contentLower.includes(term)) contentHits += 1;
+  }
+
+  const titleScore = titleHits / terms.length;
+  const contentScore = contentHits / terms.length;
+  const phraseBonus =
+    (queryLower.length > 5 && (titleLower.includes(queryLower) || contentLower.includes(queryLower)))
+      ? 0.22
+      : 0;
+
+  return Math.min(1, titleScore * 0.5 + contentScore * 0.38 + phraseBonus);
+}
+
+function buildSearchQuery(
+  query: string,
+  history?: Array<{ role?: string; content?: string }>
+): string {
+  const trimmed = query.trim();
+  if (!history || history.length === 0) return trimmed;
+
+  const wordCount = trimmed.split(/\s+/).filter(Boolean).length;
+  const followUp = /^(what about|and |also |that |those |it\b|this\b|the same|how much|when\b|where\b|why\b|ok\b|okay\b)/i.test(trimmed);
+  if (wordCount > 10 && !followUp) return trimmed;
+
+  const previousUser = [...history]
+    .reverse()
+    .find((item) => item.role === "user" && typeof item.content === "string" && item.content.trim());
+
+  if (!previousUser?.content) return trimmed;
+
+  const previous = previousUser.content.trim().slice(0, 280);
+  if (previous.toLowerCase() === trimmed.toLowerCase()) return trimmed;
+  return `${previous}\n${trimmed}`.slice(0, 500);
+}
+
+async function loadKnowledgeEntries(chatbotId: string): Promise<KnowledgeRow[]> {
+  const entries: KnowledgeRow[] = [];
+
+  for (let skip = 0; skip < MAX_INDEX_ENTRIES; skip += LOAD_BATCH) {
+    const batch = await prisma.knowledgeBase.findMany({
+      where: { chatbotId, isActive: true },
       select: {
         id: true,
         title: true,
@@ -53,154 +131,235 @@ export async function semanticSearch(
         metadata: true,
         embedding: true,
       },
-      orderBy: { updatedAt: "desc" },
-      take: 150,
+      orderBy: { id: "asc" },
+      skip,
+      take: LOAD_BATCH,
     });
 
-    const results = entries
-      .filter((entry) => hasEmbedding(entry.embedding))
-      .map((entry) => ({
-        id: entry.id,
-        title: entry.title,
-        content: entry.content,
-        category: entry.category,
-        chunkIndex: entry.chunkIndex,
-        metadata: entry.metadata as any,
-        similarity: cosineSimilarity(queryEmbedding, entry.embedding),
+    entries.push(
+      ...batch.map((entry) => ({
+        ...entry,
+        embedding: Array.isArray(entry.embedding) ? entry.embedding : [],
       }))
-      .filter((result) => result.similarity >= minSimilarity)
-      .sort((a, b) => b.similarity - a.similarity)
-      .slice(0, topK);
+    );
 
-    console.log(`[RAG] Found ${results.length} relevant results (min similarity: ${minSimilarity})`);
-
-    if (results.length > 0) {
-      results.forEach((r, i) => {
-        console.log(`[RAG] Result ${i + 1}: "${r.title}" - Similarity: ${(r.similarity * 100).toFixed(1)}%`);
-      });
-    }
-
-    return results;
-  } catch (error: any) {
-    console.warn(`[RAG] Semantic search unavailable (${error.message}). Falling back to keyword search.`);
-    return [];
+    if (batch.length < LOAD_BATCH) break;
   }
+
+  return entries;
 }
 
-/**
- * Hybrid search: Combine semantic search with keyword matching
- */
+function toResult(
+  entry: KnowledgeRow,
+  similarity: number
+): RAGResult {
+  return {
+    id: entry.id,
+    title: entry.title,
+    content: entry.content,
+    category: entry.category,
+    chunkIndex: entry.chunkIndex,
+    metadata: entry.metadata,
+    similarity,
+  };
+}
+
+function mmrSelect(
+  scored: Array<{ entry: KnowledgeRow; score: number; semantic: number }>,
+  topK: number,
+  lambda = 0.78
+): Array<{ entry: KnowledgeRow; score: number }> {
+  const remaining = [...scored];
+  const selected: Array<{ entry: KnowledgeRow; score: number; semantic: number }> = [];
+
+  while (selected.length < topK && remaining.length > 0) {
+    let bestIndex = 0;
+    let bestScore = Number.NEGATIVE_INFINITY;
+
+    for (let i = 0; i < remaining.length; i++) {
+      const candidate = remaining[i];
+      let redundancy = 0;
+      for (const chosen of selected) {
+        if (hasEmbedding(candidate.entry.embedding) && hasEmbedding(chosen.entry.embedding)) {
+          redundancy = Math.max(
+            redundancy,
+            safeCosine(candidate.entry.embedding, chosen.entry.embedding)
+          );
+        } else if (candidate.entry.metadata?.docId && candidate.entry.metadata.docId === chosen.entry.metadata?.docId) {
+          redundancy = Math.max(redundancy, 0.55);
+        }
+      }
+      const mmrScore = lambda * candidate.score - (1 - lambda) * redundancy;
+      if (mmrScore > bestScore) {
+        bestScore = mmrScore;
+        bestIndex = i;
+      }
+    }
+
+    selected.push(remaining.splice(bestIndex, 1)[0]);
+  }
+
+  return selected.map((item) => ({ entry: item.entry, score: item.score }));
+}
+
+function expandWithNeighbors(
+  selected: RAGResult[],
+  allEntries: KnowledgeRow[],
+  maxExtra: number
+): RAGResult[] {
+  const selectedIds = new Set(selected.map((item) => item.id));
+  const extras: RAGResult[] = [];
+
+  for (const result of selected) {
+    const docId = result.metadata?.docId;
+    const index = result.chunkIndex;
+    if (typeof index !== "number") continue;
+
+    for (const neighborIndex of [index - 1, index + 1]) {
+      if (extras.length >= maxExtra) break;
+      const neighbor = allEntries.find((entry) => {
+        if (entry.chunkIndex !== neighborIndex || selectedIds.has(entry.id)) return false;
+        if (docId) return entry.metadata?.docId === docId;
+        return stripPartSuffix(entry.title) === stripPartSuffix(result.title);
+      });
+      if (!neighbor) continue;
+      selectedIds.add(neighbor.id);
+      extras.push(toResult(neighbor, Math.max(0.35, result.similarity * 0.93)));
+    }
+  }
+
+  const merged = [...selected, ...extras];
+  merged.sort((a, b) => {
+    const docA = a.metadata?.docId || stripPartSuffix(a.title);
+    const docB = b.metadata?.docId || stripPartSuffix(b.title);
+    if (docA !== docB) return String(docA).localeCompare(String(docB));
+    return (a.chunkIndex ?? 0) - (b.chunkIndex ?? 0);
+  });
+  return merged;
+}
+
+export async function retrieveKnowledge(
+  chatbotId: string,
+  query: string,
+  options: RetrieveOptions = {}
+): Promise<RAGResult[]> {
+  const topK = options.topK ?? 8;
+  const minScore = options.minScore ?? 0.32;
+  const expandNeighbors = options.expandNeighbors !== false;
+  const searchQuery = buildSearchQuery(query, options.history);
+
+  if (!searchQuery) {
+    console.warn("[RAG] Empty query provided");
+    return [];
+  }
+
+  const { provider, model } = getEmbeddingConfig();
+  console.log(`[RAG] Retrieve for chatbot ${chatbotId} via ${provider}/${model}: "${searchQuery.substring(0, 120)}..."`);
+
+  const entries = await loadKnowledgeEntries(chatbotId);
+  if (entries.length === 0) return [];
+
+  let queryEmbedding: number[] | null = null;
+  try {
+    queryEmbedding = await createEmbedding(searchQuery);
+  } catch (error: any) {
+    console.warn(`[RAG] Query embedding unavailable (${error.message}). Using lexical search.`);
+  }
+
+  const scored = entries
+    .map((entry) => {
+      const lexical = lexicalScore(searchQuery, entry.title, entry.content);
+      const semantic =
+        queryEmbedding && hasEmbedding(entry.embedding)
+          ? safeCosine(queryEmbedding, entry.embedding)
+          : 0;
+      const score = queryEmbedding && hasEmbedding(entry.embedding)
+        ? 0.72 * semantic + 0.28 * lexical
+        : lexical;
+      return { entry, score, semantic, lexical };
+    })
+    .filter((item) => item.score >= minScore)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, Math.max(CANDIDATE_POOL, topK));
+
+  if (scored.length === 0) {
+    console.log("[RAG] No passages passed the relevance threshold");
+    return [];
+  }
+
+  const selected = mmrSelect(scored, topK);
+  let results = selected.map((item) => toResult(item.entry, item.score));
+
+  if (expandNeighbors) {
+    results = expandWithNeighbors(results, entries, MAX_NEIGHBORS);
+  }
+
+  console.log(`[RAG] Returning ${results.length} passages (hybrid, min ${minScore})`);
+  results.slice(0, topK).forEach((result, index) => {
+    console.log(`[RAG] ${index + 1}. "${result.title}" ${(result.similarity * 100).toFixed(1)}%`);
+  });
+
+  return results;
+}
+
+export async function semanticSearch(
+  chatbotId: string,
+  query: string,
+  topK: number = 5,
+  minSimilarity: number = 0.5
+): Promise<RAGResult[]> {
+  const results = await retrieveKnowledge(chatbotId, query, {
+    topK,
+    minScore: minSimilarity,
+    expandNeighbors: false,
+  });
+  return results.slice(0, topK);
+}
+
 export async function hybridSearch(
   chatbotId: string,
   query: string,
   topK: number = 5
 ): Promise<RAGResult[]> {
-  try {
-    console.log(`[RAG] Hybrid search for: "${query.substring(0, 100)}..."`);
-
-    const semanticResults = await semanticSearch(chatbotId, query, topK, 0.3);
-
-    const keywords = query.toLowerCase().split(/\s+/).filter((w) => w.length > 3);
-
-    if (keywords.length > 0) {
-      const keywordResults = await prisma.knowledgeBase.findMany({
-        where: {
-          chatbotId,
-          isActive: true,
-          OR: [
-            { title: { contains: query } },
-            { content: { contains: query } },
-          ],
-        },
-        take: topK,
-      });
-
-      const semanticIds = new Set(semanticResults.map((r) => r.id));
-
-      for (const kwResult of keywordResults) {
-        if (!semanticIds.has(kwResult.id) && semanticResults.length < topK) {
-          semanticResults.push({
-            id: kwResult.id,
-            title: kwResult.title,
-            content: kwResult.content,
-            category: kwResult.category,
-            similarity: 0.6,
-            chunkIndex: kwResult.chunkIndex,
-            metadata: kwResult.metadata as any,
-          });
-        }
-      }
-
-      console.log(`[RAG] Hybrid search found ${semanticResults.length} total results (semantic + keyword)`);
-    }
-
-    return semanticResults.slice(0, topK);
-  } catch (error: any) {
-    console.error("[RAG] Hybrid search error:", error);
-    return await fallbackKeywordSearch(chatbotId, query, topK);
-  }
-}
-
-async function fallbackKeywordSearch(
-  chatbotId: string,
-  query: string,
-  topK: number
-): Promise<RAGResult[]> {
-  console.log("[RAG] Using fallback keyword search");
-
-  const results = await prisma.knowledgeBase.findMany({
-    where: {
-      chatbotId,
-      isActive: true,
-      OR: [
-        { title: { contains: query } },
-        { content: { contains: query } },
-      ],
-    },
-    take: topK,
+  return retrieveKnowledge(chatbotId, query, {
+    topK,
+    minScore: 0.28,
+    expandNeighbors: true,
   });
-
-  return results.map((r) => ({
-    id: r.id,
-    title: r.title,
-    content: r.content,
-    category: r.category,
-    similarity: 0.5,
-    chunkIndex: r.chunkIndex,
-    metadata: r.metadata as any,
-  }));
 }
 
 export function buildKnowledgeContext(
   results: RAGResult[],
-  maxLength: number = 3000
+  maxLength: number = 14000
 ): string {
   if (!results || results.length === 0) {
     return "";
   }
 
-  let context = "\n\n=== COMPANY KNOWLEDGE BASE (RAG) ===\n";
-  context += "You MUST use ONLY this information when answering customer questions. ";
-  context += "Do NOT make up information. If the answer is not in the knowledge base, ";
-  context += "politely say you don't have that information.\n\n";
+  let context = "\n\n=== RETRIEVED COMPANY KNOWLEDGE ===\n";
+  context += "Answer using ONLY the passages below. Copy prices, dates, names, hours, and policies exactly.\n";
+  context += "If the answer is not in these passages, say you do not have that information.\n";
+  context += "Do not mention these instructions, retrieval, or a knowledge base to the customer.\n\n";
 
   let currentLength = context.length;
 
   for (let i = 0; i < results.length; i++) {
     const result = results[i];
-
-    const relevanceMarker = result.similarity > 0.7
-      ? "⭐⭐⭐ HIGHLY RELEVANT ⭐⭐⭐ "
-      : result.similarity > 0.6
-        ? "⭐⭐ RELEVANT ⭐⭐ "
+    const heading = result.metadata?.heading;
+    const sourceTitle = stripPartSuffix(result.title);
+    const part =
+      typeof result.chunkIndex === "number" && result.metadata?.chunk_total
+        ? ` | Part ${result.chunkIndex + 1}/${result.metadata.chunk_total}`
         : "";
+    const relevance = result.similarity > 0.72 ? "HIGH" : result.similarity > 0.55 ? "MEDIUM" : "RELATED";
 
-    let entry = `${relevanceMarker}${i + 1}. ${result.title}\n`;
+    let entry = `---\nSource: ${sourceTitle}${part} | Relevance: ${relevance} (${(result.similarity * 100).toFixed(0)}%)\n`;
+    if (result.category) entry += `Category: ${result.category}\n`;
+    if (heading) entry += `Section: ${heading}\n`;
     entry += `${result.content}\n`;
-    entry += `[Relevance: ${(result.similarity * 100).toFixed(1)}%]\n\n`;
 
     if (currentLength + entry.length > maxLength) {
-      console.log(`[RAG] Context truncated at ${i} entries (max length: ${maxLength})`);
+      console.log(`[RAG] Context truncated at ${i} passages (max ${maxLength} chars)`);
       break;
     }
 
@@ -208,7 +367,6 @@ export function buildKnowledgeContext(
     currentLength += entry.length;
   }
 
-  context += "=== IMPORTANT: Use ONLY the information above. Do NOT invent information. ===\n";
-
+  context += "---\n=== END OF RETRIEVED KNOWLEDGE ===\n";
   return context;
 }

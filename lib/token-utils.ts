@@ -79,6 +79,25 @@ export function chunkTextByTokens(
             for (const sentence of sentences) {
                 const sentenceTokens = encode(sentence.trim());
 
+                if (sentenceTokens.length > maxTokensPerChunk) {
+                    if (currentTokens.length > 0) {
+                        chunks.push(decode(currentTokens).trim());
+                        overlapBuffer = overlapTokens > 0
+                            ? currentTokens.slice(-overlapTokens)
+                            : [];
+                        currentTokens = [];
+                    }
+
+                    let position = 0;
+                    const step = Math.max(1, maxTokensPerChunk - overlapTokens);
+                    while (position < sentenceTokens.length) {
+                        const slice = sentenceTokens.slice(position, position + maxTokensPerChunk);
+                        chunks.push(decode(slice).trim());
+                        position += step;
+                    }
+                    continue;
+                }
+
                 if (currentTokens.length + sentenceTokens.length > maxTokensPerChunk) {
                     if (currentTokens.length > 0) {
                         chunks.push(decode(currentTokens).trim());
