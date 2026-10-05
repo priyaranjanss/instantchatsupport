@@ -27,16 +27,25 @@ export async function GET(request: NextRequest) {
       where: { userId: user.userId },
     });
 
-    let plan: "FREE" | "STARTER" | "PROFESSIONAL" | "ENTERPRISE" = "FREE";
+    const VALID_PLANS = ["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"] as const;
+
+    let rawPlan: typeof VALID_PLANS[number] = "FREE";
     if (subscription) {
-      const isExpired = subscription.currentPeriodEnd && new Date() > subscription.currentPeriodEnd;
-      const isActive = subscription.status === "ACTIVE" ||
-        subscription.status === "TRIALING" ||
-        (subscription.status === "CANCELED" && !isExpired);
-      plan = isActive ? (subscription.plan as "FREE" | "STARTER" | "PROFESSIONAL" | "ENTERPRISE") : "FREE";
+      const candidate = subscription.plan as typeof VALID_PLANS[number];
+      rawPlan = VALID_PLANS.includes(candidate) ? candidate : "FREE";
     }
 
-    const planLimits = await getPlanLimits(plan);
+    const isExpired = subscription ? !!(
+      subscription.currentPeriodEnd && new Date() > new Date(subscription.currentPeriodEnd)
+    ) : false;
+    const isActive = subscription
+      ? subscription.status === "ACTIVE" ||
+        subscription.status === "TRIALING" ||
+        (subscription.status === "CANCELED" && !isExpired)
+      : false;
+
+    const effectivePlanForLimits = isActive ? rawPlan : "FREE";
+    const planLimits = await getPlanLimits(effectivePlanForLimits);
 
     // Calculate start of this month
     const now = new Date();
@@ -96,7 +105,8 @@ export async function GET(request: NextRequest) {
         percentage: 0, // Message limit is per-conversation, no overall percentage
       },
       plan: {
-        name: plan,
+        name: rawPlan,
+        effectivePlan: effectivePlanForLimits,
         limits: planLimits,
       },
     });

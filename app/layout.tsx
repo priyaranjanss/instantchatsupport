@@ -1,14 +1,15 @@
+import "./globals.css";
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import "./globals.css";
 import { getSiteSettings } from "@/lib/site-settings.server";
 import Script from "next/script";
 import { SiteSettingsProvider } from "@/components/site-settings-provider";
 import { PublicPathTracker } from "@/components/public-path-tracker";
-import { SiteChatWidget } from "@/components/site-chat-widget";
 import { Toaster } from "@/components/ui/toaster";
 import FetchAuthGuard from "@/components/fetch-auth-guard";
-export const dynamic = 'force-dynamic';
+
+export const dynamic = "force-dynamic";
+
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-sans",
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   let settings;
   try {
     settings = await getSiteSettings();
-  } catch (error) {
+  } catch {
     // Fallback if settings fetch fails
   }
 
@@ -30,16 +31,16 @@ export async function generateMetadata(): Promise<Metadata> {
     icons: customFavicon
       ? { icon: customFavicon }
       : {
-          icon: [
-            { url: "/favicon/favicon-96x96.png", sizes: "96x96", type: "image/png" },
-            { url: "/favicon/favicon.svg", type: "image/svg+xml" },
-            { url: "/favicon/favicon.ico" },
-          ],
-          shortcut: "/favicon/favicon.ico",
-          apple: [
-            { url: "/favicon/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
-          ],
-        },
+        icon: [
+          { url: "/favicon/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+          { url: "/favicon/favicon.svg", type: "image/svg+xml" },
+          { url: "/favicon/favicon.ico" },
+        ],
+        shortcut: "/favicon/favicon.ico",
+        apple: [
+          { url: "/favicon/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+        ],
+      },
     manifest: "/favicon/site.webmanifest",
     appleWebApp: {
       title: "ICS",
@@ -55,9 +56,7 @@ export default async function RootLayout({
   let settings;
   try {
     settings = await getSiteSettings();
-  } catch (error) {
-    console.error("Error fetching site settings in layout:", error);
-    // Fallback settings
+  } catch {
     settings = {
       siteName: "ICS",
       siteDescription: "AI-powered customer support platform",
@@ -95,16 +94,22 @@ export default async function RootLayout({
           </>
         )}
       </head>
-      <body className={`${plusJakarta.className} bg-background bg-brand-mesh`} suppressHydrationWarning>
+      <body
+        className={`${plusJakarta.className} bg-background bg-brand-mesh`}
+        suppressHydrationWarning
+      >
         <SiteSettingsProvider initialSettings={settings}>
           <FetchAuthGuard />
           <PublicPathTracker />
           {children}
           <Toaster />
-          <SiteChatWidget />
+          <Script
+            src="https://instantchatsupport.vercel.app/widget.js"
+            strategy="afterInteractive"
+            data-chatbot-id="cmuv3haur0009ih4o02ces9l7"
+          />
         </SiteSettingsProvider>
       </body>
     </html>
   );
 }
-

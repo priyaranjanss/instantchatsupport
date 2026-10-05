@@ -188,15 +188,24 @@ export default function IntegrationsDetailPage() {
                         </Button>
                       </div>
 
-                      <div className="space-y-2 p-3.5 rounded-lg bg-muted/30 border border-border text-xs">
-                        <h4 className="font-bold text-foreground">Installation Steps:</h4>
-                        <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
-                          <li>Click "Copy Code" above.</li>
-                          <li>Open your website's main HTML file or layout header.</li>
-                          <li>Paste the snippet just before the closing <code className="text-primary font-mono">&lt;/body&gt;</code> tag.</li>
-                          <li>Save and publish your website.</li>
-                        </ol>
-                      </div>
+                       <div className="space-y-2 p-3.5 rounded-lg bg-muted/30 border border-border text-xs">
+                         <h4 className="font-bold text-foreground">Installation Steps:</h4>
+                         <ol className="list-decimal list-inside space-y-1.5 text-muted-foreground">
+                           <li>Click <strong>"Copy Code"</strong> above.</li>
+                           <li>Open your website's main HTML template or layout file.</li>
+                           <li>Paste the snippet <strong>just before the closing <code className="text-primary font-mono">&lt;/body&gt;</code> tag</strong> — this is the safest spot so the chatbot loads after your page content.</li>
+                           <li>Save and publish/upload the file.</li>
+                         </ol>
+                         <div className="mt-2 p-2.5 rounded-md bg-blue-50 border border-blue-200 text-blue-800">
+                           <strong>Platform notes:</strong>
+                           <ul className="list-disc list-inside mt-1 space-y-0.5 text-[11px]">
+                             <li><strong>WordPress:</strong> Use the plugin ZIP (tab above) or paste into <code className="font-mono">footer.php</code> before <code className="font-mono">&lt;/body&gt;</code>.</li>
+                             <li><strong>Shopify:</strong> Online Store → Themes → Edit code → paste in <code className="font-mono">theme.liquid</code> before <code className="font-mono">&lt;/body&gt;</code>.</li>
+                             <li><strong>Webflow:</strong> Site Settings → Custom Code → paste in Footer code.</li>
+                             <li><strong>React / Next.js / Vue:</strong> Paste into your root <code className="font-mono">index.html</code> or use <code className="font-mono">next/script</code> in your root layout.</li>
+                           </ul>
+                         </div>
+                       </div>
                     </TabsContent>
 
                     <TabsContent value="wordpress" className="space-y-4 pt-4">

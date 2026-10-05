@@ -27,14 +27,21 @@ export async function GET(request: NextRequest) {
     const hasRealPayment = !!subscription.razorpayPaymentId;
     const hasAccess = isSubscriptionUsable(subscription);
 
+    const validPlans = ["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"] as const;
+    const rawPlan = subscription.plan || "FREE";
+    const displayPlan = validPlans.includes(rawPlan as (typeof validPlans)[number])
+      ? rawPlan
+      : "FREE";
+
     return NextResponse.json({
-      plan: hasAccess ? subscription.plan : "FREE",
+      plan: displayPlan,
       status: subscription.status,
       hasAccess,
       currentPeriodEnd: subscription.currentPeriodEnd,
       isExpired,
       hasRealPayment,
       isTrial: subscription.status === "TRIALING",
+      effectivePlan: hasAccess ? displayPlan : "FREE",
       message:
         !hasAccess && (isExpired || subscription.status === "CANCELED")
           ? "Your plan has ended. Please upgrade to continue using paid features."

@@ -1,38 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { bearerAuth, routeError } from "@/lib/api-route";
+import { DEFAULT_SUBSCRIPTION_PLANS, type PlanConfig, type PlanKey } from "@/lib/subscription-plan-defaults";
 
-/** Matches the homepage defaults when no plans are configured in the DB. */
-const DEFAULT_PLANS = {
-  FREE: {
-    price: 0,
-    features: ["1 Chatbot", "50 Conversations/month", "Basic AI"],
-    name: "Free",
-    description: null,
-    limits: { maxChatbots: 1, maxConversationsPerMonth: 50, maxMessagesPerConversation: 100, maxAiResponsesPerMonth: 200, maxLeadsPerMonth: 25 },
-  },
-  STARTER: {
-    price: 29,
-    features: ["Advanced AI", "Live Support", "Basic Reports"],
-    name: "Starter",
-    description: null,
-    limits: { maxChatbots: 3, maxConversationsPerMonth: 500, maxMessagesPerConversation: 500, maxAiResponsesPerMonth: 2000, maxLeadsPerMonth: 250 },
-  },
-  PROFESSIONAL: {
-    price: 79,
-    features: ["Premium AI", "Priority Support", "Advanced Reports", "Custom Training"],
-    name: "Professional",
-    description: null,
-    limits: { maxChatbots: 10, maxConversationsPerMonth: 2000, maxMessagesPerConversation: 1000, maxAiResponsesPerMonth: 10000, maxLeadsPerMonth: 1000 },
-  },
-  ENTERPRISE: {
-    price: 199,
-    features: ["Custom AI Model", "VIP Support", "API Access", "Custom Integration"],
-    name: "Enterprise",
-    description: null,
-    limits: { maxChatbots: -1, maxConversationsPerMonth: -1, maxMessagesPerConversation: -1, maxAiResponsesPerMonth: -1, maxLeadsPerMonth: -1 },
-  },
-};
+/** Canonical plan keys — any extra or misspelled keys in DB are filtered out. */
+const ALL_PLAN_KEYS: readonly PlanKey[] = [
+  "FREE",
+  "STARTER",
+  "PROFESSIONAL",
+  "ENTERPRISE",
+];
 
 // GET - Fetch subscription plans (authenticated users can access)
 export async function GET(request: NextRequest) {
@@ -42,9 +19,22 @@ export async function GET(request: NextRequest) {
 
     const settings = await prisma.siteSettings.findFirst();
 
-    const dbPlans = (settings?.subscriptionPlans as Record<string, any>) || {};
-    const merged = { ...DEFAULT_PLANS, ...dbPlans };
-    merged.FREE = { ...DEFAULT_PLANS.FREE, ...(dbPlans.FREE || {}), limits: { ...DEFAULT_PLANS.FREE.limits, ...(dbPlans.FREE?.limits || {}) } };
+    const dbPlans = (settings?.subscriptionPlans as Partial<Record<PlanKey, unknown>>) || {};
+
+    const merged: Record<PlanKey, typeof DEFAULT_SUBSCRIPTION_PLANS[PlanKey]> =
+      {} as Record<PlanKey, typeof DEFAULT_SUBSCRIPTION_PLANS[PlanKey]>;
+
+    for (const key of ALL_PLAN_KEYS) {
+      const dbEntry = dbPlans[key] as Partial<PlanConfig> | undefined;
+      merged[key] = {
+        ...DEFAULT_SUBSCRIPTION_PLANS[key],
+        ...dbEntry,
+        limits: {
+          ...DEFAULT_SUBSCRIPTION_PLANS[key].limits,
+          ...dbEntry?.limits,
+        },
+      };
+    }
 
     return NextResponse.json({
       subscriptionPlans: merged,

@@ -233,7 +233,7 @@ export default function DashboardLayout({
     pathname === "/dashboard/conversations" ||
     pathname === "/dashboard/leads" ||
     /^\/dashboard\/chatbots\/[^/]+\/tickets\/[^/]+$/.test(pathname);
-  const planLabel = subscription.hasAccess ? subscription.plan : "Free";
+  const planLabel = subscription.effectivePlan || subscription.plan || "Free";
 
   const isActive = (href: string) =>
     pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
