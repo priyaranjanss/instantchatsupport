@@ -14,6 +14,7 @@
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "seed:super-admin": "node scripts/seed-super-admin.js",
+    "set:enterprise": "node scripts/set-enterprise.js",
     "package": "npm run build:standalone && tar -czf ics-standalone.tar.gz .next/standalone .next/static public prisma node_modules/.prisma node_modules/@prisma package.json .env.example README.md"
   },
   "dependencies": {

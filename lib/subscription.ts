@@ -272,3 +272,60 @@ export async function checkLeadLimit(userId: string): Promise<{
 
   return { canCreate: allowed, ...rest };
 }
+
+// Function to check per-conversation message limit
+export async function checkMessageLimit(
+  conversationId: string,
+  userId: string
+): Promise<{
+  canSend: boolean;
+  currentCount: number;
+  maxAllowed: number;
+  plan: string;
+  error?: string;
+}> {
+  try {
+    const conversation = await prisma.conversation.findUnique({
+      where: { id: conversationId },
+      include: { chatbot: true },
+    });
+
+    if (!conversation) {
+      return { canSend: false, currentCount: 0, maxAllowed: 0, plan: "FREE", error: "Conversation not found" };
+    }
+
+    if (conversation.chatbot.userId !== userId) {
+      return { canSend: false, currentCount: 0, maxAllowed: 0, plan: "FREE", error: "Forbidden" };
+    }
+
+    const subscription = await prisma.subscription.findUnique({
+      where: { userId: conversation.chatbot.userId },
+    });
+
+    const plan = effectivePlan(subscription);
+    const limits = await getPlanLimits(plan);
+    const maxMessages = limits.maxMessagesPerConversation;
+
+    if (maxMessages === -1 || !maxMessages) {
+      return { canSend: true, currentCount: 0, maxAllowed: -1, plan };
+    }
+
+    const currentCount = await prisma.message.count({
+      where: { conversationId },
+    });
+
+    const canSend = currentCount < maxMessages;
+
+    return {
+      canSend,
+      currentCount,
+      maxAllowed: maxMessages,
+      plan,
+      error: canSend
+        ? undefined
+        : `You have reached the message limit for this conversation. Maximum ${maxMessages} messages per conversation.`,
+    };
+  } catch (error) {
+    return { canSend: false, currentCount: 0, maxAllowed: 0, plan: "FREE", error: "An error occurred during message limit check" };
+  }
+}

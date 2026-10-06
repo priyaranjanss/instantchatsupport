@@ -1,6 +1,6 @@
 import path from "path";
 
-const MAX_PDF_BYTES = 5 * 1024 * 1024;
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
 function isSafeUploadName(name: string) {
   return /^[0-9]+-[a-z0-9]+\.pdf$/i.test(name);

@@ -38,13 +38,23 @@ function embeddingError(provider: string, error: any): Error {
   return new Error(`Failed to create ${provider} embedding: ${message}`);
 }
 
-async function createCompatibleEmbedding(text: string, provider: string, apiKey: string, model: string): Promise<number[]> {
+async function createCompatibleEmbedding(text: string, provider: string, apiKey: string, model: string, endpointUrl?: string): Promise<number[]> {
   if (!apiKey) {
     throw new Error("EMBEDDING_API_KEY is not set in environment variables");
   }
 
+  let embeddingProvider = provider;
+  if (apiKey?.startsWith("sk-or-")) {
+    embeddingProvider = "openrouter";
+    let newModel = model;
+    if (!newModel?.includes("/") || newModel === "nomic-embed-text-v1_5") {
+      newModel = "qwen/qwen3-embedding-8b";
+    }
+    model = newModel;
+  }
+
   try {
-    const client = createProviderClient(provider, apiKey);
+    const client = createProviderClient(embeddingProvider, apiKey, endpointUrl);
     const payload = {
       model,
       input: text.substring(0, 8000),
@@ -61,12 +71,20 @@ async function createCompatibleEmbedding(text: string, provider: string, apiKey:
     }
     const embedding = response.data?.[0]?.embedding;
     if (!embedding || !Array.isArray(embedding)) {
-      throw new Error(`Invalid embedding response from ${provider}`);
+      throw new Error(`Invalid embedding response from ${embeddingProvider}`);
     }
-    console.log(`[${provider}] Created embedding: ${embedding.length} → 1536 dimensions`);
+    console.log(`[${embeddingProvider}] Created embedding: ${embedding.length} → 1536 dimensions`);
     return padTo1536(embedding);
   } catch (error: any) {
-    throw embeddingError(provider, error);
+    const status = error?.status || error?.code;
+    const message = String(error?.message || error);
+    if (status === 401 || status === 403 || message.includes("401") || message.includes("403")) {
+      throw new Error(`${embeddingProvider} authentication failed. Check EMBEDDING_API_KEY in .env`);
+    }
+    if (status === 429 || message.includes("429") || message.toLowerCase().includes("rate limit")) {
+      throw new Error(`${embeddingProvider} rate limit exceeded. Please wait and try again.`);
+    }
+    throw new Error(`Failed to create ${embeddingProvider} embedding: ${message}`);
   }
 }
 
@@ -125,7 +143,12 @@ export function getEmbeddingVersion(): string {
 }
 
 async function embedOnce(text: string): Promise<number[]> {
-  const { provider, apiKey, model } = getEmbeddingConfig();
+  const config = getEmbeddingConfig();
+  const provider = config.provider;
+  const apiKey = config.apiKey;
+  const model = config.model;
+  const endpointUrl = config.endpointUrl;
+  
   if (provider === "groq") {
     throw new Error(
       "Groq does not support text embeddings on api.groq.com. Please configure GEMINI_API_KEY, OPENAI_API_KEY, or OPENROUTER_API_KEY for embeddings."
@@ -139,7 +162,7 @@ async function embedOnce(text: string): Promise<number[]> {
   if (provider === "sentence-transformers") {
     return createSentenceTransformersEmbedding(text, model);
   }
-  return createCompatibleEmbedding(text, provider, apiKey, model);
+  return createCompatibleEmbedding(text, provider, apiKey, model, endpointUrl);
 }
 
 export async function createEmbedding(text: string, maxRetries: number = 3): Promise<number[]> {

@@ -4,6 +4,7 @@ import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChat
 import { bearerAuth, jsonError } from "@/lib/api-route";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { getVisitorToken, secretsMatch } from "@/lib/access-secret";
+import { checkMessageLimit } from "@/lib/subscription";
 
 /** CORS-wraps a response with the conversation's chatbot origin, falling back to wildcard. */
 async function corsForConversation(
@@ -232,7 +233,16 @@ export async function POST(
     if (existingMessage) {
       console.log("Duplicate message prevented, returning existing:", existingMessage.id);
       const response = NextResponse.json(existingMessage);
-      return handleCorsWithChatbot(response, request, chatbotId);
+      return handleCorsWithChatbot(response, request, id);
+    }
+
+    const messageLimit = await checkMessageLimit(id, conversation.chatbot.userId);
+    if (!messageLimit.canSend) {
+      return handleCorsWithChatbot(
+        jsonError(messageLimit.error || "Message limit reached for this conversation", 403),
+        request,
+        id
+      );
     }
 
     const message = await prisma.message.create({

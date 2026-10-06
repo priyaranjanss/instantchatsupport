@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { checkMessageLimit } from "@/lib/subscription";
 
 export async function sendMessage(
     config: Record<string, any>,
@@ -12,6 +13,18 @@ export async function sendMessage(
 
         if (!convId) {
             return { success: false, error: "No conversation ID provided" };
+        }
+
+        const conversation = await prisma.conversation.findUnique({
+            where: { id: convId },
+            include: { chatbot: true },
+        });
+
+        if (conversation) {
+            const msgLimit = await checkMessageLimit(convId, conversation.chatbot.userId);
+            if (!msgLimit.canSend) {
+                return { success: false, error: msgLimit.error || "Message limit reached for this conversation" };
+            }
         }
 
         await prisma.message.create({

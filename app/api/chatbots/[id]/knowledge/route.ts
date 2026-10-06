@@ -15,6 +15,7 @@ import {
   RAG_CHUNK_OVERLAP,
 } from "@/lib/knowledge-text";
 import { jsonError, routeError } from "@/lib/api-route";
+import { invalidateRagCache } from "@/lib/rag";
 
 const findOwnedChatbot = (id: string, userId: string) =>
   prisma.chatbot.findFirst({ where: { id, userId } });
@@ -89,6 +90,7 @@ export async function POST(
     console.log(`[Knowledge Base] Content split into ${knowledgeChunks.length} chunk(s) (${maxTokensPerChunk} tokens/chunk, ${overlapTokens} overlap)`);
 
     const entries = [];
+    const failedChunks: { index: number; error: string | null }[] = [];
     const docId = data.docId || data.metadata?.docId || `doc_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
     for (let i = 0; i < knowledgeChunks.length; i++) {
@@ -101,15 +103,22 @@ export async function POST(
         sourceType,
       });
       let embedding: number[] | null = null;
+      let embeddingErrorMsg: string | null = null;
 
       try {
         embedding = await createEmbedding(textForEmbedding);
         console.log(`[Knowledge Base] Embedding created for chunk ${i + 1}/${knowledgeChunks.length}`);
       } catch (embeddingError: any) {
-        console.error(`[Knowledge Base] Failed to create embedding:`, embeddingError);
+        embeddingErrorMsg = embeddingError?.message || String(embeddingError);
+        console.error(`[Knowledge Base] Failed to create embedding for chunk ${i + 1}/${knowledgeChunks.length}:`, embeddingErrorMsg);
+        failedChunks.push({ index: i + 1, error: embeddingErrorMsg });
       }
 
-      const embeddingVersion = embedding ? getEmbeddingVersion() : null;
+      if (!embedding) {
+        continue;
+      }
+
+      const embeddingVersion = getEmbeddingVersion();
 
       const metadataObj = {
         ...(data.metadata || {}),
@@ -119,9 +128,9 @@ export async function POST(
         docId: docId,
         parentTitle: data.title,
         heading: chunk.heading,
-        embedding_model: embedding ? embeddingProvider : null,
+        embedding_model: embeddingProvider,
         embedding_version: embeddingVersion,
-        embedding_created_at: embedding ? new Date().toISOString() : null,
+        embedding_created_at: new Date().toISOString(),
         chunk_total: knowledgeChunks.length > 1 ? knowledgeChunks.length : null,
         chunk_tokens: getTokenCount(chunk.content),
         chunk_max_tokens: maxTokensPerChunk,
@@ -136,7 +145,7 @@ export async function POST(
           content: chunk.content,
           category: data.category || null,
           isActive: data.isActive !== undefined ? data.isActive : true,
-          embedding: embedding ?? [],
+          embedding,
           chunkIndex: knowledgeChunks.length > 1 ? i : null,
           sourceUrl: data.sourceUrl || null,
           metadata: metadataObj,
@@ -146,7 +155,20 @@ export async function POST(
       entries.push(createdEntry);
     }
 
-    console.log(`[Knowledge Base] Created ${entries.length} knowledge base entry(ies)`);
+    if (entries.length === 0) {
+      const allErrors = failedChunks.map(f => `Chunk ${f.index}: ${f.error}`).join("; ");
+      return jsonError(
+        `Failed to create embeddings for all ${failedChunks.length} chunk(s). ${allErrors}. Check your EMBEDDING_API_KEY and try again.`,
+        502
+      );
+    }
+
+    console.log(`[Knowledge Base] Created ${entries.length}/${knowledgeChunks.length} knowledge base entry(ies)`);
+    if (failedChunks.length > 0) {
+      console.warn(`[Knowledge Base] Skipped ${failedChunks.length} chunk(s) due to embedding failures:`, failedChunks);
+    }
+
+    invalidateRagCache(id);
 
     // Return first entry if single, or all entries if chunked
     return NextResponse.json(entries.length === 1 ? entries[0] : { entries, chunked: true, count: entries.length });
@@ -198,16 +220,16 @@ export async function PATCH(
         sourceType: existingMeta.sourceType || null,
       });
       let embedding: number[] | null = null;
+      let embeddingErrorMsg: string | null = null;
 
       try {
         embedding = await createEmbedding(textForEmbedding);
         console.log(`[Knowledge Base PATCH] New embedding created`);
       } catch (embeddingError: any) {
-        console.error(`[Knowledge Base PATCH] Failed to create embedding:`, embeddingError);
-        // Continue with update but without new embedding
+        embeddingErrorMsg = embeddingError?.message || String(embeddingError);
+        console.error(`[Knowledge Base PATCH] Failed to create embedding:`, embeddingErrorMsg);
       }
 
-      // Update with new embedding
       if (embedding) {
         await prisma.knowledgeBase.update({
           where: { id: entryId },
@@ -227,16 +249,10 @@ export async function PATCH(
           },
         });
       } else {
-        // Update without embedding (embedding creation failed)
-        await prisma.knowledgeBase.update({
-          where: { id: entryId },
-          data: {
-            title: data.title,
-            content: data.content,
-            category: data.category,
-            isActive: data.isActive !== undefined ? data.isActive : existingEntry.isActive,
-          },
-        });
+        return jsonError(
+          `Failed to create embedding: ${embeddingErrorMsg || "Unknown error"}. Check your EMBEDDING_API_KEY and try again.`,
+          502
+        );
       }
     } else {
       // Only metadata changed, update without re-embedding
@@ -255,6 +271,7 @@ export async function PATCH(
       where: { id: entryId },
     });
 
+    invalidateRagCache(id);
     return NextResponse.json(updatedEntry);
   } catch (error) {
     return routeError("[Knowledge Base PATCH] Error:", error, "Failed to update knowledge base entry");
@@ -300,6 +317,7 @@ export async function DELETE(
       });
     }
 
+    invalidateRagCache(id);
     return NextResponse.json({ success: true });
   } catch (error) {
     return routeError("[Knowledge Base DELETE] Error:", error, "Failed to delete knowledge base entry");

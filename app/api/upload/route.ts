@@ -132,9 +132,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Validate file size (5MB max)
-    if (file.size > 5 * 1024 * 1024) {
-      const response = jsonError("File size must be less than 5MB", 400);
+    // Validate file size (10MB max — consistent with /api/parse-document)
+    if (file.size > 10 * 1024 * 1024) {
+      const response = jsonError("File size must be less than 10MB", 400);
       if (chatbotId) {
         return handleCorsWithChatbot(response, request, chatbotId);
       }

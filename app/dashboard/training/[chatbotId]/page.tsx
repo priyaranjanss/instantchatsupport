@@ -80,6 +80,7 @@ export default function ChatbotKnowledgePage() {
   const [entrySourceType, setEntrySourceType] = useState<ContentTypeFilter>("text");
   const [uploadedFileName, setUploadedFileName] = useState("");
   const [parsedStats, setParsedStats] = useState<{ words: number; tokens: number } | null>(null);
+  const [pdfWarning, setPdfWarning] = useState<string | null>(null);
   const [previewChunks, setPreviewChunks] = useState<PreviewChunk[]>([]);
   const [previewTab, setPreviewTab] = useState<"text" | "chunks">("text");
   const [viewingDoc, setViewingDoc] = useState<any>(null);
@@ -281,6 +282,7 @@ export default function ChatbotKnowledgePage() {
     setEntrySourceUrl("");
     setUploadedFileName("");
     setParsedStats(null);
+    setPdfWarning(null);
     setPreviewChunks([]);
     setPreviewTab("text");
     setWebUrlInput("");
@@ -322,6 +324,7 @@ export default function ChatbotKnowledgePage() {
         words: data.wordCount || data.text.split(/\s+/).filter(Boolean).length,
         tokens: data.tokenCount || Math.round(data.text.length / 4),
       });
+      setPdfWarning(data.pdfWarning || null);
 
       if (expectedType) {
         setEntrySourceType(expectedType);
@@ -1180,6 +1183,11 @@ export default function ChatbotKnowledgePage() {
                         <span className="text-[10px] font-mono text-muted-foreground">
                           {parsedStats.words} words • ~{parsedStats.tokens} tokens
                           {previewChunks.length > 0 ? ` • ${previewChunks.length} chunks` : ""}
+                        </span>
+                      )}
+                      {pdfWarning && (
+                        <span className="text-[10px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-0.5">
+                          ⚠ {pdfWarning}
                         </span>
                       )}
                     </div>

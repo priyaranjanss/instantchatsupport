@@ -34,6 +34,18 @@ const MAX_INDEX_ENTRIES = 2500;
 const LOAD_BATCH = 400;
 const CANDIDATE_POOL = 30;
 const MAX_NEIGHBORS = 6;
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+type CacheEntry = { entries: KnowledgeRow[]; cachedAt: number };
+const ragCache = new Map<string, CacheEntry>();
+
+export function invalidateRagCache(chatbotId: string) {
+  ragCache.delete(chatbotId);
+}
+
+export function invalidateAllRagCache() {
+  ragCache.clear();
+}
 
 const STOPWORDS = new Set([
   "the", "a", "an", "and", "or", "but", "is", "are", "was", "were", "be", "been",
@@ -63,7 +75,7 @@ function tokenize(text: string): string[] {
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
-    .filter((word) => word.length > 2 && !STOPWORDS.has(word));
+    .filter((word) => word.length > 1 && !STOPWORDS.has(word));
 }
 
 function lexicalScore(query: string, title: string, content: string): number {
@@ -82,6 +94,21 @@ function lexicalScore(query: string, title: string, content: string): number {
   for (const term of terms) {
     if (titleLower.includes(term)) titleHits += 1;
     if (contentLower.includes(term)) contentHits += 1;
+    // Partial match bonus
+    if (!titleLower.includes(term) && !contentLower.includes(term)) {
+      for (const word of titleLower.split(/\s+/)) {
+        if (word.includes(term) || term.includes(word)) {
+          titleHits += 0.5;
+          break;
+        }
+      }
+      for (const word of contentLower.split(/\s+/)) {
+        if (word.includes(term) || term.includes(word)) {
+          contentHits += 0.5;
+          break;
+        }
+      }
+    }
   }
 
   const titleScore = titleHits / terms.length;
@@ -117,6 +144,11 @@ function buildSearchQuery(
 }
 
 async function loadKnowledgeEntries(chatbotId: string): Promise<KnowledgeRow[]> {
+  const cached = ragCache.get(chatbotId);
+  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
+    return cached.entries;
+  }
+
   const entries: KnowledgeRow[] = [];
 
   for (let skip = 0; skip < MAX_INDEX_ENTRIES; skip += LOAD_BATCH) {
@@ -146,6 +178,7 @@ async function loadKnowledgeEntries(chatbotId: string): Promise<KnowledgeRow[]> 
     if (batch.length < LOAD_BATCH) break;
   }
 
+  ragCache.set(chatbotId, { entries, cachedAt: Date.now() });
   return entries;
 }
 
@@ -244,9 +277,11 @@ export async function retrieveKnowledge(
   options: RetrieveOptions = {}
 ): Promise<RAGResult[]> {
   const topK = options.topK ?? 8;
-  const minScore = options.minScore ?? 0.32;
+  const minScore = options.minScore ?? 0.0;
   const expandNeighbors = options.expandNeighbors !== false;
   const searchQuery = buildSearchQuery(query, options.history);
+  
+  console.log(`[RAG] Query: "${searchQuery.substring(0, 120)}..."`);
 
   if (!searchQuery) {
     console.warn("[RAG] Empty query provided");
@@ -259,6 +294,12 @@ export async function retrieveKnowledge(
   const entries = await loadKnowledgeEntries(chatbotId);
   if (entries.length === 0) return [];
 
+  
+  console.log(`[RAG] Loaded ${entries.length} knowledge entries`);
+  entries.slice(0, 3).forEach((entry, i) => {
+    console.log(`[RAG] Entry ${i + 1}: ${entry.title} - ${entry.content.substring(0, 100)}...`);
+  });
+  
   let queryEmbedding: number[] | null = null;
   try {
     queryEmbedding = await createEmbedding(searchQuery);
@@ -278,16 +319,30 @@ export async function retrieveKnowledge(
         : lexical;
       return { entry, score, semantic, lexical };
     })
-    .filter((item) => item.score >= minScore)
     .sort((a, b) => b.score - a.score)
-    .slice(0, Math.max(CANDIDATE_POOL, topK));
-
-  if (scored.length === 0) {
+    .slice(0, Math.max(CANDIDATE_POOL, topK * 3));
+    
+  // Always return at least some results if we have entries
+  const filtered = scored.filter((item) => item.score >= minScore);
+  const candidates = filtered.length > 0 ? filtered : scored.slice(0, topK);
+  
+  console.log(`[RAG] Total entries: ${entries.length}`);
+  
+  // Debug: Show all entries and their scores
+  console.log(`[RAG] === ALL SCORES ===`);
+  scored.forEach((item, i) => {
+    console.log(`[RAG] ${i + 1}. "${item.entry.title}" - Score: ${(item.score * 100).toFixed(1)}% (Lex: ${(item.lexical * 100).toFixed(1)}%, Sem: ${(item.semantic * 100).toFixed(1)}%)`);
+  });
+  
+  console.log(`[RAG] Top 5 scores: ${scored.slice(0, 5).map(s => `${(s.score * 100).toFixed(1)}%`).join(', ')}`);
+  console.log(`[RAG] Filtered: ${filtered.length}, Candidates: ${candidates.length}`);
+  
+  if (candidates.length === 0) {
     console.log("[RAG] No passages passed the relevance threshold");
     return [];
   }
-
-  const selected = mmrSelect(scored, topK);
+  
+  const selected = mmrSelect(candidates, Math.min(topK, candidates.length));
   let results = selected.map((item) => toResult(item.entry, item.score));
 
   if (expandNeighbors) {

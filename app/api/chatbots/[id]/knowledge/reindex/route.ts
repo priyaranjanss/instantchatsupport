@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/middleware";
 import { createEmbedding, getEmbeddingProvider, getEmbeddingVersion } from "@/lib/embeddings";
 import { buildEmbeddingText } from "@/lib/knowledge-text";
 import { jsonError, routeError } from "@/lib/api-route";
+import { invalidateRagCache } from "@/lib/rag";
 
 function hasEmbedding(embedding: number[] | null | undefined): boolean {
   return Array.isArray(embedding) && embedding.length > 0;
@@ -78,7 +79,6 @@ export async function POST(
     console.log(`[Knowledge Base Reindex] Processing ${entries.length} entries`);
 
     let reindexed = 0;
-    const skipped = 0;
     let errors = 0;
     const errorDetails: Array<{ entryId: string; title: string; error: string }> = [];
 
@@ -126,10 +126,12 @@ export async function POST(
 
     console.log(`[Knowledge Base Reindex] Complete - Reindexed: ${reindexed}, Errors: ${errors}`);
 
+    invalidateRagCache(id);
+
     return NextResponse.json({
       success: true,
       reindexed,
-      skipped,
+      skipped: 0,
       errors,
       total: entries.length,
       errorDetails: errorDetails.length > 0 ? errorDetails : undefined,

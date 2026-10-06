@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
-import { checkAiResponseLimit } from "@/lib/subscription";
+import { checkAiResponseLimit, checkMessageLimit } from "@/lib/subscription";
 import { getChatbotProducts, searchOrdersByEmail, getOrderByNumber, formatOrderForAI } from "@/lib/store-catalog";
-import { getChatClient, getChatConfig, getChatModel } from "@/lib/ai-config";
+import { getChatClient, getChatModel } from "@/lib/ai-config";
 // Optional store connectors can be enabled per chatbot by admins.
 // Knowledge base remains the default answer source.
 const STORE_INTEGRATIONS_ENABLED = false;
@@ -562,30 +562,45 @@ async function extractTextFromPDF(pdfUrl: string): Promise<{ text: string; pageC
 
 // Token-optimized PDF processing for customer support
 // Limits: ~2000 tokens = ~8000 characters for PDF content
-function processPDFTextForSupport(pdfText: string, pageCount: number): string {
+// NOTE: For full document analysis, use the Knowledge Base upload feature instead.
+function processPDFTextForSupport(pdfText: string, pageCount: number): { text: string; truncated: boolean; warning: string | null } {
   const MAX_CHARS = 8000; // ~2000 tokens
   const CHARS_PER_PAGE = 1500; // Average characters per page
 
   // 1-3 pages: Full analysis (small invoice/receipt)
   if (pageCount <= 3) {
     if (pdfText.length <= MAX_CHARS) {
-      return pdfText; // Full content
+      return { text: pdfText, truncated: false, warning: null };
     }
-    // If too long, truncate
-    return pdfText.substring(0, MAX_CHARS) + '\n\n[... PDF content truncated ...]';
+    const warning = `PDF is ${pageCount} pages (${pdfText.length.toLocaleString()} chars). Only the first ${MAX_CHARS.toLocaleString()} characters (~${Math.min(3, pageCount)} pages) are analyzed in chat. For full document search, upload to Knowledge Base.`;
+    return {
+      text: pdfText.substring(0, MAX_CHARS) + '\n\n[... PDF content truncated — only first ~3 pages analyzed in chat. Upload to Knowledge Base for full searchability. ...]',
+      truncated: true,
+      warning,
+    };
   }
 
   // 4-10 pages: First 3 pages sufficient (medium document)
   if (pageCount <= 10) {
     const first3Pages = Math.min(4500, pdfText.length); // ~3 pages
-    return pdfText.substring(0, first3Pages) +
-      `\n\n[... PDF content truncated. Total ${pageCount} pages, showing first 3 pages ...]`;
+    const warning = `PDF is ${pageCount} pages (${pdfText.length.toLocaleString()} chars). Only the first ~3 pages (${first3Pages.toLocaleString()} chars) are analyzed in chat. For full document search, upload to Knowledge Base.`;
+    return {
+      text: pdfText.substring(0, first3Pages) +
+        `\n\n[... PDF content truncated. Total ${pageCount} pages, showing first 3 pages in chat. Upload to Knowledge Base for full searchability. ...]`,
+      truncated: true,
+      warning,
+    };
   }
 
   // 11+ pages: Only first 2 pages + request summary (large document)
   const first2Pages = Math.min(3000, pdfText.length); // ~2 pages
-  return pdfText.substring(0, first2Pages) +
-    `\n\n[... PDF content truncated. Total ${pageCount} pages, showing only first 2 pages. Please specify a specific section or page number ...]`;
+  const warning = `PDF is ${pageCount} pages (${pdfText.length.toLocaleString()} chars). Only the first ~2 pages (${first2Pages.toLocaleString()} chars) are analyzed in chat. For full document search, upload to Knowledge Base.`;
+  return {
+    text: pdfText.substring(0, first2Pages) +
+      `\n\n[... PDF content truncated. Total ${pageCount} pages, showing only first 2 pages in chat. Please specify a specific section or page number, or upload to Knowledge Base for full searchability. ...]`,
+    truncated: true,
+    warning,
+  };
 }
 
 export async function POST(request: NextRequest) {
@@ -680,6 +695,20 @@ export async function POST(request: NextRequest) {
         { status: 403 }
       );
       return handleCorsWithChatbot(response, request, chatbotId);
+    }
+
+    if (!isPreview && conversationId) {
+      const msgLimit = await checkMessageLimit(conversationId, chatbot.userId);
+      if (!msgLimit.canSend) {
+        return handleCorsWithChatbot(
+          NextResponse.json(
+            { error: msgLimit.error || "Message limit reached for this conversation" },
+            { status: 403 }
+          ),
+          request,
+          chatbotId
+        );
+      }
     }
 
     let conversationCustomerName = '';
@@ -907,7 +936,7 @@ Return ONLY the JSON object, nothing else.`;
 
         let detectionResult: any = { isOrderQuery: false, email: null, orderNumber: null };
 
-        if (getChatConfig().apiKey) {
+        if (chatClient.chat.completions) {
           const response = await chatClient.chat.completions.create({
             model: getChatModel(),
             messages: [
@@ -1052,7 +1081,7 @@ Return ONLY the JSON object, nothing else.`;
           message,
           chatbot.woocommerceEnabled,
           chatClient,
-          getChatModel(),
+          "gpt-oss-120b",
           undefined, // Gemini instance (not used by stub)
           validHistory // Pass conversation history for context
         );
@@ -1198,6 +1227,7 @@ Return ONLY the JSON object, nothing else.`;
     let pdfText = '';
     let pdfPageCount = 0;
     let pdfFileSize = 0;
+    let pdfTruncationWarning: string | null = null;
 
     if (pdfUrl) {
       try {
@@ -1221,8 +1251,10 @@ Return ONLY the JSON object, nothing else.`;
         }
 
         // Token-optimized processing for customer support
-        pdfText = processPDFTextForSupport(pdfText, pdfPageCount);
-        console.log('PDF processed for support, final length:', pdfText.length);
+        const pdfProcessResult = processPDFTextForSupport(pdfText, pdfPageCount);
+        pdfText = pdfProcessResult.text;
+        const pdfTruncationWarning = pdfProcessResult.warning;
+        console.log('PDF processed for support, final length:', pdfText.length, 'truncated:', pdfProcessResult.truncated);
       } catch (error: any) {
         console.error('PDF extraction error:', error);
         const response = NextResponse.json(
@@ -1276,7 +1308,7 @@ Return ONLY the JSON object, nothing else.`;
         // Increase max_tokens for PDF (PDF content may be long)
         const maxTokens = pdfUrl && pdfText ? 4000 : (sentimentAnalysis ? 100 : 1000);
 
-        console.log('Sending to chat provider, model:', getChatModel(), 'max_tokens:', maxTokens, 'messages count:', groqMessages.length);
+        console.log('Sending to chat provider, model: gpt-oss-120b, max_tokens:', maxTokens, 'messages count:', groqMessages.length);
         if (pdfUrl) {
           console.log('PDF message length:', groqMessages[groqMessages.length - 1]?.content?.length || 0);
         }
@@ -1379,7 +1411,7 @@ Return ONLY the JSON object, nothing else.`;
                 });
 
                 const followUpCompletion = await chatClient.chat.completions.create({
-                  model: getChatModel(),
+                  model: "gpt-oss-120b",
                   messages: groqMessages
                 });
 
@@ -1387,15 +1419,24 @@ Return ONLY the JSON object, nothing else.`;
 
               } catch (error: any) {
                 console.error('[Groq Tool] create_return_ticket Error:', error);
-                groqMessages.push({
-                  role: "tool",
-                  tool_call_id: toolCall.id,
-                  name: toolCall.function.name,
-                  content: JSON.stringify({ error: error.message || "Failed to create return ticket" })
-                });
+                if (error.status === 503 && error.message.includes('over capacity')) {
+                  groqMessages.push({
+                    role: "tool",
+                    tool_call_id: toolCall.id,
+                    name: toolCall.function.name,
+                    content: JSON.stringify({ error: "Our AI service is temporarily experiencing high load. Please try again in a few minutes." })
+                  });
+                } else {
+                  groqMessages.push({
+                    role: "tool",
+                    tool_call_id: toolCall.id,
+                    name: toolCall.function.name,
+                    content: JSON.stringify({ error: error.message || "Failed to create return ticket" })
+                  });
+                }
 
                 const followUpCompletion = await chatClient.chat.completions.create({
-                  model: getChatModel(),
+                  model: "gpt-oss-120b",
                   messages: groqMessages
                 });
 
@@ -1428,6 +1469,8 @@ Return ONLY the JSON object, nothing else.`;
         });
         if (pdfUrl) {
           aiResponse = `An error occurred during PDF analysis: ${groqError.message || 'Unknown error'}. The PDF may be too long or the format may not be supported.`;
+        } else if (groqError.status === 503 && groqError.message.includes('over capacity')) {
+          aiResponse = "Our AI service is temporarily experiencing high load. Please try again in a few minutes.";
         } else {
           throw groqError;
         }
@@ -1656,6 +1699,7 @@ Return ONLY the JSON object, nothing else.`;
       orders: parsedOrders.orders || [],
       cleanText: finalCleanText, // Text without product/order blocks
       messageId: savedBotMessageId,
+      ...(pdfTruncationWarning ? { pdfWarning: pdfTruncationWarning } : {}),
     });
     return handleCorsWithChatbot(response, request, chatbotId);
   } catch (error: any) {
@@ -1703,7 +1747,7 @@ Return ONLY the JSON object, nothing else.`;
     }
 
     const response = NextResponse.json(
-      { error: "AI response could not be retrieved: " + error.message },
+      { error: "AI response could not be retrieved. Please try again later." },
       { status: 500 }
     );
     if (requestContext.chatbotId) {
