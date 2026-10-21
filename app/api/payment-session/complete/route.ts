@@ -1,12 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
 import { jsonError, routeError } from "@/lib/api-route";
 
 /**
- * PATCH /api/payment-session/complete
- * Marks a payment session as COMPLETED after successful payment.
- * Body: { token: string }
+ * Legacy endpoint kept for compatibility. Paid sessions must be completed by
+ * `/api/razorpay/verify-payment`, which verifies the Razorpay signature and
+ * updates both the session and subscription atomically from the app's point
+ * of view.
  */
 export async function PATCH(request: NextRequest) {
   try {
@@ -34,12 +35,10 @@ export async function PATCH(request: NextRequest) {
       return jsonError("Session is not active", 400);
     }
 
-    await prisma.paymentSession.update({
-      where: { id: session.id },
-      data: { status: "COMPLETED" },
-    });
-
-    return NextResponse.json({ success: true });
+    return jsonError(
+      "Payment sessions are completed only after verified Razorpay payment. Use /api/razorpay/verify-payment.",
+      409
+    );
   } catch (error) {
     return routeError("Session complete error:", error, "Failed to complete session");
   }

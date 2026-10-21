@@ -4,6 +4,7 @@ import { bearerAuth, jsonError, routeError } from "@/lib/api-route";
 import { getVisitorToken, secretsMatch } from "@/lib/access-secret";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { handleCorsWithChatbot } from "@/lib/cors";
+import { getAppUrl } from "@/lib/app-url";
 
 /**
  * Authenticates the caller and loads the conversation with its chatbot,
@@ -110,7 +111,7 @@ export async function PATCH(
 
     if (wasntClosed && isNowClosed) {
       // Trigger lead analysis in background (don't wait for it)
-      fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/conversations/${id}/analyze-lead`, {
+      fetch(`${getAppUrl()}/api/conversations/${id}/analyze-lead`, {
         method: 'POST',
         headers: {
           'Authorization': request.headers.get('authorization') || '',

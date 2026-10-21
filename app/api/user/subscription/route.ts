@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { routeError } from "@/lib/api-route";
 import { prisma } from "@/lib/prisma";
+import { getSubscriptionState } from "@/lib/subscription-access";
 
 export async function GET(request: NextRequest) {
   try {
@@ -12,10 +13,15 @@ export async function GET(request: NextRequest) {
     });
 
     if (!subscription) {
-      return NextResponse.json(null);
+      return NextResponse.json(getSubscriptionState(null));
     }
 
-    return NextResponse.json(subscription);
+    return NextResponse.json({
+      ...getSubscriptionState(subscription),
+      id: subscription.id,
+      createdAt: subscription.createdAt,
+      updatedAt: subscription.updatedAt,
+    });
   } catch (error) {
     return routeError("Subscription fetch error:", error, "Failed to fetch subscription");
   }

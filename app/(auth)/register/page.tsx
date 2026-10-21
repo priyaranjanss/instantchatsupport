@@ -30,19 +30,18 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
-  const [verificationUrl, setVerificationUrl] = useState("");
+  const [emailSent, setEmailSent] = useState(true);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     setError("");
     setSuccess(false);
-    setVerificationUrl("");
     setLoading(true);
 
     const { data, error: apiError } = await requestJson<{
       message?: string;
-      verificationUrl?: string;
+      emailSent?: boolean;
     }>(
       "/api/auth/register",
       {
@@ -60,12 +59,10 @@ export default function RegisterPage() {
     }
 
     setSuccess(true);
+    setEmailSent(data?.emailSent ?? true);
     setSuccessMessage(
       data?.message || "Registration successful! Please check your email to verify your account."
     );
-    if (data?.verificationUrl) {
-      setVerificationUrl(data.verificationUrl);
-    }
     setLoading(false);
   };
 
@@ -74,7 +71,6 @@ export default function RegisterPage() {
     setName("");
     setEmail("");
     setPassword("");
-    setVerificationUrl("");
   };
 
   return (
@@ -184,31 +180,22 @@ export default function RegisterPage() {
                   <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                     <Mail className="h-5 w-5" />
                   </div>
-                  <h3 className="text-base font-bold text-slate-900">Check your email</h3>
+                  <h3 className="text-base font-bold text-slate-900">
+                    {emailSent ? "Check your email" : "Account created"}
+                  </h3>
                   <p className="text-xs text-slate-700 leading-relaxed">{successMessage}</p>
-                  <p className="text-xs text-slate-500">
-                    We sent a verification link to{" "}
-                    <span className="font-semibold text-slate-800">{email}</span>
-                  </p>
-
-                  {verificationUrl && (
-                    <div className="mt-3 rounded-[6px] border border-slate-200 bg-white p-3 text-left space-y-2">
-                      <p className="text-xs font-semibold text-slate-900">
-                        Email not delivered? Verify directly:
-                      </p>
-                      <a
-                        href={verificationUrl}
-                        className="text-xs text-[#436CF4] hover:text-[#2D4FD6] break-all hover:underline block font-mono"
-                      >
-                        {verificationUrl}
-                      </a>
-                      <Button
-                        asChild
-                        className="w-full mt-2 h-9 rounded-[6px] text-xs font-semibold bg-primary text-white hover:bg-[#2D4FD6]"
-                      >
-                        <a href={verificationUrl}>Verify Email Now</a>
-                      </Button>
-                    </div>
+                  {emailSent ? (
+                    <p className="text-xs text-slate-500">
+                      We sent a verification link to{" "}
+                      <span className="font-semibold text-slate-800">{email}</span>
+                    </p>
+                  ) : (
+                    <Link
+                      href={`/verify-email?email=${encodeURIComponent(email)}`}
+                      className="inline-block text-xs font-semibold text-[#436CF4] hover:text-[#2D4FD6] hover:underline"
+                    >
+                      Request a new verification link
+                    </Link>
                   )}
                 </div>
 

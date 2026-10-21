@@ -30,8 +30,10 @@ import {
 } from "lucide-react";
 import NotificationDropdown from "@/components/notification-dropdown";
 import Image from "next/image";
-import PlanLimitsBanner from "@/components/plan-limits-banner";
-import { SubscriptionProvider } from "@/components/subscription-context";
+import {
+  getEffectiveSubscriptionPlan,
+  useSubscription,
+} from "@/components/subscription-context";
 import { SubscriptionDisclaimerCard } from "@/components/subscription-disclaimer-card";
 import { isSuperAdmin } from "@/lib/roles";
 import { cn } from "@/lib/utils";
@@ -52,11 +54,7 @@ export default function DashboardLayout({
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<any>(null);
-  const [subscription, setSubscription] = useState<any>({
-    plan: "FREE",
-    status: "NONE",
-    hasAccess: false,
-  });
+  const { subscription, loading: subscriptionLoading } = useSubscription();
   const [loading, setLoading] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(true);
@@ -116,7 +114,7 @@ export default function DashboardLayout({
       }
       setUser(payload);
       fetchUserProfile(token);
-      fetchSubscription();
+      setLoading(false);
     } catch (error) {
       console.error("Token decode error:", error);
       localStorage.removeItem("token");
@@ -136,22 +134,6 @@ export default function DashboardLayout({
     if (window.innerWidth < 768) setMobileSidebarOpen(false);
     else setMobileSidebarOpen(true);
   }, [pathname]);
-
-  const fetchSubscription = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      const res = await fetch("/api/subscription-check", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        setSubscription(await res.json());
-      }
-    } catch (error) {
-      console.error("Fetch subscription error:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleLogout = async () => {
     localStorage.removeItem("token");
@@ -222,10 +204,6 @@ export default function DashboardLayout({
     "/dashboard/limits",
   ];
 
-  const currentPageRequiresPremium = premiumPages.some(
-    (page) => pathname === page || pathname.startsWith(`${page}/`)
-  );
-
   const shouldShowDisclaimer = !subscription.hasAccess;
   // Home keeps padded overview width; all pages share the same body padding.
   const isHomePage = pathname === "/dashboard";
@@ -233,12 +211,12 @@ export default function DashboardLayout({
     pathname === "/dashboard/conversations" ||
     pathname === "/dashboard/leads" ||
     /^\/dashboard\/chatbots\/[^/]+\/tickets\/[^/]+$/.test(pathname);
-  const planLabel = subscription.effectivePlan || subscription.plan || "Free";
+  const planLabel = getEffectiveSubscriptionPlan(subscription);
 
   const isActive = (href: string) =>
     pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
 
-  if (!user || loading) {
+  if (!user || loading || subscriptionLoading) {
     return (
       <div className="flex h-screen w-full flex-col items-center justify-center bg-background p-4">
         <Loader2 className="h-8 w-8 animate-spin text-primary mb-3" />
@@ -454,36 +432,31 @@ export default function DashboardLayout({
               : "flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain bg-slate-50"
           }
         >
-          <SubscriptionProvider subscription={subscription} loading={loading}>
-            {/*
-              flex-1 fills the main viewport; body cards grow to remaining height
-              after banners while keeping page padding.
-            */}
-            <div
-              className={[
-                "mx-auto flex w-full flex-1 flex-col space-y-4 p-4",
-                isHomePage ? "max-w-[1400px]" : "max-w-none",
-                isWorkspacePage ? "min-h-0 overflow-hidden" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            >
-              <SubscriptionDisclaimerCard
-                visible={shouldShowDisclaimer}
-                message={subscription.message}
-              />
-              {currentPageRequiresPremium &&
-                subscription.hasAccess &&
-                !pathname.startsWith("/dashboard/chatbots") && <PlanLimitsBanner />}
-              {isWorkspacePage ? (
-                <div className="flex min-h-0 flex-1 flex-col">
-                  {children}
-                </div>
-              ) : (
-                children
-              )}
-            </div>
-          </SubscriptionProvider>
+          {/*
+            flex-1 fills the main viewport; body cards grow to remaining height
+            after banners while keeping page padding.
+          */}
+          <div
+            className={[
+              "mx-auto flex w-full flex-1 flex-col space-y-4 p-4",
+              isHomePage ? "max-w-[1400px]" : "max-w-none",
+              isWorkspacePage ? "min-h-0 overflow-hidden" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          >
+            <SubscriptionDisclaimerCard
+              visible={shouldShowDisclaimer}
+              message={subscription.message}
+            />
+            {isWorkspacePage ? (
+              <div className="flex min-h-0 flex-1 flex-col">
+                {children}
+              </div>
+            ) : (
+              children
+            )}
+          </div>
         </main>
       </div>
     </div>

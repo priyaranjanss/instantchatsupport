@@ -3,9 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
 import { comparePassword, generateToken, hashPassword } from "@/lib/auth";
-import { normalizeRole } from "@/lib/roles";
-import { jsonWithAuthCookie } from "@/lib/auth-cookie";
+import { isSuperAdmin, normalizeRole } from "@/lib/roles";
+import { clearAuthCookie, jsonWithAuthCookie } from "@/lib/auth-cookie";
 import { sendVerificationEmail } from "@/lib/email";
+import { deleteUserAccount } from "@/lib/account-deletion";
 import crypto from "crypto";
 
 export async function GET(request: NextRequest) {
@@ -131,26 +132,26 @@ export async function PATCH(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     const auth = await requireAuth(request);
-    const user = await prisma.user.findUnique({ where: { id: auth.userId } });
+    const user = await prisma.user.findUnique({
+      where: { id: auth.userId },
+      select: { role: true },
+    });
     if (!user) {
       return jsonError("User not found", 404);
     }
 
-    const userId = auth.userId;
-    await prisma.$transaction([
-      prisma.subscription.deleteMany({ where: { userId } }),
-      prisma.chatbot.deleteMany({ where: { userId } }),
-      prisma.conversation.deleteMany({ where: { assignedAgentId: userId } }),
-      prisma.lead.deleteMany({ where: { userId } }),
-      prisma.loginAttempt.deleteMany({ where: { userId } }),
-      prisma.notification.deleteMany({ where: { userId } }),
-      prisma.paymentSession.deleteMany({ where: { userId } }),
-      prisma.ticket.deleteMany({ where: { userId } }),
-      prisma.workflow.deleteMany({ where: { userId } }),
-      prisma.user.delete({ where: { id: userId } }),
-    ]);
+    if (isSuperAdmin(user.role)) {
+      const superAdminCount = await prisma.user.count({ where: { role: "SUPER_ADMIN" } });
+      if (superAdminCount <= 1) {
+        return jsonError("Cannot delete the last super-admin account", 400);
+      }
+    }
 
-    return NextResponse.json({ success: true, message: "Account deleted successfully" });
+    await deleteUserAccount(auth.userId);
+
+    return clearAuthCookie(
+      NextResponse.json({ success: true, message: "Account deleted successfully" })
+    );
   } catch (error) {
     return routeError("Account deletion error:", error, "Failed to delete account");
   }

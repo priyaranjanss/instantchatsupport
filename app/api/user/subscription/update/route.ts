@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
 import { prisma } from "@/lib/prisma";
-import { trialPeriodEnd } from "@/lib/subscription-access";
+import { getSubscriptionState, trialPeriodEnd } from "@/lib/subscription-access";
 
 const VALID_PLANS = ["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"] as const;
 
@@ -19,11 +19,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const isPaid = plan !== "FREE";
-
-    if (isPaid && !request.headers.get("x-payment-verified")) {
+    if (plan !== "FREE") {
       return jsonError(
-        "Paid plans can only be activated after a verified payment. Please complete checkout first.",
+        "Paid plans can only be activated through verified Razorpay checkout.",
         403
       );
     }
@@ -31,9 +29,11 @@ export async function POST(request: NextRequest) {
     const currentPeriodEnd = await trialPeriodEnd();
     const data: Record<string, unknown> = {
       plan,
-      status: isPaid ? "ACTIVE" : currentPeriodEnd ? "TRIALING" : "ACTIVE",
+      status: currentPeriodEnd ? "TRIALING" : "ACTIVE",
       currentPeriodStart: new Date(),
       currentPeriodEnd,
+      razorpayOrderId: null,
+      razorpayPaymentId: null,
     };
 
     const subscription = await prisma.subscription.upsert({
@@ -42,7 +42,12 @@ export async function POST(request: NextRequest) {
       update: data,
     });
 
-    return NextResponse.json(subscription);
+    return NextResponse.json({
+      ...getSubscriptionState(subscription),
+      id: subscription.id,
+      createdAt: subscription.createdAt,
+      updatedAt: subscription.updatedAt,
+    });
   } catch (error) {
     return routeError("Update subscription error:", error, "Failed to update subscription");
   }

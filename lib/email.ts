@@ -1,10 +1,8 @@
 import nodemailer from "nodemailer";
-import { getSiteSettings } from "@/lib/site-settings.server";
+import { getAppUrl } from "@/lib/app-url";
 
 export type EmailSendResult = {
   sent: boolean;
-  verificationUrl?: string;
-  resetUrl?: string;
 };
 
 // Create reusable transporter
@@ -42,12 +40,10 @@ function getFromAddress(siteName: string) {
   return smtpUser ? `"${siteName}" <${smtpUser}>` : siteName;
 }
 
-function logDevVerificationEmail(email: string, name: string | null, verificationUrl: string) {
-  console.log("\n=== EMAIL VERIFICATION (not sent via SMTP) ===");
-  console.log(`To: ${email}`);
-  console.log(`Name: ${name || "N/A"}`);
-  console.log(`Verification URL: ${verificationUrl}`);
-  console.log("============================================\n");
+// Dev-only: lets developers verify accounts without SMTP. Never log tokens in production.
+function logDevVerificationEmail(email: string, verificationUrl: string) {
+  if (process.env.NODE_ENV === "production") return;
+  console.log(`\n[dev] Verification link for ${email}:\n${verificationUrl}\n`);
 }
 
 // Master HTML Layout Builder with Project Dark Navy Header & Footer
@@ -262,17 +258,15 @@ export async function sendVerificationEmail(
   name: string | null,
   token: string
 ): Promise<EmailSendResult> {
-  const siteSettings = await getSiteSettings();
-  const baseUrl = siteSettings.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const verificationUrl = `${baseUrl}/verification?token=${token}`;
+  const verificationUrl = `${getAppUrl()}/verification?token=${token}`;
   const siteName = "ICS";
 
   const transporter = createTransporter();
 
   if (!transporter) {
-    console.warn("SMTP is not configured. Email verification will not be sent.");
-    logDevVerificationEmail(email, name, verificationUrl);
-    return { sent: false, verificationUrl };
+    console.warn("SMTP is not configured. Verification email was not sent.");
+    logDevVerificationEmail(email, verificationUrl);
+    return { sent: false };
   }
 
   const emailHtml = buildEmailHtml({
@@ -312,15 +306,11 @@ export async function sendVerificationEmail(
     });
 
     console.log("Email sent successfully. Message ID:", info.messageId);
-    return { sent: true, verificationUrl };
+    return { sent: true };
   } catch (error: any) {
     console.error("Failed to send verification email:", error?.message || error);
-    logDevVerificationEmail(email, name, verificationUrl);
-
-    if (process.env.NODE_ENV === "development") {
-      return { sent: false, verificationUrl };
-    }
-    throw error;
+    logDevVerificationEmail(email, verificationUrl);
+    return { sent: false };
   }
 }
 
@@ -330,16 +320,13 @@ export async function sendPasswordResetEmail(
   name: string | null,
   token: string
 ) {
-  const siteSettings = await getSiteSettings();
-  const baseUrl = siteSettings.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const resetUrl = `${baseUrl}/reset-password?token=${token}`;
+  const resetUrl = `${getAppUrl()}/reset-password?token=${token}`;
   const siteName = "ICS";
 
   const transporter = createTransporter();
 
   if (!transporter) {
     console.warn("SMTP is not configured. Password reset email will not work.");
-    console.log("Reset URL:", resetUrl);
     if (process.env.NODE_ENV === "development") {
       console.log("=== PASSWORD RESET (DEV MODE) ===");
       console.log(`To: ${email}`);
@@ -406,9 +393,7 @@ export async function sendTicketReplyEmail(
   replyContent: string,
   chatbotId: string
 ) {
-  const siteSettings = await getSiteSettings();
-  const baseUrl = siteSettings.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const ticketUrl = `${baseUrl}/my-tickets/${ticketId}`;
+  const ticketUrl = `${getAppUrl()}/my-tickets/${ticketId}`;
   const siteName = "ICS";
 
   const transporter = createTransporter();
@@ -471,14 +456,12 @@ export async function sendReturnTicketEmail(
   reason: string,
   chatbotId: string
 ) {
-  const siteSettings = await getSiteSettings();
-  const baseUrl = siteSettings.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const queryParams = new URLSearchParams({
     chatbot: chatbotId,
     email: email,
     name: name,
   }).toString();
-  const ticketUrl = `${baseUrl}/my-tickets?${queryParams}`;
+  const ticketUrl = `${getAppUrl()}/my-tickets?${queryParams}`;
   const siteName = "ICS";
 
   const transporter = createTransporter();
@@ -535,9 +518,7 @@ export async function sendTrialExpiredEmail(
   email: string,
   name: string | null
 ): Promise<EmailSendResult> {
-  const siteSettings = await getSiteSettings();
-  const baseUrl = siteSettings.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const upgradeUrl = `${baseUrl}/dashboard/billing`;
+  const upgradeUrl = `${getAppUrl()}/dashboard/billing`;
   const siteName = "ICS";
   const displayName = name || "there";
 

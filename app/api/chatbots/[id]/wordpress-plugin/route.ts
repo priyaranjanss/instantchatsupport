@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
+import { getAppUrl } from "@/lib/app-url";
 import { readFileSync, existsSync, mkdirSync } from "fs";
 import { join } from "path";
 import { createWriteStream } from "fs";
@@ -30,13 +31,7 @@ export async function GET(
 
     if (!chatbot) return jsonError("Chatbot not found or you don't have access to it", 403);
 
-    // Get app base URL from settings
-    const settings = await prisma.siteSettings.findFirst({
-      orderBy: { createdAt: 'asc' },
-      select: { appBaseUrl: true },
-    });
-
-    const appBaseUrl = settings?.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || 'https://your-app.com';
+    const appBaseUrl = getAppUrl();
 
     // Plugin directory path
     const pluginDir = join(process.cwd(), "wordpress-plugin", "ics-widget");

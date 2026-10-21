@@ -59,19 +59,14 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    try {
-      const emailResult = await sendVerificationEmail(user.email, user.name, verificationToken);
-      return NextResponse.json({
-        success: true,
-        emailSent: emailResult.sent,
-        verificationUrl: emailResult.verificationUrl,
-        message: emailResult.sent
-          ? "Verification email has been sent. Please check your inbox."
-          : "Email could not be sent via SMTP. Use the direct verification button below.",
-      });
-    } catch (emailError) {
-      return apiErrorResponse(emailError, "Failed to send verification email");
+    const emailResult = await sendVerificationEmail(user.email, user.name, verificationToken);
+    if (!emailResult.sent) {
+      return jsonError("We couldn't send the verification email. Please try again later.", 503);
     }
+    return NextResponse.json({
+      success: true,
+      message: "Verification email has been sent. Please check your inbox.",
+    });
   } catch (error) {
     return apiErrorResponse(error, "Failed to resend verification email");
   }

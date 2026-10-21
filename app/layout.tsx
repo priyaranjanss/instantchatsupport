@@ -69,7 +69,6 @@ export default async function RootLayout({
       contactPhone: null,
       contactAddress: null,
       contactWebsite: null,
-      appBaseUrl: null,
       socialMedia: null,
     };
   }
@@ -107,7 +106,7 @@ export default async function RootLayout({
             // src="https://instantchatsupport.vercel.app/widget.js"
             src="/widget.js"
             strategy="afterInteractive"
-            data-chatbot-id="cmuv8qa83000bihg0od8vo00y"
+            data-chatbot-id="cmvibd55r000dihjwhmh22xwh"
             // data-chatbot-id="cmuv3haur0009ih4o02ces9l7"
           />
         </SiteSettingsProvider>

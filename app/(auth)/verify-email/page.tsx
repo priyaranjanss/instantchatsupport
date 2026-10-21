@@ -27,8 +27,6 @@ function VerifyEmailContent() {
   const [resending, setResending] = useState(false);
   const [resendError, setResendError] = useState<string | null>(null);
   const [resendSuccess, setResendSuccess] = useState(false);
-  const [emailSentStatus, setEmailSentStatus] = useState<boolean>(true);
-  const [verificationUrl, setVerificationUrl] = useState<string>("");
   const [resendCooldown, setResendCooldown] = useState<number>(0);
 
 
@@ -103,13 +101,10 @@ function VerifyEmailContent() {
     setResending(true);
     setResendSuccess(false);
     setResendError(null);
-    setVerificationUrl("");
 
     const { data, error: apiError } = await requestJson<{
       message?: string;
       retryAfter?: number;
-      verificationUrl?: string;
-      emailSent?: boolean;
     }>(
       "/api/auth/resend-verification",
       {
@@ -127,10 +122,6 @@ function VerifyEmailContent() {
       setResendError(apiError);
     } else {
       setResendSuccess(true);
-      setEmailSentStatus(data?.emailSent ?? true);
-      if (data?.verificationUrl) {
-        setVerificationUrl(data.verificationUrl);
-      }
       startCooldown(60, email.trim()); // 60 seconds matching server rate limit
     }
     setResending(false);
@@ -232,71 +223,17 @@ function VerifyEmailContent() {
             </form>
 
             {resendSuccess && (
-              emailSentStatus ? (
-                <div className="rounded-[6px] border border-emerald-200 bg-emerald-50 p-4 space-y-3 text-left">
-                  <div className="flex items-start gap-2.5">
-                    <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
-                    <div className="space-y-1 text-xs text-emerald-900">
-                      <p className="font-semibold text-emerald-900">Verification Email Sent!</p>
-                      <p className="text-emerald-800 leading-relaxed">
-                        We sent a fresh verification link to <span className="font-semibold">{email}</span>. Please check your inbox.
-                      </p>
-                    </div>
+              <div className="rounded-[6px] border border-emerald-200 bg-emerald-50 p-4 text-left">
+                <div className="flex items-start gap-2.5">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
+                  <div className="space-y-1 text-xs text-emerald-900">
+                    <p className="font-semibold text-emerald-900">Verification Email Sent!</p>
+                    <p className="text-emerald-800 leading-relaxed">
+                      We sent a fresh verification link to <span className="font-semibold">{email}</span>. Please check your inbox.
+                    </p>
                   </div>
-
-                  {verificationUrl && (
-                    <div className="pt-2 border-t border-emerald-200/80 space-y-2">
-                      <p className="text-xs font-semibold text-slate-900">
-                        Direct Verification Link (Dev Mode):
-                      </p>
-                      <a
-                        href={verificationUrl}
-                        className="text-xs text-[#436CF4] hover:underline break-all block font-mono bg-white p-2 rounded border border-slate-200"
-                      >
-                        {verificationUrl}
-                      </a>
-                      <Button
-                        asChild
-                        className="w-full h-9 text-xs font-semibold bg-primary text-white hover:bg-[#2D4FD6]"
-                      >
-                        <a href={verificationUrl}>Verify Email Now</a>
-                      </Button>
-                    </div>
-                  )}
                 </div>
-              ) : (
-                <div className="rounded-[6px] border border-amber-200 bg-amber-50 p-4 space-y-3 text-left">
-                  <div className="flex items-start gap-2.5">
-                    <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-                    <div className="space-y-1 text-xs text-amber-900">
-                      <p className="font-semibold text-amber-900">Email Could Not Be Sent via SMTP</p>
-                      <p className="text-amber-800 leading-relaxed">
-                        SMTP server connection timed out while sending to <span className="font-semibold">{email}</span>. You can use the direct link below to verify your account.
-                      </p>
-                    </div>
-                  </div>
-
-                  {verificationUrl && (
-                    <div className="pt-2 border-t border-amber-200/80 space-y-2">
-                      <p className="text-xs font-semibold text-slate-900">
-                        Direct Verification Link:
-                      </p>
-                      <a
-                        href={verificationUrl}
-                        className="text-xs text-[#436CF4] hover:underline break-all block font-mono bg-white p-2 rounded border border-slate-200"
-                      >
-                        {verificationUrl}
-                      </a>
-                      <Button
-                        asChild
-                        className="w-full h-9 text-xs font-semibold bg-primary text-white hover:bg-[#2D4FD6]"
-                      >
-                        <a href={verificationUrl}>Verify Email Now</a>
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              )
+              </div>
             )}
 
             <div className="pt-4 border-t border-slate-100 text-center text-sm">

@@ -81,7 +81,7 @@ async function extractTextFromImage(buffer: Buffer, mimeType: string, fileName: 
   const chatConfig = getChatConfig();
   if (chatConfig.apiKey) {
     try {
-      const client = createProviderClient(chatConfig.provider, chatConfig.apiKey);
+      const client = createProviderClient(chatConfig.provider, chatConfig.apiKey, chatConfig.endpointUrl);
       const response = await client.chat.completions.create({
         model: chatConfig.provider === "openai" ? "gpt-4o-mini" : chatConfig.model,
         messages: [

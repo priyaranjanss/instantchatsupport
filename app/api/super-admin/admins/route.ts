@@ -4,6 +4,7 @@ import { requireSuperAdmin } from "@/lib/middleware";
 import { routeError } from "@/lib/api-route";
 import { ensureLegacyRolesMigrated } from "@/lib/legacy-user-roles";
 import { ROLES } from "@/lib/roles";
+import { getSubscriptionState } from "@/lib/subscription-access";
 
 export async function GET(request: NextRequest) {
   try {
@@ -47,6 +48,7 @@ export async function GET(request: NextRequest) {
               status: true,
               currentPeriodStart: true,
               currentPeriodEnd: true,
+              razorpayPaymentId: true,
               createdAt: true,
             },
           },
@@ -58,8 +60,19 @@ export async function GET(request: NextRequest) {
       }),
     ]);
 
+    const usersWithSubscriptionState = users.map(({ subscription, ...user }) => ({
+      ...user,
+      subscription: subscription
+        ? {
+            ...getSubscriptionState(subscription),
+            id: subscription.id,
+            createdAt: subscription.createdAt,
+          }
+        : getSubscriptionState(null),
+    }));
+
     return NextResponse.json({
-      users,
+      users: usersWithSubscriptionState,
       pagination: {
         page,
         limit,

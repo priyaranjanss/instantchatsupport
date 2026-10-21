@@ -13,6 +13,7 @@ import { Code, Save, Download, Package, Globe, Copy, Check, Bot, Zap, ExternalLi
 import { PremiumProtection } from "@/components/route-protection";
 import { DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib/chatbot-defaults";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { getAppUrl } from "@/lib/app-url";
 
 export default function IntegrationsDetailPage() {
   const params = useParams();
@@ -23,28 +24,11 @@ export default function IntegrationsDetailPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [appBaseUrl, setAppBaseUrl] = useState<string>("");
   const [widgetTab, setWidgetTab] = useState<string>("html");
 
   useEffect(() => {
     fetchChatbot();
-    fetchAppBaseUrl();
   }, []);
-
-  const fetchAppBaseUrl = async () => {
-    try {
-      const res = await fetch("/api/settings/app-base-url");
-      if (res.ok) {
-        const data = await res.json();
-        setAppBaseUrl(data.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
-      } else {
-        setAppBaseUrl(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
-      }
-    } catch (error) {
-      console.error("Error fetching app base URL:", error);
-      setAppBaseUrl(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
-    }
-  };
 
   const fetchChatbot = async () => {
     try {
@@ -104,7 +88,7 @@ export default function IntegrationsDetailPage() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const baseUrl = appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const baseUrl = getAppUrl();
   const widgetCode = `<script>
   (function() {
     var script = document.createElement('script');

@@ -13,7 +13,12 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { siteConfig } from "@/lib/site-settings";
-import { DEFAULT_SUBSCRIPTION_PLANS, type PlanKey } from "@/lib/subscription-plan-defaults";
+import {
+  DEFAULT_SUBSCRIPTION_PLANS,
+  mergeSubscriptionPlans,
+  type PlanKey,
+  type SubscriptionPlansConfig,
+} from "@/lib/subscription-plan-defaults";
 import { type PricingPlanConfig } from "@/lib/pricing-utils";
 import PlanCard from "@/components/plan-card";
 
@@ -23,6 +28,9 @@ function PlansContent() {
   const [selectedPlan, setSelectedPlan] = useState<string>("STARTER");
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState<any>(null);
+  const [planCatalog, setPlanCatalog] = useState<SubscriptionPlansConfig>(
+    DEFAULT_SUBSCRIPTION_PLANS
+  );
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -34,6 +42,16 @@ function PlansContent() {
     try {
       const payload = JSON.parse(atob(token.split(".")[1]));
       setUser(payload);
+      fetch("/api/subscription-plans", {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          if (data?.subscriptionPlans) {
+            setPlanCatalog(mergeSubscriptionPlans(data.subscriptionPlans));
+          }
+        })
+        .catch((error) => console.error("Plan catalog fetch error:", error));
     } catch (error) {
       console.error("Token parse error:", error);
       router.push("/login");
@@ -69,7 +87,7 @@ function PlansContent() {
       }
 
       const planKey = selectedPlan as PlanKey;
-      const planData = DEFAULT_SUBSCRIPTION_PLANS[planKey];
+       const planData = planCatalog[planKey];
       const price = planData?.price || 0;
 
       const res = await fetch("/api/payment-session", {
@@ -153,7 +171,7 @@ function PlansContent() {
         {/* Plans Grid */}
         <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-5 lg:gap-6 w-full">
           {planKeys.map((key) => {
-            const plan = DEFAULT_SUBSCRIPTION_PLANS[key];
+             const plan = planCatalog[key];
             const pricingPlan: PricingPlanConfig = {
               id: key,
               name: plan.name || key,

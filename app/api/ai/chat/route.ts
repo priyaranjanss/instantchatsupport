@@ -5,6 +5,7 @@ import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { checkAiResponseLimit, checkMessageLimit } from "@/lib/subscription";
 import { getChatbotProducts, searchOrdersByEmail, getOrderByNumber, formatOrderForAI } from "@/lib/store-catalog";
 import { getChatClient, getChatModel } from "@/lib/ai-config";
+import { getAppUrl } from "@/lib/app-url";
 // Optional store connectors can be enabled per chatbot by admins.
 // Knowledge base remains the default answer source.
 const STORE_INTEGRATIONS_ENABLED = false;
@@ -836,7 +837,7 @@ export async function POST(request: NextRequest) {
           }
 
           if (!sentimentAnalysis && conversationId) {
-            fetch(`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/api/chatbots/${chatbotId}/knowledge/analytics`, {
+            fetch(`${getAppUrl()}/api/chatbots/${chatbotId}/knowledge/analytics`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -1081,7 +1082,7 @@ Return ONLY the JSON object, nothing else.`;
           message,
           chatbot.woocommerceEnabled,
           chatClient,
-          "gpt-oss-120b",
+          getChatModel(),
           undefined, // Gemini instance (not used by stub)
           validHistory // Pass conversation history for context
         );
@@ -1308,7 +1309,7 @@ Return ONLY the JSON object, nothing else.`;
         // Increase max_tokens for PDF (PDF content may be long)
         const maxTokens = pdfUrl && pdfText ? 4000 : (sentimentAnalysis ? 100 : 1000);
 
-        console.log('Sending to chat provider, model: gpt-oss-120b, max_tokens:', maxTokens, 'messages count:', groqMessages.length);
+        console.log('Sending to chat provider, model:', getChatModel(), 'max_tokens:', maxTokens, 'messages count:', groqMessages.length);
         if (pdfUrl) {
           console.log('PDF message length:', groqMessages[groqMessages.length - 1]?.content?.length || 0);
         }
@@ -1390,9 +1391,7 @@ Return ONLY the JSON object, nothing else.`;
                   console.error('Email send failed', e);
                 }
 
-                const { getSiteSettings } = await import('@/lib/site-settings.server');
-                const siteSettings = await getSiteSettings();
-                const appUrl = siteSettings.appBaseUrl || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+                const appUrl = getAppUrl();
                 const queryParams = new URLSearchParams({
                   chatbot: chatbotId,
                   email: customerEmail,
@@ -1411,7 +1410,7 @@ Return ONLY the JSON object, nothing else.`;
                 });
 
                 const followUpCompletion = await chatClient.chat.completions.create({
-                  model: "gpt-oss-120b",
+                  model: getChatModel(),
                   messages: groqMessages
                 });
 
@@ -1436,7 +1435,7 @@ Return ONLY the JSON object, nothing else.`;
                 }
 
                 const followUpCompletion = await chatClient.chat.completions.create({
-                  model: "gpt-oss-120b",
+                  model: getChatModel(),
                   messages: groqMessages
                 });
 

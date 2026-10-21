@@ -224,6 +224,18 @@ export async function createEmbedding(text: string, maxRetries: number = 3): Pro
   );
 }
 
+// Instruction-tuned embedders expect queries (not documents) to carry a task prefix.
+const QUERY_INSTRUCTION_MODELS = /qwen3-embedding|gte-qwen/i;
+
+export async function createQueryEmbedding(query: string): Promise<number[]> {
+  if (QUERY_INSTRUCTION_MODELS.test(getEmbeddingConfig().model || "")) {
+    return createEmbedding(
+      `Instruct: Given a customer support question, retrieve knowledge base passages that answer it\nQuery: ${query}`
+    );
+  }
+  return createEmbedding(query);
+}
+
 export function cosineSimilarity(a: number[], b: number[]): number {
   if (a.length !== b.length) {
     throw new Error("Vectors must have the same length");

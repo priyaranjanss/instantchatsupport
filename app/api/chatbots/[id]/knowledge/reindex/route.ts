@@ -10,6 +10,11 @@ function hasEmbedding(embedding: number[] | null | undefined): boolean {
   return Array.isArray(embedding) && embedding.length > 0;
 }
 
+function hasCurrentEmbedding(entry: { embedding: number[]; metadata: unknown }): boolean {
+  const version = (entry.metadata as any)?.embedding_version;
+  return hasEmbedding(entry.embedding) && (!version || version === getEmbeddingVersion());
+}
+
 /**
  * Bulk re-index knowledge base entries
  */
@@ -50,25 +55,25 @@ export async function POST(
     if (!force && entryIds.length === 0) {
       const candidateEntries = await prisma.knowledgeBase.findMany({
         where: whereConditions,
-        select: { id: true, embedding: true },
+        select: { id: true, embedding: true, metadata: true },
       });
 
-      const idsWithoutEmbeddings = candidateEntries
-        .filter((entry) => !hasEmbedding(entry.embedding))
+      const idsToReindex = candidateEntries
+        .filter((entry) => !hasCurrentEmbedding(entry))
         .map((entry) => entry.id);
 
-      if (idsWithoutEmbeddings.length === 0) {
+      if (idsToReindex.length === 0) {
         return NextResponse.json({
           success: true,
           reindexed: 0,
           skipped: 0,
           errors: 0,
-          message: "All entries already have embeddings",
+          message: "All entries already have up-to-date embeddings",
         });
       }
 
-      whereConditions.id = { in: idsWithoutEmbeddings };
-      console.log(`[Knowledge Base Reindex] Found ${idsWithoutEmbeddings.length} entries without embeddings`);
+      whereConditions.id = { in: idsToReindex };
+      console.log(`[Knowledge Base Reindex] Found ${idsToReindex.length} entries with missing or outdated embeddings`);
     }
 
     const entries = await prisma.knowledgeBase.findMany({
@@ -166,10 +171,10 @@ export async function GET(
 
     const entries = await prisma.knowledgeBase.findMany({
       where: { chatbotId: id, isActive: true },
-      select: { embedding: true },
+      select: { embedding: true, metadata: true },
     });
 
-    const withEmbeddings = entries.filter((entry) => hasEmbedding(entry.embedding)).length;
+    const withEmbeddings = entries.filter(hasCurrentEmbedding).length;
     const withoutEmbeddings = totalEntries - withEmbeddings;
     const percentage = totalEntries > 0 ? Math.round((withEmbeddings / totalEntries) * 100) : 0;
 

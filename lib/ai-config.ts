@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { getAppUrl } from "@/lib/app-url";
 
 function readEnv(name: string): string {
   return process.env[name]?.trim() || "";
@@ -8,7 +9,7 @@ function createProviderClient(provider: string, apiKey: string, endpointUrl?: st
   const defaultHeaders =
     provider === "openrouter"
       ? {
-          "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+          "HTTP-Referer": getAppUrl(),
           "X-Title": "ICS",
         }
       : undefined;
@@ -49,31 +50,33 @@ export function getEmbeddingConfig() {
   };
 }
 
-export function getChatClient() {
+const DEFAULT_ENDPOINTS: Record<string, string> = {
+  groq: "https://api.groq.com/openai/v1",
+  openai: "https://api.openai.com/v1",
+  openrouter: "https://openrouter.ai/api/v1",
+};
+
+export function getChatConfig() {
   const provider = readEnv("CHAT_PROVIDER");
-  const apiKey = readEnv("CHAT_API_KEY");
-  const model = readEnv("CHAT_MODEL");
-  let endpointUrl = readEnv("CHAT_ENDPOINT_URL");
-  
+  return {
+    provider,
+    apiKey: readEnv("CHAT_API_KEY"),
+    model: readEnv("CHAT_MODEL"),
+    endpointUrl: readEnv("CHAT_ENDPOINT_URL") || DEFAULT_ENDPOINTS[provider],
+  };
+}
+
+export function getChatClient() {
+  const { provider, apiKey, model, endpointUrl } = getChatConfig();
+
   if (!provider || !apiKey || !model) {
     throw new Error("Missing required CHAT_PROVIDER, CHAT_API_KEY, or CHAT_MODEL in environment");
   }
-  
-  let defaultEndpointUrl: string | undefined;
-  if (provider === "groq") {
-    defaultEndpointUrl = "https://api.groq.com/openai/v1";
-  } else if (provider === "openai") {
-    defaultEndpointUrl = "https://api.openai.com/v1";
-  } else if (provider === "openrouter") {
-    defaultEndpointUrl = "https://openrouter.ai/api/v1";
-  }
-  
-  endpointUrl = endpointUrl || defaultEndpointUrl;
-  
+
   if (!endpointUrl) {
     throw new Error(`Unsupported provider: ${provider}`);
   }
-  
+
   return createProviderClient(provider, apiKey, endpointUrl);
 }
 

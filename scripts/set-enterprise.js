@@ -52,17 +52,27 @@ async function main() {
     process.exit(1);
   }
 
-  // Upsert subscription to ENTERPRISE with ACTIVE status
+  // Administrative enterprise grants still need a period end so they satisfy
+  // the same access contract as paid subscriptions. The subscription access
+  // helper intentionally rejects paid records with no payment or period.
+  const currentPeriodStart = new Date();
+  const currentPeriodEnd = new Date(currentPeriodStart);
+  currentPeriodEnd.setFullYear(currentPeriodEnd.getFullYear() + 10);
+
   const subscription = await prisma.subscription.upsert({
     where: { userId: user.id },
     create: {
       userId: user.id,
       plan: "ENTERPRISE",
       status: "ACTIVE",
+      currentPeriodStart,
+      currentPeriodEnd,
     },
     update: {
       plan: "ENTERPRISE",
       status: "ACTIVE",
+      currentPeriodStart,
+      currentPeriodEnd,
     },
   });
 

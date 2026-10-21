@@ -9,6 +9,7 @@ import {
 } from "@/lib/subscription";
 import { prisma } from "@/lib/prisma";
 import { routeError } from "@/lib/api-route";
+import { getSubscriptionState } from "@/lib/subscription-access";
 
 export async function GET(request: NextRequest) {
   try {
@@ -27,24 +28,8 @@ export async function GET(request: NextRequest) {
       where: { userId: user.userId },
     });
 
-    const VALID_PLANS = ["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"] as const;
-
-    let rawPlan: typeof VALID_PLANS[number] = "FREE";
-    if (subscription) {
-      const candidate = subscription.plan as typeof VALID_PLANS[number];
-      rawPlan = VALID_PLANS.includes(candidate) ? candidate : "FREE";
-    }
-
-    const isExpired = subscription ? !!(
-      subscription.currentPeriodEnd && new Date() > new Date(subscription.currentPeriodEnd)
-    ) : false;
-    const isActive = subscription
-      ? subscription.status === "ACTIVE" ||
-        subscription.status === "TRIALING" ||
-        (subscription.status === "CANCELED" && !isExpired)
-      : false;
-
-    const effectivePlanForLimits = isActive ? rawPlan : "FREE";
+    const subscriptionState = getSubscriptionState(subscription);
+    const effectivePlanForLimits = subscriptionState.effectivePlan;
     const planLimits = await getPlanLimits(effectivePlanForLimits);
 
     // Calculate start of this month
@@ -105,8 +90,11 @@ export async function GET(request: NextRequest) {
         percentage: 0, // Message limit is per-conversation, no overall percentage
       },
       plan: {
-        name: rawPlan,
+        name: effectivePlanForLimits,
+        billingPlan: subscriptionState.billingPlan,
         effectivePlan: effectivePlanForLimits,
+        hasAccess: subscriptionState.hasAccess,
+        status: subscriptionState.status,
         limits: planLimits,
       },
     });

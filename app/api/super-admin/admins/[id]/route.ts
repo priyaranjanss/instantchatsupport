@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
 import { isSuperAdmin } from "@/lib/roles";
+import { deleteUserAccount } from "@/lib/account-deletion";
 
 export async function PUT(
   request: NextRequest,
@@ -85,9 +86,14 @@ export async function DELETE(
 
     const userToDelete = await prisma.user.findUnique({
       where: { id: userId },
+      select: { role: true },
     });
 
-    if (userToDelete && isSuperAdmin(userToDelete.role)) {
+    if (!userToDelete) {
+      return jsonError("User not found", 404);
+    }
+
+    if (isSuperAdmin(userToDelete.role)) {
       const superAdminCount = await prisma.user.count({
         where: { role: "SUPER_ADMIN" },
       });
@@ -97,9 +103,7 @@ export async function DELETE(
       }
     }
 
-    await prisma.user.delete({
-      where: { id: userId },
-    });
+    await deleteUserAccount(userId);
 
     return NextResponse.json({ success: true });
   } catch (error) {

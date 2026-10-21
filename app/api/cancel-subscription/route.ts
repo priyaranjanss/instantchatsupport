@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
 import { jsonError, routeError } from "@/lib/api-route";
+import { getSubscriptionState } from "@/lib/subscription-access";
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,17 +21,22 @@ export async function POST(request: NextRequest) {
     }
 
     if (subscription.status === "CANCELED") {
-      return NextResponse.json({ success: true, alreadyCanceled: true });
+      return NextResponse.json({
+        success: true,
+        alreadyCanceled: true,
+        subscription: getSubscriptionState(subscription),
+      });
     }
 
-    await prisma.subscription.update({
+    const updatedSubscription = await prisma.subscription.update({
       where: { id: subscription.id },
       data: { status: "CANCELED" },
     });
 
     return NextResponse.json({
       success: true,
-      accessUntil: subscription.currentPeriodEnd,
+      accessUntil: updatedSubscription.currentPeriodEnd,
+      subscription: getSubscriptionState(updatedSubscription),
     });
   } catch (error: any) {
     console.error("Cancel subscription error:", error);

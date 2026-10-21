@@ -59,6 +59,7 @@ interface LimitData {
   };
   plan: {
     name: string;
+    hasAccess: boolean;
     limits: any;
   };
 }
@@ -189,8 +190,15 @@ export default function LimitsPage() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Current Plan</span>
-                      <Badge variant="outline" className="text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border-emerald-500/30 px-1.5 py-0">
-                        ACTIVE
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] font-bold px-1.5 py-0 ${
+                          limits.plan.hasAccess
+                            ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
+                            : "bg-amber-500/10 text-amber-600 border-amber-500/30"
+                        }`}
+                      >
+                        {limits.plan.hasAccess ? "ACTIVE" : "NO ACTIVE ACCESS"}
                       </Badge>
                     </div>
                     <h2 className="text-sm font-bold text-foreground uppercase tracking-wide truncate">

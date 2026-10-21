@@ -24,6 +24,7 @@ type PlanCardProps = {
   trialSettings?: { enabled: boolean; days: number };
   /** payment mode */
   isCurrentPlan?: boolean;
+  isActionDisabled?: boolean;
   isPaymentLoading?: boolean;
   paymentActionLabel?: string;
   onPaymentAction?: () => void;
@@ -39,6 +40,7 @@ export default function PlanCard({
   billingCycle = "monthly",
   trialSettings,
   isCurrentPlan,
+  isActionDisabled = false,
   isPaymentLoading,
   paymentActionLabel,
   onPaymentAction,
@@ -179,9 +181,11 @@ export default function PlanCard({
                 "w-full h-9 rounded-[6px] text-xs transition-all",
                 isCurrentPlan
                   ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/30 cursor-default shadow-none font-semibold disabled:opacity-100"
+                  : isActionDisabled
+                  ? "bg-slate-100 text-slate-500 border border-slate-200 cursor-not-allowed shadow-none disabled:opacity-100"
                   : "bg-primary hover:bg-[#2D4FD6] text-primary-foreground font-semibold shadow-sm"
               )}
-              disabled={isCurrentPlan || isPaymentLoading}
+              disabled={isCurrentPlan || isActionDisabled || isPaymentLoading}
               onClick={onPaymentAction}
             >
               {isCurrentPlan ? (
@@ -192,7 +196,8 @@ export default function PlanCard({
               ) : isPaymentLoading ? (
                 "Processing..."
               ) : (
-                paymentActionLabel || `Upgrade to ${plan.name}`
+                paymentActionLabel ||
+                (isActionDisabled ? "Unavailable" : `Upgrade to ${plan.name}`)
               )}
             </Button>
           )}
@@ -231,5 +236,3 @@ export default function PlanCard({
     </div>
   );
 }
-
-

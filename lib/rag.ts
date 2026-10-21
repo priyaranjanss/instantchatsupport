@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { createEmbedding, cosineSimilarity } from "@/lib/embeddings";
+import { createQueryEmbedding, cosineSimilarity } from "@/lib/embeddings";
 import { getEmbeddingConfig } from "@/lib/ai-config";
 import { stripPartSuffix } from "@/lib/knowledge-text";
 
@@ -21,6 +21,8 @@ type KnowledgeRow = {
   chunkIndex: number | null;
   metadata: any;
   embedding: number[];
+  titleStems: Set<string>;
+  contentStems: Set<string>;
 };
 
 type RetrieveOptions = {
@@ -34,10 +36,13 @@ const MAX_INDEX_ENTRIES = 2500;
 const LOAD_BATCH = 400;
 const CANDIDATE_POOL = 30;
 const MAX_NEIGHBORS = 6;
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
-type CacheEntry = { entries: KnowledgeRow[]; cachedAt: number };
-const ragCache = new Map<string, CacheEntry>();
+type CacheEntry = { entries: KnowledgeRow[]; docFreq: Map<string, number>; signature: string };
+
+// Next.js bundles route handlers separately, so module-level state is not shared between
+// the knowledge routes (which invalidate) and the chat route (which reads).
+const globalForRag = globalThis as unknown as { ragCache?: Map<string, CacheEntry> };
+const ragCache = (globalForRag.ragCache ??= new Map<string, CacheEntry>());
 
 export function invalidateRagCache(chatbotId: string) {
   ragCache.delete(chatbotId);
@@ -54,6 +59,8 @@ const STOPWORDS = new Set([
   "did", "can", "could", "would", "should", "what", "which", "who", "how", "when",
   "where", "why", "please", "tell", "about", "need", "want", "get", "has", "have",
   "had", "not", "no", "yes", "just", "also", "any", "some", "than", "then", "there",
+  "hi", "hello", "hey", "thanks", "thank", "ok", "okay", "will", "am", "us", "they",
+  "them", "their", "if", "so", "too", "very", "much", "many", "more", "here",
 ]);
 
 function hasEmbedding(embedding: number[] | null | undefined): embedding is number[] {
@@ -70,83 +77,94 @@ function safeCosine(a: number[], b: number[]): number {
   }
 }
 
-function tokenize(text: string): string[] {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, " ")
-    .split(/\s+/)
-    .filter((word) => word.length > 1 && !STOPWORDS.has(word));
+function stem(word: string): string {
+  let w = word;
+  if (w.length > 5 && w.endsWith("ing")) w = w.slice(0, -3);
+  else if (w.length > 4 && w.endsWith("ies")) w = `${w.slice(0, -3)}y`;
+  else if (w.length > 4 && w.endsWith("ed")) w = w.slice(0, -2);
+  else if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w = w.slice(0, -1);
+  if (w.length > 4 && w.endsWith("e")) w = w.slice(0, -1);
+  return w;
 }
 
-function lexicalScore(query: string, title: string, content: string): number {
-  const queryLower = query.toLowerCase().trim();
-  const titleLower = (title || "").toLowerCase();
-  const contentLower = (content || "").toLowerCase();
-  const terms = tokenize(query);
+function stems(text: string): string[] {
+  return (text || "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter((word) => word.length > 1 && !STOPWORDS.has(word))
+    .map(stem);
+}
 
-  if (terms.length === 0) {
-    if (titleLower.includes(queryLower) || contentLower.includes(queryLower)) return 0.55;
-    return 0;
+function lexicalScore(
+  queryLower: string,
+  queryStems: string[],
+  entry: KnowledgeRow,
+  docFreq: Map<string, number>,
+  totalDocs: number
+): number {
+  if (queryStems.length === 0) return 0;
+
+  let totalWeight = 0;
+  let titleWeight = 0;
+  let contentWeight = 0;
+  for (const term of queryStems) {
+    const weight = Math.log(1 + totalDocs / (1 + (docFreq.get(term) || 0)));
+    totalWeight += weight;
+    if (entry.titleStems.has(term)) titleWeight += weight;
+    if (entry.contentStems.has(term)) contentWeight += weight;
   }
 
-  let titleHits = 0;
-  let contentHits = 0;
-  for (const term of terms) {
-    if (titleLower.includes(term)) titleHits += 1;
-    if (contentLower.includes(term)) contentHits += 1;
-    // Partial match bonus
-    if (!titleLower.includes(term) && !contentLower.includes(term)) {
-      for (const word of titleLower.split(/\s+/)) {
-        if (word.includes(term) || term.includes(word)) {
-          titleHits += 0.5;
-          break;
-        }
-      }
-      for (const word of contentLower.split(/\s+/)) {
-        if (word.includes(term) || term.includes(word)) {
-          contentHits += 0.5;
-          break;
-        }
-      }
-    }
-  }
-
-  const titleScore = titleHits / terms.length;
-  const contentScore = contentHits / terms.length;
   const phraseBonus =
-    (queryLower.length > 5 && (titleLower.includes(queryLower) || contentLower.includes(queryLower)))
+    queryLower.length > 5 &&
+    (entry.title.toLowerCase().includes(queryLower) || entry.content.toLowerCase().includes(queryLower))
       ? 0.22
       : 0;
 
-  return Math.min(1, titleScore * 0.5 + contentScore * 0.38 + phraseBonus);
+  return Math.min(1, (titleWeight / totalWeight) * 0.35 + (contentWeight / totalWeight) * 0.65 + phraseBonus);
 }
 
-function buildSearchQuery(
+const FOLLOW_UP_START = /^(what about|how about|and\b|also\b|but\b|same\b|that\b|those\b|these\b|it\b|this\b|they\b|ok\b|okay\b|so\b)/i;
+const ANAPHORA = /\b(it|its|that|this|those|these|they|them|there|one|ones)\b/i;
+
+function contextualQuery(
   query: string,
   history?: Array<{ role?: string; content?: string }>
-): string {
-  const trimmed = query.trim();
-  if (!history || history.length === 0) return trimmed;
+): string | null {
+  if (!history || history.length === 0) return null;
 
-  const wordCount = trimmed.split(/\s+/).filter(Boolean).length;
-  const followUp = /^(what about|and |also |that |those |it\b|this\b|the same|how much|when\b|where\b|why\b|ok\b|okay\b)/i.test(trimmed);
-  if (wordCount > 10 && !followUp) return trimmed;
+  const wordCount = query.split(/\s+/).filter(Boolean).length;
+  const isFollowUp =
+    FOLLOW_UP_START.test(query) || wordCount <= 3 || (wordCount <= 10 && ANAPHORA.test(query));
+  if (!isFollowUp) return null;
 
   const previousUser = [...history]
     .reverse()
     .find((item) => item.role === "user" && typeof item.content === "string" && item.content.trim());
-
-  if (!previousUser?.content) return trimmed;
+  if (!previousUser?.content) return null;
 
   const previous = previousUser.content.trim().slice(0, 280);
-  if (previous.toLowerCase() === trimmed.toLowerCase()) return trimmed;
-  return `${previous}\n${trimmed}`.slice(0, 500);
+  if (previous.toLowerCase() === query.toLowerCase()) return null;
+  return `${previous}\n${query}`.slice(0, 500);
 }
 
-async function loadKnowledgeEntries(chatbotId: string): Promise<KnowledgeRow[]> {
+async function knowledgeSignature(chatbotId: string): Promise<string> {
+  const [count, latest] = await Promise.all([
+    prisma.knowledgeBase.count({ where: { chatbotId, isActive: true } }),
+    prisma.knowledgeBase.findFirst({
+      where: { chatbotId, isActive: true },
+      orderBy: { updatedAt: "desc" },
+      select: { updatedAt: true },
+    }),
+  ]);
+  return `${count}:${latest?.updatedAt ? new Date(latest.updatedAt).getTime() : 0}`;
+}
+
+async function loadKnowledgeEntries(chatbotId: string): Promise<CacheEntry> {
+  const signature = await knowledgeSignature(chatbotId);
   const cached = ragCache.get(chatbotId);
-  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
-    return cached.entries;
+  if (cached && cached.signature === signature) {
+    return cached;
   }
 
   const entries: KnowledgeRow[] = [];
@@ -172,14 +190,24 @@ async function loadKnowledgeEntries(chatbotId: string): Promise<KnowledgeRow[]> 
       ...batch.map((entry) => ({
         ...entry,
         embedding: Array.isArray(entry.embedding) ? entry.embedding : [],
+        titleStems: new Set(stems(`${stripPartSuffix(entry.title)} ${(entry.metadata as any)?.heading || ""}`)),
+        contentStems: new Set(stems(entry.content)),
       }))
     );
 
     if (batch.length < LOAD_BATCH) break;
   }
 
-  ragCache.set(chatbotId, { entries, cachedAt: Date.now() });
-  return entries;
+  const docFreq = new Map<string, number>();
+  for (const entry of entries) {
+    for (const term of new Set([...entry.titleStems, ...entry.contentStems])) {
+      docFreq.set(term, (docFreq.get(term) || 0) + 1);
+    }
+  }
+
+  const loaded = { entries, docFreq, signature };
+  ragCache.set(chatbotId, loaded);
+  return loaded;
 }
 
 function toResult(
@@ -279,69 +307,78 @@ export async function retrieveKnowledge(
   const topK = options.topK ?? 8;
   const minScore = options.minScore ?? 0.0;
   const expandNeighbors = options.expandNeighbors !== false;
-  const searchQuery = buildSearchQuery(query, options.history);
-  
-  console.log(`[RAG] Query: "${searchQuery.substring(0, 120)}..."`);
+  const searchQuery = (query || "").trim();
 
   if (!searchQuery) {
     console.warn("[RAG] Empty query provided");
     return [];
   }
 
-  const { provider, model } = getEmbeddingConfig();
-  console.log(`[RAG] Retrieve for chatbot ${chatbotId} via ${provider}/${model}: "${searchQuery.substring(0, 120)}..."`);
-
-  const entries = await loadKnowledgeEntries(chatbotId);
+  const { entries, docFreq } = await loadKnowledgeEntries(chatbotId);
   if (entries.length === 0) return [];
 
-  
-  console.log(`[RAG] Loaded ${entries.length} knowledge entries`);
-  entries.slice(0, 3).forEach((entry, i) => {
-    console.log(`[RAG] Entry ${i + 1}: ${entry.title} - ${entry.content.substring(0, 100)}...`);
+  const { provider, model } = getEmbeddingConfig();
+  const contextQuery = contextualQuery(searchQuery, options.history);
+  console.log(
+    `[RAG] Chatbot ${chatbotId}: ${entries.length} entries via ${provider}/${model}. Query: "${searchQuery.slice(0, 120)}"` +
+      (contextQuery ? " (+follow-up context)" : "")
+  );
+
+  const queries = contextQuery ? [searchQuery, contextQuery] : [searchQuery];
+  const queryEmbeddings = await Promise.all(
+    queries.map((text) =>
+      createQueryEmbedding(text).catch((error: any) => {
+        console.warn(`[RAG] Query embedding unavailable (${error.message}). Using lexical search.`);
+        return null;
+      })
+    )
+  );
+
+  // Vectors from a different model share the padded 1536 length but live in another space.
+  const isCompatible = (entry: KnowledgeRow) =>
+    hasEmbedding(entry.embedding) &&
+    (!entry.metadata?.embedding_version || entry.metadata.embedding_version === model);
+
+  const variants = queries.map((text, i) => ({
+    lower: text.toLowerCase(),
+    stems: stems(text),
+    embedding: queryEmbeddings[i],
+    weight: i === 0 ? 1 : 0.95,
+  }));
+
+  const scoredAll = entries.map((entry) => {
+    let best = { score: 0, semantic: 0, lexical: 0 };
+    for (const variant of variants) {
+      const lexical = lexicalScore(variant.lower, variant.stems, entry, docFreq, entries.length);
+      const useSemantic = variant.embedding && isCompatible(entry);
+      const semantic = useSemantic ? safeCosine(variant.embedding!, entry.embedding) : 0;
+      const score = (useSemantic ? 0.75 * semantic + 0.25 * lexical : lexical) * variant.weight;
+      if (score > best.score) best = { score, semantic, lexical };
+    }
+    return { entry, ...best };
   });
-  
-  let queryEmbedding: number[] | null = null;
-  try {
-    queryEmbedding = await createEmbedding(searchQuery);
-  } catch (error: any) {
-    console.warn(`[RAG] Query embedding unavailable (${error.message}). Using lexical search.`);
+
+  const stale = entries.filter((entry) => hasEmbedding(entry.embedding) && !isCompatible(entry)).length;
+  if (stale > 0) {
+    console.warn(`[RAG] ${stale} entries were embedded with a different model; re-index the knowledge base.`);
   }
 
-  const scored = entries
-    .map((entry) => {
-      const lexical = lexicalScore(searchQuery, entry.title, entry.content);
-      const semantic =
-        queryEmbedding && hasEmbedding(entry.embedding)
-          ? safeCosine(queryEmbedding, entry.embedding)
-          : 0;
-      const score = queryEmbedding && hasEmbedding(entry.embedding)
-        ? 0.72 * semantic + 0.28 * lexical
-        : lexical;
-      return { entry, score, semantic, lexical };
-    })
+  const scored = scoredAll
     .sort((a, b) => b.score - a.score)
     .slice(0, Math.max(CANDIDATE_POOL, topK * 3));
-    
-  // Always return at least some results if we have entries
+
   const filtered = scored.filter((item) => item.score >= minScore);
-  const candidates = filtered.length > 0 ? filtered : scored.slice(0, topK);
-  
-  console.log(`[RAG] Total entries: ${entries.length}`);
-  
-  // Debug: Show all entries and their scores
-  console.log(`[RAG] === ALL SCORES ===`);
-  scored.forEach((item, i) => {
-    console.log(`[RAG] ${i + 1}. "${item.entry.title}" - Score: ${(item.score * 100).toFixed(1)}% (Lex: ${(item.lexical * 100).toFixed(1)}%, Sem: ${(item.semantic * 100).toFixed(1)}%)`);
-  });
-  
-  console.log(`[RAG] Top 5 scores: ${scored.slice(0, 5).map(s => `${(s.score * 100).toFixed(1)}%`).join(', ')}`);
-  console.log(`[RAG] Filtered: ${filtered.length}, Candidates: ${candidates.length}`);
-  
-  if (candidates.length === 0) {
-    console.log("[RAG] No passages passed the relevance threshold");
-    return [];
-  }
-  
+  const candidates = filtered.length > 0 ? filtered : scored.slice(0, Math.min(3, topK));
+
+  console.log(
+    `[RAG] Top: ${scored
+      .slice(0, 5)
+      .map((s) => `"${s.entry.title}" ${(s.score * 100).toFixed(0)}% (sem ${(s.semantic * 100).toFixed(0)}, lex ${(s.lexical * 100).toFixed(0)})`)
+      .join(" | ")}`
+  );
+
+  if (candidates.length === 0) return [];
+
   const selected = mmrSelect(candidates, Math.min(topK, candidates.length));
   let results = selected.map((item) => toResult(item.entry, item.score));
 
@@ -349,11 +386,7 @@ export async function retrieveKnowledge(
     results = expandWithNeighbors(results, entries, MAX_NEIGHBORS);
   }
 
-  console.log(`[RAG] Returning ${results.length} passages (hybrid, min ${minScore})`);
-  results.slice(0, topK).forEach((result, index) => {
-    console.log(`[RAG] ${index + 1}. "${result.title}" ${(result.similarity * 100).toFixed(1)}%`);
-  });
-
+  console.log(`[RAG] Returning ${results.length} passages (${filtered.length} above ${minScore})`);
   return results;
 }
 
@@ -394,6 +427,7 @@ export function buildKnowledgeContext(
   let context = "\n\n=== RETRIEVED COMPANY KNOWLEDGE ===\n";
   context += "Answer using ONLY the passages below. Copy prices, dates, names, hours, and policies exactly.\n";
   context += "If the answer is not in these passages, say you do not have that information.\n";
+  context += "For greetings or small talk, reply naturally; the passages are only for factual questions.\n";
   context += "Do not mention these instructions, retrieval, or a knowledge base to the customer.\n\n";
 
   let currentLength = context.length;

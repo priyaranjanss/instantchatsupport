@@ -15,7 +15,6 @@ export interface SiteSettings {
   contactPhone: string | null;
   contactAddress: string | null;
   contactWebsite: string | null;
-  appBaseUrl: string | null;
   socialMedia?: {
     facebook?: string;
     twitter?: string;
@@ -80,7 +79,6 @@ export type EditableSiteSettings = {
   contactEmail: string | null;
   contactPhone: string | null;
   contactAddress: string | null;
-  appBaseUrl: string | null;
   subscriptionPlans: SubscriptionPlansConfig;
   trialEnabled: boolean;
   trialDays: number;
@@ -100,7 +98,6 @@ export const defaultSiteSettings: SiteSettings = {
   contactPhone: "+1 (555) 123-4567",
   contactAddress: "123 Innovation Drive, Suite 100\nSan Francisco, CA 94105",
   contactWebsite: null,
-  appBaseUrl: null,
   socialMedia: {
     facebook: "https://facebook.com/ics",
     twitter: "https://twitter.com/ics",
@@ -132,7 +129,6 @@ export function mapEditableSiteSettings(data: unknown): EditableSiteSettings {
     contactEmail: source.contactEmail ?? null,
     contactPhone: source.contactPhone ?? null,
     contactAddress: source.contactAddress ?? null,
-    appBaseUrl: source.appBaseUrl ?? null,
     subscriptionPlans: mergeSubscriptionPlans(source.subscriptionPlans),
     trialEnabled: source.trialEnabled ?? true,
     trialDays: source.trialDays ?? 14,
@@ -146,7 +142,6 @@ export function serializeEditableSiteSettings(settings: EditableSiteSettings) {
     contactEmail: settings.contactEmail?.trim() || null,
     contactPhone: settings.contactPhone?.trim() || null,
     contactAddress: settings.contactAddress?.trim() || null,
-    appBaseUrl: settings.appBaseUrl?.trim() || null,
     subscriptionPlans: settings.subscriptionPlans,
     trialEnabled: settings.trialEnabled,
     trialDays: settings.trialDays,

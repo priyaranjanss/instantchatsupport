@@ -24,7 +24,16 @@ import {
 } from "lucide-react";
 import { PremiumProtection } from "@/components/route-protection";
 import { useSiteSettings } from "@/components/site-settings-provider";
-import { DEFAULT_SUBSCRIPTION_PLANS, type PlanKey } from "@/lib/subscription-plan-defaults";
+import {
+  getEffectiveSubscriptionPlan,
+  useSubscription,
+} from "@/components/subscription-context";
+import {
+  DEFAULT_SUBSCRIPTION_PLANS,
+  mergeSubscriptionPlans,
+  type PlanKey,
+  type SubscriptionPlansConfig,
+} from "@/lib/subscription-plan-defaults";
 import { type PricingPlanConfig } from "@/lib/pricing-utils";
 import PlanCard from "@/components/plan-card";
 
@@ -50,13 +59,12 @@ function SettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { settings: siteSettings } = useSiteSettings();
+  const { subscription, refreshSubscription } = useSubscription();
 
   const [activeTab, setActiveTab] = useState<"billing" | "profile">("billing");
-  const [subscription, setSubscription] = useState<any>({
-    plan: "FREE",
-    status: "TRIALING",
-    currentPeriodEnd: null,
-  });
+  const [planCatalog, setPlanCatalog] = useState<SubscriptionPlansConfig>(
+    DEFAULT_SUBSCRIPTION_PLANS
+  );
   const [user, setUser] = useState<any>({
     name: "",
     email: "",
@@ -66,7 +74,6 @@ function SettingsContent() {
     email: "",
   });
 
-  const [loading, setLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<string>("STARTER");
   const [savingProfile, setSavingProfile] = useState(false);
@@ -91,6 +98,24 @@ function SettingsContent() {
       router.replace("/dashboard/settings");
     }
   }, [searchParams, router]);
+
+  useEffect(() => {
+    const fetchPlanCatalog = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const response = await fetch("/api/subscription-plans", {
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        setPlanCatalog(mergeSubscriptionPlans(data.subscriptionPlans));
+      } catch (error) {
+        console.error("Error fetching subscription plan catalog:", error);
+      }
+    };
+
+    void fetchPlanCatalog();
+  }, []);
 
   useEffect(() => {
     const fetchUserProfile = async () => {
@@ -118,31 +143,13 @@ function SettingsContent() {
     };
 
     fetchUserProfile();
-    fetchSubscription();
   }, []);
-
-  const fetchSubscription = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      const res = await fetch("/api/subscription-check", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setSubscription(data);
-      }
-    } catch (error) {
-      console.error("Error fetching subscription:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleUpgrade = async (planName: string) => {
     setCheckoutLoading(true);
     try {
       const planKey = planName as PlanKey;
-      const plan = DEFAULT_SUBSCRIPTION_PLANS[planKey];
+      const plan = planCatalog[planKey];
       const price = plan?.price || 0;
       const token = localStorage.getItem("token");
 
@@ -309,7 +316,7 @@ function SettingsContent() {
 
       if (res.ok) {
         alert("Subscription canceled. Access continues until end of billing period.");
-        fetchSubscription();
+        await refreshSubscription();
       } else {
         throw new Error("Failed to cancel subscription");
       }
@@ -320,7 +327,9 @@ function SettingsContent() {
   };
 
   const allPlanKeys = ["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"] as const;
-  const currentPlanLimits = DEFAULT_SUBSCRIPTION_PLANS[subscription.plan as PlanKey]?.limits;
+  const effectivePlan = getEffectiveSubscriptionPlan(subscription);
+  const billingPlan = subscription.billingPlan || subscription.plan || "FREE";
+  const hasPaidBillingPlan = billingPlan !== "FREE";
 
   return (
     <PremiumProtection>
@@ -368,8 +377,12 @@ function SettingsContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   {allPlanKeys.map((planKey) => {
-                    const pricingPlan = toPricingPlanConfig(planKey, DEFAULT_SUBSCRIPTION_PLANS[planKey]);
-                    const isCurrentPlan = subscription.plan === planKey;
+                    const pricingPlan = toPricingPlanConfig(planKey, planCatalog[planKey]);
+                    // Use the same effective state as the dashboard shell.
+                    // Expired paid subscriptions resolve to the FREE fallback,
+                    // so the header and the green plan card always agree.
+                    const isCurrentPlan = effectivePlan === planKey;
+                    const isFreeDowngrade = planKey === "FREE" && !isCurrentPlan;
 
                     return (
                       <PlanCard
@@ -377,12 +390,15 @@ function SettingsContent() {
                         plan={pricingPlan}
                         mode="payment"
                         isCurrentPlan={isCurrentPlan}
+                        isActionDisabled={isFreeDowngrade}
                         isPaymentLoading={checkoutLoading && selectedPlan === planKey}
                         trialSettings={{ enabled: trialEnabled, days: trialDays }}
                         paymentActionLabel={
                           isCurrentPlan
                             ? "Active Plan"
-                            : `Upgrade to ${pricingPlan.name}`
+                            : isFreeDowngrade
+                              ? "Downgrade unavailable"
+                              : `Upgrade to ${pricingPlan.name}`
                         }
                         onPaymentAction={() => {
                           setSelectedPlan(planKey);
@@ -397,7 +413,7 @@ function SettingsContent() {
               </div>
 
               {/* Cancel Subscription Area */}
-              {subscription.plan !== "FREE" && (
+              {hasPaidBillingPlan && (
                 <div className="p-6 rounded-sm border border-border/80 bg-card shadow-xs space-y-5">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border/60">
                     <div className="flex items-center gap-3.5">
@@ -406,32 +422,36 @@ function SettingsContent() {
                       </div>
                       <div>
                         <h4 className="font-bold text-sm text-foreground">
-                          Cancel Subscription
+                          {subscription.hasAccess ? "Cancel Subscription" : "Previous Subscription"}
                         </h4>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          Manage your plan termination and review key subscription details.
+                          {subscription.hasAccess
+                            ? "Manage your plan termination and review key subscription details."
+                            : "Your previous plan no longer grants access. Choose a plan above to reactivate your workspace."}
                         </p>
                       </div>
                     </div>
 
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleCancelSubscription}
-                      className="text-xs font-bold text-rose-600 border-rose-500/30 hover:bg-rose-500/10 hover:border-rose-500/50 h-9 px-4 shrink-0 transition-colors shadow-2xs"
-                    >
-                      Cancel Subscription
-                    </Button>
+                    {subscription.hasAccess && subscription.status !== "CANCELED" && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleCancelSubscription}
+                        className="text-xs font-bold text-rose-600 border-rose-500/30 hover:bg-rose-500/10 hover:border-rose-500/50 h-9 px-4 shrink-0 transition-colors shadow-2xs"
+                      >
+                        Cancel Subscription
+                      </Button>
+                    )}
                   </div>
 
                   {/* Useful Information Grid */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                     <div className="p-3.5 rounded-xl bg-muted/40 border border-border/50 space-y-1">
                       <div className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                        <Crown className="h-3.5 w-3.5 text-primary" /> Active Plan
+                        <Crown className="h-3.5 w-3.5 text-primary" /> Current Plan
                       </div>
                       <div className="text-sm font-bold text-foreground">
-                        {subscription.plan} Plan
+                        {effectivePlan} Plan
                       </div>
                     </div>
 
@@ -446,7 +466,9 @@ function SettingsContent() {
                               month: "long",
                               year: "numeric",
                             })
-                          : "End of Billing Cycle"}
+                          : subscription.hasAccess
+                            ? "End of Billing Cycle"
+                            : "Access ended"}
                       </div>
                     </div>
 
@@ -462,22 +484,24 @@ function SettingsContent() {
 
                   {/* Policy and Key Information List */}
                   <div className="space-y-2 text-xs text-muted-foreground pt-1">
-                    <div className="flex items-start gap-2.5">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
-                      <span>
-                        <strong className="text-foreground font-semibold">Uninterrupted Access:</strong> Canceling your subscription takes effect on{" "}
-                        <strong className="text-foreground font-semibold">
-                          {subscription.currentPeriodEnd
-                            ? new Date(subscription.currentPeriodEnd).toLocaleDateString("en-US", {
-                                day: "numeric",
-                                month: "long",
-                                year: "numeric",
-                              })
-                            : "the end of your billing cycle"}
-                        </strong>
-                        . You maintain full access to all premium features until that exact date.
-                      </span>
-                    </div>
+                    {subscription.hasAccess && (
+                      <div className="flex items-start gap-2.5">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+                        <span>
+                          <strong className="text-foreground font-semibold">Uninterrupted Access:</strong> Canceling your subscription takes effect on{" "}
+                          <strong className="text-foreground font-semibold">
+                            {subscription.currentPeriodEnd
+                              ? new Date(subscription.currentPeriodEnd).toLocaleDateString("en-US", {
+                                  day: "numeric",
+                                  month: "long",
+                                  year: "numeric",
+                                })
+                              : "the end of your billing cycle"}
+                          </strong>
+                          . You maintain full access to all premium features until that exact date.
+                        </span>
+                      </div>
+                    )}
 
                     <div className="flex items-start gap-2.5">
                       <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />

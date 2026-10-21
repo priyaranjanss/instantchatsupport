@@ -50,6 +50,7 @@ interface AdminUser {
   };
   subscription?: {
     plan: string;
+    effectivePlan?: string;
     status: string;
   } | null;
 }
@@ -273,7 +274,7 @@ export default function SuperAdminAdminsPage() {
                           </td>
                           <td className="p-3">
                             <Badge variant="outline" className="text-[10px] font-bold uppercase">
-                              {u.subscription?.plan || "FREE"}
+                               {u.subscription?.effectivePlan || u.subscription?.plan || "FREE"}
                             </Badge>
                           </td>
                           <td className="p-3 font-semibold text-foreground">{u._count?.chatbots || 0}</td>
@@ -343,7 +344,7 @@ export default function SuperAdminAdminsPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="p-3 rounded-lg border border-border bg-card space-y-1">
                     <p className="text-[10px] text-muted-foreground font-bold uppercase">Plan</p>
-                    <p className="font-bold text-foreground">{selectedUser.subscription?.plan || "FREE"}</p>
+                     <p className="font-bold text-foreground">{selectedUser.subscription?.effectivePlan || selectedUser.subscription?.plan || "FREE"}</p>
                   </div>
                   <div className="p-3 rounded-lg border border-border bg-card space-y-1">
                     <p className="text-[10px] text-muted-foreground font-bold uppercase">Status</p>

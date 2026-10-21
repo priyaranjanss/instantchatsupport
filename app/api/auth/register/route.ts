@@ -53,7 +53,6 @@ export async function POST(request: NextRequest) {
     await ensureFreeSubscription(user.id);
 
     let emailSent = false;
-    let verificationUrl: string | undefined;
     try {
       const emailResult = await sendVerificationEmail(
         normalizedEmail,
@@ -61,7 +60,6 @@ export async function POST(request: NextRequest) {
         verificationToken
       );
       emailSent = emailResult.sent;
-      verificationUrl = emailResult.verificationUrl;
     } catch (emailError: any) {
       console.error("Failed to send verification email:", emailError?.message || emailError);
     }
@@ -70,10 +68,9 @@ export async function POST(request: NextRequest) {
       user,
       requiresOnboarding: true,
       emailSent,
-      verificationUrl,
       message: emailSent
         ? "Registration successful! Please check your email to verify your account."
-        : "Registration successful! We could not send email right now. Use Resend verification after SMTP is configured.",
+        : "Your account was created, but we couldn't send the verification email. Please request a new link.",
     });
   } catch (error) {
     return apiErrorResponse(error, "Registration failed");
