@@ -1,5 +1,7 @@
 "use client";
 
+import { alertDialog, confirmDialog } from "@/components/ui/app-dialog";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
@@ -162,7 +164,7 @@ export default function AdminNotificationsPage() {
 
   const sendNotification = async () => {
     if (!notification.title.trim() || !notification.message.trim()) {
-      alert("Title and message are required");
+      void alertDialog({ title: "Check your input", description: "Title and message are required", tone: "error" });
       return;
     }
 
@@ -187,7 +189,7 @@ export default function AdminNotificationsPage() {
       }
 
       if (userIds.length === 0) {
-        alert("Please select recipients or check 'Send to All'");
+        void alertDialog({ title: "Check your input", description: "Please select recipients or check 'Send to All'", tone: "error" });
         setSending(false);
         return;
       }
@@ -202,14 +204,14 @@ export default function AdminNotificationsPage() {
       });
 
       if (res.ok) {
-        alert("Broadcast notification sent successfully!");
+        void alertDialog({ title: "Success", description: "Broadcast notification sent successfully!", tone: "success" });
         setNotification({ title: "", message: "" });
         setSelectedUserIds([]);
         setSelectedUsers([]);
         setSendToAll(false);
       } else {
         const error = await res.json();
-        alert(error.error || "Failed to send notification");
+        void alertDialog({ title: "Something went wrong", description: error.error || "Failed to send notification", tone: "error" });
       }
     } catch (error) {
       console.error("Failed to send notification:", error);
@@ -220,7 +222,7 @@ export default function AdminNotificationsPage() {
 
   const saveTemplate = async () => {
     if (!newTemplate.name || !newTemplate.title || !newTemplate.message) {
-      alert("Name, title, and message are required");
+      void alertDialog({ title: "Check your input", description: "Name, title, and message are required", tone: "error" });
       return;
     }
 
@@ -248,7 +250,13 @@ export default function AdminNotificationsPage() {
   };
 
   const deleteTemplate = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this template preset?")) return;
+    const confirmed = await confirmDialog({
+      title: "Delete template preset?",
+      description: "This template preset will be permanently deleted.",
+      confirmText: "Delete",
+      tone: "destructive",
+    });
+    if (!confirmed) return;
     try {
       const token = localStorage.getItem("token");
       if (!token) return;
@@ -263,7 +271,7 @@ export default function AdminNotificationsPage() {
         if (selectedTemplate === id) setSelectedTemplate(null);
       } else {
         const error = await res.json();
-        alert(error.error || "Failed to delete template");
+        void alertDialog({ title: "Something went wrong", description: error.error || "Failed to delete template", tone: "error" });
       }
     } catch (error) {
       console.error("Failed to delete template:", error);
@@ -277,7 +285,7 @@ export default function AdminNotificationsPage() {
 
   const updateTemplate = async () => {
     if (!editingTemplate || !editingTemplate.name || !editingTemplate.title || !editingTemplate.message) {
-      alert("Name, title, and message are required");
+      void alertDialog({ title: "Check your input", description: "Name, title, and message are required", tone: "error" });
       return;
     }
 
@@ -306,7 +314,7 @@ export default function AdminNotificationsPage() {
         fetchTemplates();
       } else {
         const error = await res.json();
-        alert(error.error || "Failed to update template");
+        void alertDialog({ title: "Something went wrong", description: error.error || "Failed to update template", tone: "error" });
       }
     } catch (error) {
       console.error("Failed to update template:", error);

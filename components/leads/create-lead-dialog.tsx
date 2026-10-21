@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Chatbot } from "@/types/lead";
-import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -64,14 +64,18 @@ export function CreateLeadDialog({
     }
   };
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[100] p-4">
-        <div className="bg-card border border-border rounded-sm max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+  return createPortal(
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[100] p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-lead-title"
+          className="bg-card border border-border rounded-sm max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
+        >
           {/* Dialog Header */}
           <div className="p-5 border-b border-border flex items-center justify-between bg-muted/30">
             <div>
-              <h2 className="text-lg font-bold text-foreground">Create New Lead</h2>
+              <h2 id="create-lead-title" className="text-lg font-bold text-foreground">Create New Lead</h2>
               <p className="text-xs text-muted-foreground mt-0.5">
                 Manually add a potential customer or deal into your CRM pipeline.
               </p>
@@ -251,7 +255,7 @@ export function CreateLeadDialog({
             </div>
           </form>
         </div>
-      </div>
-    </Dialog>
+    </div>,
+    document.body
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { alertDialog, confirmDialog } from "@/components/ui/app-dialog";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
@@ -92,7 +94,13 @@ export default function SuperAdminAdminsPage() {
 
   const handleToggleSuspend = async (user: AdminUser) => {
     const action = user.isSuspended ? "unsuspend" : "suspend";
-    if (!confirm(`Are you sure you want to ${action} account for ${user.email}?`)) return;
+    const confirmed = await confirmDialog({
+      title: user.isSuspended ? "Unsuspend account?" : "Suspend account?",
+      description: `Are you sure you want to ${action} the account for ${user.email}?`,
+      confirmText: user.isSuspended ? "Unsuspend" : "Suspend",
+      tone: user.isSuspended ? "default" : "destructive",
+    });
+    if (!confirmed) return;
 
     try {
       const token = localStorage.getItem("token");
@@ -112,11 +120,11 @@ export default function SuperAdminAdminsPage() {
         );
       } else {
         const data = await res.json();
-        alert(data.error || "Failed to update account status");
+        void alertDialog({ title: "Something went wrong", description: data.error || "Failed to update account status", tone: "error" });
       }
     } catch (error) {
       console.error("Error updating suspension:", error);
-      alert("Error updating account status");
+      void alertDialog({ title: "Something went wrong", description: "Error updating account status", tone: "error" });
     }
   };
 

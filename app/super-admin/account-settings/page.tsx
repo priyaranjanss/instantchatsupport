@@ -1,5 +1,7 @@
 "use client";
 
+import { alertDialog } from "@/components/ui/app-dialog";
+
 import { useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
@@ -60,11 +62,11 @@ export default function SuperAdminAccountSettingsPage() {
 
   const handleSaveProfile = async () => {
     if (!profile.name.trim()) {
-      alert("Name is required");
+      void alertDialog({ title: "Check your input", description: "Name is required", tone: "error" });
       return;
     }
     if (passwords.new && passwords.new !== passwords.confirm) {
-      alert("New passwords do not match");
+      void alertDialog({ title: "Check your input", description: "New passwords do not match", tone: "error" });
       return;
     }
 
@@ -87,7 +89,7 @@ export default function SuperAdminAccountSettingsPage() {
 
       const data = await response.json();
       if (!response.ok) {
-        alert(data.error || "Failed to save profile");
+        void alertDialog({ title: "Something went wrong", description: data.error || "Failed to save profile", tone: "error" });
         return;
       }
 
@@ -97,10 +99,10 @@ export default function SuperAdminAccountSettingsPage() {
         email: data.email || "",
       });
       setPasswords({ current: "", new: "", confirm: "" });
-      alert("Profile saved successfully!");
+      void alertDialog({ title: "Success", description: "Profile saved successfully!", tone: "success" });
     } catch (error) {
       console.error("Error saving profile:", error);
-      alert("Error saving profile. Please try again.");
+      void alertDialog({ title: "Something went wrong", description: "Error saving profile. Please try again.", tone: "error" });
     } finally {
       setSavingProfile(false);
     }

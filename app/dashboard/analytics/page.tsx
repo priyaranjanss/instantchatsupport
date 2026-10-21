@@ -1,5 +1,7 @@
 "use client";
 
+import { alertDialog } from "@/components/ui/app-dialog";
+
 import { useEffect, useState } from "react";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
@@ -151,7 +153,7 @@ export default function AnalyticsPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => alert("Exporting analytics report...")}
+              onClick={() => void alertDialog({ title: "Notice", description: "Exporting analytics report...", tone: "default" })}
               className="h-9 text-xs font-bold border-border hover:bg-muted"
             >
               <Download className="h-3.5 w-3.5 mr-1.5" />

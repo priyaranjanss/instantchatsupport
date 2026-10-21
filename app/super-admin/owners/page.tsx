@@ -1,5 +1,7 @@
 "use client";
 
+import { alertDialog, confirmDialog } from "@/components/ui/app-dialog";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
@@ -51,7 +53,13 @@ export default function SuperAdminOwnersPage() {
   };
 
   const handleRevoke = async (user: SuperAdminUser) => {
-    if (!confirm(`Revoke Super Admin access for ${user.email}? They will become a standard customer Admin.`)) return;
+    const confirmed = await confirmDialog({
+      title: "Revoke Super Admin access?",
+      description: `${user.email} will become a standard customer Admin.`,
+      confirmText: "Revoke access",
+      tone: "destructive",
+    });
+    if (!confirmed) return;
 
     try {
       const token = localStorage.getItem("token");
@@ -64,11 +72,11 @@ export default function SuperAdminOwnersPage() {
         setOwners((prev) => prev.filter((o) => o.id !== user.id));
       } else {
         const data = await res.json();
-        alert(data.error || "Failed to revoke access");
+        void alertDialog({ title: "Something went wrong", description: data.error || "Failed to revoke access", tone: "error" });
       }
     } catch (error) {
       console.error("Error revoking super admin:", error);
-      alert("Failed to revoke access");
+      void alertDialog({ title: "Something went wrong", description: "Failed to revoke access", tone: "error" });
     }
   };
 

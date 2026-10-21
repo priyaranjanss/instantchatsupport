@@ -1,5 +1,7 @@
 "use client";
 
+import { alertDialog } from "@/components/ui/app-dialog";
+
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -119,10 +121,10 @@ export default function ChatbotSettingsPage() {
       });
       if (!res.ok) throw new Error("Failed to save chatbot settings");
       setInitialChatbot({ ...chatbot });
-      alert("Settings saved successfully!");
+      void alertDialog({ title: "Success", description: "Settings saved successfully!", tone: "success" });
     } catch (error) {
       console.error("Save error:", error);
-      alert("Failed to save settings!");
+      void alertDialog({ title: "Something went wrong", description: "Failed to save settings!", tone: "error" });
     } finally {
       setSaving(false);
     }
@@ -139,7 +141,7 @@ export default function ChatbotSettingsPage() {
       router.push("/dashboard/chatbots");
     } catch (error) {
       console.error("Delete chatbot error:", error);
-      alert("Failed to delete chatbot");
+      void alertDialog({ title: "Something went wrong", description: "Failed to delete chatbot", tone: "error" });
     } finally {
       setDeleting(false);
       setDeleteDialogOpen(false);

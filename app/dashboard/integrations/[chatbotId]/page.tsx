@@ -1,5 +1,7 @@
 "use client";
 
+import { alertDialog } from "@/components/ui/app-dialog";
+
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard-layout";
@@ -73,10 +75,10 @@ export default function IntegrationsDetailPage() {
           storeApiPassword: chatbot.storeApiPassword || null,
         }),
       });
-      alert("Integration settings saved!");
+      void alertDialog({ title: "Success", description: "Integration settings saved!", tone: "success" });
     } catch (error) {
       console.error("Save error:", error);
-      alert("Save failed!");
+      void alertDialog({ title: "Something went wrong", description: "Save failed!", tone: "error" });
     } finally {
       setSaving(false);
     }
@@ -218,7 +220,7 @@ export default function IntegrationsDetailPage() {
                               document.body.removeChild(a);
                             } catch (error) {
                               console.error("Download error:", error);
-                              alert("Failed to download plugin");
+                              void alertDialog({ title: "Something went wrong", description: "Failed to download plugin", tone: "error" });
                             }
                           }}
                           className="w-full bg-primary hover:bg-primary/90 text-xs font-bold h-9"

@@ -1,5 +1,7 @@
 "use client";
 
+import { alertDialog } from "@/components/ui/app-dialog";
+
 import { useState, useEffect } from "react";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
@@ -135,7 +137,7 @@ export default function TicketsPage() {
 
   const createTicket = async () => {
     if (!newTicket.title || !newTicket.description) {
-      alert("Title and description are required");
+      void alertDialog({ title: "Check your input", description: "Title and description are required", tone: "error" });
       return;
     }
 
@@ -163,11 +165,11 @@ export default function TicketsPage() {
         fetchTickets();
       } else {
         const error = await res.json();
-        alert(error.error || "Failed to create ticket");
+        void alertDialog({ title: "Something went wrong", description: error.error || "Failed to create ticket", tone: "error" });
       }
     } catch (error) {
       console.error("Failed to create ticket:", error);
-      alert("Failed to create ticket");
+      void alertDialog({ title: "Something went wrong", description: "Failed to create ticket", tone: "error" });
     }
   };
 

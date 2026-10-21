@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
+import { confirmDialog } from "@/components/ui/app-dialog";
 
 export type SubscriptionState = {
   plan: string | null;
@@ -84,7 +85,12 @@ export function SubscriptionProvider({
           options?.message ||
           subscription.message ||
           "An active subscription is required to use this feature. Upgrade your plan to continue.";
-        const shouldUpgrade = window.confirm(`${message}\n\nGo to billing settings now?`);
+        const shouldUpgrade = await confirmDialog({
+          title: "Upgrade required",
+          description: message,
+          confirmText: "Go to billing",
+          cancelText: "Not now",
+        });
         if (shouldUpgrade) {
           router.push(options?.redirectTo || "/dashboard/settings");
         }

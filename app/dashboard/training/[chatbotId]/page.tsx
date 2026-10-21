@@ -1,5 +1,7 @@
 "use client";
 
+import { alertDialog, confirmDialog } from "@/components/ui/app-dialog";
+
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard-layout";
@@ -338,7 +340,7 @@ export default function ChatbotKnowledgePage() {
         setEntrySourceType("text");
       }
     } catch (error: any) {
-      alert(error.message || "Error parsing file");
+      void alertDialog({ title: "Something went wrong", description: error.message || "Error parsing file", tone: "error" });
     } finally {
       setIsParsingFile(false);
     }
@@ -346,7 +348,7 @@ export default function ChatbotKnowledgePage() {
 
   const handleScrapeWebUrl = async () => {
     if (!webUrlInput || !webUrlInput.trim()) {
-      alert("Please enter a valid website URL");
+      void alertDialog({ title: "Check your input", description: "Please enter a valid website URL", tone: "error" });
       return;
     }
 
@@ -376,7 +378,7 @@ export default function ChatbotKnowledgePage() {
         tokens: data.tokenCount,
       });
     } catch (error: any) {
-      alert(error.message || "Failed to extract web content");
+      void alertDialog({ title: "Something went wrong", description: error.message || "Failed to extract web content", tone: "error" });
     } finally {
       setIsScrapingWeb(false);
     }
@@ -385,7 +387,7 @@ export default function ChatbotKnowledgePage() {
   const handleAddKnowledgeSubmit = async () => {
     await guardAction(async () => {
       if (!entryTitle || !entryContent) {
-        alert("Please fill in title and content");
+        void alertDialog({ title: "Check your input", description: "Please fill in title and content", tone: "error" });
         return;
       }
 
@@ -424,7 +426,7 @@ export default function ChatbotKnowledgePage() {
         fetchKnowledge();
       } catch (error: any) {
         console.error("Add knowledge error:", error);
-        alert(error.message || "Failed to add knowledge entry");
+        void alertDialog({ title: "Something went wrong", description: error.message || "Failed to add knowledge entry", tone: "error" });
       } finally {
         setIsSubmitting(false);
       }
@@ -433,7 +435,7 @@ export default function ChatbotKnowledgePage() {
 
   const handleUpdateKnowledge = async () => {
     if (!editingKnowledge?.title || !editingKnowledge?.content) {
-      alert("Please fill in title and content");
+      void alertDialog({ title: "Check your input", description: "Please fill in title and content", tone: "error" });
       return;
     }
 
@@ -459,13 +461,19 @@ export default function ChatbotKnowledgePage() {
       fetchKnowledge();
     } catch (error) {
       console.error("Update error:", error);
-      alert("Failed to update entry");
+      void alertDialog({ title: "Something went wrong", description: "Failed to update entry", tone: "error" });
     }
   };
 
   const handleDeleteKnowledge = async (entryId?: string, docId?: string) => {
     const targetText = docId ? "all chunks of this document" : "this knowledge entry";
-    if (!confirm(`Delete ${targetText}?`)) return;
+    const confirmed = await confirmDialog({
+      title: docId ? "Delete document?" : "Delete knowledge entry?",
+      description: `This will permanently delete ${targetText} from the chatbot's knowledge base.`,
+      confirmText: "Delete",
+      tone: "destructive",
+    });
+    if (!confirmed) return;
 
     try {
       const token = localStorage.getItem("token");

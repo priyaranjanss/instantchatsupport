@@ -6,6 +6,7 @@ import Script from "next/script";
 import { SiteSettingsProvider } from "@/components/site-settings-provider";
 import { PublicPathTracker } from "@/components/public-path-tracker";
 import { Toaster } from "@/components/ui/toaster";
+import { AppDialogHost } from "@/components/ui/app-dialog";
 import FetchAuthGuard from "@/components/fetch-auth-guard";
 
 export const dynamic = "force-dynamic";
@@ -102,6 +103,7 @@ export default async function RootLayout({
           <PublicPathTracker />
           {children}
           <Toaster />
+          <AppDialogHost />
           <Script
             // src="https://instantchatsupport.vercel.app/widget.js"
             src="/widget.js"

@@ -1,5 +1,7 @@
 "use client";
 
+import { alertDialog } from "@/components/ui/app-dialog";
+
 import { useEffect, useState, Suspense } from "react";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
@@ -72,16 +74,16 @@ function AccountSettingsContent() {
 
       const data = await res.json();
       if (!res.ok) {
-        alert(data.error || "Failed to save profile");
+        void alertDialog({ title: "Something went wrong", description: data.error || "Failed to save profile", tone: "error" });
         return;
       }
 
       if (data.token) localStorage.setItem("token", data.token);
       setUser({ name: data.name || "", email: data.email || "" });
-      alert("Profile saved successfully!");
+      void alertDialog({ title: "Success", description: "Profile saved successfully!", tone: "success" });
     } catch (error) {
       console.error("Error saving profile:", error);
-      alert("Error saving profile. Please try again.");
+      void alertDialog({ title: "Something went wrong", description: "Error saving profile. Please try again.", tone: "error" });
     } finally {
       setSaving(false);
     }

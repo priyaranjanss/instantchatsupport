@@ -1,6 +1,9 @@
 "use client";
 
+import { alertDialog, confirmDialog } from "@/components/ui/app-dialog";
+
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -211,9 +214,13 @@ export default function LeadsPage() {
     const leadToDelete = targetLead || selectedLead;
     if (!leadToDelete) return;
 
-    if (!confirm(`Are you sure you want to delete "${leadToDelete.name}"? This action cannot be undone.`)) {
-      return;
-    }
+    const confirmed = await confirmDialog({
+      title: "Delete lead?",
+      description: `"${leadToDelete.name}" will be permanently deleted. This action cannot be undone.`,
+      confirmText: "Delete lead",
+      tone: "destructive",
+    });
+    if (!confirmed) return;
 
     try {
       const token = localStorage.getItem("token");
@@ -234,11 +241,11 @@ export default function LeadsPage() {
         await fetchStats();
       } else {
         const data = await response.json().catch(() => ({}));
-        alert(`Error: ${data.error || "Failed to delete lead"}`);
+        void alertDialog({ title: "Something went wrong", description: data.error || "Failed to delete lead", tone: "error" });
       }
     } catch (error: any) {
       console.error("Failed to delete lead:", error);
-      alert(`Error: ${error.message || "Failed to delete lead"}`);
+      void alertDialog({ title: "Something went wrong", description: error.message || "Failed to delete lead", tone: "error" });
     }
   };
 
@@ -530,7 +537,7 @@ export default function LeadsPage() {
         </div>
 
         {/* Slide-over / Modal Detail Drawer for Kanban and Table Modes */}
-        {isDetailDrawerOpen && selectedLead && viewMode !== "split" && (
+        {isDetailDrawerOpen && selectedLead && viewMode !== "split" && createPortal(
           <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-xs flex justify-end">
             <div className="w-full max-w-2xl h-full p-4 bg-background">
               <div className="flex items-center justify-between mb-2">
@@ -554,7 +561,8 @@ export default function LeadsPage() {
                 onCloseMobile={() => setIsDetailDrawerOpen(false)}
               />
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* Create Lead Modal Dialog */}

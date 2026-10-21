@@ -1,5 +1,7 @@
 "use client";
 
+import { alertDialog } from "@/components/ui/app-dialog";
+
 import { useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
@@ -65,22 +67,22 @@ export default function SuperAdminSettingsPage() {
     setSavingProfile(true);
     setTimeout(() => {
       setSavingProfile(false);
-      alert("Account profile details updated successfully!");
+      void alertDialog({ title: "Success", description: "Account profile details updated successfully!", tone: "success" });
     }, 500);
   };
 
   const handleUpdatePassword = (e: React.FormEvent) => {
     e.preventDefault();
     if (!passwordForm.currentPassword) {
-      alert("Please enter your current password");
+      void alertDialog({ title: "Check your input", description: "Please enter your current password", tone: "error" });
       return;
     }
     if (passwordForm.newPassword.length < 8) {
-      alert("New password must be at least 8 characters long");
+      void alertDialog({ title: "Check your input", description: "New password must be at least 8 characters long", tone: "error" });
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      alert("New password and confirm password do not match");
+      void alertDialog({ title: "Check your input", description: "New password and confirm password do not match", tone: "error" });
       return;
     }
 
@@ -88,7 +90,7 @@ export default function SuperAdminSettingsPage() {
     setTimeout(() => {
       setUpdatingPassword(false);
       setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
-      alert("Password updated successfully!");
+      void alertDialog({ title: "Success", description: "Password updated successfully!", tone: "success" });
     }, 600);
   };
 

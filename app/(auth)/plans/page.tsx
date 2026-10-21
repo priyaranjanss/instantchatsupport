@@ -1,5 +1,7 @@
 "use client";
 
+import { alertDialog } from "@/components/ui/app-dialog";
+
 import Image from "next/image";
 import { useState, useEffect, Suspense } from "react";
 import { useRouter } from "next/navigation";
@@ -108,7 +110,7 @@ function PlansContent() {
       router.push(`/payment?session=${sessionToken}`);
     } catch (error: any) {
       console.error("Error:", error);
-      alert(error.message || "Something went wrong. Please try again.");
+      void alertDialog({ title: "Something went wrong", description: error.message || "Something went wrong. Please try again.", tone: "error" });
     } finally {
       setLoading(false);
     }

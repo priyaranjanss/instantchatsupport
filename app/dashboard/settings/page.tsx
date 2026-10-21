@@ -36,6 +36,7 @@ import {
 } from "@/lib/subscription-plan-defaults";
 import { type PricingPlanConfig } from "@/lib/pricing-utils";
 import PlanCard from "@/components/plan-card";
+import { alertDialog, confirmDialog } from "@/components/ui/app-dialog";
 
 function toPricingPlanConfig(key: PlanKey, plan: typeof DEFAULT_SUBSCRIPTION_PLANS[PlanKey]): PricingPlanConfig {
   return {
@@ -91,10 +92,10 @@ function SettingsContent() {
     const canceled = searchParams.get("canceled");
 
     if (success) {
-      alert("Subscription successful! Your plan has been updated.");
+      void alertDialog({ title: "Success", description: "Subscription successful! Your plan has been updated.", tone: "success" });
       router.replace("/dashboard/settings");
     } else if (canceled) {
-      alert("Subscription canceled. You can try again later.");
+      void alertDialog({ title: "Notice", description: "Subscription canceled. You can try again later.", tone: "default" });
       router.replace("/dashboard/settings");
     }
   }, [searchParams, router]);
@@ -175,7 +176,7 @@ function SettingsContent() {
       }
     } catch (error: any) {
       console.error("Upgrade error:", error);
-      alert(error.message || "Failed to upgrade. Please try again.");
+      void alertDialog({ title: "Something went wrong", description: error.message || "Failed to upgrade. Please try again.", tone: "error" });
     } finally {
       setCheckoutLoading(false);
     }
@@ -196,7 +197,7 @@ function SettingsContent() {
 
       const data = await res.json();
       if (!res.ok) {
-        alert(data.error || "Failed to save profile");
+        void alertDialog({ title: "Something went wrong", description: data.error || "Failed to save profile", tone: "error" });
         return;
       }
 
@@ -205,10 +206,10 @@ function SettingsContent() {
       setUser(updatedUser);
       setInitialUser(updatedUser);
       window.dispatchEvent(new Event("user-profile-updated"));
-      alert(data.message || "Profile saved successfully!");
+      void alertDialog({ title: "Success", description: data.message || "Profile saved successfully!", tone: "success" });
     } catch (error) {
       console.error("Error saving profile:", error);
-      alert("Error saving profile. Please try again.");
+      void alertDialog({ title: "Something went wrong", description: "Error saving profile. Please try again.", tone: "error" });
     } finally {
       setSavingProfile(false);
     }
@@ -228,15 +229,15 @@ function SettingsContent() {
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentPassword || !newPassword || !confirmPassword) {
-      alert("Please fill in all password fields.");
+      void alertDialog({ title: "Check your input", description: "Please fill in all password fields.", tone: "error" });
       return;
     }
     if (newPassword.length < 8) {
-      alert("New password must be at least 8 characters long.");
+      void alertDialog({ title: "Check your input", description: "New password must be at least 8 characters long.", tone: "error" });
       return;
     }
     if (newPassword !== confirmPassword) {
-      alert("New password and confirm password do not match.");
+      void alertDialog({ title: "Check your input", description: "New password and confirm password do not match.", tone: "error" });
       return;
     }
 
@@ -254,26 +255,31 @@ function SettingsContent() {
 
       const data = await res.json();
       if (!res.ok) {
-        alert(data.error || "Failed to update password");
+        void alertDialog({ title: "Something went wrong", description: data.error || "Failed to update password", tone: "error" });
         return;
       }
 
-      alert("Password updated successfully!");
+      void alertDialog({ title: "Success", description: "Password updated successfully!", tone: "success" });
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (error) {
       console.error("Error updating password:", error);
-      alert("Error updating password. Please try again.");
+      void alertDialog({ title: "Something went wrong", description: "Error updating password. Please try again.", tone: "error" });
     } finally {
       setUpdatingPassword(false);
     }
   };
 
   const handleDeleteAccount = async () => {
-    if (!confirm("Are you sure you want to delete your account? All your chatbots, leads, and stored data will be permanently erased. This action cannot be undone.")) {
-      return;
-    }
+    const confirmed = await confirmDialog({
+      title: "Delete your account?",
+      description:
+        "All your chatbots, leads, conversations, tickets and stored data will be permanently erased. This action cannot be undone.",
+      confirmText: "Delete account",
+      tone: "destructive",
+    });
+    if (!confirmed) return;
 
     setDeletingAccount(true);
     try {
@@ -286,23 +292,38 @@ function SettingsContent() {
       });
 
       if (res.ok) {
-        alert("Your account has been permanently deleted.");
         localStorage.removeItem("token");
-        router.push("/login");
+        void alertDialog({
+          title: "Account deleted",
+          description: "Your account and all of its data have been permanently deleted.",
+          tone: "success",
+        });
+        router.replace("/login");
       } else {
         const data = await res.json();
         throw new Error(data.error || "Failed to delete account");
       }
     } catch (error: any) {
       console.error("Delete account error:", error);
-      alert(error.message || "Failed to delete account. Please try again.");
+      void alertDialog({
+        title: "Couldn't delete account",
+        description: error.message || "Failed to delete account. Please try again.",
+        tone: "error",
+      });
     } finally {
       setDeletingAccount(false);
     }
   };
 
   const handleCancelSubscription = async () => {
-    if (!confirm("Are you sure you want to cancel your subscription? Access continues until period end.")) return;
+    const confirmed = await confirmDialog({
+      title: "Cancel subscription?",
+      description: "Your access continues until the end of the current billing period.",
+      confirmText: "Cancel subscription",
+      cancelText: "Keep subscription",
+      tone: "destructive",
+    });
+    if (!confirmed) return;
 
     try {
       const token = localStorage.getItem("token");
@@ -315,14 +336,14 @@ function SettingsContent() {
       });
 
       if (res.ok) {
-        alert("Subscription canceled. Access continues until end of billing period.");
+        void alertDialog({ title: "Notice", description: "Subscription canceled. Access continues until end of billing period.", tone: "default" });
         await refreshSubscription();
       } else {
         throw new Error("Failed to cancel subscription");
       }
     } catch (error) {
       console.error("Cancel subscription error:", error);
-      alert("Failed to cancel subscription. Please try again.");
+      void alertDialog({ title: "Something went wrong", description: "Failed to cancel subscription. Please try again.", tone: "error" });
     }
   };
 
