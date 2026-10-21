@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -58,7 +58,6 @@ function toPricingPlanConfig(key: PlanKey, plan: typeof DEFAULT_SUBSCRIPTION_PLA
 
 function SettingsContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { settings: siteSettings } = useSiteSettings();
   const { subscription, refreshSubscription } = useSubscription();
 
@@ -86,19 +85,6 @@ function SettingsContent() {
 
   const trialDays = siteSettings.trialDays ?? 14;
   const trialEnabled = siteSettings.trialEnabled ?? true;
-
-  useEffect(() => {
-    const success = searchParams.get("success");
-    const canceled = searchParams.get("canceled");
-
-    if (success) {
-      void alertDialog({ title: "Success", description: "Subscription successful! Your plan has been updated.", tone: "success" });
-      router.replace("/dashboard/settings");
-    } else if (canceled) {
-      void alertDialog({ title: "Notice", description: "Subscription canceled. You can try again later.", tone: "default" });
-      router.replace("/dashboard/settings");
-    }
-  }, [searchParams, router]);
 
   useEffect(() => {
     const fetchPlanCatalog = async () => {

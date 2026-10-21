@@ -1,9 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -24,19 +23,12 @@ import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticate
 
 export default function LoginPage() {
   useRedirectIfAuthenticated();
-  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const [requiresVerification, setRequiresVerification] = useState(false);
-
-  useEffect(() => {
-    if (searchParams.get("error") === "suspended") {
-      setError("Your account has been suspended. Contact platform support for help.");
-    }
-  }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

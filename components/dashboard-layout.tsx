@@ -182,7 +182,7 @@ export default function DashboardLayout({
     },
   ];
 
-  const [plugins, setPlugins] = useState({ workflows: true });
+  const [plugins, setPlugins] = useState({ workflows: false });
 
   useEffect(() => {
     fetch("/api/plugins/check")
