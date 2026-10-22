@@ -1,4 +1,6 @@
 /** @type {import('next').NextConfig} */
+const isDev = process.env.NODE_ENV !== 'production'
+
 const nextConfig = {
   reactStrictMode: true,
   output: 'standalone', // required by `npm run package` (.next/standalone bundle)
@@ -44,7 +46,8 @@ const nextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://api.razorpay.com https://www.googletagmanager.com https://www.google-analytics.com",
+              // React's dev build uses eval() to reconstruct callstacks; it is never used in production.
+              `script-src 'self' ${isDev ? "'unsafe-eval'" : ''} 'unsafe-inline' https://checkout.razorpay.com https://api.razorpay.com https://www.googletagmanager.com https://www.google-analytics.com`.replace(/\s+/g, ' '),
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob: https:",
               "font-src 'self' data:",
