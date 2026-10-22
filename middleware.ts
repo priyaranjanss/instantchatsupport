@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyHs256Jwt } from "@/lib/edge-jwt";
+import { buildLoginUrl } from "@/lib/auth-navigation";
 
 let warnedNoFallbackSalt = false;
 
@@ -58,10 +59,11 @@ export default async function middleware(request: NextRequest) {
   }
 
   const session = await getSession(request);
+  const intendedPath = `${pathname}${request.nextUrl.search}`;
 
   if (pathname.startsWith("/dashboard")) {
     if (!session) {
-      return NextResponse.redirect(new URL("/login", request.url));
+      return NextResponse.redirect(new URL(buildLoginUrl(intendedPath), request.url));
     }
     if (session.role === "SUPER_ADMIN") {
       return NextResponse.redirect(new URL("/super-admin", request.url));
@@ -70,7 +72,7 @@ export default async function middleware(request: NextRequest) {
 
   if (pathname.startsWith("/super-admin")) {
     if (!session) {
-      return NextResponse.redirect(new URL("/login", request.url));
+      return NextResponse.redirect(new URL(buildLoginUrl(intendedPath), request.url));
     }
     if (session.role !== "SUPER_ADMIN") {
       return NextResponse.redirect(new URL("/dashboard", request.url));

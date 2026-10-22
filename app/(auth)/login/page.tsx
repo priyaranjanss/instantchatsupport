@@ -19,10 +19,16 @@ import {
 import { getPostLoginPath } from "@/lib/roles";
 import { requestJson } from "@/lib/api-errors";
 import { FormError } from "@/components/ui/alert";
+import { useSearchParams } from "next/navigation";
+import { isSafeReturnPath } from "@/lib/auth-navigation";
 import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
 
 export default function LoginPage() {
   useRedirectIfAuthenticated();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next");
+  const sessionExpired = searchParams.get("expired") === "1";
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -66,7 +72,9 @@ export default function LoginPage() {
 
       sessionStorage.removeItem("subscription_disclaimer_dismissed");
 
-      window.location.replace(getPostLoginPath(data.user.role));
+      window.location.replace(
+        isSafeReturnPath(nextPath) ? nextPath : getPostLoginPath(data.user.role)
+      );
     } catch {
       setError("Login failed. Please try again.");
     } finally {
@@ -175,6 +183,17 @@ export default function LoginPage() {
                 Enter your credentials to access your dashboard.
               </p>
             </div>
+
+            {sessionExpired && (
+              <div className="rounded-[6px] border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-slate-800">
+                <p className="font-semibold text-slate-900">
+                  Your session expired
+                </p>
+                <p className="text-slate-600 leading-normal">
+                  Please sign in again to continue.
+                </p>
+              </div>
+            )}
 
             {error && <FormError>{error}</FormError>}
 

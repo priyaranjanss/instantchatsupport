@@ -38,6 +38,35 @@ export function isAppPath(pathname: string): boolean {
   );
 }
 
+const MAX_RETURN_PATH_LENGTH = 2048;
+
+/**
+ * Only same-site app paths may be replayed after login. Rejects absolute URLs,
+ * protocol-relative `//host`, `/api`, and auth paths (which would loop).
+ */
+export function isSafeReturnPath(value: string | null | undefined): value is string {
+  if (!value) return false;
+  const path = value.trim();
+  if (!path || path.length > MAX_RETURN_PATH_LENGTH) return false;
+  if (!path.startsWith("/") || path.startsWith("//") || path.startsWith("/\\")) return false;
+
+  const pathname = path.split("?")[0].split("#")[0];
+  if (isAuthPath(pathname) || pathname.startsWith("/api/")) return false;
+  return true;
+}
+
+export function buildLoginUrl(
+  currentPath?: string | null,
+  options?: { expired?: boolean }
+): string {
+  const params = new URLSearchParams();
+  if (isSafeReturnPath(currentPath)) params.set("next", currentPath.trim());
+  if (options?.expired) params.set("expired", "1");
+
+  const query = params.toString();
+  return query ? `/login?${query}` : "/login";
+}
+
 export function getPublicReturnPath(): string {
   if (typeof window === "undefined") return "/";
 

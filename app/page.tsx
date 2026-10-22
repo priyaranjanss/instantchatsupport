@@ -76,11 +76,9 @@ import SectionAmbientGlow from "@/components/section-ambient-glow";
 import PricingPlans from "@/components/pricing-plans";
 import FaqSection from "@/components/faq-section";
 import LandingFeaturesSection from "@/components/landing-features-section";
-import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
 import { stripHtml } from "@/lib/safe-html";
 
 export default function HomePage() {
-  useRedirectIfAuthenticated();
   const [showChatDemo, setShowChatDemo] = useState(false);
   const [isVisible, setIsVisible] = useState<{ [key: string]: boolean }>({});
   const [stats, setStats] = useState({

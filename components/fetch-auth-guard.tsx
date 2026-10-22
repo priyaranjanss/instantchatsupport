@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { clearSessionCache } from "@/lib/client-auth";
+import { buildLoginUrl } from "@/lib/auth-navigation";
 
 function requestUrl(input: RequestInfo | URL): string {
   if (typeof input === "string") return input;
@@ -14,7 +15,7 @@ function isPublicAuthRequest(url: string) {
   return /\/api\/auth\//.test(url);
 }
 
-let guardHandled = false;
+const PROTECTED_PREFIXES = ["/dashboard", "/super-admin"];
 
 export default function FetchAuthGuard() {
   useEffect(() => {
@@ -30,24 +31,19 @@ export default function FetchAuthGuard() {
       if (res.status !== 401) return res;
       if (isPublicAuthRequest(requestUrl(input))) return res;
 
-      // Deleted / invalid / revoked session: clear server session, then leave protected pages
       clearSessionCache();
-      if (!guardHandled) {
-        guardHandled = true;
-        try {
-          await originalFetch("/api/auth/logout", {
-            method: "POST",
-            credentials: "same-origin",
-          });
-        } catch {
-          /* ignore */
-        }
-      }
 
       const path = window.location.pathname;
-      if (!path.startsWith("/login") && !path.startsWith("/register")) {
-        window.location.replace("/login");
-      }
+      const onProtectedRoute = PROTECTED_PREFIXES.some(
+        (prefix) => path === prefix || path.startsWith(`${prefix}/`)
+      );
+      if (!onProtectedRoute) return res;
+
+      // The 401 already means the session is invalid — do not POST /api/auth/logout,
+      // which bumps tokenVersion and revokes the user's other devices.
+      window.location.replace(
+        buildLoginUrl(`${path}${window.location.search}`, { expired: true })
+      );
 
       return res;
     };

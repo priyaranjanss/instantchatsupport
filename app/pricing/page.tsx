@@ -7,10 +7,8 @@ import PublicHeader from "@/components/public-header";
 import Footer from "@/components/footer";
 import PricingPlans from "@/components/pricing-plans";
 import { Button } from "@/components/ui/button";
-import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
 
 export default function PricingPage() {
-  useRedirectIfAuthenticated();
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
