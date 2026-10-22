@@ -15,8 +15,36 @@
     currentScript.getAttribute('data-api-url') ||
     currentScript.src.split('/widget.js')[0];
 
+  // ---------------------------------------------------------------------------
+  // Debug logging
+  //
+  // The sync paths used to log every payload on every poll tick, which is both
+  // a performance cost and a privacy leak on customer-hosted pages. Opt in with
+  // ?ics-debug=1, localStorage.ics_debug=1 or <script data-debug="1">.
+  // ---------------------------------------------------------------------------
+  var DEBUG = (function () {
+    try {
+      return urlParams.get('ics-debug') === '1' ||
+        localStorage.getItem('ics_debug') === '1' ||
+        (currentScript && currentScript.getAttribute('data-debug') === '1');
+    } catch (e) {
+      // Blocked storage access (sandboxed iframe) must not stop the widget booting
+      return urlParams.get('ics-debug') === '1';
+    }
+  })();
+
+  function log() {
+    if (!DEBUG) return;
+    console.log.apply(console, ['ICS Widget:'].concat(Array.prototype.slice.call(arguments)));
+  }
+
+  // Failures stay on the console even without debug mode
+  function logErr() {
+    console.error.apply(console, ['ICS Widget:'].concat(Array.prototype.slice.call(arguments)));
+  }
+
   if (!chatbotId) {
-    console.error('ICS Widget: Chatbot ID is required. Use data-chatbot-id attribute or ?id= query parameter');
+    logErr('ICS Widget: Chatbot ID is required. Use data-chatbot-id attribute or ?id= query parameter');
     return;
   }
 
@@ -25,7 +53,7 @@
     return;
   }
 
-  console.log('ICS Widget: Initializing...', { chatbotId, apiUrl });
+  log('ICS Widget: Initializing...', { chatbotId, apiUrl });
 
   let isOpen = false;
   let conversationId = null;
@@ -40,11 +68,229 @@
   let conversations = []; // Array to store multiple conversations
   let currentView = 'list'; // 'list' or 'chat'
   let browserId = null; // Unique browser session ID
-  let isCreatingConversation = false; // Prevent duplicate conversation creation
+  let conversationState = null; // { id, status, rating } from the newest transcript response
   let recognition = null; // Speech recognition instance
   let isRecording = false; // Recording state
   let pendingMessage = null; // Store message while user fills form
   let pendingFile = null; // Store file while user fills form
+
+  // ---------------------------------------------------------------------------
+  // Message sync engine
+  //
+  // The store is the single source of truth for the transcript and the DOM is
+  // only a render target. Every bubble in the message list is a store row keyed
+  // by its message id, so dedupe is a map lookup instead of scraping ids out of
+  // the DOM — which is what let the same message be painted twice whenever two
+  // code paths (initial load, poll tick, optimistic send, AI reply) raced.
+  // ---------------------------------------------------------------------------
+  const store = {
+    byId: Object.create(null),      // message id -> message row
+    order: [],                      // ids, oldest first
+    pending: Object.create(null),   // fingerprint -> local ids awaiting their server id
+    rendered: 0,                    // rows currently painted into the container
+    clientSeq: 0,
+    cursor: null,                   // server timestamp of the newest transcript row applied
+    generation: 0,                  // bumped on conversation switch; stale responses are dropped
+    batch: false,                   // true while a transcript is built off-DOM
+    conversationId: null            // which conversation the painted transcript belongs to
+  };
+
+  function messageFingerprint(sender, content) {
+    return String(sender || '') + '|' + String(content || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function senderClass(sender) {
+    if (sender === 'USER') return 'user';
+    if (sender === 'AGENT') return 'agent';
+    return 'bot';
+  }
+
+  function newLocalId() {
+    return 'local_' + (++store.clientSeq);
+  }
+
+  function fullFileUrl(msg) {
+    if (!msg.fileUrl) return null;
+    return msg.fileUrl.indexOf('http') === 0 ? msg.fileUrl : apiUrl + msg.fileUrl;
+  }
+
+  // Paint one store row. Always passes the row id, so every node is addressable.
+  function renderMessageRow(msg, target) {
+    const sender = senderClass(msg.sender);
+    if (sender === 'bot' && ((msg.products && msg.products.length) || (msg.orders && msg.orders.length))) {
+      return addMessageWithStructuredData(
+        msg.content || '', sender, fullFileUrl(msg), msg.fileName || null, msg.fileType || null,
+        msg.id, msg.products || [], msg.orders || [], msg.createdAt, target
+      );
+    }
+    return addMessage(
+      msg.content || '', sender, fullFileUrl(msg), msg.fileName || null, msg.fileType || null,
+      msg.id, msg.createdAt, target
+    );
+  }
+
+  function messagesEl() {
+    return getElement('ics-messages');
+  }
+
+  function messageNode(id) {
+    const container = messagesEl();
+    if (!container || !id) return null;
+    const escaped = (window.CSS && window.CSS.escape) ? window.CSS.escape(id) : id;
+    return container.querySelector('[data-message-id="' + escaped + '"]');
+  }
+
+  function scrollToBottom(container, force) {
+    if (!container) return;
+    // Don't yank down a visitor who scrolled up to read history
+    const nearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 160;
+    if (force || nearBottom) container.scrollTop = container.scrollHeight;
+  }
+
+  function resetMessageStore(conversation) {
+    store.byId = Object.create(null);
+    store.order = [];
+    store.pending = Object.create(null);
+    store.rendered = 0;
+    store.cursor = null;
+    store.generation += 1;
+    store.conversationId = conversation || null;
+  }
+
+  // Drop the painted transcript and the state behind it. Called whenever the
+  // widget switches conversations, so a response in flight for the previous
+  // conversation can never land in this one.
+  function clearTranscript(conversation) {
+    resetMessageStore(conversation);
+    const container = messagesEl();
+    if (container) container.innerHTML = '';
+  }
+
+  // Insert or update a row. Returns 'added' | 'adopted' | 'updated' | 'ignored'.
+  function applyMessage(msg) {
+    if (!msg || !msg.id) return 'ignored';
+
+    if (store.byId[msg.id]) {
+      store.byId[msg.id] = Object.assign({}, store.byId[msg.id], msg);
+      return 'updated';
+    }
+
+    // Adopt the local bubble the server is echoing back: the row the visitor
+    // already sees keeps its place and simply gains its real id. The queue is
+    // FIFO, so repeated identical sends reconcile in the order they were made.
+    const queue = store.pending[messageFingerprint(msg.sender, msg.content)];
+    const localId = queue && queue.length ? queue.shift() : null;
+    if (localId && store.byId[localId]) {
+      if (!queue.length) delete store.pending[messageFingerprint(msg.sender, msg.content)];
+      delete store.byId[localId];
+      store.byId[msg.id] = msg;
+      const index = store.order.indexOf(localId);
+      if (index >= 0) store.order[index] = msg.id;
+      else store.order.push(msg.id);
+      const node = messageNode(localId);
+      if (node) node.setAttribute('data-message-id', msg.id);
+      return 'adopted';
+    }
+
+    store.byId[msg.id] = msg;
+    store.order.push(msg.id);
+
+    // Server rows can arrive slightly out of order (agent reply racing the AI
+    // reply); keep the transcript chronological.
+    const previous = store.order.length > 1
+      ? store.byId[store.order[store.order.length - 2]]
+      : null;
+    if (previous && msg.createdAt && previous.createdAt &&
+      new Date(msg.createdAt) < new Date(previous.createdAt)) {
+      store.order.sort(function (a, b) {
+        return new Date(store.byId[a].createdAt || 0) - new Date(store.byId[b].createdAt || 0);
+      });
+    }
+
+    return 'added';
+  }
+
+  function forgetPending(localId) {
+    Object.keys(store.pending).forEach(function (key) {
+      store.pending[key] = store.pending[key].filter(function (id) { return id !== localId; });
+      if (!store.pending[key].length) delete store.pending[key];
+    });
+  }
+
+  function removeLocalRow(localId) {
+    const node = messageNode(localId);
+    if (node && node.parentNode) node.parentNode.removeChild(node);
+    delete store.byId[localId];
+    store.order = store.order.filter(function (id) { return id !== localId; });
+    forgetPending(localId);
+    store.rendered = store.order.length;
+  }
+
+  // Register a row in the store. Local rows announce their fingerprint so a
+  // later server echo is adopted into this row instead of appended next to it.
+  function registerRow(row) {
+    store.byId[row.id] = row;
+    store.order.push(row.id);
+    if (row.local) {
+      const key = messageFingerprint(row.sender, row.content);
+      if (!store.pending[key]) store.pending[key] = [];
+      store.pending[key].push(row.id);
+    }
+    return row;
+  }
+
+  // Append a row to the live transcript.
+  function appendRow(msg, forceScroll) {
+    const container = messagesEl();
+    if (!container) return null;
+    const node = renderMessageRow(msg, container);
+    store.rendered = store.order.length;
+    scrollToBottom(container, forceScroll);
+    return node;
+  }
+
+  // Paint a whole transcript in one DOM write. The old incremental renderer
+  // yielded between messages, which is where the duplicate renders came from.
+  function renderTranscript(rows) {
+    const container = messagesEl();
+    if (!container) return;
+
+    store.batch = true;
+    const fragment = document.createDocumentFragment();
+    try {
+      container.innerHTML = '';
+      rows.forEach(function (msg) { renderMessageRow(msg, fragment); });
+    } finally {
+      store.batch = false;
+    }
+    container.appendChild(fragment);
+    store.rendered = rows.length;
+    container.scrollTop = container.scrollHeight;
+
+    if (ecommerceQuickRepliesEnabled) addQuickReplies();
+  }
+
+  // A bubble that exists only in the browser (welcome text, system notices,
+  // failure messages). Registered like any other row so a server-side echo of
+  // the same text is adopted instead of appended as a second copy.
+  function addLocalMessage(content, sender, extra) {
+    const row = Object.assign({
+      id: newLocalId(),
+      local: true,
+      sender: sender,
+      content: content || '',
+      createdAt: new Date().toISOString()
+    }, extra || {});
+
+    registerRow(row);
+    appendRow(row, true);
+    return row.id;
+  }
+
+  function isConversationClosed(conv) {
+    const status = (conv || conversationState || {}).status;
+    return status === 'CLOSED' || status === 'RESOLVED';
+  }
 
   // Escape for both text and quoted-attribute contexts
   function escapeHtml(text) {
@@ -146,31 +392,31 @@
   function loadConversationsList() {
     const storageKey = 'ics_conversations_' + browserId + '_' + chatbotId;
     const stored = localStorage.getItem(storageKey);
-    console.log('ICS Widget: Loading conversations from storage key:', storageKey);
-    console.log('ICS Widget: Stored data:', stored);
+    log('ICS Widget: Loading conversations from storage key:', storageKey);
+    log('ICS Widget: Stored data:', stored);
     if (stored) {
       try {
         conversations = JSON.parse(stored);
-        console.log('ICS Widget: Loaded conversations:', conversations);
+        log('ICS Widget: Loaded conversations:', conversations);
         // Set most recent conversation (open or closed) to resume from last session
         if (conversations.length > 0) {
           // First try to find an open conversation
           const activeConv = conversations.find(c => c.status !== 'CLOSED');
           if (activeConv) {
             conversationId = activeConv.id;
-            console.log('ICS Widget: Set active conversation:', conversationId);
+            log('ICS Widget: Set active conversation:', conversationId);
           } else {
             // If no open conversation, use the most recent one (first in array)
             conversationId = conversations[0].id;
-            console.log('ICS Widget: Set most recent conversation:', conversationId);
+            log('ICS Widget: Set most recent conversation:', conversationId);
           }
         }
       } catch (e) {
-        console.error('ICS Widget: Failed to parse conversations:', e);
+        logErr('ICS Widget: Failed to parse conversations:', e);
         conversations = [];
       }
     } else {
-      console.log('ICS Widget: No stored conversations found');
+      log('ICS Widget: No stored conversations found');
     }
   }
 
@@ -179,7 +425,7 @@
     const storageKey = 'ics_conversations_' + browserId + '_' + chatbotId;
     const data = JSON.stringify(conversations);
     localStorage.setItem(storageKey, data);
-    console.log('ICS Widget: Saved conversations to storage:', storageKey, conversations);
+    log('ICS Widget: Saved conversations to storage:', storageKey, conversations);
   }
 
   // Add or update conversation in list
@@ -210,7 +456,7 @@
   const storedConversationId = localStorage.getItem('ics_conversation_' + chatbotId);
   if (storedConversationId && !conversationId) {
     conversationId = storedConversationId;
-    console.log('ICS Widget: Loaded conversationId from localStorage:', conversationId);
+    log('ICS Widget: Loaded conversationId from localStorage:', conversationId);
   }
 
   function visitorHeaders(opts) {
@@ -231,12 +477,19 @@
     }
   }
 
+  // Forget a conversation the server has rejected. The list entry has to go
+  // too, otherwise the visitor can click it again and reload a dead id.
   function clearVisitorConversation(convId) {
     if (convId) {
       localStorage.removeItem('ics_visitor_token_' + chatbotId + '_' + convId);
+      removeConversationFromList(convId);
     }
     localStorage.removeItem('ics_conversation_' + chatbotId);
-    conversationId = null;
+    if (conversationId === convId) {
+      conversationId = null;
+      conversationState = null;
+      clearTranscript();
+    }
   }
 
 
@@ -280,10 +533,61 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   #ics-widget {
-    font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    /* ICS design tokens — mirrors the marketing site scale (tailwind --radius: 8px):
+       12px panels · 8px controls · 6px bubbles & chips · pill for status. Nothing else. */
+    --ics-accent: #436CF4;
+    --ics-accent-rgb: 67 108 244;
+    --ics-accent-hover: #2D4FD6;
+    --ics-accent-press: #23409F;
+    --ics-accent-soft: rgb(var(--ics-accent-rgb) / 0.10);
+    --ics-accent-tint: #EEF3FE;
+    --ics-navy: #172554;
+
+    --ics-ink: #111827;
+    --ics-ink-2: #1F2937;
+    --ics-muted: #6B7280;
+    --ics-faint: #9CA3AF;
+    --ics-line: #E5E7EB;
+    --ics-line-soft: #F3F4F6;
+    --ics-surface: #FFFFFF;
+    --ics-subtle: #F9FAFB;
+
+    --ics-star: #FACC15;
+    --ics-success: #059669;
+    --ics-success-bg: #ECFDF5;
+    --ics-success-line: #A7F3D0;
+    --ics-danger: #DC2626;
+    --ics-danger-bg: #FEF2F2;
+    --ics-danger-line: #FECACA;
+
+    --ics-r-panel: 12px;
+    --ics-r-md: 8px;
+    --ics-r-sm: 6px;
+    --ics-r-pill: 999px;
+
+    --ics-shadow-window: 0 10px 28px -4px rgba(0, 0, 0, 0.12), 0 3px 8px -1px rgba(0, 0, 0, 0.06);
+    --ics-shadow-pop: 0 8px 24px -6px rgba(15, 23, 42, 0.16), 0 3px 8px -2px rgba(15, 23, 42, 0.08);
+    --ics-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --ics-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --ics-font: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --ics-msg-size: 13.5px;
+
+    /* Config-driven: chatbot.primaryColor feeds --ics-accent, which feeds all of these */
+    --ics-window-bg: var(--ics-surface);
+    --ics-msg-text: var(--ics-ink-2);
+    --ics-bubble-bot-bg: var(--ics-line-soft);
+    --ics-bubble-user-bg: var(--ics-accent);
+    --ics-bubble-user-text: #FFFFFF;
+    --ics-header-bg: var(--ics-navy);
+    --ics-header-text: #FFFFFF;
+    --ics-input-bg: var(--ics-surface);
+    --ics-input-border: var(--ics-line);
+    --ics-input-text: var(--ics-ink);
+
+    font-family: var(--ics-font);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    color: #0F172A;
+    color: var(--ics-ink);
     z-index: 999999;
     position: fixed;
     inset: 0;
@@ -301,19 +605,24 @@
     right: 20px;
     width: 56px;
     height: 56px;
-    border: none;
-    border-radius: 16px;
+    border: 1px solid transparent;
+    border-radius: var(--ics-r-pill);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 999999;
-    background: #173D4D;
+    background: var(--ics-accent);
     color: #ffffff;
     box-shadow:
-      0 8px 24px -4px rgba(23, 61, 77, 0.35),
-      0 4px 12px -2px rgba(0, 0, 0, 0.1);
-    transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+      0 8px 20px -4px rgb(var(--ics-accent-rgb) / 0.35),
+      0 2px 6px -1px rgba(15, 23, 42, 0.12);
+    transition: background 0.2s var(--ics-ease), border-color 0.2s var(--ics-ease), color 0.2s var(--ics-ease), box-shadow 0.2s var(--ics-ease), transform 0.2s var(--ics-ease), opacity 0.2s var(--ics-ease);
+  }
+  #ics-button.ics-button-outline {
+    background: var(--ics-surface);
+    color: var(--ics-accent);
+    border-color: var(--ics-accent);
   }
   #ics-button.hidden {
     opacity: 0;
@@ -321,14 +630,17 @@
     pointer-events: none;
   }
   #ics-button:hover:not(.hidden) {
-    background: #0F2B37;
-    transform: translateY(-2px) scale(1.03);
+    background: var(--ics-accent-hover);
+    transform: translateY(-2px);
     box-shadow:
-      0 12px 28px -4px rgba(23, 61, 77, 0.45),
-      0 6px 16px -2px rgba(0, 0, 0, 0.12);
+      0 12px 26px -4px rgb(var(--ics-accent-rgb) / 0.42),
+      0 4px 10px -2px rgba(15, 23, 42, 0.14);
+  }
+  #ics-button.ics-button-outline:hover:not(.hidden) {
+    background: var(--ics-accent-tint);
   }
   #ics-button:focus-visible {
-    outline: 2px solid #173D4D;
+    outline: 2px solid var(--ics-accent);
     outline-offset: 3px;
   }
   #ics-button svg {
@@ -351,12 +663,10 @@
     height: 640px;
     max-width: calc(100vw - 24px);
     max-height: calc(100vh - 24px);
-    background: #ffffff;
-    border-radius: 16px;
-    border: 1px solid rgba(226, 232, 240, 0.9);
-    box-shadow:
-      0 20px 48px -12px rgba(15, 23, 42, 0.22),
-      0 4px 16px -4px rgba(15, 23, 42, 0.08);
+    background: var(--ics-window-bg);
+    border-radius: var(--ics-r-panel);
+    border: 1px solid var(--ics-line);
+    box-shadow: var(--ics-shadow-window);
     display: none;
     flex-direction: column;
     overflow: hidden;
@@ -364,10 +674,10 @@
   }
   #ics-chat-window.open {
     display: flex;
-    animation: icsPanelIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: icsPanelIn 0.22s var(--ics-ease);
   }
   @keyframes icsPanelIn {
-    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    from { opacity: 0; transform: translateY(12px) scale(0.985); }
     to { opacity: 1; transform: translateY(0) scale(1); }
   }
 
@@ -377,17 +687,18 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 14px 16px;
-    min-height: 64px;
-    background: linear-gradient(135deg, #173D4D 0%, #0F2B37 100%);
-    color: #ffffff;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
+    gap: 10px;
+    padding: 12px 14px;
+    min-height: 62px;
+    background: var(--ics-header-bg);
+    color: var(--ics-header-text);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
   #ics-header-content {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     flex: 1;
     min-width: 0;
   }
@@ -398,34 +709,34 @@
     height: 30px;
     padding: 0;
     border: none;
-    border-radius: 8px;
+    border-radius: var(--ics-r-sm);
     background: transparent;
     color: #ffffff;
     cursor: pointer;
     align-items: center;
     justify-content: center;
-    transition: background 0.15s ease;
+    transition: background 0.15s var(--ics-ease);
   }
-  #ics-back-btn:hover { background: rgba(255,255,255,0.15); }
+  #ics-back-btn:hover { background: rgba(255, 255, 255, 0.14); }
   #ics-avatar {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: rgba(255,255,255,0.15);
-    border: 1px solid rgba(255,255,255,0.2);
+    width: 34px;
+    height: 34px;
+    border-radius: var(--ics-r-md);
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
   }
-  #ics-avatar svg { width: 19px; height: 19px; stroke: #ffffff; stroke-width: 1.85; }
+  #ics-avatar svg { width: 17px; height: 17px; stroke: #ffffff; stroke-width: 1.85; }
   #ics-header-text { flex: 1; min-width: 0; }
   #ics-header-text h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 700;
-    letter-spacing: -0.015em;
-    line-height: 1.25;
+    letter-spacing: -0.012em;
+    line-height: 1.3;
     color: #ffffff;
     white-space: nowrap;
     overflow: hidden;
@@ -433,10 +744,10 @@
   }
   #ics-header-text p,
   #ics-status {
-    margin: 3px 0 0 0;
+    margin: 1px 0 0 0;
     font-size: 12px;
     font-weight: 500;
-    color: rgba(255,255,255,0.85);
+    color: rgba(255, 255, 255, 0.72);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -448,9 +759,9 @@
     content: "";
     width: 7px;
     height: 7px;
-    border-radius: 50%;
-    background: #10B981;
-    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+    border-radius: var(--ics-r-pill);
+    background: var(--ics-success);
+    box-shadow: 0 0 0 2px rgb(5 150 105 / 0.28);
     flex-shrink: 0;
   }
   #ics-header-actions {
@@ -461,44 +772,54 @@
     position: relative;
   }
   #ics-close, #ics-minimize, #ics-menu-btn {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
     padding: 0;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--ics-r-sm);
     background: transparent;
     color: #ffffff;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background 0.12s ease;
+    transition: background 0.15s var(--ics-ease);
     line-height: 1;
   }
   #ics-close:hover, #ics-minimize:hover, #ics-menu-btn:hover {
-    background: rgba(255,255,255,0.12);
+    background: rgba(255, 255, 255, 0.14);
   }
   #ics-menu-dropdown {
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    min-width: 228px;
-    background: #ffffff;
-    border: 1px solid #E5E7EB;
-    border-radius: 6px;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    /* position:fixed — never clipped by any ancestor's overflow:hidden,
+       which matters because host pages are unpredictable. */
+    position: fixed;
+    min-width: 224px;
+    max-width: calc(100vw - 32px);
+    background: var(--ics-surface);
+    border: 1px solid var(--ics-line);
+    border-radius: var(--ics-r-md);
+    box-shadow: var(--ics-shadow-pop);
     padding: 4px;
     display: none;
-    z-index: 1000;
+    z-index: 1000000;
     overflow: hidden;
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    transform-origin: top right;
+    transition: opacity 0.12s var(--ics-ease), transform 0.12s var(--ics-ease);
+    pointer-events: auto;
   }
-  #ics-menu-dropdown.open { display: block; }
+  #ics-menu-dropdown.open {
+    display: block;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
   .ics-menu-item {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 9px 10px;
-    color: #111827;
+    padding: 8px 10px;
+    color: var(--ics-ink-2);
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
@@ -507,12 +828,12 @@
     width: 100%;
     text-align: left;
     font-family: inherit;
-    border-radius: 6px;
-    transition: background 0.12s ease;
+    border-radius: var(--ics-r-sm);
+    transition: background 0.12s var(--ics-ease), color 0.12s var(--ics-ease);
   }
-  .ics-menu-item:hover { background: #F3F4F6; }
-  .ics-menu-item.danger { color: #DC2626; }
-  .ics-menu-item.danger:hover { background: #FEF2F2; }
+  .ics-menu-item:hover { background: var(--ics-subtle); color: var(--ics-ink); }
+  .ics-menu-item.danger { color: var(--ics-danger); }
+  .ics-menu-item.danger:hover { background: var(--ics-danger-bg); color: var(--ics-danger); }
   .ics-menu-item svg { width: 16px; height: 16px; flex-shrink: 0; stroke-width: 1.75; }
 
   /* —— Conversation list —— */
@@ -520,7 +841,7 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    background: #FAFAFA;
+    background: var(--ics-subtle);
     padding: 16px;
   }
   .ics-list-label {
@@ -529,46 +850,51 @@
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #6B7280;
+    color: var(--ics-faint);
   }
   #ics-start-new-chat {
     width: 100%;
     padding: 12px 14px;
-    background: #ffffff;
-    border: 1px solid #E5E7EB;
-    border-radius: 6px;
+    background: var(--ics-surface);
+    border: 1px solid var(--ics-line);
+    border-radius: var(--ics-r-md);
     text-align: left;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    transition: border-color 0.12s ease, background 0.12s ease;
+    box-shadow: var(--ics-shadow-sm);
+    transition: border-color 0.15s var(--ics-ease), box-shadow 0.15s var(--ics-ease);
   }
   #ics-start-new-chat:hover {
-    border-color: #173D4D;
-    background: #ffffff;
+    border-color: var(--ics-accent);
+    box-shadow: 0 0 0 3px var(--ics-accent-soft);
   }
   #ics-start-new-chat .ics-new-title {
     font-weight: 600;
     font-size: 13px;
-    color: #111827;
+    color: var(--ics-ink);
     margin-bottom: 2px;
   }
   #ics-start-new-chat .ics-new-sub {
     font-size: 12px;
-    color: #6B7280;
+    color: var(--ics-muted);
   }
   .ics-conv-item {
     padding: 12px 14px;
-    background: #ffffff;
-    border: 1px solid #E5E7EB;
-    border-radius: 6px;
+    background: var(--ics-surface);
+    border: 1px solid var(--ics-line);
+    border-radius: var(--ics-r-md);
     margin-bottom: 8px;
     cursor: pointer;
-    transition: border-color 0.12s ease, background 0.12s ease;
+    box-shadow: var(--ics-shadow-sm);
+    transition: border-color 0.15s var(--ics-ease), box-shadow 0.15s var(--ics-ease);
   }
-  .ics-conv-item:hover { border-color: #173D4D; }
+  .ics-conv-item:hover {
+    border-color: var(--ics-accent);
+    box-shadow: 0 0 0 3px var(--ics-accent-soft);
+  }
   .ics-conv-item-top {
     display: flex;
     justify-content: space-between;
@@ -576,137 +902,152 @@
     gap: 8px;
     margin-bottom: 4px;
   }
-  .ics-conv-item-title { font-weight: 600; font-size: 13px; color: #111827; }
-  .ics-conv-item-date { font-size: 11px; color: #9CA3AF; flex-shrink: 0; }
+  .ics-conv-item-title { font-weight: 600; font-size: 13px; color: var(--ics-ink); }
+  .ics-conv-item-date { font-size: 11px; color: var(--ics-faint); flex-shrink: 0; }
   .ics-conv-item-preview {
     font-size: 12px;
-    color: #6B7280;
+    color: var(--ics-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .ics-conv-item-status { font-size: 11px; font-weight: 500; margin-top: 6px; }
-  .ics-conv-item-status.active { color: #059669; }
-  .ics-conv-item-status.closed { color: #DC2626; }
+  .ics-conv-item-status.active { color: var(--ics-success); }
+  .ics-conv-item-status.closed { color: var(--ics-danger); }
   #ics-no-conversations {
     text-align: center;
     padding: 28px 12px;
-    color: #9CA3AF;
+    color: var(--ics-faint);
     font-size: 13px;
   }
 
-  /* —— Messages (Slack-style) —— */
+  /* —— Messages (ICS bubbles) —— */
   #ics-messages {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 8px 0 12px;
-    background: #ffffff;
+    padding: 16px 14px 12px;
+    background: var(--ics-window-bg);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
     scroll-behavior: smooth;
   }
   #ics-messages::-webkit-scrollbar,
-  #ics-conversations-list::-webkit-scrollbar { width: 6px; }
+  #ics-conversations-list::-webkit-scrollbar { width: 8px; }
   #ics-messages::-webkit-scrollbar-thumb,
-  #ics-conversations-list::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 0; }
+  #ics-conversations-list::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: var(--ics-r-pill); border: 2px solid transparent; background-clip: content-box; }
   #ics-messages::-webkit-scrollbar-track,
   #ics-conversations-list::-webkit-scrollbar-track { background: transparent; }
   .ics-message {
     display: flex;
     align-items: flex-start;
     gap: 8px;
-    padding: 8px 16px 4px;
+    min-width: 0;
   }
-  .ics-message:hover { background: #F8FAFC; }
-  .ics-message.user,
-  .ics-message.bot { justify-content: flex-start; }
-  .ics-message.agent { justify-content: flex-start; }
-  .ics-message-compact { padding-top: 2px; padding-bottom: 2px; }
-  .ics-message-compact .ics-message-avatar { visibility: hidden; }
-  .ics-message-compact .ics-message-meta { display: none; }
+  .ics-message.user { flex-direction: row-reverse; }
+  .ics-message-compact { margin-top: -8px; }
   .ics-message-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 6px;
-    background: #173D4D;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    margin-top: 17px;
+    border-radius: var(--ics-r-sm);
+    background: var(--ics-accent);
     color: #ffffff;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
-    letter-spacing: -0.02em;
+    overflow: hidden;
+    user-select: none;
   }
-  .ics-message.user .ics-message-avatar {
-    background: rgba(23, 61, 77, 0.12);
-    color: #173D4D;
+  .ics-message.user .ics-message-avatar { background: var(--ics-navy); }
+  /* keeps clustered bubbles aligned without repeating the avatar */
+  .ics-message-compact .ics-message-avatar { visibility: hidden; }
+  .ics-message-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    max-width: 80%;
   }
-  .ics-message-body { min-width: 0; flex: 1; }
+  .ics-message.user .ics-message-body { align-items: flex-end; }
+  .ics-message-with-cards .ics-message-body { max-width: 100%; }
+  .ics-message-compact .ics-message-meta { visibility: hidden; height: 0; margin: 0; overflow: hidden; }
   .ics-message-meta {
     display: flex;
     align-items: baseline;
     gap: 8px;
-    margin-bottom: 2px;
+    margin-bottom: 4px;
+    padding: 0 2px;
   }
   .ics-message-author {
-    font-size: 13px;
+    font-size: 11px;
     font-weight: 600;
-    color: #1f2937;
+    letter-spacing: 0.01em;
+    color: var(--ics-muted);
   }
   .ics-message-time {
     font-size: 11px;
-    color: #64748b;
+    color: var(--ics-faint);
   }
   .ics-message-content {
     display: block;
     max-width: 100%;
-    padding: 0;
-    font-size: 13px;
+    padding: 9px 12px;
+    font-size: var(--ics-msg-size);
     line-height: 1.55;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.005em;
     word-wrap: break-word;
     overflow-wrap: break-word;
-    color: #1f2937;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    border-radius: 0 !important;
-  }
-  .ics-message.bot .ics-message-content,
-  .ics-message.user .ics-message-content,
-  .ics-message.agent .ics-message-content {
-    background: transparent;
-    color: #1f2937;
+    background: var(--ics-bubble-bot-bg);
+    color: var(--ics-msg-text);
     border: none;
-    border-radius: 0;
+    border-radius: var(--ics-r-sm);
+  }
+  .ics-message.user .ics-message-content {
+    background: var(--ics-bubble-user-bg);
+    color: var(--ics-bubble-user-text);
+  }
+  .ics-message-content.ics-message-cards {
+    background: transparent;
+    padding: 0;
+    max-width: 100%;
+    color: var(--ics-msg-text);
   }
   .ics-message-content a {
-    color: inherit;
+    color: var(--ics-accent);
     text-decoration: underline;
     text-underline-offset: 2px;
     font-weight: 500;
   }
+  .ics-message.user .ics-message-content a { color: inherit; }
   .ics-message-content strong { font-weight: 600; }
   .ics-message-content em { font-style: italic; }
   .ics-message-content p { margin: 0; padding: 0; }
   .ics-message-content p + p { margin-top: 8px; }
   .ics-message-image {
     max-width: 100%;
-    border-radius: 6px;
+    border-radius: var(--ics-r-md);
     margin-top: 8px;
     cursor: pointer;
     display: block;
-    border: 1px solid rgba(15, 23, 42, 0.06);
+    border: 1px solid var(--ics-line);
   }
   .ics-message-file {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 8px 10px;
-    background: #ffffff;
-    border-radius: 6px;
+    background: var(--ics-subtle);
+    border-radius: var(--ics-r-sm);
     margin-top: 8px;
-    border: 1px solid #E5E7EB;
+    border: 1px solid var(--ics-line);
     font-size: 13px;
   }
 
@@ -715,25 +1056,23 @@
     display: flex;
     align-items: flex-start;
     gap: 8px;
-    padding: 8px 16px 4px;
+    align-self: flex-start;
   }
-  .ics-typing .ics-message-avatar {
-    background: #173D4D;
-    color: #ffffff;
-  }
+  .ics-typing .ics-message-body { max-width: none; }
+  .ics-typing .ics-message-meta { display: none; }
   .ics-typing-dots {
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 6px 0;
-    background: transparent;
-    border: none;
+    padding: 11px 12px;
+    background: var(--ics-bubble-bot-bg);
+    border-radius: var(--ics-r-sm);
   }
   .ics-typing-dot {
     width: 5px;
     height: 5px;
-    background: #9CA3AF;
-    border-radius: 6px;
+    background: var(--ics-accent);
+    border-radius: var(--ics-r-pill);
     animation: icsTyping 1.2s ease-in-out infinite;
   }
   .ics-typing-dot:nth-child(1) { animation-delay: 0s; }
@@ -746,11 +1085,11 @@
   .ics-error {
     margin: 4px 0 8px;
     padding: 10px 12px;
-    background: #FEF2F2;
-    border: 1px solid #FECACA;
+    background: var(--ics-danger-bg);
+    border: 1px solid var(--ics-danger-line);
     color: #991B1B;
     font-size: 13px;
-    border-radius: 6px;
+    border-radius: var(--ics-r-sm);
   }
 
   /* —— Quick replies —— */
@@ -765,21 +1104,22 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 7px 10px;
-    border: 1px solid #E5E7EB;
-    border-radius: 6px;
-    background: #ffffff;
-    color: #111827;
+    padding: 7px 12px;
+    border: 1px solid var(--ics-line);
+    border-radius: var(--ics-r-pill);
+    background: var(--ics-surface);
+    color: var(--ics-ink-2);
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
     font-family: inherit;
-    transition: background 0.12s ease, border-color 0.12s ease;
+    transition: background 0.15s var(--ics-ease), border-color 0.15s var(--ics-ease), color 0.15s var(--ics-ease);
   }
   .ics-quick-reply:hover,
   .ics-quick-reply-btn:hover {
-    background: #F9FAFB;
-    border-color: #173D4D;
+    background: var(--ics-accent-tint);
+    border-color: var(--ics-accent);
+    color: var(--ics-accent);
   }
 
   /* —— Composer —— */
@@ -788,35 +1128,38 @@
     display: flex;
     flex-direction: column;
     padding: 12px;
-    background: #ffffff;
-    border-top: 1px solid #E5E7EB;
+    background: var(--ics-window-bg);
+    border-top: 1px solid var(--ics-line);
   }
   #ics-input-container {
     width: 100%;
-    background: #ffffff;
-    border: 1px solid #E5E7EB;
-    border-radius: 6px;
+    background: var(--ics-input-bg);
+    border: 1px solid var(--ics-input-border);
+    border-radius: var(--ics-r-md);
     padding: 8px 8px 8px 12px;
     display: flex;
     flex-direction: column;
     gap: 6px;
-    transition: border-color 0.12s ease;
+    transition: border-color 0.15s var(--ics-ease), box-shadow 0.15s var(--ics-ease);
   }
-  #ics-input-container:focus-within { border-color: #173D4D; }
+  #ics-input-container:focus-within {
+    border-color: var(--ics-accent);
+    box-shadow: 0 0 0 3px var(--ics-accent-soft);
+  }
   #ics-input {
     width: 100%;
     padding: 2px 0;
     border: none;
     background: transparent;
-    font-size: 14px;
+    font-size: var(--ics-msg-size);
     outline: none;
     resize: none;
     line-height: 1.45;
     min-height: 22px;
     max-height: 96px;
-    color: #111827;
+    color: var(--ics-input-text);
   }
-  #ics-input::placeholder { color: #9CA3AF; }
+  #ics-input::placeholder { color: var(--ics-faint); }
   #ics-input-footer {
     display: flex;
     align-items: center;
@@ -824,59 +1167,76 @@
   }
   #ics-input-tools { display: flex; align-items: center; gap: 0; }
   #ics-emoji-btn, #ics-file-btn, #ics-mic-btn {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
     padding: 0;
     background: transparent;
     border: none;
     cursor: pointer;
-    border-radius: 6px;
+    border-radius: var(--ics-r-sm);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #6B7280;
-    transition: background 0.12s ease, color 0.12s ease;
+    color: var(--ics-muted);
+    transition: background 0.15s var(--ics-ease), color 0.15s var(--ics-ease);
   }
   #ics-emoji-btn:hover, #ics-file-btn:hover, #ics-mic-btn:hover {
-    background: #F3F4F6;
-    color: #111827;
+    background: var(--ics-line-soft);
+    color: var(--ics-ink);
   }
   #ics-mic-btn.recording {
-    background: #FEF2F2;
-    color: #DC2626;
+    background: var(--ics-danger-bg);
+    color: var(--ics-danger);
   }
   #ics-send-btn {
     width: 32px;
     height: 32px;
     padding: 0;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--ics-r-sm);
     color: #ffffff;
     cursor: pointer;
-    background: #173D4D;
+    background: var(--ics-accent);
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background 0.12s ease;
+    transition: background 0.15s var(--ics-ease);
   }
-  #ics-send-btn:hover:not(:disabled) { background: #122F3C; }
+  #ics-send-btn:hover:not(:disabled) { background: var(--ics-accent-hover); }
   #ics-send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
   #ics-emoji-picker {
-    scrollbar-width: thin;
-    scrollbar-color: #D1D5DB #ffffff;
+    position: absolute;
+    bottom: 78px;
+    left: 12px;
+    max-width: 288px;
+    padding: 8px;
+    background: var(--ics-surface);
+    border: 1px solid var(--ics-line);
+    border-radius: var(--ics-r-md);
+    box-shadow: var(--ics-shadow-pop);
+    z-index: 1000;
   }
-  #ics-emoji-picker::-webkit-scrollbar { width: 6px; }
-  #ics-emoji-picker::-webkit-scrollbar-thumb { background: #D1D5DB; }
+  .ics-emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 2px;
+    max-height: 180px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #D1D5DB var(--ics-surface);
+  }
+  .ics-emoji-grid::-webkit-scrollbar { width: 8px; }
+  .ics-emoji-grid::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: var(--ics-r-pill); }
   #ics-emoji-picker button {
     background: transparent;
     border: none;
     font-size: 18px;
     cursor: pointer;
     padding: 6px;
-    border-radius: 6px;
+    border-radius: var(--ics-r-sm);
     line-height: 1;
   }
-  #ics-emoji-picker button:hover { background: #F3F4F6; }
+  #ics-emoji-picker button:hover { background: var(--ics-line-soft); }
 
   /* —— Form —— */
   #ics-user-form {
@@ -884,20 +1244,20 @@
     min-height: 0;
     overflow-y: auto;
     padding: 24px 22px;
-    background: #ffffff;
+    background: var(--ics-window-bg);
   }
   .ics-form-intro { margin-bottom: 22px; }
   .ics-form-intro h4 {
     margin: 0 0 6px 0;
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 700;
-    letter-spacing: -0.025em;
-    color: #0F172A;
+    letter-spacing: -0.022em;
+    color: var(--ics-ink);
   }
   .ics-form-intro p {
     margin: 0;
     font-size: 13px;
-    color: #64748B;
+    color: var(--ics-muted);
     line-height: 1.5;
   }
   #ics-form label {
@@ -905,72 +1265,96 @@
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.01em;
-    color: #334155;
+    color: var(--ics-ink-2);
     margin-bottom: 6px;
   }
   #ics-form .ics-field { margin-bottom: 16px; }
+  .ics-req { color: var(--ics-danger); }
+  .ics-opt { font-weight: 400; color: var(--ics-faint); }
   #ics-form input {
     width: 100%;
     height: 42px;
     padding: 0 14px;
-    border: 1.5px solid #E2E8F0;
-    border-radius: 10px;
+    border: 1px solid var(--ics-input-border);
+    border-radius: var(--ics-r-md);
     font-size: 14px;
     outline: none;
-    background: #F8FAFC;
-    color: #0F172A;
-    transition: all 0.15s ease;
+    background: var(--ics-input-bg);
+    color: var(--ics-input-text);
+    transition: border-color 0.15s var(--ics-ease), box-shadow 0.15s var(--ics-ease);
   }
-  #ics-form input::placeholder { color: #94A3B8; }
+  #ics-form input::placeholder { color: var(--ics-faint); }
   #ics-form input:focus {
-    background: #ffffff;
-    border-color: #173D4D;
-    box-shadow: 0 0 0 3.5px rgba(23, 61, 77, 0.12);
+    border-color: var(--ics-accent);
+    box-shadow: 0 0 0 3px var(--ics-accent-soft);
   }
   #ics-form-submit {
     width: 100%;
-    height: 44px;
+    height: 42px;
     margin-top: 8px;
-    background: #173D4D;
+    background: var(--ics-accent);
     color: #ffffff;
     border: none;
-    border-radius: 10px;
+    border-radius: var(--ics-r-md);
     font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0.01em;
+    font-weight: 600;
+    letter-spacing: -0.005em;
     cursor: pointer;
-    box-shadow: 0 4px 14px -2px rgba(23, 61, 77, 0.3);
-    transition: all 0.15s ease;
+    transition: background 0.15s var(--ics-ease);
   }
-  #ics-form-submit:hover {
-    background: #0F2B37;
-    transform: translateY(-1px);
-    box-shadow: 0 6px 18px -2px rgba(23, 61, 77, 0.4);
-  }
+  #ics-form-submit:hover { background: var(--ics-accent-hover); }
+  #ics-form-submit:active { background: var(--ics-accent-press); }
   .ics-form-privacy {
-    margin-top: 16px;
+    margin-top: 14px;
     font-size: 12px;
-    color: #94A3B8;
+    color: var(--ics-faint);
     text-align: center;
-    line-height: 1.4;
+    line-height: 1.45;
   }
 
   /* —— Rating —— */
   #ics-footer {
     display: none;
-    padding: 12px 16px;
-    background: #FAFAFA;
-    border-top: 1px solid #E5E7EB;
+    padding: 12px 14px;
+    background: var(--ics-subtle);
+    border-top: 1px solid var(--ics-line);
     flex-shrink: 0;
   }
+  #ics-rating-section { margin-bottom: 8px; }
+  .ics-rating-label {
+    margin: 0 0 8px 0;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ics-muted);
+    text-align: center;
+  }
+  #ics-rating-stars {
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    margin-bottom: 8px;
+  }
+  .ics-star-btn {
+    background: none;
+    border: none;
+    padding: 2px;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--ics-line);
+    transition: color 0.15s var(--ics-ease), transform 0.15s var(--ics-ease);
+  }
+  .ics-star-btn:hover:not(:disabled) { transform: scale(1.08); }
+  .ics-star-btn.is-on { color: var(--ics-star); }
+  .ics-star-btn:disabled { cursor: not-allowed; }
   #ics-thank-you {
     text-align: center;
     padding: 10px;
-    background: #ECFDF5;
-    border: 1px solid #A7F3D0;
-    border-radius: 6px;
+    background: var(--ics-success-bg);
+    border: 1px solid var(--ics-success-line);
+    border-radius: var(--ics-r-sm);
     font-size: 13px;
-    color: #059669;
+    color: var(--ics-success);
     font-weight: 500;
   }
 
@@ -978,36 +1362,65 @@
   #ics-file-preview {
     display: none;
     padding: 8px 12px;
-    background: #F9FAFB;
-    border-top: 1px solid #E5E7EB;
+    background: var(--ics-subtle);
+    border-top: 1px solid var(--ics-line);
   }
+  .ics-file-preview-row { display: flex; align-items: center; gap: 8px; }
+  #ics-file-info { flex: 1; min-width: 0; font-size: 13px; color: var(--ics-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #ics-file-remove {
+    background: transparent;
+    border: none;
+    color: var(--ics-danger);
+    cursor: pointer;
+    padding: 0;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: var(--ics-r-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s var(--ics-ease);
+  }
+  #ics-file-remove:hover { background: var(--ics-danger-bg); }
 
   /* —— Product / order cards —— */
   .ics-product-card {
     margin-top: 10px;
-    border: 1px solid #E5E7EB;
-    border-radius: 6px;
+    border: 1px solid var(--ics-line);
+    border-radius: var(--ics-r-md);
     overflow: hidden;
-    background: #ffffff;
+    background: var(--ics-surface);
+    box-shadow: var(--ics-shadow-sm);
     max-width: 380px;
   }
   .ics-product-image-wrapper {
     width: 100%;
     aspect-ratio: 4/5;
     overflow: hidden;
-    background: #F9FAFB;
+    background: var(--ics-subtle);
     display: flex;
     align-items: center;
     justify-content: center;
   }
   .ics-product-image { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .ics-product-info { padding: 14px; background: #ffffff; }
+  .ics-product-info { padding: 14px; background: var(--ics-surface); }
+  .ics-product-category {
+    font-size: 11px;
+    color: var(--ics-muted);
+    text-transform: lowercase;
+    letter-spacing: 0.02em;
+    margin: 0 0 10px 0;
+  }
+  .ics-product-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .ics-product-actions { display: flex; flex-direction: column; gap: 10px; }
   .ics-product-title {
     font-size: 14px;
     font-weight: 600;
-    color: #111827;
+    color: var(--ics-ink);
     margin: 0 0 6px 0;
     line-height: 1.4;
+    letter-spacing: -0.012em;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -1015,7 +1428,7 @@
   }
   .ics-product-description {
     font-size: 13px;
-    color: #6B7280;
+    color: var(--ics-muted);
     margin: 0 0 12px 0;
     line-height: 1.45;
     display: -webkit-box;
@@ -1029,25 +1442,25 @@
     align-items: center;
     margin-bottom: 12px;
   }
-  .ics-product-price { font-size: 16px; font-weight: 700; color: #047857; }
+  .ics-product-price { font-size: 17px; font-weight: 700; color: var(--ics-ink); letter-spacing: -0.02em; }
   .ics-product-stock {
     font-size: 11px;
     padding: 4px 8px;
-    border-radius: 6px;
+    border-radius: var(--ics-r-sm);
     font-weight: 600;
     display: inline-flex;
     align-items: center;
     gap: 4px;
   }
-  .ics-product-stock.in-stock { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
-  .ics-product-stock.out-of-stock { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+  .ics-product-stock.in-stock { background: var(--ics-success-bg); color: #065F46; border: 1px solid var(--ics-success-line); }
+  .ics-product-stock.out-of-stock { background: var(--ics-danger-bg); color: #991B1B; border: 1px solid var(--ics-danger-line); }
   .ics-product-button {
     width: 100%;
     padding: 10px 14px;
-    background: #173D4D;
+    background: var(--ics-accent);
     color: #ffffff;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--ics-r-md);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -1055,44 +1468,47 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
+    transition: background 0.15s var(--ics-ease);
   }
-  .ics-product-button:hover { background: #122F3C; }
+  .ics-product-button:hover { background: var(--ics-accent-hover); }
   .ics-products-container { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
   .ics-order-card {
     margin-top: 12px;
-    border: 1px solid #E5E7EB;
-    border-radius: 6px;
+    border: 1px solid var(--ics-line);
+    border-radius: var(--ics-r-md);
     overflow: hidden;
-    background: #ffffff;
+    background: var(--ics-surface);
+    box-shadow: var(--ics-shadow-sm);
     max-width: 480px;
   }
   .ics-order-header {
-    padding: 14px 16px;
+    padding: 12px 14px;
     color: #ffffff;
-    background: #173D4D;
+    background: var(--ics-navy);
   }
-  .ics-order-number { font-size: 15px; font-weight: 700; margin-bottom: 2px; letter-spacing: -0.02em; }
-  .ics-order-status { font-size: 11px; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
-  .ics-order-body { padding: 16px; background: #ffffff; }
+  .ics-order-number { font-size: 14px; font-weight: 700; margin-bottom: 2px; letter-spacing: -0.018em; }
+  .ics-order-status { font-size: 11px; opacity: 0.72; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+  .ics-order-body { padding: 14px; background: var(--ics-surface); }
   .ics-order-info-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 8px 0;
-    border-bottom: 1px solid #F3F4F6;
+    border-bottom: 1px solid var(--ics-line-soft);
   }
   .ics-order-info-row:last-of-type { border-bottom: none; }
-  .ics-order-info-label { font-size: 12px; color: #6B7280; font-weight: 500; }
-  .ics-order-info-value { font-size: 13px; color: #111827; font-weight: 600; text-align: right; }
-  .ics-order-items { margin-top: 12px; padding-top: 12px; border-top: 1px solid #E5E7EB; }
+  .ics-order-info-label { font-size: 12px; color: var(--ics-muted); font-weight: 500; }
+  .ics-order-info-value { font-size: 13px; color: var(--ics-ink); font-weight: 600; text-align: right; }
+  .ics-order-total { color: var(--ics-success); font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+  .ics-order-items { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ics-line); }
   .ics-order-item {
     display: flex;
     align-items: flex-start;
     gap: 12px;
     padding: 10px;
-    border: 1px solid #E5E7EB;
-    background: #ffffff;
-    border-radius: 6px;
+    border: 1px solid var(--ics-line);
+    background: var(--ics-surface);
+    border-radius: var(--ics-r-sm);
     margin-bottom: 8px;
   }
   .ics-order-item:last-child { margin-bottom: 0; }
@@ -1100,25 +1516,25 @@
     width: 56px;
     height: 56px;
     object-fit: cover;
-    border-radius: 6px;
-    background: #F3F4F6;
-    border: 1px solid #E5E7EB;
+    border-radius: var(--ics-r-sm);
+    background: var(--ics-line-soft);
+    border: 1px solid var(--ics-line);
   }
   .ics-order-item-badge {
     position: absolute;
     top: -4px;
     right: -4px;
-    background: #173D4D;
+    background: var(--ics-accent);
     color: #ffffff;
     font-size: 10px;
     font-weight: 700;
     padding: 2px 5px;
-    border-radius: 6px;
-    border: 1px solid #ffffff;
+    border-radius: var(--ics-r-sm);
+    border: 1px solid var(--ics-surface);
   }
   .ics-order-item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-  .ics-order-item-name { font-size: 13px; font-weight: 600; color: #111827; line-height: 1.35; }
-  .ics-order-item-description { font-size: 12px; color: #6B7280; line-height: 1.45; }
+  .ics-order-item-name { font-size: 13px; font-weight: 600; color: var(--ics-ink); line-height: 1.35; }
+  .ics-order-item-description { font-size: 12px; color: var(--ics-muted); line-height: 1.45; }
   .ics-order-item-details { display: flex; flex-direction: column; gap: 4px; }
   .ics-order-item-detail-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .ics-order-item-detail-badge {
@@ -1126,56 +1542,57 @@
     align-items: center;
     gap: 4px;
     padding: 3px 6px;
-    background: #F9FAFB;
-    border: 1px solid #E5E7EB;
-    border-radius: 6px;
+    background: var(--ics-subtle);
+    border: 1px solid var(--ics-line);
+    border-radius: var(--ics-r-sm);
     font-size: 11px;
   }
-  .ics-order-item-detail-label { font-weight: 500; color: #6B7280; }
-  .ics-order-item-detail-value { font-weight: 600; color: #111827; }
-  .ics-order-item-price { font-size: 14px; font-weight: 700; color: #047857; white-space: nowrap; }
+  .ics-order-item-detail-label { font-weight: 500; color: var(--ics-muted); }
+  .ics-order-item-detail-value { font-weight: 600; color: var(--ics-ink); }
+  .ics-order-item-price { font-size: 14px; font-weight: 700; color: var(--ics-ink); white-space: nowrap; }
   .ics-order-tracking {
     margin-top: 12px;
     padding: 10px 12px;
-    background: #F0FDF4;
-    border-radius: 6px;
-    border: 1px solid #BBF7D0;
+    background: var(--ics-success-bg);
+    border-radius: var(--ics-r-sm);
+    border: 1px solid var(--ics-success-line);
   }
   .ics-ecommerce-card {
-    border: 1px solid #E5E7EB;
-    border-radius: 6px;
+    border: 1px solid var(--ics-line);
+    border-radius: var(--ics-r-md);
     overflow: hidden;
-    background: #ffffff;
+    background: var(--ics-surface);
+    box-shadow: var(--ics-shadow-sm);
     margin-top: 10px;
   }
   .ics-ecommerce-card-header {
     padding: 10px 12px;
-    background: #173D4D;
+    background: var(--ics-navy);
     color: #ffffff;
     font-size: 13px;
     font-weight: 600;
   }
-  .ics-ecommerce-card-body { padding: 12px; background: #ffffff; }
+  .ics-ecommerce-card-body { padding: 12px; background: var(--ics-surface); }
   .ics-ecommerce-card-item {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 8px 0;
-    border-bottom: 1px solid #F3F4F6;
+    border-bottom: 1px solid var(--ics-line-soft);
   }
   .ics-ecommerce-card-item:last-child { border-bottom: none; }
   .ics-ecommerce-card-item-image {
     width: 40px;
     height: 40px;
     object-fit: cover;
-    border-radius: 6px;
-    background: #F3F4F6;
-    border: 1px solid #E5E7EB;
+    border-radius: var(--ics-r-sm);
+    background: var(--ics-line-soft);
+    border: 1px solid var(--ics-line);
   }
   .ics-ecommerce-card-item-info { flex: 1; min-width: 0; }
-  .ics-ecommerce-card-item-name { font-size: 13px; font-weight: 600; color: #111827; }
-  .ics-ecommerce-card-item-meta { font-size: 12px; color: #6B7280; }
-  .ics-ecommerce-card-item-price { font-size: 13px; font-weight: 700; color: #047857; }
+  .ics-ecommerce-card-item-name { font-size: 13px; font-weight: 600; color: var(--ics-ink); }
+  .ics-ecommerce-card-item-meta { font-size: 12px; color: var(--ics-muted); }
+  .ics-ecommerce-card-item-price { font-size: 13px; font-weight: 700; color: var(--ics-ink); }
 
   @media (max-width: 480px) {
     #ics-button { bottom: 16px; right: 16px; }
@@ -1329,19 +1746,19 @@
           <form id="ics-form">
             <div class="ics-field">
               <label for="ics-form-name">
-                Name <span style="color: #DC2626;">*</span>
+                Name <span class="ics-req">*</span>
               </label>
               <input type="text" id="ics-form-name" required placeholder="Your name" />
             </div>
             <div class="ics-field">
               <label for="ics-form-email">
-                Email <span style="color: #DC2626;">*</span>
+                Email <span class="ics-req">*</span>
               </label>
               <input type="email" id="ics-form-email" required placeholder="you@company.com" />
             </div>
             <div class="ics-field">
               <label for="ics-form-subject">
-                Subject <span style="font-weight: 400; color: #9CA3AF;">optional</span>
+                Subject <span class="ics-opt">optional</span>
               </label>
               <input type="text" id="ics-form-subject" placeholder="What do you need help with?" />
             </div>
@@ -1352,11 +1769,9 @@
         
         <!-- Conversation Footer (Rating) - Only shown when conversation is closed -->
         <div id="ics-footer" style="display: none;">
-          <div id="ics-rating-section" style="margin-bottom: 8px;">
-            <p style="margin: 0 0 8px 0; font-size: 12px; color: #6B7280; font-weight: 500; text-align: center;">
-              Rate this conversation
-            </p>
-            <div id="ics-rating-stars" style="display: flex; justify-content: center; gap: 2px; margin-bottom: 8px;"></div>
+          <div id="ics-rating-section">
+            <p class="ics-rating-label">Rate this conversation</p>
+            <div id="ics-rating-stars"></div>
           </div>
           <div id="ics-thank-you" style="display: none;">
             <p style="margin: 0;">Thank you for the feedback.</p>
@@ -1402,13 +1817,13 @@
         </div>
         
         <!-- Emoji Picker -->
-        <div id="ics-emoji-picker" style="display: none; position: absolute; bottom: 76px; left: 12px; background: #ffffff; border: 1px solid #E5E7EB; border-radius: 6px; padding: 8px; box-shadow: 0 8px 24px rgba(15,23,42,0.12); z-index: 1000; max-width: 280px;">
-          <div style="display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; max-height: 180px; overflow-y: auto;"></div>
+        <div id="ics-emoji-picker" style="display: none;">
+          <div class="ics-emoji-grid"></div>
         </div>
         <div id="ics-file-preview" style="display: none;">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <div id="ics-file-info" style="flex: 1; font-size: 13px; color: #374151;"></div>
-            <button id="ics-file-remove" style="background: transparent; border: none; color: #DC2626; cursor: pointer; padding: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;">
+          <div class="ics-file-preview-row">
+            <div id="ics-file-info"></div>
+            <button id="ics-file-remove" aria-label="Remove attachment">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="18" y1="6" x2="6" y2="18"></line>
                 <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1470,12 +1885,21 @@
     }
 
     if (!button || !chatWindow || !closeBtn || !input || !sendBtn) {
-      console.error('ICS Widget: Required elements not found');
+      logErr('ICS Widget: Required elements not found');
       return;
     }
 
     // Load chatbot config
     loadChatbotConfig();
+
+    // Warm the transcript of a conversation this browser already has, so
+    // opening it paints instantly instead of starting its first request. A
+    // conversation is never created here: that would burn the chatbot owner's
+    // monthly conversation limit on visitors who never open the panel.
+    if (conversationId && store.conversationId !== conversationId) {
+      clearTranscript(conversationId);
+      fetchTranscript();
+    }
 
     // Load ecommerce quick replies setting from localStorage
     loadEcommerceQuickRepliesSetting();
@@ -1494,7 +1918,7 @@
       });
     }
 
-    // Menu item clicks
+    // Menu item clicks — each closes the menu first, then runs its action
     if (menuChangeName) {
       menuChangeName.addEventListener('click', function () {
         closeMenu();
@@ -1537,27 +1961,41 @@
     }
 
     if (menuCloseConversation) {
-      console.log('ICS Widget: Setting up close conversation menu item');
       menuCloseConversation.addEventListener('click', function (e) {
-        console.log('ICS Widget: Close conversation menu item clicked');
         e.preventDefault();
         e.stopPropagation();
         closeMenu();
-        // Small delay to ensure menu closes before showing confirm dialog
+        // Wait for the menu's CSS transition to finish, then confirm+close
         setTimeout(function () {
           closeConversation();
-        }, 100);
+        }, 150);
       });
-    } else {
-      console.error('ICS Widget: menuCloseConversation element not found');
     }
 
-    // Close menu when clicking outside
+    // Close menu when clicking outside the dropdown OR the button
     document.addEventListener('click', function (e) {
-      if (menuOpen && menuDropdown && menuBtn) {
-        if (!menuDropdown.contains(e.target) && !menuBtn.contains(e.target)) {
-          closeMenu();
-        }
+      if (!menuOpen) return;
+      const dropdown = getElement('ics-menu-dropdown');
+      const btn = getElement('ics-menu-btn');
+      if (!dropdown || !btn) return;
+      if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
+        closeMenu();
+      }
+    });
+
+    // Keep the dropdown correctly positioned while it's open
+    window.addEventListener('resize', function () {
+      if (menuOpen) positionMenu();
+    });
+    window.addEventListener('scroll', function () {
+      if (menuOpen) positionMenu();
+    }, true);
+
+    // Close the menu on Escape
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && menuOpen) {
+        closeMenu();
+        // Also collapse the chat panel if the user just wants to dismiss
       }
     });
 
@@ -1567,7 +2005,7 @@
     sendBtn.addEventListener('click', function () {
       // Don't send if button is disabled (conversation closed)
       if (this.disabled) {
-        console.log('ICS Widget: Send button is disabled, message blocked');
+        log('ICS Widget: Send button is disabled, message blocked');
         return;
       }
 
@@ -1575,7 +2013,7 @@
       if (conversationId) {
         const currentConversation = conversations.find(c => c.id === conversationId);
         if (currentConversation && (currentConversation.status === 'CLOSED' || currentConversation.status === 'RESOLVED')) {
-          console.log('ICS Widget: Conversation is closed, message blocked');
+          log('ICS Widget: Conversation is closed, message blocked');
           showError('This conversation is closed. Please start a new conversation.');
           return;
         }
@@ -1642,7 +2080,7 @@
 
         // Don't send if input is disabled (conversation closed)
         if (this.disabled) {
-          console.log('ICS Widget: Input is disabled, message blocked');
+          log('ICS Widget: Input is disabled, message blocked');
           return;
         }
 
@@ -1650,7 +2088,7 @@
         if (conversationId) {
           const currentConversation = conversations.find(c => c.id === conversationId);
           if (currentConversation && (currentConversation.status === 'CLOSED' || currentConversation.status === 'RESOLVED')) {
-            console.log('ICS Widget: Conversation is closed, message blocked');
+            log('ICS Widget: Conversation is closed, message blocked');
             showError('This conversation is closed. Please start a new conversation.');
             return;
           }
@@ -1671,32 +2109,24 @@
     if (storedUserInfo) {
       try {
         userInfo = JSON.parse(storedUserInfo);
-        console.log('ICS Widget: Loaded user info from localStorage:', userInfo);
+        log('ICS Widget: Loaded user info from localStorage:', userInfo);
       } catch (e) {
-        console.error('ICS Widget: Failed to parse stored user info');
+        logErr('ICS Widget: Failed to parse stored user info');
       }
+    }
+
+    // A returning visitor's conversation is fetched before the panel is opened,
+    // so the first paint is instant. Only ever a stored conversation: creating
+    // one here would burn the chatbot owner's monthly conversation limit.
+    if (conversationId) {
+      clearTranscript(conversationId);
+      fetchTranscript();
     }
   }
 
   // Load chatbot configuration
   function loadChatbotConfig() {
-    console.log('ICS Widget: Loading config for chatbot:', chatbotId);
-
-    // Check if preview settings are available (for live preview)
-    if (window.icsPreviewSettings) {
-      console.log('ICS Widget: Using preview settings');
-      chatbotConfig = {
-        name: 'Support',
-        welcomeMessage: 'Hello! How can I help you?',
-        primaryColor: '#173D4D',
-        position: window.icsPreviewSettings.position || 'bottom-right',
-        aiEnabled: true,
-        appearanceSettings: window.icsPreviewSettings,
-      };
-      window.chatbotConfig = chatbotConfig;
-      applyConfig();
-      return;
-    }
+    log('ICS Widget: Loading config for chatbot:', chatbotId);
 
     fetch(apiUrl + '/api/chatbots/' + chatbotId, {
       method: 'GET',
@@ -1705,7 +2135,7 @@
       credentials: 'omit'
     })
       .then(function (response) {
-        console.log('ICS Widget: Config response status:', response.status);
+        log('ICS Widget: Config response status:', response.status);
         if (!response.ok) {
           throw new Error('HTTP error! status: ' + response.status);
         }
@@ -1713,189 +2143,104 @@
       })
       .then(function (data) {
         chatbotConfig = data;
-        window.chatbotConfig = chatbotConfig;
-        console.log('ICS Widget: Config loaded successfully:', chatbotConfig);
+        log('ICS Widget: Config loaded successfully:', chatbotConfig);
         applyConfig();
-
-        updateExistingProductCards();
 
         // Don't automatically load messages or open widget on page load
         // Messages will be loaded when widget is opened by user
       })
       .catch(function (error) {
-        console.error('ICS Widget: Failed to load config:', error);
+        logErr('ICS Widget: Failed to load config:', error);
         // Use default config
         chatbotConfig = {
           name: 'Support',
           welcomeMessage: 'Hello! How can I help you?',
-          primaryColor: '#173D4D',
+          primaryColor: BRAND_ACCENT,
           position: 'bottom-right',
           aiEnabled: true,
         };
-        window.chatbotConfig = chatbotConfig;
         applyConfig();
-
-        // Update existing product cards (even if config failed, check window.chatbotConfig)
-        updateExistingProductCards();
-
-        // Don't automatically load messages or open widget on page load
-        // Messages will be loaded when widget is opened by user
       });
   }
 
-  // Product card cart buttons are disabled (knowledge-base mode)
-  function updateExistingProductCards() {
-    return;
+  const BRAND_ACCENT = '#436CF4';
+  // Old hard-coded widget palettes; a bot still storing one gets the current brand color
+  const LEGACY_CHAT_COLORS = ['#173d4d', '#0f2b37', '#122f3c', '#0e2a35'];
+  const FALLBACK_FONT_STACK = '"Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+  function normalizeHex(color) {
+    const c = String(color || '').trim().toLowerCase();
+    if (/^#[0-9a-f]{6}$/.test(c)) return c;
+    if (/^#[0-9a-f]{3}$/.test(c)) {
+      return '#' + c.slice(1).split('').map(function (d) { return d + d; }).join('');
+    }
+    return null;
+  }
+
+  function resolveAccentColor(stored) {
+    const hex = normalizeHex(stored);
+    if (!hex || LEGACY_CHAT_COLORS.indexOf(hex) !== -1) return BRAND_ACCENT;
+    return hex;
+  }
+
+  function fontStack(value) {
+    const name = String(value || '').trim();
+    if (!name) return null;
+    if (name.indexOf(',') !== -1) return name;
+    return '"' + name.replace(/^["']|["']$/g, '') + '", ' + FALLBACK_FONT_STACK;
   }
 
 
-  // Apply configuration
-  function isLegacyGreenColor(color) {
-    if (!color || typeof color !== 'string') return false;
-    const c = color.trim().toLowerCase();
-    return /#10b981|#059669|#047857|#34d399|#6ee7b7|#a7f3d0|#3ecd73|#0e9e6e|#22c55e|#16a34a|#4ade80|#86efac|#14b8a6|#0d9488|#2dd4bf/.test(c)
-      || c.indexOf('emerald') !== -1
-      || c === 'green'
-      || c === 'limegreen';
+  function rgbTriple(hex) {
+    return [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16); }).join(' ');
   }
 
-  function resolveBrandColor(_color) {
-    return '#173D4D';
+  function shade(hex, amount) {
+    return 'rgb(' + rgbTriple(hex).split(' ').map(function (v) {
+      return Math.round(Number(v) * (1 - amount));
+    }).join(' ') + ')';
   }
 
+  // Apply configuration: the stylesheet owns every visual, this only feeds it tokens
   function applyConfig() {
     if (!chatbotConfig) return;
 
-    // Apply appearance settings if available
     const appearance = chatbotConfig.appearanceSettings || {};
+    const accent = resolveAccentColor(chatbotConfig.primaryColor);
+    const root = getElement('ics-widget');
 
-    // Apply custom styles
-    const styleId = 'ics-appearance-styles';
-    let styleElement = getElement(styleId);
-    if (!styleElement) {
-      styleElement = document.createElement('style');
-      styleElement.id = styleId;
-      (shadowRoot || document.head).appendChild(styleElement);
+    const tokens = {
+      '--ics-accent': accent,
+      '--ics-accent-rgb': rgbTriple(accent),
+      '--ics-accent-hover': shade(accent, 0.18),
+      '--ics-accent-press': shade(accent, 0.28),
+      '--ics-font': fontStack(appearance.fontFamily),
+      '--ics-msg-size': appearance.fontSize ? appearance.fontSize + 'px' : null
+    };
+
+    if (root) {
+      Object.keys(tokens).forEach(function (name) {
+        if (tokens[name]) root.style.setProperty(name, tokens[name]);
+      });
     }
 
-    const brandColor = '#173D4D';
-    const headerColor = 'linear-gradient(135deg, #173D4D 0%, #0F2B37 100%)';
-    const radiusWindow = 16;
-    const radiusBtn = 16;
-    const textColor = appearance.textColor || appearance.messageBotText || '#0F172A';
-
-    const css = `
-      #ics-widget, #ics-chat-window {
-        font-family: ${appearance.fontFamily || '"Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'} !important;
-      }
-      #ics-chat-window, #ics-chat-window.open {
-        background: ${appearance.backgroundColor || '#ffffff'} !important;
-        border-radius: ${radiusWindow}px !important;
-      }
-      #ics-button {
-        background: ${appearance.buttonStyle === 'outline' ? '#ffffff' : brandColor} !important;
-        color: ${appearance.buttonStyle === 'outline' ? brandColor : '#ffffff'} !important;
-        border: ${appearance.buttonStyle === 'outline' ? '1.5px solid ' + brandColor : 'none'} !important;
-        border-radius: ${radiusBtn}px !important;
-      }
-      #ics-header {
-        background: ${headerColor} !important;
-        color: ${appearance.headerTextColor || '#ffffff'} !important;
-      }
-      #ics-avatar, #ics-close, #ics-minimize, #ics-menu-btn, #ics-back-btn {
-        border-radius: 10px !important;
-      }
-      #ics-menu-dropdown, .ics-menu-item {
-        border-radius: 8px !important;
-      }
-      .ics-message-content,
-      .ics-message.user .ics-message-content,
-      .ics-message.bot .ics-message-content,
-      .ics-message.agent .ics-message-content {
-        color: ${textColor} !important;
-      }
-      .ics-message.bot .ics-message-avatar,
-      .ics-message.agent .ics-message-avatar,
-      .ics-typing .ics-message-avatar {
-        background: #173D4D !important;
-        color: #ffffff !important;
-        border-radius: 9px !important;
-      }
-      .ics-message.user .ics-message-avatar {
-        background: rgba(23, 61, 77, 0.12) !important;
-        color: #173D4D !important;
-        border-radius: 9px !important;
-      }
-      #ics-input-container, #ics-send-btn, #ics-emoji-picker {
-        border-radius: 12px !important;
-      }
-      #ics-form input {
-        border-radius: 10px !important;
-        border: 1.5px solid #E2E8F0 !important;
-      }
-      #ics-form input:focus {
-        border-color: #173D4D !important;
-        box-shadow: 0 0 0 3.5px rgba(23, 61, 77, 0.12) !important;
-      }
-      #ics-form-submit {
-        border-radius: 10px !important;
-      }
-      #ics-input-container {
-        background: ${appearance.inputBg || '#ffffff'} !important;
-        border: 1.5px solid ${appearance.inputBorder || '#E2E8F0'} !important;
-      }
-      #ics-input {
-        background: transparent !important;
-        font-size: ${appearance.fontSize || 13.5}px !important;
-        color: ${appearance.inputText || appearance.textColor || '#0F172A'} !important;
-      }
-      #ics-send-btn, #ics-form-submit {
-        background: ${appearance.buttonStyle === 'outline' ? 'transparent' : brandColor} !important;
-        color: ${appearance.buttonStyle === 'outline' ? brandColor : '#ffffff'} !important;
-        border: ${appearance.buttonStyle === 'outline' ? '1.5px solid ' + brandColor : 'none'} !important;
-      }
-      #ics-send-btn:hover:not(:disabled), #ics-form-submit:hover {
-        background: #0F2B37 !important;
-        filter: none;
-      }
-    `;
-
-
-    styleElement.textContent = css;
-
     const title = getElement('ics-title');
-    const button = getElement('ics-button');
-    const header = getElement('ics-header');
-    const sendBtn = getElement('ics-send-btn');
-
     if (chatbotConfig.name && title) {
       title.textContent = chatbotConfig.name;
     }
 
-    const color = '#173D4D';
-    const formSubmit = getElement('ics-form-submit');
+    const button = getElement('ics-button');
     if (button) {
-      button.style.background = color;
-      button.style.borderRadius = '6px';
+      if (appearance.buttonStyle === 'outline') {
+        button.classList.add('ics-button-outline');
+      } else {
+        button.classList.remove('ics-button-outline');
+      }
     }
-    if (header) header.style.background = color;
-    if (sendBtn) {
-      sendBtn.style.background = color;
-      sendBtn.style.borderRadius = '6px';
-    }
-    if (formSubmit) {
-      formSubmit.style.background = color;
-      formSubmit.style.borderRadius = '6px';
-    }
-    const formInputs = (shadowRoot || document).querySelectorAll('#ics-form input');
-    formInputs.forEach(function (input) {
-      input.style.borderRadius = '6px';
-    });
 
     // Apply position
     const position = appearance.position || chatbotConfig.position || 'bottom-right';
     const chatWindow = getElement('ics-chat-window');
-    if (chatWindow) chatWindow.style.borderRadius = '6px';
 
     if (button && chatWindow) {
       // Reset all positions
@@ -1935,10 +2280,6 @@
         chatWindow.style.bottom = '20px';
       }
     }
-
-    // Expose applyConfig and chatbotConfig to window for preview
-    window.applyConfig = applyConfig;
-    window.chatbotConfig = chatbotConfig;
   }
 
   // Toggle chat window
@@ -1994,6 +2335,13 @@
       if (listView) listView.style.display = 'none';
       showingForm = true;
 
+      // A previous start attempt may have left the button in its pending state
+      const submitBtn = getElement('ics-form-submit');
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Continue';
+      }
+
       // Focus on name input
       setTimeout(function () {
         const nameInput = getElement('ics-form-name');
@@ -2038,15 +2386,13 @@
     userInfo = null;
 
     // Clear conversation
-    conversationId = null;
     stopMessagePolling();
-    lastMessageCount = 0;
-
-    // Clear messages
-    const messagesContainer = getElement('ics-messages');
-    if (messagesContainer) {
-      messagesContainer.innerHTML = '';
-    }
+    stopHeartbeat();
+    clearTranscript();
+    conversationId = null;
+    conversationState = null;
+    pendingMessage = null;
+    startPromise = null;
 
     // Reset form fields
     const nameInput = getElement('ics-form-name');
@@ -2104,369 +2450,189 @@
     }
 
     conversationId = null;
+    conversationState = null;
     localStorage.removeItem('ics_conversation_' + chatbotId);
 
-    // Hide form and show chat directly
-    const form = getElement('ics-user-form');
-    const messages = getElement('ics-messages');
-    const inputArea = getElement('ics-input-area');
-    const listView = getElement('ics-conversations-list');
+    // The panel moves to the chat view straight away; the conversation id
+    // arrives in the background and the welcome bubble follows it.
+    showChatView();
 
-    if (form && messages && inputArea) {
-      form.style.display = 'none';
-      messages.style.display = 'block';
-      inputArea.style.display = 'flex'; // Restore generic flex, css will handle specific layout
-      if (listView) listView.style.display = 'none';
-      showingForm = false;
-    }
-
-    // Initialize conversation with user info
-    initializeConversation();
+    openConversation().then(function (started) {
+      if (!started || !conversationId) return;
+      if (!pendingMessage) return;
+      const initialQuery = pendingMessage;
+      pendingMessage = null;
+      if (userInfo) userInfo.subject = '';
+      sendMessage(initialQuery);
+    }).catch(function () {
+      // Keep whatever was typed and let the visitor retry the same screen
+      showUserForm();
+    });
   }
 
-  // Initialize conversation
-  function initializeConversation() {
-    // First, try to load conversationId from localStorage if not already set
-    if (!conversationId) {
-      const storedConversationId = localStorage.getItem('ics_conversation_' + chatbotId);
-      if (storedConversationId) {
-        conversationId = storedConversationId;
-        console.log('ICS Widget: Loaded conversationId from localStorage in initializeConversation:', conversationId);
-      }
+  // ---------------------------------------------------------------------------
+  // Transcript transport
+  //
+  // One function owns "fetch messages and reconcile them against the store".
+  // The initial load and every poll tick go through it, which is what stops the
+  // two from painting the same message twice.
+  // ---------------------------------------------------------------------------
+  const TRANSCRIPT_PAGE_SIZE = 50;
+
+  function applyTranscriptPayload(data) {
+    const messages = Array.isArray(data.messages) ? data.messages : [];
+
+    if (data.conversation) conversationState = data.conversation;
+    store.conversationId = conversationId;
+    if (typeof data.nextCursor === 'string' && data.nextCursor) store.cursor = data.nextCursor;
+    else if (!store.cursor && messages.length) {
+      store.cursor = messages[messages.length - 1].createdAt;
     }
 
-    // Check if we already have a conversation
-    if (conversationId) {
-      console.log('ICS Widget: Using existing conversation:', conversationId);
+    const added = [];
+    messages.forEach(function (msg) {
+      if (applyMessage(msg) === 'added') added.push(msg);
+    });
 
-      // First check if conversation is closed before loading messages
-      checkConversationStatusAndLoad();
-      return;
+    if (store.rendered === 0 && store.order.length) {
+      renderTranscript(store.order.map(function (id) { return store.byId[id]; }));
+    } else if (added.length) {
+      added.forEach(function (msg) { appendRow(msg); });
     }
 
-    // No existing conversation, create a new one
-    console.log('ICS Widget: No existing conversation found, creating new one...');
-    createNewConversation();
+    if (added.length) {
+      const last = messages[messages.length - 1];
+      const inbound = messages.some(function (msg) {
+        return msg.sender === 'AGENT' || msg.sender === 'BOT';
+      });
+      // Notifications belong to the live poll, not to the history a returning
+      // visitor is shown when the transcript is first painted.
+      if (pollingEnabled && !isOpen && inbound && soundEnabled) playNotificationSound();
+
+      const entry = {
+        id: conversationId,
+        lastMessage: (last && last.content) || 'File sent',
+        updatedAt: (last && last.createdAt) || new Date().toISOString()
+      };
+      if (conversationState && conversationState.status) entry.status = conversationState.status;
+      updateConversationInList(entry);
+      if (isOpen && currentView === 'list') renderConversationsList();
+    }
+
+    updateInputState();
+
+    if (isConversationClosed()) {
+      stopMessagePolling();
+      stopHeartbeat();
+      applyClosedConversationUi();
+    }
   }
 
-  // Load existing messages from conversation and update last message
-  function loadExistingMessages() {
-    if (!conversationId) {
-      console.warn('ICS Widget: Cannot load messages, no conversation ID');
-      return;
-    }
+  function fetchTranscript() {
+    if (!conversationId) return Promise.resolve(false);
 
-    console.log('ICS Widget: Loading existing messages for conversation:', conversationId);
+    const conversation = conversationId;
+    const generation = store.generation;
+    const query = store.cursor
+      ? '?after=' + encodeURIComponent(store.cursor)
+      : '?limit=' + TRANSCRIPT_PAGE_SIZE;
 
-    // Clear existing messages first to prevent duplicates
-    const messagesContainer = getElement('ics-messages');
-    if (messagesContainer) {
-      messagesContainer.innerHTML = '';
-    }
-
-    fetch(apiUrl + '/api/conversations/' + conversationId + '/messages', {
+    return fetch(apiUrl + '/api/conversations/' + conversation + '/messages' + query, {
       method: 'GET',
       headers: visitorHeaders(),
       mode: 'cors',
-      credentials: 'omit',
+      credentials: 'omit'
     })
       .then(function (response) {
-        if (!response.ok) {
-          console.error('ICS Widget: Failed to load messages, status:', response.status);
-          if (response.status === 404 || response.status === 403) {
-            console.log('ICS Widget: Conversation not found, clearing conversation ID');
-            clearVisitorConversation(conversationId);
-          }
+        if (generation !== store.generation || conversation !== conversationId) return null;
+
+        if (response.status === 404 || response.status === 403) {
+          log('Transcript rejected for', conversation, '- clearing it');
+          stopMessagePolling();
+          stopHeartbeat();
+          clearVisitorConversation(conversation);
+          showConversationListView();
           return null;
         }
+        if (!response.ok) return null;
         return response.json();
       })
       .then(function (data) {
-        if (!data) {
-          console.warn('ICS Widget: No data received from messages API');
-          return;
+        if (!data) return false;
+        // The visitor switched conversations while this request was in flight
+        if (generation !== store.generation || conversation !== conversationId) {
+          log('Discarding stale transcript response');
+          return false;
         }
-
-        // Handle new response format with conversation status
-        var messages = data.messages || data; // Support both old and new format
-        var conversationData = data.conversation;
-
-        // Update conversation status if provided
-        if (conversationData) {
-          const convIndex = conversations.findIndex(c => c.id === conversationId);
-          if (convIndex !== -1) {
-            conversations[convIndex].status = conversationData.status;
-          }
-        }
-
-        if (!messages || !Array.isArray(messages)) {
-          console.log('ICS Widget: No messages or invalid format. Data:', data);
-          return;
-        }
-
-        console.log('ICS Widget: Loading', messages.length, 'existing messages');
-
-        // Ensure messages container exists
-        const messagesContainer = getElement('ics-messages');
-        if (!messagesContainer) {
-          console.error('ICS Widget: Messages container not found');
-          return;
-        }
-
-        // Clear existing messages first to prevent duplicates
-        messagesContainer.innerHTML = '';
-
-        // Display existing messages with message IDs for duplicate prevention
-        // Use requestAnimationFrame for smoother rendering
-        let index = 0;
-        function renderNextMessage() {
-          if (index >= messages.length) {
-            // All messages rendered, scroll and update count
-            setTimeout(function () {
-              if (messagesContainer) {
-                messagesContainer.scrollTop = messagesContainer.scrollHeight;
-              }
-            }, 50);
-            lastMessageCount = messages.length;
-            console.log('ICS Widget: Messages loaded, count set to:', lastMessageCount);
-
-            // Update last message in conversation list
-            if (messages.length > 0 && conversationId) {
-              const lastMsg = messages[messages.length - 1];
-              updateConversationInList({
-                id: conversationId,
-                lastMessage: lastMsg.content || 'File sent',
-                updatedAt: lastMsg.createdAt
-              });
-            }
-
-            // Update input state based on conversation status
-            updateInputState();
-            return;
-          }
-
-          const msg = messages[index];
-          const sender = msg.sender === 'USER' ? 'user' : (msg.sender === 'AGENT' ? 'agent' : 'bot');
-
-          let content = msg.content || '';
-
-          // Check if message has file attachment
-          if (msg.fileUrl) {
-            const fullUrl = msg.fileUrl.startsWith('http')
-              ? msg.fileUrl
-              : apiUrl + msg.fileUrl;
-            addMessage(content, sender, fullUrl, msg.fileName, msg.fileType, msg.id, msg.createdAt);
-          } else {
-            addMessage(content, sender, null, null, null, msg.id, msg.createdAt);
-          }
-
-          index++;
-          // Batch render for better performance
-          if (index % 5 === 0) {
-            requestAnimationFrame(renderNextMessage);
-          } else {
-            renderNextMessage();
-          }
-        }
-
-        renderNextMessage();
+        applyTranscriptPayload(data);
+        return true;
       })
-      .catch(function (error) {
-        console.error('ICS Widget: Failed to load messages:', error);
-        // Show error message to user
-        const messagesContainer = getElement('ics-messages');
-        if (messagesContainer) {
-          messagesContainer.innerHTML = '<div class="ics-message bot"><div class="ics-message-avatar">!</div><div class="ics-message-body"><div class="ics-message-meta"><span class="ics-message-author">System</span></div><div class="ics-message-content">An error occurred while loading messages. Please try again.</div></div></div>';
-        }
+      .catch(function (err) {
+        logErr('Transcript fetch failed:', err);
+        return false;
       });
   }
 
-  // Poll for new messages from agents
-  let lastMessageCount = 0;
-  let pollingInterval = null;
-  let isInitialLoad = true;
+  // Polling is a self-scheduling chain rather than a fixed interval: the cadence
+  // follows whether the panel is open or the tab is visible, and backs off when
+  // requests fail instead of hammering a broken endpoint every 2 seconds.
+  const POLL_OPEN_MS = 2000;
+  const POLL_CLOSED_MS = 10000;
+  const POLL_HIDDEN_MS = 15000;
+  const POLL_MAX_MS = 30000;
+
+  let pollTimer = null;
+  let pollingEnabled = false;
+  let pollFailures = 0;
 
   // Heartbeat for online status tracking
   let heartbeatInterval = null;
 
-  function startMessagePolling() {
-    if (pollingInterval) return;
+  function pollDelayMs() {
+    const base = document.hidden ? POLL_HIDDEN_MS : (isOpen ? POLL_OPEN_MS : POLL_CLOSED_MS);
+    if (!pollFailures) return base;
+    return Math.min(base * Math.pow(2, Math.min(pollFailures, 4)), POLL_MAX_MS);
+  }
 
-    // First poll immediately, then every 3 seconds (optimized)
-    function pollMessages() {
-      if (!conversationId) {
-        console.log('ICS Widget: Skipping poll - no conversation');
-        return;
-      }
+  function scheduleNextPoll() {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+    if (!pollingEnabled) return;
+    pollTimer = setTimeout(runPoll, pollDelayMs());
+  }
 
-      // Continue polling even when widget is closed (for sound notifications)
-
-      console.log('ICS Widget: Polling for new messages...');
-
-      // Fetch messages and conversation status together
-      fetch(apiUrl + '/api/conversations/' + conversationId + '/messages', {
-        method: 'GET',
-        headers: visitorHeaders(),
-        mode: 'cors',
-        credentials: 'omit',
-      })
-        .then(function (response) {
-          if (!response.ok) {
-            console.log('ICS Widget: Poll response not OK:', response.status);
-            return null;
-          }
-          return response.json();
-        })
-        .then(function (data) {
-          if (!data) return;
-          // Handle new response format with conversation status
-          var messages = data.messages || data; // Support both old and new format
-          var conversationData = data.conversation;
-
-          // Update conversation status if provided
-          if (conversationData) {
-            const convIndex = conversations.findIndex(c => c.id === conversationId);
-            if (convIndex !== -1) {
-              const oldStatus = conversations[convIndex].status;
-              conversations[convIndex].status = conversationData.status;
-
-              // If status changed to CLOSED/RESOLVED, update input state and stop polling
-              if ((oldStatus !== 'CLOSED' && oldStatus !== 'RESOLVED') &&
-                (conversationData.status === 'CLOSED' || conversationData.status === 'RESOLVED')) {
-                console.log('ICS Widget: Conversation was closed by admin, updating UI');
-                updateInputState();
-                stopMessagePolling();
-              }
-            }
-          }
-          if (!messages || !Array.isArray(messages)) {
-            console.log('ICS Widget: No messages received or invalid format');
-            return;
-          }
-
-          console.log('ICS Widget: Total messages:', messages.length, 'Last count:', lastMessageCount);
-
-          // Check if there are new messages
-          // Check for new messages by comparing IDs, not just count
-          const messagesContainer = getElement('ics-messages');
-          const existingMessageIds = new Set();
-          if (messagesContainer) {
-            messagesContainer.querySelectorAll('.ics-message').forEach(function (elem) {
-              const msgId = elem.getAttribute('data-message-id');
-              if (msgId) {
-                existingMessageIds.add(msgId);
-              }
-            });
-          }
-
-          // Find messages that are not yet displayed
-          const newMessages = messages.filter(function (msg) {
-            return !existingMessageIds.has(msg.id);
-          });
-
-          if (newMessages.length > 0) {
-            console.log('ICS Widget: Found', newMessages.length, 'new messages');
-
-            // Check if there are new messages from bot/agent (not from user)
-            const hasBotMessage = newMessages.some(function (msg) {
-              return msg.sender === 'AGENT' || msg.sender === 'BOT';
-            });
-
-            // Play notification sound if widget is closed and there's a bot message
-            if (!isOpen && hasBotMessage && soundEnabled) {
-              playNotificationSound();
-            }
-
-            newMessages.forEach(function (msg) {
-              // Show all message types, but map them correctly
-              let sender = 'bot';
-              if (msg.sender === 'USER') {
-                sender = 'user';
-              } else if (msg.sender === 'AGENT') {
-                sender = 'agent';
-              } else if (msg.sender === 'BOT') {
-                sender = 'bot';
-              }
-
-              console.log('ICS Widget: Displaying new message:', {
-                id: msg.id,
-                content: msg.content ? msg.content.substring(0, 50) + '...' : '(no content)',
-                sender: msg.sender,
-                mappedSender: sender
-              });
-
-              // Check if we already have this message (content match check for race conditions)
-              const messagesContainer = getElement('ics-messages');
-              if (messagesContainer) {
-                const lastMsg = messagesContainer.lastElementChild;
-                if (lastMsg) {
-                  const lastContentEl = lastMsg.querySelector('.ics-message-content');
-                  const lastContent = lastContentEl ? lastContentEl.textContent || '' : lastMsg.textContent || '';
-                  // Normalize content for comparison (strip tags, whitespace)
-                  const normMsgContent = (msg.content || '').replace(/\[\s*SHOW[-_]CART\s*\]/gi, '').trim();
-                  const normLastContent = lastContent.trim();
-
-                  // If content is very similar and last message has no ID or was added recently, skip
-                  // This prevents the polling from adding a message that we just added optimistically via sendMessageToBackend
-                  const isBotObj = msg.sender === 'AGENT' || msg.sender === 'BOT';
-                  const isBotLast = lastMsg.classList.contains('bot') || lastMsg.classList.contains('agent');
-
-                  if (isBotObj && isBotLast && normMsgContent === normLastContent && !lastMsg.hasAttribute('data-message-id')) {
-                    console.log('ICS Widget: Skipping duplicate polling message (optimistic match):', msg.id);
-                    // Update the ID of the existing message instead of adding new one
-                    lastMsg.setAttribute('data-message-id', msg.id);
-                    return;
-                  }
-                }
-              }
-
-              let content = msg.content || '';
-
-              // Check if message has file attachment
-              if (msg.fileUrl) {
-                // Make sure fileUrl is full URL
-                const fullUrl = msg.fileUrl.startsWith('http')
-                  ? msg.fileUrl
-                  : apiUrl + msg.fileUrl;
-                addMessage(content, sender, fullUrl, msg.fileName, msg.fileType, msg.id, msg.createdAt);
-              } else {
-                addMessage(content, sender, null, null, null, msg.id, msg.createdAt);
-              }
-            });
-
-            lastMessageCount = messages.length;
-
-            // Update last message in conversation list
-            if (newMessages.length > 0 && conversationId) {
-              const lastMsg = newMessages[newMessages.length - 1];
-              updateConversationInList({
-                id: conversationId,
-                lastMessage: lastMsg.content || 'File sent',
-                updatedAt: new Date().toISOString()
-              });
-              renderConversationsList();
-            }
-          } else {
-            console.log('ICS Widget: No new messages');
-          }
-        })
-        .catch(function (error) {
-          console.error('ICS Widget: Polling error:', error);
-        });
+  function runPoll() {
+    if (!pollingEnabled) return;
+    if (!conversationId) {
+      stopMessagePolling();
+      return;
     }
+    fetchTranscript().then(function (applied) {
+      pollFailures = applied ? 0 : pollFailures + 1;
+      scheduleNextPoll();
+    });
+  }
 
-    // First poll immediately, then set interval
-    pollMessages();
-    pollingInterval = setInterval(pollMessages, isInitialLoad ? 2000 : 3000);
-    isInitialLoad = false;
+  function startMessagePolling() {
+    if (pollingEnabled) return;
+    pollingEnabled = true;
+    pollFailures = 0;
+    runPoll();
   }
 
   function stopMessagePolling() {
-    if (pollingInterval) {
-      clearInterval(pollingInterval);
-      pollingInterval = null;
-    }
+    pollingEnabled = false;
+    clearTimeout(pollTimer);
+    pollTimer = null;
   }
+
+  // Catch up immediately when the visitor comes back to the tab
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && pollingEnabled) {
+      pollFailures = 0;
+      runPoll();
+    }
+  });
 
   // Start heartbeat (send ping every 30 seconds to track online status)
   function startHeartbeat() {
@@ -2507,419 +2673,166 @@
     })
       .then(function (response) {
         if (!response.ok) {
-          console.log('ICS Widget: Heartbeat failed:', response.status);
+          log('ICS Widget: Heartbeat failed:', response.status);
         }
       })
       .catch(function (error) {
-        console.error('ICS Widget: Heartbeat error:', error);
+        logErr('ICS Widget: Heartbeat error:', error);
       });
   }
 
-  // Send message to backend (used by both user input and form subject)
-  // Send image to AI for analysis
-  function sendPDFToAI(message, pdfUrl) {
-    if (!conversationId) {
-      console.error('ICS Widget: No conversation ID');
-      return;
-    }
+  // ---------------------------------------------------------------------------
+  // Send path
+  //
+  // Anything the visitor produces (text, attachment, form subject) becomes a
+  // local store row first and adopts its server id when the POST answers. The
+  // AI reply is registered the same way, so the poll and the reply reconcile
+  // through one store and a message can be painted at most once.
+  // ---------------------------------------------------------------------------
 
-    console.log('ICS Widget: Requesting AI response for PDF:', pdfUrl);
+  // Persist a row and reconcile the local bubble with the saved record.
+  function saveMessageRow(payload, localId) {
+    const conversation = conversationId;
 
-    // Show typing indicator
-    showTyping();
-
-    // Get AI response with PDF
-    fetch(apiUrl + '/api/ai/chat?chatbotId=' + encodeURIComponent(chatbotId), {
+    return fetch(apiUrl + '/api/conversations/' + conversation + '/messages', {
       method: 'POST',
       headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
-      body: JSON.stringify({
-        chatbotId: chatbotId,
-        conversationId: conversationId,
-        message: message,
-        pdfUrl: pdfUrl,
-      }),
+      body: JSON.stringify(payload)
     })
       .then(function (response) {
-        console.log('ICS Widget: AI response status:', response.status);
-        hideTyping();
-
         if (!response.ok) {
-          return response.json().then(function (data) {
-            throw new Error(data.error || 'AI response failed');
+          return response.json().catch(function () { return {}; }).then(function (data) {
+            throw new Error(data.error || 'Message could not be saved (HTTP ' + response.status + ')');
+          });
+        }
+        return response.json();
+      })
+      .then(function (saved) {
+        if (!saved || !saved.id) return saved;
+        if (conversation !== conversationId) return saved;
+
+        // A de-duplicated send comes back with an id the store already holds,
+        // so this bubble was a repeat: drop it and keep one copy.
+        if (localId && store.byId[saved.id] && !store.byId[saved.id].local) {
+          removeLocalRow(localId);
+          return saved;
+        }
+
+        applyMessage(saved);
+        return saved;
+      });
+  }
+
+  // Paint the AI reply. With a server id the poll can never re-add it; without
+  // one the text fingerprint is registered so a later echo adopts this bubble.
+  function addAiReplyRow(data, fallbackText) {
+    const products = Array.isArray(data.products) ? data.products : [];
+    const orders = Array.isArray(data.orders) ? data.orders : [];
+    let content = (data.cleanText && data.cleanText.trim()) ||
+      (data.response && data.response.trim()) || '';
+
+    if (!content && !products.length && !orders.length) {
+      content = fallbackText || 'Sorry, response could not be generated. Please try again.';
+    }
+
+    const serverId = data.messageId || data.id || null;
+    const row = registerRow({
+      id: serverId || newLocalId(),
+      local: !serverId,
+      sender: 'BOT',
+      content: content,
+      createdAt: new Date().toISOString(),
+      products: products,
+      orders: orders
+    });
+
+    appendRow(row, true);
+    return row;
+  }
+
+  function applyAiReplyFlags(data) {
+    if (data.humanAgentRequested) {
+      updateConversationInList({ id: conversationId, status: 'IN_PROGRESS' });
+      addLocalMessage('✅ A human agent has been notified and will assist you shortly. Please wait...', 'BOT');
+    }
+
+    if (data.conversationEnded) {
+      updateConversationInList({ id: conversationId, status: 'RESOLVED' });
+      if (conversationState) conversationState.status = 'RESOLVED';
+      updateInputState();
+      stopMessagePolling();
+    }
+  }
+
+  function requestAiReply(body, fallbackText) {
+    if (!conversationId) {
+      logErr('No conversation ID, cannot request a reply');
+      return Promise.resolve(null);
+    }
+
+    const conversation = conversationId;
+    const generation = store.generation;
+    showTyping();
+
+    const payload = {
+      chatbotId: chatbotId,
+      conversationId: conversation
+    };
+    Object.keys(body).forEach(function (key) { payload[key] = body[key]; });
+
+    return fetch(apiUrl + '/api/ai/chat?chatbotId=' + encodeURIComponent(chatbotId), {
+      method: 'POST',
+      headers: visitorHeaders(),
+      mode: 'cors',
+      credentials: 'omit',
+      body: JSON.stringify(payload)
+    })
+      .then(function (response) {
+        hideTyping();
+        if (!response.ok) {
+          return response.json().catch(function () { return {}; }).then(function (data) {
+            throw new Error(data.error || 'AI response failed (HTTP ' + response.status + ')');
           });
         }
         return response.json();
       })
       .then(function (data) {
-        console.log('ICS Widget: AI response:', data);
-
-        if (data.response) {
-          // Add AI response to chat
-          addMessage(data.response, 'bot');
-
-          // Tag DOM element with server-saved message ID if present
-          if (data.messageId) {
-            const messagesContainer = getElement('ics-messages');
-            if (messagesContainer) {
-              const lastBotMsg = messagesContainer.querySelector('.ics-message.bot:not([data-message-id])');
-              if (lastBotMsg) lastBotMsg.setAttribute('data-message-id', data.messageId);
-            }
-          }
+        if (generation !== store.generation || conversation !== conversationId) {
+          log('Discarding stale AI reply');
+          return data;
         }
+        addAiReplyRow(data, fallbackText);
+        applyAiReplyFlags(data);
+        return data;
       })
-      .catch(function (error) {
-        console.error('ICS Widget: Error getting AI response for PDF:', error);
+      .catch(function (err) {
         hideTyping();
-        showError('PDF analysis failed: ' + error.message);
-      });
-  }
-
-  function sendImageToAI(message, imageUrl) {
-    if (!conversationId) {
-      console.error('ICS Widget: No conversation ID');
-      return;
-    }
-
-    console.log('ICS Widget: Requesting AI response for image:', imageUrl);
-
-    // Show typing indicator
-    showTyping();
-
-    // Get AI response with image
-    fetch(apiUrl + '/api/ai/chat?chatbotId=' + encodeURIComponent(chatbotId), {
-      method: 'POST',
-      headers: visitorHeaders(),
-      mode: 'cors',
-      credentials: 'omit',
-      body: JSON.stringify({
-        chatbotId: chatbotId,
-        conversationId: conversationId,
-        message: message,
-        imageUrl: imageUrl,
-      }),
-    })
-      .then(function (response) {
-        console.log('ICS Widget: AI response status:', response.status);
-        hideTyping();
-
-        if (!response.ok) {
-          return response.json().then(function (data) {
-            throw new Error(data.error || 'HTTP error! status: ' + response.status);
-          });
+        logErr('AI request failed:', err);
+        if (generation === store.generation && conversation === conversationId) {
+          addLocalMessage('Sorry, I cannot respond at the moment. Please try again.', 'BOT');
         }
-        return response.json();
-      })
-      .then(function (data) {
-        console.log('ICS Widget: AI response received:', data);
-
-        if (data.response) {
-          addMessage(data.response, 'bot');
-
-          const botMsgId = data.messageId || data.id;
-          if (botMsgId) {
-            const messagesContainer = getElement('ics-messages');
-            if (messagesContainer) {
-              const botMessages = messagesContainer.querySelectorAll('.ics-message.bot:not([data-message-id])');
-              if (botMessages.length > 0) {
-                const lastBotMsg = botMessages[botMessages.length - 1];
-                lastBotMsg.setAttribute('data-message-id', botMsgId);
-              }
-            }
-          }
-
-          if (data.humanAgentRequested) {
-            const convIndex = conversations.findIndex(c => c.id === conversationId);
-            if (convIndex !== -1) {
-              conversations[convIndex].status = 'IN_PROGRESS';
-            }
-            setTimeout(function () {
-              addMessage('✅ A human agent has been notified and will assist you shortly. Please wait...', 'bot');
-            }, 1000);
-          }
-
-          if (data.conversationEnded) {
-            const convIndex = conversations.findIndex(c => c.id === conversationId);
-            if (convIndex !== -1) {
-              conversations[convIndex].status = 'RESOLVED';
-            }
-            setTimeout(function () {
-              updateInputState();
-              stopMessagePolling();
-            }, 500);
-          }
-        } else {
-          addMessage('Sorry, response could not be generated.', 'bot');
-        }
-      })
-      .catch(function (error) {
-        console.error('ICS Widget: AI request failed:', error);
-        hideTyping();
-        addMessage('Sorry, I cannot analyze the image at the moment. Please try again.', 'bot');
+        return null;
       });
   }
 
   function sendMessageToBackend(message) {
-    if (!conversationId) {
-      console.error('ICS Widget: No conversation ID');
-      return;
-    }
+    return requestAiReply({ message: message });
+  }
 
-    const requestBody = {
-      chatbotId: chatbotId,
-      conversationId: conversationId,
-      message: message,
-    };
-    const requestUrl = apiUrl + '/api/ai/chat?chatbotId=' + encodeURIComponent(chatbotId);
+  function sendPDFToAI(message, pdfUrl) {
+    return requestAiReply(
+      { message: message, pdfUrl: pdfUrl },
+      'Sorry, I could not read that PDF. Please try again.'
+    );
+  }
 
-    console.log('========================================');
-    console.log('[ICS Widget] 🚀 Sending message to backend');
-    console.log('[ICS Widget] Request URL:', requestUrl);
-    console.log('[ICS Widget] Request Method: POST');
-    console.log('[ICS Widget] Request Headers:', {
-      'Content-Type': 'application/json'
-    });
-    console.log('[ICS Widget] Request Body:', JSON.stringify(requestBody, null, 2));
-    console.log('[ICS Widget] Message:', message);
-    console.log('[ICS Widget] Chatbot ID:', chatbotId);
-    console.log('[ICS Widget] Conversation ID:', conversationId);
-
-    // Note: User message should already be saved by sendMessage() function
-    // Show typing indicator
-    showTyping();
-
-    // Get AI response
-    fetch(requestUrl, {
-      method: 'POST',
-      headers: visitorHeaders(),
-      mode: 'cors',
-      credentials: 'omit',
-      body: JSON.stringify(requestBody),
-    })
-      .then(function (response) {
-        console.log('[ICS Widget] ✅ Response received');
-        console.log('[ICS Widget] Response Status:', response.status, response.statusText);
-        console.log('[ICS Widget] Response Headers:', Object.fromEntries(response.headers.entries()));
-        hideTyping();
-
-        if (!response.ok) {
-          return response.json().then(function (data) {
-            console.error('========================================');
-            console.error('[ICS Widget] ❌ API ERROR');
-            console.error('[ICS Widget] Status:', response.status, response.statusText);
-            console.error('[ICS Widget] Error Data:', JSON.stringify(data, null, 2));
-            console.error('[ICS Widget] Request URL:', requestUrl);
-            console.error('[ICS Widget] Request Body:', JSON.stringify(requestBody, null, 2));
-            console.error('========================================');
-            throw new Error(data.error || 'HTTP error! status: ' + response.status);
-          });
-        }
-        return response.json();
-      })
-      .then(function (data) {
-        console.log('========================================');
-        console.log('[ICS Widget] 📦 AI Response received');
-        console.log('[ICS Widget] Response data keys:', Object.keys(data || {}));
-        console.log('[ICS Widget] Full Response:', JSON.stringify(data, null, 2));
-        console.log('[ICS Widget] data.response:', data?.response);
-        console.log('[ICS Widget] data.cleanText:', data?.cleanText);
-        console.log('[ICS Widget] data.products:', data?.products);
-        console.log('[ICS Widget] data.products count:', data?.products?.length || 0);
-        console.log('[ICS Widget] data.orders:', data?.orders);
-        console.log('[ICS Widget] data.orders count:', data?.orders?.length || 0);
-        if (data?.products && data.products.length > 0) {
-          console.log('[ICS Widget] First product:', JSON.stringify(data.products[0], null, 2));
-        }
-        console.log('========================================');
-
-        // Check if we have products or orders from JSON (direct fields)
-        let products = data?.products && Array.isArray(data.products) ? data.products : [];
-        let orders = data?.orders && Array.isArray(data.orders) ? data.orders : [];
-
-        console.log('ICS Widget: ========== PARSE DEBUG START ==========');
-        console.log('ICS Widget: Full data object:', data);
-        console.log('ICS Widget: data.orders exists?', !!data?.orders);
-        console.log('ICS Widget: data.orders is array?', Array.isArray(data?.orders));
-        console.log('ICS Widget: Direct orders from backend:', orders.length);
-        console.log('ICS Widget: Direct products from backend:', products.length);
-        if (orders.length > 0) {
-          console.log('ICS Widget: First order:', orders[0]);
-        }
-
-        // If no products/orders in direct fields, try to parse from response text
-        // IMPORTANT: Use data.response (original) not data.cleanText (ORDERSTART already removed)
-        if ((!products || products.length === 0) && (!orders || orders.length === 0)) {
-          const responseText = data?.response || data?.cleanText || '';
-          console.log('ICS Widget: No direct orders/products, parsing from text, length:', responseText.length);
-          console.log('ICS Widget: Response text preview:', responseText.substring(0, 300));
-
-          // First try to parse ORDERSTART format from original response
-          const parsedOrdersFromText = parseOrders(responseText);
-          console.log('ICS Widget: parseOrders returned:', parsedOrdersFromText);
-
-          // parseOrders returns { orders: [...], cleanText: '...' }
-          if (parsedOrdersFromText && parsedOrdersFromText.orders && parsedOrdersFromText.orders.length > 0) {
-            orders = parsedOrdersFromText.orders;
-            console.log('ICS Widget: ✅ Parsed orders from ORDERSTART format:', orders.length);
-            console.log('ICS Widget: Order data:', JSON.stringify(orders[0]));
-          } else {
-            console.log('ICS Widget: ❌ No orders found in ORDERSTART format from response');
-            // Try cleanText if response didn't work
-            if (data?.cleanText && data.cleanText !== responseText) {
-              console.log('ICS Widget: Trying cleanText for order parsing...');
-              const parsedOrdersFromCleanText = parseOrders(data.cleanText);
-              if (parsedOrdersFromCleanText && parsedOrdersFromCleanText.orders && parsedOrdersFromCleanText.orders.length > 0) {
-                orders = parsedOrdersFromCleanText.orders;
-                console.log('ICS Widget: ✅ Parsed orders from cleanText:', orders.length);
-              }
-            }
-          }
-
-          // Then try to extract JSON from response text
-          if ((!products || products.length === 0) && (!orders || orders.length === 0)) {
-            try {
-              // Look for JSON code block
-              const jsonBlockMatch = responseText.match(/```json\s*([\s\S]*?)\s*```/i) || responseText.match(/```\s*([\s\S]*?)\s*```/);
-              if (jsonBlockMatch) {
-                const jsonText = jsonBlockMatch[1].trim();
-                const parsed = JSON.parse(jsonText);
-                if (parsed.products && Array.isArray(parsed.products)) {
-                  products = parsed.products;
-                  console.log('ICS Widget: Parsed products from JSON code block:', products.length);
-                }
-                if (parsed.orders && Array.isArray(parsed.orders)) {
-                  orders = parsed.orders;
-                  console.log('ICS Widget: Parsed orders from JSON code block:', orders.length);
-                }
-              } else {
-                // Try to find JSON object directly in text
-                const jsonObjectMatch = responseText.match(/\{\s*"products"\s*:\s*\[[\s\S]*?\]\s*\}/) ||
-                  responseText.match(/\{\s*"orders"\s*:\s*\[[\s\S]*?\]\s*\}/) ||
-                  responseText.match(/\{[\s\S]*"products"[\s\S]*\}/);
-                if (jsonObjectMatch) {
-                  const parsed = JSON.parse(jsonObjectMatch[0]);
-                  if (parsed.products && Array.isArray(parsed.products)) {
-                    products = parsed.products;
-                    console.log('ICS Widget: Parsed products from JSON object:', products.length);
-                  }
-                  if (parsed.orders && Array.isArray(parsed.orders)) {
-                    orders = parsed.orders;
-                    console.log('ICS Widget: Parsed orders from JSON object:', orders.length);
-                  }
-                }
-              }
-            } catch (parseError) {
-              console.log('ICS Widget: Failed to parse JSON from response text:', parseError);
-            }
-          }
-        }
-
-        const hasProducts = products && products.length > 0;
-        const hasOrders = orders && orders.length > 0;
-
-        console.log('ICS Widget: hasProducts:', hasProducts);
-        console.log('ICS Widget: hasOrders:', hasOrders);
-        console.log('ICS Widget: ========== PARSE DEBUG END ==========');
-
-        // Use cleanText if available and not empty, otherwise use full response
-        // If we have orders/products, use cleanText (ORDERSTART already removed by backend)
-        // Otherwise, use response to parse ORDERSTART
-        let messageText = '';
-        if (hasProducts || hasOrders) {
-          // Backend already cleaned the text, use cleanText
-          messageText = (data.cleanText && data.cleanText.trim()) || (data.response && data.response.trim()) || '';
-          // Also remove ORDERSTART blocks just in case (double cleanup)
-          messageText = messageText.replace(/\[ORDERSTART\][\s\S]*?\[ORDER_END\]/gi, '').trim();
-          // Remove JSON code blocks
-          messageText = messageText.replace(/```json\s*[\s\S]*?\s*```/gi, '').replace(/```\s*[\s\S]*?\s*```/gi, '').trim();
-          // Remove JSON objects
-          messageText = messageText.replace(/\{\s*"products"\s*:\s*\[[\s\S]*?\]\s*\}/gi, '').trim();
-          messageText = messageText.replace(/\{\s*"orders"\s*:\s*\[[\s\S]*?\]\s*\}/gi, '').trim();
-        } else {
-          // No orders/products found, use cleanText or response
-          messageText = (data.cleanText && data.cleanText.trim()) || (data.response && data.response.trim()) || '';
-        }
-
-        // ALWAYS use JSON products/orders if available, don't fall back to markdown parsing
-        if (hasProducts || hasOrders) {
-          console.log('========================================');
-          console.log('[ICS Widget] ✅ USING JSON FORMAT FOR PRODUCTS/ORDERS');
-          console.log('[ICS Widget] Products count:', hasProducts ? products.length : 0);
-          console.log('[ICS Widget] Orders count:', hasOrders ? orders.length : 0);
-          console.log('[ICS Widget] Message text:', messageText);
-          console.log('[ICS Widget] Products array:', JSON.stringify(products, null, 2));
-          console.log('[ICS Widget] Calling addMessageWithStructuredData...');
-          console.log('========================================');
-          // Add message with products/orders from JSON
-          addMessageWithStructuredData(messageText, 'bot', null, null, null, null, products || [], orders || []);
-        } else if (messageText) {
-          // Regular message without products/orders - use normal addMessage
-          console.log('ICS Widget: No JSON products/orders, using regular message');
-          // Capture the created message element
-          const msgElement = addMessage(messageText, 'bot');
-
-          // If we have an element, we can update it later
-          if (msgElement) {
-            // Store reference if needed, or rely on subsequent polling/save
-          }
-        } else {
-          console.error('ICS Widget: No response text, products, or orders received. Data:', data);
-          addMessage('Sorry, response could not be generated. Please try again.', 'bot');
-        }
-
-        // Backend already saved bot message; tag DOM element with server message ID
-        const botMsgId = data.messageId || data.id;
-        if (botMsgId) {
-          const messagesContainer = getElement('ics-messages');
-          if (messagesContainer) {
-            const botMessages = messagesContainer.querySelectorAll('.ics-message.bot:not([data-message-id])');
-            if (botMessages.length > 0) {
-              const lastBotMsg = botMessages[botMessages.length - 1];
-              lastBotMsg.setAttribute('data-message-id', botMsgId);
-              console.log('ICS Widget: Updated DOM message with ID from server:', botMsgId);
-            }
-          }
-        }
-
-        // Check if human agent was requested
-        if (data.humanAgentRequested) {
-          console.log('ICS Widget: Human agent requested');
-
-          // Update local conversation status
-          const convIndex = conversations.findIndex(c => c.id === conversationId);
-          if (convIndex !== -1) {
-            conversations[convIndex].status = 'IN_PROGRESS';
-          }
-
-          // Show info message to user
-          setTimeout(function () {
-            addMessage('✅ A human agent has been notified and will assist you shortly. Please wait...', 'bot');
-          }, 1000);
-        }
-
-        // Check if AI detected conversation ending
-        if (data.conversationEnded) {
-          console.log('ICS Widget: AI detected conversation end');
-
-          // Update local conversation status
-          const convIndex = conversations.findIndex(c => c.id === conversationId);
-          if (convIndex !== -1) {
-            conversations[convIndex].status = 'RESOLVED';
-          }
-
-          // Update UI: disable input and show rating
-          setTimeout(function () {
-            updateInputState();
-            stopMessagePolling();
-          }, 500); // Small delay to ensure bot message is displayed first
-        }
-      })
-      .catch(function (error) {
-        console.error('ICS Widget: AI request failed:', error);
-        hideTyping();
-        addMessage('Sorry, I cannot respond at the moment. Please try again.', 'bot');
-      });
+  function sendImageToAI(message, imageUrl) {
+    return requestAiReply(
+      { message: message, imageUrl: imageUrl },
+      'Sorry, I cannot analyze the image at the moment. Please try again.'
+    );
   }
 
   // Send message (from user input or programmatically)
@@ -2927,96 +2840,78 @@
     const input = getElement('ics-input');
     const sendBtn = getElement('ics-send-btn');
 
-    const message = (typeof textParam === 'string' && textParam.trim()) ? textParam.trim() : (input ? input.value.trim() : '');
+    const message = (typeof textParam === 'string' && textParam.trim())
+      ? textParam.trim()
+      : (input ? input.value.trim() : '');
 
-    // Check if we have either message or file
-    if (!message && !selectedFile) {
-      console.log('ICS Widget: Empty message and no file, ignoring');
-      return;
-    }
+    if (!message && !selectedFile) return;
 
     if (!conversationId) {
-      console.error('ICS Widget: No conversation ID');
-      showError('Failed to start conversation. Please refresh the page.');
+      // The composer is live before the create POST lands: wait for the
+      // in-flight conversation instead of telling the visitor to refresh.
+      const enableComposer = function () {
+        if (input) input.disabled = false;
+        if (sendBtn) sendBtn.disabled = false;
+        if (input && isOpen) input.focus();
+      };
+      if (input) input.disabled = true;
+      if (sendBtn) sendBtn.disabled = true;
+      openConversation()
+        .then(function () { enableComposer(); sendMessage(textParam); })
+        .catch(enableComposer);
       return;
     }
 
-    // Check if conversation is closed or resolved
-    const currentConversation = conversations.find(c => c.id === conversationId);
-    if (currentConversation && (currentConversation.status === 'CLOSED' || currentConversation.status === 'RESOLVED')) {
-      console.log('ICS Widget: Conversation is closed/resolved, blocking message');
+    if (isConversationClosed()) {
       showError('This conversation is closed. Please start a new conversation.');
       return;
     }
 
-    console.log('ICS Widget: Sending message:', message, 'File:', selectedFile);
-
-    // Disable input
     if (input) input.disabled = true;
     if (sendBtn) sendBtn.disabled = true;
 
-    // If there's a file, upload it first
+    // Attachments take the upload path, which saves and paints the row
     if (selectedFile) {
       uploadFile(selectedFile, message);
-    } else {
-      // Add user message to UI immediately (will get ID after save)
-      addMessage(message, 'user');
-      if (input && !textParam) {
-        input.value = '';
-        input.style.height = 'auto';
-      }
-
-      // Send to backend and update message ID when saved
-      saveMessage(message, 'USER').then(function (savedMessage) {
-        // Update the message in UI with actual ID
-        if (savedMessage && savedMessage.id) {
-          const messagesContainer = getElement('ics-messages');
-          if (messagesContainer) {
-            const userMessages = messagesContainer.querySelectorAll('.ics-message.user');
-            const lastUserMessage = userMessages[userMessages.length - 1];
-            if (lastUserMessage && !lastUserMessage.getAttribute('data-message-id')) {
-              lastUserMessage.setAttribute('data-message-id', savedMessage.id);
-              console.log('ICS Widget: Updated user message with ID:', savedMessage.id);
-            }
-          }
-        }
-
-        // Trigger AI response after message is saved
-        sendMessageToBackend(message);
-      }).catch(function (error) {
-        console.error('ICS Widget: Failed to save user message:', error);
-        showError('Failed to send message. Please try again.');
-        // Re-enable input
-        const input = getElement('ics-input');
-        const sendBtn = getElement('ics-send-btn');
-        if (input) input.disabled = false;
-        if (sendBtn) sendBtn.disabled = false;
-      });
-
-      // Re-enable input after a short delay
-      setTimeout(function () {
-        input.disabled = false;
-        sendBtn.disabled = false;
-        input.focus();
-      }, 300);
+      return;
     }
+
+    const localId = addLocalMessage(message, 'USER');
+
+    if (input && !textParam) {
+      input.value = '';
+      input.style.height = 'auto';
+    }
+
+    // Keep the composer usable while the AI thinks
+    setTimeout(function () {
+      if (input) input.disabled = false;
+      if (sendBtn) sendBtn.disabled = false;
+      if (input && isOpen) input.focus();
+    }, 300);
+
+    saveMessageRow({ content: message, sender: 'USER' }, localId)
+      .then(function () {
+        return requestAiReply({ message: message });
+      })
+      .catch(function (err) {
+        logErr('Failed to save user message:', err);
+        showError('Failed to send message. Please try again.');
+      });
   }
 
-  // Upload file
+  // Upload a file, save it as a message, then ask the AI about it
   function uploadFile(file, message) {
     const input = getElement('ics-input');
     const sendBtn = getElement('ics-send-btn');
+    const conversation = conversationId;
 
-    // Create FormData for file upload
     const formData = new FormData();
     formData.append('file', file);
-
-    // Add chatbotId to formData for security validation
     formData.append('chatbotId', chatbotId);
-    formData.append('conversationId', conversationId);
+    formData.append('conversationId', conversation);
 
-    // Upload to server (don't set Content-Type with FormData, browser sets it automatically)
-    fetch(apiUrl + '/api/upload?chatbotId=' + encodeURIComponent(chatbotId), {
+    return fetch(apiUrl + '/api/upload?chatbotId=' + encodeURIComponent(chatbotId), {
       method: 'POST',
       mode: 'cors',
       credentials: 'omit',
@@ -3032,152 +2927,52 @@
         return response.json();
       })
       .then(function (data) {
-        console.log('File uploaded:', data);
-
-        // Clear input and file
         if (input) {
           input.value = '';
           input.style.height = 'auto';
         }
         removeSelectedFile();
 
-        // Save message to backend with file metadata
-        const messageData = {
+        const fileUrl = apiUrl + (data.signedUrl || data.url);
+
+        // Paint the attachment immediately; the saved record adopts this bubble
+        const localId = addLocalMessage(message || '', 'USER', {
+          fileUrl: fileUrl,
+          fileName: data.filename,
+          fileType: data.type
+        });
+
+        return saveMessageRow({
           content: message || '',
           sender: 'USER',
           fileUrl: data.url,
           fileName: data.filename,
           fileType: data.type,
-          fileSize: data.size,
-        };
+          fileSize: data.size
+        }, localId).then(function () { return data; });
+      })
+      .then(function (data) {
+        if (conversation !== conversationId) return;
 
-        saveMessageWithFile(messageData).then(function (savedMessage) {
-          console.log('Message with file saved:', savedMessage);
-
-          // Show file in UI with message ID to prevent duplicate from polling
-          // Only add if message ID exists (to prevent duplicates)
-          if (savedMessage && savedMessage.id) {
-            const fileUrl = apiUrl + (data.signedUrl || data.url);
-
-            // Check if message already exists (from polling)
-            const messagesContainer = getElement('ics-messages');
-            if (messagesContainer) {
-              const existingMessage = messagesContainer.querySelector('[data-message-id="' + savedMessage.id + '"]');
-              if (!existingMessage) {
-                // Message doesn't exist yet, add it
-                addMessage(message || '', 'user', fileUrl, data.filename, data.type);
-
-                // Set message ID immediately to prevent polling from adding duplicate
-                const userMessages = messagesContainer.querySelectorAll('.ics-message.user');
-                const lastUserMessage = userMessages[userMessages.length - 1];
-                if (lastUserMessage && !lastUserMessage.getAttribute('data-message-id')) {
-                  lastUserMessage.setAttribute('data-message-id', savedMessage.id);
-                  console.log('ICS Widget: Updated file message with ID:', savedMessage.id);
-                }
-              } else {
-                console.log('ICS Widget: Message already exists, skipping addMessage');
-              }
-            }
-          }
-
-          // If it's an image, send to AI for analysis
-          if (data.type && data.type.startsWith('image/')) {
-            const fullImageUrl = apiUrl + (data.signedUrl || data.url);
-            const imageMessage = message || 'Can you analyze this image?';
-
-            // Send image to AI for analysis
-            sendImageToAI(imageMessage, fullImageUrl);
-          } else if (data.type === 'application/pdf') {
-            // If it's a PDF, send to AI for analysis
-            const fullPdfUrl = apiUrl + (data.signedUrl || data.url);
-            const pdfMessage = message || 'Can you analyze this PDF? Summarize the key points.';
-
-            // Send PDF to AI for analysis
-            sendPDFToAI(pdfMessage, fullPdfUrl);
-          } else {
-            // For other files, just send the message text to AI
-            if (message) {
-              sendMessageToBackend(message);
-            }
-          }
-        }).catch(function (error) {
-          console.error('Failed to save message:', error);
-        });
-
-        // Re-enable input
+        const fileUrl = apiUrl + (data.signedUrl || data.url);
+        if (data.type && data.type.indexOf('image/') === 0) {
+          sendImageToAI(message || 'Can you analyze this image?', fileUrl);
+        } else if (data.type === 'application/pdf') {
+          sendPDFToAI(message || 'Can you analyze this PDF? Summarize the key points.', fileUrl);
+        } else if (message) {
+          sendMessageToBackend(message);
+        }
+      })
+      .catch(function (error) {
+        logErr('Upload error:', error);
+        showError('Failed to upload file: ' + (error && error.message ? error.message : 'please try again'));
+      })
+      .then(function () {
         setTimeout(function () {
           if (input) input.disabled = false;
           if (sendBtn) sendBtn.disabled = false;
-          if (input) input.focus();
-        }, 500);
-      })
-      .catch(function (error) {
-        console.error('Upload error:', error);
-        alert('Failed to upload file: ' + error.message);
-
-        if (input) input.disabled = false;
-        if (sendBtn) sendBtn.disabled = false;
-      });
-  }
-
-  // Save message with file metadata
-  function saveMessageWithFile(data) {
-    return fetch(apiUrl + '/api/conversations/' + conversationId + '/messages', {
-      method: 'POST',
-      headers: visitorHeaders(),
-      mode: 'cors',
-      credentials: 'omit',
-      body: JSON.stringify(data),
-    })
-      .then(function (response) {
-        if (!response.ok) {
-          throw new Error('HTTP error! status: ' + response.status);
-        }
-        console.log('Message with file saved');
-        return response.json();
-      })
-      .catch(function (error) {
-        console.error('Failed to save message:', error);
-        throw error;
-      });
-  }
-
-  // Save message to database
-  function saveMessage(content, sender) {
-    return fetch(apiUrl + '/api/conversations/' + conversationId + '/messages', {
-      method: 'POST',
-      headers: visitorHeaders(),
-      mode: 'cors',
-      credentials: 'omit',
-      body: JSON.stringify({
-        content: content,
-        sender: sender,
-      }),
-    })
-      .then(function (response) {
-        if (!response.ok) {
-          throw new Error('HTTP error! status: ' + response.status);
-        }
-        console.log('ICS Widget: Message saved:', sender);
-        return response.json();
-      })
-      .then(function (savedMessage) {
-        // Update the message in UI with the actual ID from backend
-        if (savedMessage && savedMessage.id) {
-          const messagesContainer = getElement('ics-messages');
-          if (messagesContainer) {
-            const lastMessage = messagesContainer.querySelector('.ics-message:last-child');
-            if (lastMessage && !lastMessage.getAttribute('data-message-id')) {
-              lastMessage.setAttribute('data-message-id', savedMessage.id);
-              console.log('ICS Widget: Updated message with ID:', savedMessage.id);
-            }
-          }
-        }
-        return savedMessage;
-      })
-      .catch(function (error) {
-        console.error('ICS Widget: Failed to save message:', error);
-        throw error;
+          if (input && isOpen) input.focus();
+        }, 300);
       });
   }
 
@@ -3239,16 +3034,54 @@
     }
   }
 
+  // Position the dropdown relative to the menu button, flipping up if
+  // there isn't enough room below the viewport so it never gets clipped.
+  function positionMenu() {
+    const dropdown = getElement('ics-menu-dropdown');
+    const btn = getElement('ics-menu-btn');
+    if (!dropdown || !btn) return;
+
+    const rect = btn.getBoundingClientRect();
+    const w = dropdown.offsetWidth || 224;
+    const h = dropdown.offsetHeight || 160;
+
+    // Horizontal: right-align with the button, keep inside the viewport
+    let left = rect.right - w;
+    if (left < 12) left = 12;
+    if (left + w > window.innerWidth - 12) left = window.innerWidth - 12 - w;
+
+    // Vertical: prefer below, flip above if not enough room
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    let top;
+    if (spaceBelow >= h + 12 || spaceBelow >= spaceAbove) {
+      top = rect.bottom + 6;
+    } else {
+      top = rect.top - h - 6;
+    }
+    if (top < 12) top = 12;
+    if (top + h > window.innerHeight - 12) top = window.innerHeight - 12 - h;
+
+    dropdown.style.left = left + 'px';
+    dropdown.style.top = top + 'px';
+  }
+
   // Toggle menu
   function toggleMenu() {
     const menuDropdown = getElement('ics-menu-dropdown');
     if (!menuDropdown) return;
 
-    menuOpen = !menuOpen;
-    if (menuOpen) {
+    if (!menuOpen) {
+      // Opening: position first (needs offsetWidth/Height), then show
+      menuDropdown.style.display = 'block';
+      // Force a layout pass so the browser knows the real size
+      void menuDropdown.offsetWidth;
+      positionMenu();
       menuDropdown.classList.add('open');
+      menuOpen = true;
     } else {
       menuDropdown.classList.remove('open');
+      menuOpen = false;
     }
   }
 
@@ -3257,6 +3090,9 @@
     const menuDropdown = getElement('ics-menu-dropdown');
     if (menuDropdown) {
       menuDropdown.classList.remove('open');
+      menuDropdown.style.display = '';
+      menuDropdown.style.left = '';
+      menuDropdown.style.top = '';
       menuOpen = false;
     }
   }
@@ -3266,10 +3102,13 @@
     const listView = getElement('ics-conversations-list');
     const messagesView = getElement('ics-messages');
     const inputArea = getElement('ics-input-area');
+    const form = getElement('ics-user-form');
 
     if (listView) listView.style.display = 'block';
     if (messagesView) messagesView.style.display = 'none';
     if (inputArea) inputArea.style.display = 'none';
+    if (form) form.style.display = 'none';
+    showingForm = false;
 
     // Hide rating footer when showing conversation list
     hideRatingFooter();
@@ -3286,10 +3125,13 @@
     const listView = getElement('ics-conversations-list');
     const messagesView = getElement('ics-messages');
     const inputArea = getElement('ics-input-area');
+    const form = getElement('ics-user-form');
 
     if (listView) listView.style.display = 'none';
     if (messagesView) messagesView.style.display = 'block';
     if (inputArea) inputArea.style.display = 'flex';
+    if (form) form.style.display = 'none';
+    showingForm = false;
 
     // Hide rating footer when showing new chat
     hideRatingFooter();
@@ -3310,11 +3152,12 @@
 
     if (!conversationId) return;
 
-    const currentConversation = conversations.find(c => c.id === conversationId);
-    const isClosed = currentConversation && (currentConversation.status === 'CLOSED' || currentConversation.status === 'RESOLVED');
+    const listed = conversations.find(c => c.id === conversationId);
+    const status = (conversationState && conversationState.status) ||
+      (listed && listed.status) || 'OPEN';
+    const isClosed = status === 'CLOSED' || status === 'RESOLVED';
 
     if (isClosed) {
-      // Disable input for closed conversations
       if (input) {
         input.disabled = true;
         input.placeholder = 'This conversation is closed. Start a new one.';
@@ -3323,10 +3166,8 @@
       if (fileBtn) fileBtn.disabled = true;
       if (inputArea) inputArea.style.opacity = '0.5';
 
-      // Show rating footer for closed conversations
-      checkAndShowRating();
+      showRatingOrThanks();
     } else {
-      // Enable input for active conversations
       if (input) {
         input.disabled = false;
         input.placeholder = 'Write a message';
@@ -3335,40 +3176,8 @@
       if (fileBtn) fileBtn.disabled = false;
       if (inputArea) inputArea.style.opacity = '1';
 
-      // Hide rating footer for active conversations
       hideRatingFooter();
     }
-  }
-
-  // Check and show rating if conversation is closed and not rated yet
-  function checkAndShowRating() {
-    if (!conversationId) return;
-
-    fetch(apiUrl + '/api/conversations/' + conversationId, {
-      method: 'GET',
-      headers: visitorHeaders(),
-      mode: 'cors',
-      credentials: 'omit',
-    })
-      .then(function (response) {
-        if (!response.ok) return;
-        return response.json();
-      })
-      .then(function (data) {
-        if (!data) return;
-
-        // Show rating footer if rating not already given
-        if (!data.rating) {
-          showRatingFooter();
-          resetRatingStars();
-        } else {
-          // Rating already given, show thank you message
-          showThankYouMessage();
-        }
-      })
-      .catch(function (error) {
-        console.error('ICS Widget: Failed to check rating:', error);
-      });
   }
 
   // Show back button
@@ -3433,14 +3242,14 @@
 
   // Start new conversation
   function startNewConversation() {
-    conversationId = null;
-    localStorage.removeItem('ics_conversation_' + chatbotId);
     stopMessagePolling();
-
-    const messagesContainer = getElement('ics-messages');
-    if (messagesContainer) {
-      messagesContainer.innerHTML = '';
-    }
+    stopHeartbeat();
+    clearTranscript();
+    conversationState = null;
+    conversationId = null;
+    pendingMessage = null;
+    startPromise = null;
+    localStorage.removeItem('ics_conversation_' + chatbotId);
 
     const nameInput = getElement('ics-form-name');
     const emailInput = getElement('ics-form-email');
@@ -3454,51 +3263,29 @@
     showUserForm();
   }
 
-  // Select a conversation
+  // Select a conversation from the list
   function selectConversation(convId) {
-    // Clear previous messages
-    const messagesContainer = getElement('ics-messages');
-    if (messagesContainer) {
-      messagesContainer.innerHTML = '';
-    }
+    if (!convId) return;
 
-    // Stop previous heartbeat and polling
-    stopHeartbeat();
     stopMessagePolling();
-
+    stopHeartbeat();
     conversationId = convId;
+    localStorage.setItem('ics_conversation_' + chatbotId, convId);
+    log('Selected conversation:', convId);
 
-    // Save conversation ID to localStorage
-    if (convId) {
-      localStorage.setItem('ics_conversation_' + chatbotId, convId);
-      console.log('ICS Widget: Selected conversation saved to localStorage:', convId);
+    // The prefetch already painted this transcript: show it and start following
+    // it from its cursor, instead of clearing and refetching the whole tail.
+    if (store.conversationId === convId && store.rendered > 0) {
+      showChatView();
+      followConversation();
+      return;
     }
 
-    // Find conversation in list to check status
-    const conv = conversations.find(c => c.id === convId);
+    clearTranscript(convId);
+    conversationState = null;
 
-    // Show chat view first
     showChatView();
-
-    // Load messages after a short delay to ensure DOM is ready
-    setTimeout(function () {
-      console.log('ICS Widget: Loading messages for selected conversation:', convId);
-      loadExistingMessages();
-    }, 100);
-
-    // Only start polling if conversation is not closed
-    if (conv && conv.status !== 'CLOSED' && conv.status !== 'RESOLVED') {
-      startMessagePolling();
-      startHeartbeat(); // Start heartbeat for online tracking
-      showCloseButton();
-      hideRatingFooter();
-    } else {
-      // Conversation is closed/resolved, don't start polling or heartbeat
-      stopMessagePolling();
-      stopHeartbeat();
-      hideCloseButton();
-      // updateInputState will handle disabling input and showing rating
-    }
+    resumeConversation();
   }
 
   // Load ecommerce quick replies setting from localStorage
@@ -3607,7 +3394,7 @@
       oscillator.start(audioContext.currentTime);
       oscillator.stop(audioContext.currentTime + 0.3);
     } catch (error) {
-      console.log('ICS Widget: Could not play notification sound:', error);
+      log('ICS Widget: Could not play notification sound:', error);
     }
   }
 
@@ -3674,7 +3461,7 @@
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      console.log('ICS Widget: Speech recognition not supported in this browser');
+      log('ICS Widget: Speech recognition not supported in this browser');
       const micBtn = getElement('ics-mic-btn');
       if (micBtn) {
         micBtn.style.display = 'none'; // Hide button if not supported
@@ -3688,7 +3475,7 @@
     recognition.lang = 'en-US';
 
     recognition.onstart = function () {
-      console.log('ICS Widget: Speech recognition started');
+      log('ICS Widget: Speech recognition started');
       isRecording = true;
       const micBtn = getElement('ics-mic-btn');
       if (micBtn) {
@@ -3715,7 +3502,7 @@
     };
 
     recognition.onerror = function (event) {
-      console.error('ICS Widget: Speech recognition error:', event.error);
+      logErr('ICS Widget: Speech recognition error:', event.error);
       isRecording = false;
       const micBtn = getElement('ics-mic-btn');
       if (micBtn) {
@@ -3742,7 +3529,7 @@
     };
 
     recognition.onend = function () {
-      console.log('ICS Widget: Speech recognition ended');
+      log('ICS Widget: Speech recognition ended');
       isRecording = false;
       const micBtn = getElement('ics-mic-btn');
       if (micBtn) {
@@ -3780,7 +3567,7 @@
         }
         recognition.start();
       } catch (error) {
-        console.error('ICS Widget: Error starting speech recognition:', error);
+        logErr('ICS Widget: Error starting speech recognition:', error);
         showError('Could not start speech recognition. Please try again.');
       }
     }
@@ -3832,7 +3619,7 @@
 
   // Create product card HTML
   function createProductCard(product) {
-    console.log('[ICS Widget] createProductCard called with product:', JSON.stringify(product, null, 2));
+    log('[ICS Widget] createProductCard called with product:', JSON.stringify(product, null, 2));
 
     // Handle both old format (from markdown) and new format (from JSON)
     // Old format: { name, image, price, stock, description, link }
@@ -3921,19 +3708,19 @@
     }
 
     card.innerHTML = `
-      <div class="ics-product-image-wrapper" style="aspect-ratio: 4 / 5; width: 100%; overflow: hidden; background: #f9fafb; border-radius: 6px 6px 0 0;">
-        <img src="${sanitizeUrl(productImage || fallbackImage)}" alt="${escapeHtml(decodedName)}" class="ics-product-image" onerror="this.src='${fallbackImage}'" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+      <div class="ics-product-image-wrapper">
+        <img src="${sanitizeUrl(productImage || fallbackImage)}" alt="${escapeHtml(decodedName)}" class="ics-product-image" onerror="this.src='${fallbackImage}'" loading="lazy">
       </div>
-      <div class="ics-product-info" style="padding: 16px; background: #1A1A1A;">
-        <h3 class="ics-product-title" style="font-size: 16px; font-weight: 600; color: #ffffff; margin: 0 0 6px 0; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(displayName)}</h3>
-        ${productCategory ? `<div class="ics-product-category" style="font-size: 12px; color: #B0B0B0; margin: 0 0 12px 0; text-transform: lowercase;">${escapeHtml(productCategory)}</div>` : '<div style="margin-bottom: 12px;"></div>'}
-        <div style="margin-bottom: 8px;">
-          <div class="ics-product-price" style="font-size: 24px; font-weight: 700; color: #173D4D; line-height: 1.2; margin: 0 0 4px 0;">${escapeHtml(decodedPrice)}</div>
-          <div class="ics-product-stock" style="font-size: 12px; color: ${isInStock ? '#6ECF80' : '#ef4444'}; margin: 0;">${escapeHtml(stockDisplay)}</div>
+      <div class="ics-product-info">
+        <h3 class="ics-product-title">${escapeHtml(displayName)}</h3>
+        ${productCategory ? `<div class="ics-product-category">${escapeHtml(productCategory)}</div>` : ''}
+        <div class="ics-product-meta">
+          <div class="ics-product-price">${escapeHtml(decodedPrice)}</div>
+          <div class="ics-product-stock ${isInStock ? 'in-stock' : 'out-of-stock'}">${escapeHtml(stockDisplay)}</div>
         </div>
-        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px;">
-          <button class="ics-product-button" onclick="window.open('${sanitizeUrl(productLink)}', '_blank')" aria-label="View Product" style="width: 100%; background: transparent; color: #e5e7eb; border: 1.5px solid #4b5563; padding: 12px 16px; border-radius: 6px; font-weight: 500; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; height: 44px;" onmouseover="this.style.background='rgba(255,255,255,0.1)'; this.style.borderColor='#6b7280'" onmouseout="this.style.background='transparent'; this.style.borderColor='#4b5563'">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px;">
+        <div class="ics-product-actions">
+          <button class="ics-product-button" onclick="window.open('${sanitizeUrl(productLink)}', '_blank')" aria-label="View Product">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>
             </svg>
             View Product
@@ -3942,7 +3729,7 @@
       </div>
     `;
 
-    console.log('[ICS Widget] ✅ Product card created successfully');
+    log('[ICS Widget] ✅ Product card created successfully');
     return card;
   }
 
@@ -3950,8 +3737,8 @@
   function parseOrders(text) {
     const orders = [];
 
-    console.log('ICS Widget: parseOrders called with text length:', text?.length || 0);
-    console.log('ICS Widget: Text preview (first 500 chars):', text?.substring(0, 500));
+    log('ICS Widget: parseOrders called with text length:', text?.length || 0);
+    log('ICS Widget: Text preview (first 500 chars):', text?.substring(0, 500));
 
     // Check if text contains order information (multiple formats)
     // Format 1: [ORDERSTART] ... [ORDER_END] (new format)
@@ -3962,22 +3749,22 @@
     const orderStartRegex = /\[ORDERSTART\]\s*([\s\S]*?)\s*\[ORDER_END\]/gi;
     let orderStartMatch;
 
-    console.log('ICS Widget: Testing ORDERSTART regex...');
+    log('ICS Widget: Testing ORDERSTART regex...');
     while ((orderStartMatch = orderStartRegex.exec(text)) !== null) {
       const orderBlock = orderStartMatch[1].trim();
-      console.log('ICS Widget: ✅ Found ORDERSTART block, length:', orderBlock.length);
-      console.log('ICS Widget: Order block preview:', orderBlock.substring(0, 200));
+      log('ICS Widget: ✅ Found ORDERSTART block, length:', orderBlock.length);
+      log('ICS Widget: Order block preview:', orderBlock.substring(0, 200));
       const order = extractOrderDetailsFromOrderStart(orderBlock);
       if (order) {
-        console.log('ICS Widget: ✅ Parsed order from ORDERSTART:', order.number);
+        log('ICS Widget: ✅ Parsed order from ORDERSTART:', order.number);
         orders.push(order);
       } else {
-        console.log('ICS Widget: ❌ Failed to extract order details from ORDERSTART block');
+        log('ICS Widget: ❌ Failed to extract order details from ORDERSTART block');
       }
     }
 
     if (orders.length === 0) {
-      console.log('ICS Widget: ❌ No ORDERSTART blocks found');
+      log('ICS Widget: ❌ No ORDERSTART blocks found');
     }
 
     // Try format 2 (structured format)
@@ -4042,13 +3829,13 @@
     const itemsSectionMatch = orderBlock.match(/ITEMS:\s*([\s\S]*?)(?=\n\s*(?:STATUS|DATE|TOTAL|PAYMENT|TRACKING|DELIVERY|ORDERNUMBER|$))/i);
     if (itemsSectionMatch) {
       const itemsText = itemsSectionMatch[1];
-      console.log('ICS Widget: Items text found, length:', itemsText.length);
+      log('ICS Widget: Items text found, length:', itemsText.length);
       const itemLines = itemsText.split('\n').filter(line => {
         const trimmed = line.trim();
         return trimmed.startsWith('-') || trimmed.match(/^\d+\./) || trimmed.length > 0;
       });
 
-      console.log('ICS Widget: Found', itemLines.length, 'item lines');
+      log('ICS Widget: Found', itemLines.length, 'item lines');
 
       itemLines.forEach(function (line) {
         const trimmedLine = line.trim();
@@ -4061,7 +3848,7 @@
           const quantity = itemMatch1[2].trim();
           const price = itemMatch1[3].trim();
 
-          console.log('ICS Widget: ✅ Parsed item (format 1):', itemName, 'x', quantity, price);
+          log('ICS Widget: ✅ Parsed item (format 1):', itemName, 'x', quantity, price);
           items.push({
             name: itemName,
             quantity: quantity,
@@ -4080,7 +3867,7 @@
           const unitPrice = itemMatch2[3].trim();
           const totalPrice = itemMatch2[4].trim();
 
-          console.log('ICS Widget: ✅ Parsed item (format 2):', itemName, 'x', quantity, totalPrice);
+          log('ICS Widget: ✅ Parsed item (format 2):', itemName, 'x', quantity, totalPrice);
           items.push({
             name: itemName,
             quantity: quantity,
@@ -4097,7 +3884,7 @@
           const itemName = itemMatch3[1].trim();
           const quantity = itemMatch3[2].trim();
 
-          console.log('ICS Widget: ✅ Parsed item (format 3 - no price):', itemName, 'x', quantity);
+          log('ICS Widget: ✅ Parsed item (format 3 - no price):', itemName, 'x', quantity);
           items.push({
             name: itemName,
             quantity: quantity,
@@ -4112,7 +3899,7 @@
         if (trimmedLine.startsWith('-') && trimmedLine.length > 1) {
           const itemName = trimmedLine.substring(1).trim();
           if (itemName.length > 0) {
-            console.log('ICS Widget: ✅ Parsed item (format 4 - name only):', itemName);
+            log('ICS Widget: ✅ Parsed item (format 4 - name only):', itemName);
             items.push({
               name: itemName,
               quantity: '1',
@@ -4124,13 +3911,13 @@
           }
         }
 
-        console.log('ICS Widget: ❌ Could not parse item line:', trimmedLine);
+        log('ICS Widget: ❌ Could not parse item line:', trimmedLine);
       });
     } else {
-      console.log('ICS Widget: ❌ No ITEMS section found in order block');
+      log('ICS Widget: ❌ No ITEMS section found in order block');
     }
 
-    console.log('ICS Widget: Total items parsed:', items.length);
+    log('ICS Widget: Total items parsed:', items.length);
 
     // Clean tracking and delivery - set to null if "Not available" or similar
     let tracking = trackingMatch ? trackingMatch[1].trim() : null;
@@ -4315,10 +4102,10 @@
 
   // Create order card HTML
   function createOrderCard(order) {
-    console.log('ICS Widget: createOrderCard called with order:', order);
-    console.log('ICS Widget: order.items:', order.items);
-    console.log('ICS Widget: order.items is array?', Array.isArray(order.items));
-    console.log('ICS Widget: order.items length:', order.items?.length || 0);
+    log('ICS Widget: createOrderCard called with order:', order);
+    log('ICS Widget: order.items:', order.items);
+    log('ICS Widget: order.items is array?', Array.isArray(order.items));
+    log('ICS Widget: order.items length:', order.items?.length || 0);
 
     const card = document.createElement('div');
     card.className = 'ics-order-card';
@@ -4334,8 +4121,8 @@
 
     // Status color mapping
     const statusColors = {
-      'Processing': '#173D4D',
-      'Completed': '#173D4D',
+      'Processing': 'var(--ics-accent)',
+      'Completed': 'var(--ics-accent)',
       'Pending Payment': '#f59e0b',
       'On Hold': '#f59e0b',
       'Cancelled': '#ef4444',
@@ -4347,14 +4134,14 @@
     const statusColor = statusColors[orderStatus] || statusColors[order.status] || '#6b7280';
 
     let itemsHtml = '';
-    console.log('ICS Widget: Checking order.items:', order.items);
-    console.log('ICS Widget: order.items exists?', !!order.items);
-    console.log('ICS Widget: order.items length:', order.items?.length || 0);
+    log('ICS Widget: Checking order.items:', order.items);
+    log('ICS Widget: order.items exists?', !!order.items);
+    log('ICS Widget: order.items length:', order.items?.length || 0);
 
     if (order.items && order.items.length > 0) {
-      console.log('ICS Widget: ✅ Items found, creating HTML for', order.items.length, 'items');
+      log('ICS Widget: ✅ Items found, creating HTML for', order.items.length, 'items');
       order.items.forEach(function (item, index) {
-        console.log('ICS Widget: Processing item', index, ':', item);
+        log('ICS Widget: Processing item', index, ':', item);
         const itemImage = item.image || 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\'%3E%3Crect fill=\'%23f3f4f6\' width=\'120\' height=\'120\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'%239ca3af\' font-size=\'14\'%3ENo Image%3C/text%3E%3C/svg%3E';
 
         // Decode HTML entities in item data
@@ -4451,14 +4238,14 @@
           </div>
         `;
       });
-      console.log('ICS Widget: ✅ Items HTML created, length:', itemsHtml.length);
+      log('ICS Widget: ✅ Items HTML created, length:', itemsHtml.length);
     } else {
-      console.log('ICS Widget: ❌ No items found in order!');
-      console.log('ICS Widget: order object keys:', Object.keys(order));
+      log('ICS Widget: ❌ No items found in order!');
+      log('ICS Widget: order object keys:', Object.keys(order));
     }
 
-    console.log('ICS Widget: Final itemsHtml length:', itemsHtml.length);
-    console.log('ICS Widget: itemsHtml preview:', itemsHtml.substring(0, 200));
+    log('ICS Widget: Final itemsHtml length:', itemsHtml.length);
+    log('ICS Widget: itemsHtml preview:', itemsHtml.substring(0, 200));
 
     card.innerHTML = `
       <div class="ics-order-header" style="background: ${statusColor};">
@@ -4481,7 +4268,7 @@
         ${orderTotal ? `
         <div class="ics-order-info-row">
           <span class="ics-order-info-label">💰 Total Amount</span>
-          <span class="ics-order-info-value" style="color: #059669; font-size: 18px; font-weight: 900;">${escapeHtml(orderTotal)}</span>
+          <span class="ics-order-info-value ics-order-total">${escapeHtml(orderTotal)}</span>
         </div>
         ` : ''}
         ${orderDelivery ? `
@@ -4546,6 +4333,12 @@
   }
 
   function attachSlackShell(messageDiv, sender, contentDiv, messagesContainer, createdAt) {
+    // Product/order cards need the full column width and no bubble chrome
+    if (contentDiv.querySelector('.ics-products-container')) {
+      messageDiv.classList.add('ics-message-with-cards');
+      contentDiv.classList.add('ics-message-cards');
+    }
+
     const last = lastThreadMessage(messagesContainer);
     if (last && last.classList.contains('ics-message') && last.classList.contains(sender) && !last.classList.contains('ics-typing')) {
       messageDiv.classList.add('ics-message-compact');
@@ -4580,9 +4373,11 @@
   }
 
   // Add message with structured data (products/orders from JSON, not parsed from markdown)
-  function addMessageWithStructuredData(text, sender, fileUrl, fileName, fileType, messageId, products, orders, createdAt) {
-    const messagesContainer = getElement('ics-messages');
-    if (!messagesContainer) return;
+  // target: where to paint the bubble (the live container, or a fragment while
+  // a transcript is being built). Lets the store own rendering.
+  function addMessageWithStructuredData(text, sender, fileUrl, fileName, fileType, messageId, products, orders, createdAt, target) {
+    const messagesContainer = target || getElement('ics-messages');
+    if (!messagesContainer) return null;
 
     const messageDiv = document.createElement('div');
     messageDiv.className = 'ics-message ' + sender;
@@ -4612,68 +4407,60 @@
 
     // Add order cards if orders provided
     if (orders && orders.length > 0) {
-      console.log('ICS Widget: Rendering', orders.length, 'order cards');
+      log('ICS Widget: Rendering', orders.length, 'order cards');
       const ordersContainer = document.createElement('div');
       ordersContainer.className = 'ics-products-container';
       ordersContainer.style.marginTop = '12px';
 
       orders.forEach(function (order) {
-        console.log('ICS Widget: Creating order card for order:', order.number);
+        log('ICS Widget: Creating order card for order:', order.number);
         const card = createOrderCard(order);
         if (card) {
           ordersContainer.appendChild(card);
         } else {
-          console.error('ICS Widget: Failed to create order card for order:', order);
+          logErr('ICS Widget: Failed to create order card for order:', order);
         }
       });
 
       contentDiv.appendChild(ordersContainer);
-      console.log('ICS Widget: ✅ Order cards added to DOM');
+      log('ICS Widget: ✅ Order cards added to DOM');
     } else {
-      console.log('ICS Widget: No orders to render, orders:', orders);
+      log('ICS Widget: No orders to render, orders:', orders);
     }
 
     // Add product cards if products provided
     if (products && products.length > 0) {
-      console.log('========================================');
-      console.log('[ICS Widget] 🎨 RENDERING PRODUCT CARDS');
-      console.log('[ICS Widget] Products count:', products.length);
-      console.log('[ICS Widget] Products array:', JSON.stringify(products, null, 2));
-      console.log('========================================');
+      log('========================================');
+      log('[ICS Widget] 🎨 RENDERING PRODUCT CARDS');
+      log('[ICS Widget] Products count:', products.length);
+      log('[ICS Widget] Products array:', JSON.stringify(products, null, 2));
+      log('========================================');
 
       // Limit to 5 products max (2-5 range)
       const limitedProducts = products.slice(0, 5);
-      console.log('[ICS Widget] Limited to', limitedProducts.length, 'products for display');
+      log('[ICS Widget] Limited to', limitedProducts.length, 'products for display');
 
       const productsContainer = document.createElement('div');
       productsContainer.className = 'ics-products-container';
       productsContainer.style.marginTop = '12px';
 
       limitedProducts.forEach(function (product, index) {
-        console.log(`[ICS Widget] Creating product card ${index + 1}/${limitedProducts.length}`);
-        console.log(`[ICS Widget] Product data:`, JSON.stringify(product, null, 2));
+        log(`[ICS Widget] Creating product card ${index + 1}/${limitedProducts.length}`);
+        log(`[ICS Widget] Product data:`, JSON.stringify(product, null, 2));
 
         const card = createProductCard(product);
         if (card) {
           productsContainer.appendChild(card);
-          console.log(`[ICS Widget] ✅ Product card ${index + 1} added to DOM`);
+          log(`[ICS Widget] ✅ Product card ${index + 1} added to DOM`);
         } else {
-          console.error(`[ICS Widget] ❌ Failed to create product card ${index + 1}:`, product);
+          logErr(`[ICS Widget] ❌ Failed to create product card ${index + 1}:`, product);
         }
       });
 
       contentDiv.appendChild(productsContainer);
-      console.log('[ICS Widget] ✅ All product cards added to DOM');
-
-      // Scroll to show products
-      setTimeout(function () {
-        const messagesContainer = getElement('ics-messages');
-        if (messagesContainer) {
-          messagesContainer.scrollTop = messagesContainer.scrollHeight;
-        }
-      }, 100);
+      log('[ICS Widget] ✅ All product cards added to DOM');
     } else {
-      console.log('[ICS Widget] No products to render, products:', products);
+      log('[ICS Widget] No products to render, products:', products);
     }
 
     // Add file if exists (http(s) or same-origin paths only)
@@ -4706,13 +4493,16 @@
     attachSlackShell(messageDiv, sender, contentDiv, messagesContainer, createdAt);
     messagesContainer.appendChild(messageDiv);
 
-    // Scroll to bottom
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    if (!store.batch && messagesContainer === getElement('ics-messages')) {
+      scrollToBottom(messagesContainer);
+    }
+
+    return messageDiv;
   }
 
   // Add message to UI
-  function addMessage(text, sender, fileUrl, fileName, fileType, messageId, createdAt) {
-    const messagesContainer = getElement('ics-messages');
+  function addMessage(text, sender, fileUrl, fileName, fileType, messageId, createdAt, target) {
+    const messagesContainer = target || getElement('ics-messages');
     if (!messagesContainer) return null;
 
     const messageDiv = document.createElement('div');
@@ -4736,7 +4526,7 @@
       if (parsedOrdersFromText.orders && parsedOrdersFromText.orders.length > 0) {
         orders = parsedOrdersFromText.orders;
         displayText = parsedOrdersFromText.cleanedText;
-        console.log('ICS Widget: Parsed orders from ORDERSTART in addMessage:', orders.length);
+        log('ICS Widget: Parsed orders from ORDERSTART in addMessage:', orders.length);
       }
 
       // Then try to parse JSON format
@@ -4749,11 +4539,11 @@
             const parsed = JSON.parse(jsonText);
             if (parsed.products && Array.isArray(parsed.products)) {
               products = parsed.products;
-              console.log('ICS Widget: Parsed products from JSON in addMessage:', products.length);
+              log('ICS Widget: Parsed products from JSON in addMessage:', products.length);
             }
             if (parsed.orders && Array.isArray(parsed.orders)) {
               orders = parsed.orders;
-              console.log('ICS Widget: Parsed orders from JSON in addMessage:', orders.length);
+              log('ICS Widget: Parsed orders from JSON in addMessage:', orders.length);
             }
             // Remove JSON block from text
             displayText = text.replace(/```json\s*[\s\S]*?\s*```/gi, '').replace(/```\s*[\s\S]*?\s*```/gi, '').trim();
@@ -4766,11 +4556,11 @@
               const parsed = JSON.parse(jsonObjectMatch[0]);
               if (parsed.products && Array.isArray(parsed.products)) {
                 products = parsed.products;
-                console.log('ICS Widget: Parsed products from JSON object in addMessage:', products.length);
+                log('ICS Widget: Parsed products from JSON object in addMessage:', products.length);
               }
               if (parsed.orders && Array.isArray(parsed.orders)) {
                 orders = parsed.orders;
-                console.log('ICS Widget: Parsed orders from JSON object in addMessage:', orders.length);
+                log('ICS Widget: Parsed orders from JSON object in addMessage:', orders.length);
               }
               // Remove JSON object from text
               displayText = text.replace(/\{\s*"products"\s*:\s*\[[\s\S]*?\]\s*\}/gi, '').trim();
@@ -4778,7 +4568,7 @@
             }
           }
         } catch (parseError) {
-          console.log('ICS Widget: Failed to parse JSON in addMessage, trying markdown format:', parseError);
+          log('ICS Widget: Failed to parse JSON in addMessage, trying markdown format:', parseError);
         }
       }
 
@@ -4863,13 +4653,12 @@
     attachSlackShell(messageDiv, sender, contentDiv, messagesContainer, createdAt);
     messagesContainer.appendChild(messageDiv);
 
-    // Add quick replies if this is a bot message and ecommerce quick replies are enabled
-    if (sender === 'bot' && ecommerceQuickRepliesEnabled) {
-      addQuickReplies();
+    // Quick replies belong to the live transcript only, and only once per bot
+    // turn — renderTranscript() adds them after a batch rebuild.
+    if (sender === 'bot' && !store.batch && messagesContainer === getElement('ics-messages')) {
+      if (ecommerceQuickRepliesEnabled) addQuickReplies();
+      scrollToBottom(messagesContainer);
     }
-
-    // Scroll to bottom
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
     return messageDiv;
   }
@@ -4878,14 +4667,14 @@
   function addQuickReplies() {
     // Check if ecommerce quick replies are enabled
     if (!ecommerceQuickRepliesEnabled) {
-      console.log('ICS Widget: Ecommerce quick replies disabled, skipping...');
+      log('ICS Widget: Ecommerce quick replies disabled, skipping...');
       return;
     }
 
-    console.log('ICS Widget: Adding quick reply buttons...');
+    log('ICS Widget: Adding quick reply buttons...');
     const messagesContainer = getElement('ics-messages');
     if (!messagesContainer) {
-      console.error('ICS Widget: Messages container not found for quick replies');
+      logErr('ICS Widget: Messages container not found for quick replies');
       return;
     }
 
@@ -4906,7 +4695,7 @@
       { emoji: '↩️', text: 'Contact support' }
     ];
 
-    const config = chatbotConfig || window.chatbotConfig || {};
+    const config = chatbotConfig || {};
 
     quickReplies.forEach(reply => {
       const button = document.createElement('button');
@@ -4944,7 +4733,7 @@
 
     messagesContainer.appendChild(quickRepliesDiv);
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
-    console.log('ICS Widget: Quick reply buttons added successfully');
+    log('ICS Widget: Quick reply buttons added successfully');
   }
 
   // Show typing indicator
@@ -4996,7 +4785,7 @@
     for (let i = 1; i <= 5; i++) {
       const starBtn = document.createElement('button');
       starBtn.type = 'button';
-      starBtn.style.cssText = 'background: none; border: none; font-size: 20px; cursor: pointer; padding: 2px; color: #d1d5db; transition: all 0.2s; line-height: 1;';
+      starBtn.className = 'ics-star-btn';
       starBtn.textContent = '★';
       starBtn.setAttribute('data-rating', i);
 
@@ -5024,22 +4813,15 @@
     if (!ratingStars) return;
 
     const stars = ratingStars.querySelectorAll('button');
-    stars.forEach(function (star, index) {
-      const starRating = parseInt(star.getAttribute('data-rating'));
-      if (starRating <= rating) {
-        star.style.color = '#fbbf24';
-        star.style.transform = 'scale(1.1)';
-      } else {
-        star.style.color = '#d1d5db';
-        star.style.transform = 'scale(1)';
-      }
+    stars.forEach(function (star) {
+      star.classList.toggle('is-on', parseInt(star.getAttribute('data-rating')) <= rating);
     });
   }
 
   // Submit rating to API
   function submitRating(rating) {
     if (!conversationId) {
-      console.error('ICS Widget: No conversation ID for rating');
+      logErr('ICS Widget: No conversation ID for rating');
       return;
     }
 
@@ -5059,14 +4841,14 @@
         return response.json();
       })
       .then(function (data) {
-        console.log('ICS Widget: Rating submitted:', rating);
+        log('ICS Widget: Rating submitted:', rating);
+        if (conversationState) conversationState.rating = rating;
         // Disable rating after submission
         const ratingStars = getElement('ics-rating-stars');
         if (ratingStars) {
           const stars = ratingStars.querySelectorAll('button');
           stars.forEach(function (star) {
             star.disabled = true;
-            star.style.cursor = 'not-allowed';
           });
         }
 
@@ -5077,31 +4859,22 @@
         if (thankYou) thankYou.style.display = 'block';
       })
       .catch(function (error) {
-        console.error('ICS Widget: Failed to submit rating:', error);
+        logErr('ICS Widget: Failed to submit rating:', error);
       });
   }
 
   // Close conversation
   function closeConversation() {
-    console.log('ICS Widget: closeConversation called');
-
     if (!conversationId) {
-      console.error('ICS Widget: No conversation ID to close');
       alert('Conversation not found. Please refresh the page.');
       return;
     }
 
-    console.log('ICS Widget: Closing conversation:', conversationId);
-
     if (!confirm('Are you sure you want to end this conversation?')) {
-      console.log('ICS Widget: User cancelled closing conversation');
       return;
     }
 
     const requestUrl = apiUrl + '/api/conversations/' + conversationId + '/widget';
-    console.log('ICS Widget: Sending close request to:', requestUrl);
-    console.log('ICS Widget: API URL:', apiUrl);
-    console.log('ICS Widget: Conversation ID:', conversationId);
 
     fetch(requestUrl, {
       method: 'PATCH',
@@ -5113,11 +4886,7 @@
       }),
     })
       .then(function (response) {
-        console.log('ICS Widget: Close response status:', response.status);
-        console.log('ICS Widget: Close response headers:', response.headers);
-
         if (!response.ok) {
-          // Try to get error message from response
           return response.text().then(function (text) {
             let errorMessage = 'Failed to close conversation';
             try {
@@ -5132,8 +4901,8 @@
         return response.json();
       })
       .then(function (data) {
-        console.log('ICS Widget: Conversation closed successfully:', data);
-        // Update conversation in list
+        const rating = data && data.conversation ? data.conversation.rating || null : null;
+        conversationState = { id: conversationId, status: 'CLOSED', rating: rating };
         if (data.conversation) {
           updateConversationInList({
             id: data.conversation.id,
@@ -5141,31 +4910,9 @@
             updatedAt: data.conversation.updatedAt
           });
         }
-        // Keep conversationId to show rating
-        // Stop polling
-        stopMessagePolling();
-        // Hide input area and send button
-        const inputArea = getElement('ics-input-area');
-        if (inputArea) {
-          inputArea.style.display = 'none';
-        }
-        hideCloseButton();
-
-        // Show rating footer if rating not already given
-        if (data.conversation && !data.conversation.rating) {
-          showRatingFooter();
-          // Reset rating stars
-          resetRatingStars();
-        } else if (data.conversation && data.conversation.rating) {
-          // Rating already given, show thank you message
-          showThankYouMessage();
-        }
+        applyClosedConversationUi();
       })
       .catch(function (error) {
-        console.error('ICS Widget: Failed to close conversation:', error);
-        console.error('ICS Widget: Error type:', error.name);
-        console.error('ICS Widget: Error message:', error.message);
-
         let errorMessage = 'Failed to close conversation. ';
 
         if (error.name === 'TypeError' && error.message.includes('fetch')) {
@@ -5240,9 +4987,7 @@
     const stars = ratingStars.querySelectorAll('button');
     stars.forEach(function (star) {
       star.disabled = false;
-      star.style.cursor = 'pointer';
-      star.style.color = '#d1d5db';
-      star.style.transform = 'scale(1)';
+      star.classList.remove('is-on');
     });
 
     // Show rating section
@@ -5275,103 +5020,60 @@
     }
   }
 
-  // Check conversation status and load messages if open
-  function checkConversationStatusAndLoad() {
-    if (!conversationId) {
-      // No conversation ID, don't create new one automatically
-      // User should start a new conversation manually
-      console.log('ICS Widget: No conversation ID, skipping message load');
-      return;
-    }
+  // ---------------------------------------------------------------------------
+  // Conversation start
+  //
+  // Opening a chat used to cost four sequential round trips (create, status,
+  // transcript, then the first poll tick) and the visitor watched an empty
+  // panel until all of them landed. Now the chat view paints straight away,
+  // one POST creates the conversation, and because the transcript response
+  // carries the conversation status, resuming costs a single request.
+  // ---------------------------------------------------------------------------
 
-    // Fetch conversation status from API
-    fetch(apiUrl + '/api/conversations/' + conversationId, {
-      method: 'GET',
-      headers: visitorHeaders(),
-      mode: 'cors',
-      credentials: 'omit',
-    })
-      .then(function (response) {
-        if (!response.ok) {
-          console.log('ICS Widget: Failed to check conversation status, creating new conversation');
-          // Conversation not found or error, clear and create new
-          localStorage.removeItem('ics_conversation_' + chatbotId);
-          conversationId = null;
-          createNewConversation();
-          return null; // Return null to prevent next .then from running
-        }
-        return response.json();
-      })
-      .then(function (data) {
-        if (!data) {
-          // Already handled in previous .then or no data
-          return;
-        }
+  // Memoised create call: toggling the panel or a double submit can't mint a
+  // second conversation while the first request is still in flight.
+  let startPromise = null;
 
-        if (data.status === 'CLOSED') {
-          // Conversation is closed, update in list
-          console.log('ICS Widget: Found closed conversation');
-          updateConversationInList({
-            id: data.id,
-            status: 'CLOSED',
-            updatedAt: data.updatedAt
-          });
-
-          // Load messages (view is already shown by toggleChat)
-          loadExistingMessages();
-
-          // Hide input area
-          const inputArea = getElement('ics-input-area');
-          if (inputArea) {
-            inputArea.style.display = 'none';
-          }
-          hideCloseButton();
-
-          // Show rating footer if rating not already given
-          if (!data.rating) {
-            showRatingFooter();
-            resetRatingStars();
-          } else {
-            // Rating already given, show thank you message
-            showThankYouMessage();
-          }
-        } else {
-          // Conversation is open, load messages and start polling
-          console.log('ICS Widget: Conversation is open, loading messages');
-          updateConversationInList({
-            id: data.id,
-            status: data.status,
-            updatedAt: data.updatedAt
-          });
-          // Load messages (view is already shown by toggleChat)
-          loadExistingMessages();
-          showCloseButton();
-          startMessagePolling();
-          startHeartbeat(); // Start heartbeat for online tracking
-          // Hide rating footer for open conversations
-          hideRatingFooter();
-        }
-      })
-      .catch(function (error) {
-        console.error('ICS Widget: Failed to check conversation status:', error);
-        // On error, don't create new conversation automatically
-        // Just show conversation list view
-        showConversationListView();
-      });
+  function welcomeText(data) {
+    const text = (data && data.welcomeMessage) ||
+      (chatbotConfig && chatbotConfig.welcomeMessage) ||
+      'Hello! How can I help you?';
+    const name = userInfo && userInfo.name ? userInfo.name : '';
+    return name ? 'Hello ' + name + '! ' + text : text;
   }
 
-  // Create new conversation
-  function createNewConversation() {
-    // Prevent duplicate creation
-    if (isCreatingConversation) {
-      console.log('ICS Widget: Conversation creation already in progress, skipping...');
-      return;
-    }
+  // Placeholder shown while the conversation id is still being minted. It is a
+  // plain node rather than a store row: nothing may dedupe against it.
+  function showConnectingState() {
+    const container = messagesEl();
+    if (!container) return;
+    clearTranscript();
+    const notice = document.createElement('div');
+    notice.className = 'ics-message bot';
+    notice.setAttribute('data-connecting', '1');
+    const content = document.createElement('div');
+    content.className = 'ics-message-content';
+    content.textContent = 'Connecting…';
+    notice.appendChild(content);
+    container.appendChild(notice);
+  }
 
-    isCreatingConversation = true;
-    console.log('ICS Widget: Creating new conversation...');
+  function clearConnectingState() {
+    const container = messagesEl();
+    if (!container) return;
+    const notice = container.querySelector('[data-connecting]');
+    if (notice && notice.parentNode) notice.parentNode.removeChild(notice);
+  }
 
-    fetch(apiUrl + '/api/conversations?chatbotId=' + encodeURIComponent(chatbotId), {
+  function createConversation() {
+    showConnectingState();
+    // If the visitor resets or switches conversations while this POST is in
+    // flight, the transcript generation changes and the response is dropped —
+    // otherwise a stale create would re-assign conversationId and start polling
+    // a conversation the visitor has already abandoned.
+    const generation = store.generation;
+
+    return fetch(apiUrl + '/api/conversations?chatbotId=' + encodeURIComponent(chatbotId), {
       method: 'POST',
       headers: visitorHeaders(),
       mode: 'cors',
@@ -5384,133 +5086,107 @@
       }),
     })
       .then(function (response) {
-        console.log('ICS Widget: Conversation response status:', response.status);
         if (!response.ok) {
-          return response.json().then(function (data) {
-            throw new Error(data.error || 'HTTP error! status: ' + response.status);
+          return response.json().catch(function () { return {}; }).then(function (data) {
+            throw new Error(data.error || 'Could not start the conversation (HTTP ' + response.status + ')');
           });
         }
         return response.json();
       })
       .then(function (data) {
-        conversationId = data.id;
-        console.log('ICS Widget: Conversation created:', conversationId);
-        rememberVisitorToken(conversationId, data.visitorToken);
-
-        // Save conversation ID to localStorage
-        if (conversationId) {
-          localStorage.setItem('ics_conversation_' + chatbotId, conversationId);
-          console.log('ICS Widget: Conversation ID saved to localStorage:', conversationId);
+        if (generation !== store.generation) {
+          clearConnectingState();
+          return null;
         }
+        clearConnectingState();
 
-        // Reset flag on success
-        isCreatingConversation = false;
+        conversationState = { id: data.id, status: data.status || 'OPEN', rating: data.rating || null };
+        conversationId = data.id;
+        rememberVisitorToken(conversationId, data.visitorToken);
+        localStorage.setItem('ics_conversation_' + chatbotId, conversationId);
 
-        // Add conversation to list
         updateConversationInList({
           id: data.id,
-          status: data.status || 'OPEN',
+          status: conversationState.status,
           createdAt: data.createdAt,
           updatedAt: data.updatedAt,
           lastMessage: null
         });
 
-        // Show chat view
-        showChatView();
+        addLocalMessage(welcomeText(data), 'BOT');
+        store.conversationId = conversationId;
 
-        // Always show welcome greeting from bot at the top of chat
-        if (chatbotConfig && chatbotConfig.welcomeMessage) {
-          const userName = (userInfo && userInfo.name) ? userInfo.name : '';
-          const personalizedWelcome = userName
-            ? 'Hello ' + userName + '! ' + chatbotConfig.welcomeMessage
-            : chatbotConfig.welcomeMessage;
-          addMessage(personalizedWelcome, 'bot');
-        }
-
-        const initialQuery = pendingMessage || (userInfo && userInfo.subject ? userInfo.subject : null);
-
-        if (initialQuery) {
-          pendingMessage = null;
-          if (userInfo) userInfo.subject = '';
-          setTimeout(function () {
-            sendMessage(initialQuery);
-          }, 200);
-        } else if (ecommerceQuickRepliesEnabled) {
-          setTimeout(function () {
-            addQuickReplies();
-          }, 300);
-        }
-
-        // Check if conversation is already closed
-        if (data.status === 'CLOSED') {
-          handleClosedConversation();
-        } else {
-          // Start heartbeat for online tracking
-          startHeartbeat();
-          // Start message polling
-          startMessagePolling();
-          // Show close button when conversation is open
-          setTimeout(function () {
-            showCloseButton();
-          }, 300);
-          // Hide rating footer for new open conversations
-          hideRatingFooter();
-        }
-      })
-      .catch(function (error) {
-        console.error('ICS Widget: Failed to create conversation:', error);
-        // Reset flag on error
-        isCreatingConversation = false;
-        showError('Connection failed. Please try again later.');
+        return followConversation();
       });
   }
 
-  // Handle closed conversation UI
-  function handleClosedConversation() {
-    // Hide input area
-    const inputArea = getElement('ics-input-area');
-    if (inputArea) {
-      inputArea.style.display = 'none';
+  // Single entry point for "make sure we have a conversation". Resolves with
+  // the conversation id, or rejects if the server refused to start one.
+  function openConversation() {
+    if (conversationId) return Promise.resolve(conversationId);
+    if (!startPromise) {
+      startPromise = createConversation()
+        .then(function (id) { startPromise = null; return id; })
+        .catch(function (error) {
+          startPromise = null;
+          logErr('Failed to create conversation:', error);
+          clearConnectingState();
+          showError('Connection failed. Please try again later.');
+          throw error;
+        });
     }
+    return startPromise;
+  }
 
-    // Disable send button (formerly close button)
-    hideCloseButton();
+  // Reuse a conversation the visitor already has. One request: the transcript
+  // response includes the status, so there is no separate status round trip.
+  function resumeConversation() {
+    return fetchTranscript().then(followConversation);
+  }
 
-    // Disable input
+  // Start tracking the conversation that is currently painted.
+  function followConversation() {
+    if (isConversationClosed()) {
+      applyClosedConversationUi();
+      return conversationId;
+    }
+    startHeartbeat();
+    startMessagePolling();
+    showCloseButton();
+    hideRatingFooter();
+    return conversationId;
+  }
+
+  // Called when the transcript poll reports a status change, or when a
+  // conversation is opened that an agent has already closed.
+  function applyClosedConversationUi() {
+    stopMessagePolling();
+    stopHeartbeat();
+
+    const inputArea = getElement('ics-input-area');
+    if (inputArea) inputArea.style.display = 'none';
+
     const input = getElement('ics-input');
     const sendBtn = getElement('ics-send-btn');
-    if (input) input.disabled = true;
+    if (input) {
+      input.disabled = true;
+      input.placeholder = 'This conversation is closed.';
+    }
     if (sendBtn) sendBtn.disabled = true;
 
-    // Check rating from conversation if available
-    if (conversationId) {
-      fetch(apiUrl + '/api/conversations/' + conversationId, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        mode: 'cors',
-        credentials: 'omit',
-      })
-        .then(function (response) {
-          if (!response.ok) return;
-          return response.json();
-        })
-        .then(function (data) {
-          if (!data) return;
+    hideCloseButton();
+    showRatingOrThanks();
+  }
 
-          // Show rating footer if rating not already given
-          if (!data.rating) {
-            showRatingFooter();
-            resetRatingStars();
-          } else {
-            // Rating already given, show thank you message
-            showThankYouMessage();
-          }
-        })
-        .catch(function (error) {
-          console.error('ICS Widget: Failed to check rating:', error);
-        });
+  // The rating lives on the conversation row the transcript already returned,
+  // so this needs no extra request.
+  function showRatingOrThanks() {
+    if (!conversationId) return;
+    if (conversationState && conversationState.rating) {
+      showThankYouMessage();
+    } else {
+      showRatingFooter();
+      resetRatingStars();
     }
   }
 
@@ -5523,5 +5199,5 @@
     createWidget();
   }
 
-  console.log('ICS Widget: Script loaded successfully');
+  log('ICS Widget: Script loaded successfully');
 })();

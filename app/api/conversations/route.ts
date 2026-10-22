@@ -1,12 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
-import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
+import { handleOptions, handleCors, handleCorsWithChatbot, handleCorsWithKnownChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { checkConversationLimit, checkLeadLimit } from "@/lib/subscription";
 import { triggerWorkflows } from "@/lib/workflow/workflow-engine";
 import { jsonError, routeError } from "@/lib/api-route";
 import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
+import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 
 const optionalText = (value: unknown, max: number) =>
   typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
@@ -83,15 +84,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const limited = await rateLimited(request, "conversation:create", 20, 60 * 60_000);
-    if (limited) return handleCorsWithChatbot(limited, request, chatbotId);
+    // Neither check needs the other, and each is a round trip to the database.
+    const [limited, security] = await Promise.all([
+      rateLimited(request, "conversation:create", 20, 60 * 60_000),
+      validateWidgetRequestWithResponse(request, chatbotId),
+    ]);
+    const { response: securityResponse, chatbot } = security;
 
-    const { validateWidgetRequestWithResponse } = await import("@/lib/widget-security");
-    const { response: securityResponse, chatbot } = await validateWidgetRequestWithResponse(
-      request,
-      chatbotId
-    );
-
+    if (limited) {
+      return chatbot
+        ? handleCorsWithKnownChatbot(limited, request, chatbot)
+        : handleCorsWithChatbot(limited, request, chatbotId);
+    }
     if (securityResponse) {
       return securityResponse; // Security error
     }
@@ -115,7 +119,7 @@ export async function POST(request: NextRequest) {
         },
         { status: 403 }
       );
-      return handleCorsWithChatbot(response, request, chatbotId);
+      return handleCorsWithKnownChatbot(response, request, chatbot);
     }
 
     // Always create a new conversation
@@ -131,59 +135,67 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    triggerWorkflows("conversation.started", {
-      conversationId: conversation.id,
-      chatbotId: conversation.chatbotId,
-      visitorName: conversation.visitorName,
-      visitorEmail: conversation.visitorEmail,
-    }).catch(console.error);
+    // Everything below is bookkeeping for the chatbot owner. It must not sit on
+    // the visitor's critical path, so it runs after the response is sent.
+    after(async () => {
+      triggerWorkflows("conversation.started", {
+        conversationId: conversation.id,
+        chatbotId: conversation.chatbotId,
+        visitorName: conversation.visitorName,
+        visitorEmail: conversation.visitorEmail,
+      }).catch(console.error);
 
-    if (visitorName) {
+      if (!visitorName) return;
+
       try {
         const leadLimit = await checkLeadLimit(chatbot.userId);
-        if (leadLimit.canCreate) {
-          const lead = await prisma.lead.create({
-            data: {
-              userId: chatbot.userId,
-              chatbotId,
-              conversationId: conversation.id,
-              name: visitorName,
-              email: visitorEmail || null,
-              status: "NEW",
-              source: "CHATBOT",
-              tags: ["widget", "pre-chat"],
-            },
-          });
+        if (!leadLimit.canCreate) return;
 
-          await prisma.notification.create({
-            data: {
-              userId: chatbot.userId,
-              type: "NEW_LEAD",
-              title: "New Lead Captured",
-              message: `${lead.name} started a conversation on ${chatbot.name}`,
-              leadId: lead.id,
-              conversationId: conversation.id,
-            },
-          }).catch((err) => {
-            console.error("Failed to create lead notification:", err);
-          });
-
-          triggerWorkflows("lead.created", {
-            chatbotId,
+        const lead = await prisma.lead.create({
+          data: {
             userId: chatbot.userId,
-            lead,
-          }).catch(console.error);
-        }
+            chatbotId: conversation.chatbotId,
+            conversationId: conversation.id,
+            name: visitorName,
+            email: visitorEmail || null,
+            status: "NEW",
+            source: "CHATBOT",
+            tags: ["widget", "pre-chat"],
+          },
+        });
+
+        await prisma.notification.create({
+          data: {
+            userId: chatbot.userId,
+            type: "NEW_LEAD",
+            title: "New Lead Captured",
+            message: `${lead.name} started a conversation on ${chatbot.name}`,
+            leadId: lead.id,
+            conversationId: conversation.id,
+          },
+        }).catch((err) => {
+          console.error("Failed to create lead notification:", err);
+        });
+
+        triggerWorkflows("lead.created", {
+          chatbotId,
+          userId: chatbot.userId,
+          lead,
+        }).catch(console.error);
       } catch (leadError) {
         console.error("Failed to capture widget lead:", leadError);
       }
-    }
+    });
 
     const { visitorTokenHash: _hash, ...safeConversation } = conversation;
-    return handleCorsWithChatbot(
-      NextResponse.json({ ...safeConversation, visitorToken }),
+    return handleCorsWithKnownChatbot(
+      NextResponse.json({
+        ...safeConversation,
+        visitorToken,
+        welcomeMessage: chatbot.welcomeMessage ?? null,
+      }),
       request,
-      chatbotId
+      chatbot
     );
   } catch (error) {
     console.error("Create conversation error:", error);

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
+import { handleOptions, handleCors, handleCorsWithChatbot, handleCorsWithKnownChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { bearerAuth, jsonError } from "@/lib/api-route";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { getVisitorToken, secretsMatch } from "@/lib/access-secret";
@@ -78,21 +78,24 @@ export async function GET(
 
     // Check authorization - if a cookie session exists, treat as dashboard request
     const token = getTokenFromRequest(request);
+    let isDashboard = false;
 
     if (token) {
       // Admin/dashboard request - check user ownership
       const user = await bearerAuth(request);
       if (user instanceof NextResponse) {
-        return handleCorsWithChatbot(user, request, chatbotId);
+        return handleCorsWithKnownChatbot(user, request, conversation.chatbot);
       }
 
       if (conversation.chatbot.userId !== user.userId) {
-        return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
+        return handleCorsWithKnownChatbot(jsonError("Forbidden", 403), request, conversation.chatbot);
       }
+      isDashboard = true;
     } else {
       const { response: securityResponse } = await validateWidgetRequestWithResponse(
         request,
-        chatbotId
+        chatbotId,
+        conversation.chatbot
       );
 
       if (securityResponse) {
@@ -100,18 +103,62 @@ export async function GET(
       }
 
       if (!conversation.chatbot.isActive) {
-        return handleCorsWithChatbot(jsonError("Chatbot is not active", 403), request, chatbotId);
+        return handleCorsWithKnownChatbot(jsonError("Chatbot is not active", 403), request, conversation.chatbot);
       }
 
       if (!secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
-        return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
+        return handleCorsWithKnownChatbot(jsonError("Forbidden", 403), request, conversation.chatbot);
       }
     }
 
-    const messages = await prisma.message.findMany({
-      where: { conversationId: id },
-      orderBy: { createdAt: "asc" },
-    });
+    // Cursor mode: the widget polls for messages newer than the last one it
+    // applied, so a tick costs an id list instead of the whole transcript.
+    // Dashboard callers keep the full-list response (no params).
+    const afterParam = request.nextUrl.searchParams.get("after");
+    const limitParam = request.nextUrl.searchParams.get("limit");
+    const cursorMode = Boolean(afterParam) || Boolean(limitParam);
+
+    let after: Date | null = null;
+    if (afterParam) {
+      after = new Date(afterParam);
+      if (Number.isNaN(after.getTime())) {
+        return corsForConversation(jsonError("Invalid cursor", 400), request, id);
+      }
+    }
+
+    const take = Math.min(Math.max(parseInt(limitParam ?? "50", 10) || 50, 1), 200);
+    const CURSOR_PAGE = 200;
+
+    let messages;
+    let hasMore = false;
+    if (after) {
+      // gte, not gt: two messages can share a millisecond, and the widget
+      // dedupes by id, so re-sending the boundary message is cheaper than
+      // skipping one forever.
+      const page = await prisma.message.findMany({
+        where: { conversationId: id, createdAt: { gte: after } },
+        orderBy: { createdAt: "asc" },
+        take: CURSOR_PAGE + 1,
+      });
+      hasMore = page.length > CURSOR_PAGE;
+      messages = hasMore ? page.slice(0, CURSOR_PAGE) : page;
+    } else if (cursorMode && !isDashboard) {
+      // Tail load: newest `take` messages, returned oldest-first
+      const tail = await prisma.message.findMany({
+        where: { conversationId: id },
+        orderBy: { createdAt: "desc" },
+        take: take + 1,
+      });
+      hasMore = tail.length > take;
+      messages = tail.slice(0, take).reverse();
+    } else {
+      messages = await prisma.message.findMany({
+        where: { conversationId: id },
+        orderBy: { createdAt: "asc" },
+      });
+    }
+
+    const last = messages[messages.length - 1];
 
     // Include conversation status in response for widget to detect closed conversations
     const response = NextResponse.json({
@@ -120,9 +167,19 @@ export async function GET(
         id: conversation.id,
         status: conversation.status,
         rating: conversation.rating,
-      }
+      },
+      ...(cursorMode
+        ? {
+            nextCursor: last
+              ? last.createdAt.toISOString()
+              : after
+                ? after.toISOString()
+                : null,
+            hasMore,
+          }
+        : {}),
     });
-    return handleCorsWithChatbot(response, request, chatbotId);
+    return handleCorsWithKnownChatbot(response, request, conversation.chatbot);
   } catch (error) {
     console.error("Get messages error:", error);
     return corsForConversation(jsonError("Messages could not be loaded", 500), request, id);
@@ -169,7 +226,16 @@ export async function POST(
       );
     }
 
-    const limited = await rateLimited(request, `msg:${id}`, 30, 60_000);
+    // The throttle and the conversation lookup are independent, and this is the
+    // hottest write in the product, so they share one round trip window.
+    const [limited, conversation] = await Promise.all([
+      rateLimited(request, `msg:${id}`, 30, 60_000),
+      prisma.conversation.findUnique({
+        where: { id: id },
+        include: { chatbot: true },
+      }),
+    ]);
+
     if (limited) return corsForConversation(limited, request, id);
 
     if (content.length > MAX_CONTENT_LENGTH) {
@@ -184,13 +250,6 @@ export async function POST(
       return corsForConversation(jsonError("Invalid file URL", 400), request, id);
     }
 
-    // Check authentication for AGENT messages (admin messages require auth)
-    // Get conversation
-    const conversation = await prisma.conversation.findUnique({
-      where: { id: id },
-      include: { chatbot: true },
-    });
-
     if (!conversation) {
       return corsForConversation(jsonError("Conversation not found", 404), request, id);
     }
@@ -200,25 +259,26 @@ export async function POST(
     if (sender === "AGENT") {
       // Authentication required for AGENT messages
       if (!getTokenFromRequest(request)) {
-        return handleCorsWithChatbot(
+        return handleCorsWithKnownChatbot(
           jsonError("Unauthorized - Agent messages require authentication", 401),
           request,
-          chatbotId
+          conversation.chatbot
         );
       }
 
       const user = await bearerAuth(request);
       if (user instanceof NextResponse) {
-        return handleCorsWithChatbot(user, request, chatbotId);
+        return handleCorsWithKnownChatbot(user, request, conversation.chatbot);
       }
 
       if (conversation.chatbot.userId !== user.userId) {
-        return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
+        return handleCorsWithKnownChatbot(jsonError("Forbidden", 403), request, conversation.chatbot);
       }
     } else {
       const { response: securityResponse } = await validateWidgetRequestWithResponse(
         request,
-        chatbotId
+        chatbotId,
+        conversation.chatbot
       );
 
       if (securityResponse) {
@@ -226,86 +286,89 @@ export async function POST(
       }
 
       if (!secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
-        return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
+        return handleCorsWithKnownChatbot(jsonError("Forbidden", 403), request, conversation.chatbot);
       }
 
       if (sender === "BOT") {
-        return handleCorsWithChatbot(
+        return handleCorsWithKnownChatbot(
           jsonError("Bot messages cannot be created from the widget", 403),
           request,
-          chatbotId
+          conversation.chatbot
         );
       }
     }
 
     if (!sender) {
-      return handleCorsWithChatbot(jsonError("Sender is required", 400), request, chatbotId);
+      return handleCorsWithKnownChatbot(jsonError("Sender is required", 400), request, conversation.chatbot);
     }
 
     // Content is optional if file is provided
     if (!content && !fileUrl) {
-      return handleCorsWithChatbot(
+      return handleCorsWithKnownChatbot(
         jsonError("Message content or file is required", 400),
         request,
-        chatbotId
+        conversation.chatbot
       );
     }
 
     // Validate sender
     const validSenders = ["USER", "BOT", "AGENT"];
     if (!validSenders.includes(sender)) {
-      return handleCorsWithChatbot(jsonError("Invalid sender type", 400), request, chatbotId);
+      return handleCorsWithKnownChatbot(jsonError("Invalid sender type", 400), request, conversation.chatbot);
     }
 
     // Prevent duplicate messages (double-submits, retries, save/poll races):
     // an identical message from the same sender within the last 10 seconds
     // returns the existing record instead of creating a new one
-    const existingMessage = await prisma.message.findFirst({
-      where: {
-        conversationId: id,
-        sender,
-        content,
-        createdAt: { gte: new Date(Date.now() - 10000) },
-        ...(fileUrl ? { fileUrl } : {}),
-      },
-      orderBy: { createdAt: "desc" },
-    });
+    const [existingMessage, messageLimit] = await Promise.all([
+      prisma.message.findFirst({
+        where: {
+          conversationId: id,
+          sender,
+          content,
+          createdAt: { gte: new Date(Date.now() - 10000) },
+          ...(fileUrl ? { fileUrl } : {}),
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      checkMessageLimit(id, conversation.chatbot.userId, conversation),
+    ]);
 
     if (existingMessage) {
       console.log("Duplicate message prevented, returning existing:", existingMessage.id);
       const response = NextResponse.json(withSignedFile(existingMessage));
-      return handleCorsWithChatbot(response, request, id);
+      return handleCorsWithKnownChatbot(response, request, conversation.chatbot);
     }
 
-    const messageLimit = await checkMessageLimit(id, conversation.chatbot.userId);
     if (!messageLimit.canSend) {
-      return handleCorsWithChatbot(
+      return handleCorsWithKnownChatbot(
         jsonError(messageLimit.error || "Message limit reached for this conversation", 403),
         request,
-        id
+        conversation.chatbot
       );
     }
 
-    const message = await prisma.message.create({
-      data: {
-        conversationId: id,
-        content,
-        sender,
-        fileUrl,
-        fileName,
-        fileType,
-        fileSize,
-      },
-    });
-
-    // Update conversation's updatedAt
-    await prisma.conversation.update({
-      where: { id: id },
-      data: { updatedAt: new Date() },
-    });
+    const [message] = await Promise.all([
+      prisma.message.create({
+        data: {
+          conversationId: id,
+          content,
+          sender,
+          fileUrl,
+          fileName,
+          fileType,
+          fileSize,
+        },
+      }),
+      // Keep the conversation's updatedAt in step with its transcript
+      prisma.conversation.update({
+        where: { id: id },
+        data: { updatedAt: new Date() },
+      }),
+    ]);
 
     const response = NextResponse.json(withSignedFile(message));
-    return handleCorsWithChatbot(response, request, chatbotId);
+    return handleCorsWithKnownChatbot(response, request, conversation.chatbot);
   } catch (error) {
     console.error("Send message error:", error);
     return corsForConversation(jsonError("Failed to send message", 500), request, id);

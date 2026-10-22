@@ -29,6 +29,7 @@ export function corsHeaders() {
   const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Visitor-Token, X-Ticket-Access',
+    'Access-Control-Max-Age': '86400', // 24 hour preflight cache
   };
 
   // If CORS check is disabled, allow all origins
@@ -40,32 +41,81 @@ export function corsHeaders() {
   return headers;
 }
 
-/** Compare origin with websiteUrl */
-function isOriginAllowed(origin: string | null, websiteUrl: string | null): boolean {
-  if (!origin || !websiteUrl) {
-    return false;
-  }
+/** Chatbot fields needed to decide whether a request origin may be echoed back. */
+interface ChatbotOriginRecord {
+  websiteUrl?: string | null;
+  domains?: string[] | null;
+}
 
-  try {
-    const originUrl = new URL(origin);
-    let websiteUrlObj: URL;
+/**
+ * Hosts a chatbot is allowed to run on: its primary site, extra configured
+ * domains and the app origin (for the dashboard preview). Mirrors the rules in
+ * lib/widget-security.ts so the CORS decision and the authorization decision
+ * can never disagree.
+ */
+function allowedHosts(chatbot: ChatbotOriginRecord | null): Set<string> {
+  const hosts = new Set<string>();
+  if (!chatbot) return hosts;
 
-    // Use directly if websiteUrl has protocol
-    if (websiteUrl.startsWith('http://') || websiteUrl.startsWith('https://')) {
-      websiteUrlObj = new URL(websiteUrl);
-    } else {
-      // Add https if no protocol
-      websiteUrlObj = new URL(`https://${websiteUrl}`);
+  const rememberHost = (value?: string | null) => {
+    if (!value) return;
+    try {
+      const raw = value.startsWith('http://') || value.startsWith('https://')
+        ? value
+        : `https://${value}`;
+      hosts.add(new URL(raw).hostname.replace(/^www\./, '').toLowerCase());
+    } catch {
+      // ignore malformed domain entries
     }
+  };
 
-    // Hostname comparison (removing www. prefix)
-    const originHostname = originUrl.hostname.replace(/^www\./, '');
-    const websiteHostname = websiteUrlObj.hostname.replace(/^www\./, '');
+  rememberHost(chatbot.websiteUrl);
+  rememberHost(process.env.NEXT_PUBLIC_APP_URL);
+  for (const domain of chatbot.domains || []) rememberHost(domain);
 
-    return originHostname === websiteHostname;
-  } catch {
-    return false;
+  return hosts;
+}
+
+function baseCorsHeaders(): Record<string, string> {
+  return {
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Visitor-Token, X-Ticket-Access',
+    'Access-Control-Max-Age': '86400', // 24 hour preflight cache
+  };
+}
+
+function allowCorsOrigin(headers: Record<string, string>, request: NextRequest, chatbot: ChatbotOriginRecord | null) {
+  if (isCorsDisabled()) {
+    const origin = request.headers.get('origin');
+    headers['Access-Control-Allow-Origin'] = origin || '*';
+    headers['Access-Control-Allow-Credentials'] = 'true';
+    return headers;
   }
+
+  const origin = request.headers.get('origin');
+  if (!origin) return headers;
+
+  const hosts = allowedHosts(chatbot);
+  let originHost: string;
+  try {
+    originHost = new URL(origin).hostname.replace(/^www\./, '').toLowerCase();
+  } catch {
+    return headers;
+  }
+
+  // No configured hosts means nothing to validate against; stay closed rather
+  // than widening to wildcard.
+  if (hosts.size === 0) return headers;
+
+  if (hosts.has(originHost)) {
+    // No Access-Control-Allow-Credentials: the widget sends credentials: 'omit'
+    // and every credentialed call in the app is same-origin, so echoing an
+    // configured domain back must not let it ride on a cookie.
+    headers['Access-Control-Allow-Origin'] = origin;
+  }
+  // Unmatched origins get no CORS header, so the browser blocks the response.
+
+  return headers;
 }
 
 /**
@@ -77,56 +127,38 @@ export async function getCorsHeadersForChatbot(
   request: NextRequest,
   chatbotId: string
 ): Promise<Record<string, string>> {
-  const headers: Record<string, string> = {
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Visitor-Token, X-Ticket-Access',
-    'Access-Control-Max-Age': '86400', // 24 hour preflight cache
-  };
+  const headers = baseCorsHeaders();
 
   // If CORS check is disabled, allow all origins
   if (isCorsDisabled()) {
-    const origin = request.headers.get('origin');
-    if (origin) {
-      headers['Access-Control-Allow-Origin'] = origin;
-    } else {
-      headers['Access-Control-Allow-Origin'] = '*';
-    }
-    headers['Access-Control-Allow-Credentials'] = 'true';
-    if (process.env.NODE_ENV === 'development') {
-      console.log('[CORS] CORS check disabled, allowing origin:', origin || '*');
-    }
-    return headers;
+    return allowCorsOrigin(headers, request, null);
   }
 
   try {
     // Find chatbot and get websiteUrl
     const chatbot = await prisma.chatbot.findUnique({
       where: { id: chatbotId },
-      select: { websiteUrl: true },
+      select: { websiteUrl: true, domains: true },
     });
 
-    if (!chatbot || !chatbot.websiteUrl) {
-      // Don't add CORS header if no websiteUrl (security)
-      return headers;
-    }
-
-    // Get origin from request
-    const origin = request.headers.get('origin');
-
-    // Compare origin with websiteUrl
-    if (isOriginAllowed(origin, chatbot.websiteUrl)) {
-      // Add origin to CORS header if matched
-      headers['Access-Control-Allow-Origin'] = origin!;
-      headers['Access-Control-Allow-Credentials'] = 'true';
-    }
-    // Don't add CORS header if not matched (security)
-
-    return headers;
+    return allowCorsOrigin(headers, request, chatbot);
   } catch (error) {
     console.error('CORS header generation error:', error);
     // Don't add CORS headers on error
     return headers;
   }
+}
+
+/**
+ * Same decision as getCorsHeadersForChatbot, but for callers that already
+ * loaded the chatbot record (e.g. widget security validation). Avoids a second
+ * database round trip per widget request.
+ */
+export function getCorsHeadersForKnownChatbot(
+  request: NextRequest,
+  chatbot: ChatbotOriginRecord | null
+): Record<string, string> {
+  return allowCorsOrigin(baseCorsHeaders(), request, chatbot);
 }
 
 export function handleCors(response: NextResponse, request?: NextRequest) {
@@ -171,6 +203,32 @@ export function handleOptions() {
   return new NextResponse(null, {
     status: 200,
     headers: corsHeaders(),
+  });
+}
+
+/**
+ * CORS for callers that already hold the chatbot record, so a widget request
+ * validated by lib/widget-security.ts costs one chatbot query instead of two.
+ */
+export function handleCorsWithKnownChatbot(
+  response: NextResponse,
+  request: NextRequest,
+  chatbot: ChatbotOriginRecord | null
+): NextResponse {
+  const headers = getCorsHeadersForKnownChatbot(request, chatbot);
+  Object.entries(headers).forEach(([key, value]) => {
+    response.headers.set(key, value);
+  });
+  return response;
+}
+
+export function handleOptionsWithKnownChatbot(
+  request: NextRequest,
+  chatbot: ChatbotOriginRecord | null
+): NextResponse {
+  return new NextResponse(null, {
+    status: 200,
+    headers: getCorsHeadersForKnownChatbot(request, chatbot),
   });
 }
 

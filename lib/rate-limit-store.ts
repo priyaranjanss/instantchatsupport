@@ -18,38 +18,19 @@ export async function mongoTake(key: string, limit: number, windowMs: number) {
       .catch(() => {});
   }
 
-  // Re-open expired windows before counting.
-  await prisma.rateLimitBucket.updateMany({
-    where: { key, resetAt: { lte: new Date(now) } },
-    data: { count: 0, resetAt: new Date(now + windowMs) },
+  // One round trip for the common case: create the bucket or bump its counter.
+  let bucket = await prisma.rateLimitBucket.upsert({
+    where: { key },
+    create: { key, count: 1, resetAt: new Date(now + windowMs) },
+    update: { count: { increment: 1 } },
   });
 
-  let bucket;
-  try {
+  // The window rolled over: reopen it and count this request as the first one.
+  if (bucket.resetAt.getTime() <= now) {
     bucket = await prisma.rateLimitBucket.update({
       where: { key },
-      data: { count: { increment: 1 } },
+      data: { count: 1, resetAt: new Date(now + windowMs) },
     });
-  } catch (err) {
-    if ((err as { code?: string }).code === "P2025") {
-      try {
-        bucket = await prisma.rateLimitBucket.create({
-          data: { key, count: 1, resetAt: new Date(now + windowMs) },
-        });
-      } catch (createErr) {
-        // Lost a race with another request creating the same bucket.
-        if ((createErr as { code?: string }).code === "P2002") {
-          bucket = await prisma.rateLimitBucket.update({
-            where: { key },
-            data: { count: { increment: 1 } },
-          });
-        } else {
-          throw createErr;
-        }
-      }
-    } else {
-      throw err;
-    }
   }
 
   const retryAfterSec = Math.max(1, Math.ceil((bucket.resetAt.getTime() - now) / 1000));

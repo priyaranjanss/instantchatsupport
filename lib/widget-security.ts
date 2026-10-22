@@ -11,28 +11,38 @@ interface WidgetSecurityResult {
 
 /**
  * Widget security check - Chatbot active status check
+ *
+ * `knownChatbot` lets a route that already loaded the record (through a
+ * conversation relation, for example) skip the lookup. Every round trip here is
+ * a round trip to the database, and the widget makes them on every poll tick.
  */
 export async function validateWidgetRequest(
   request: NextRequest,
-  chatbotId: string
+  chatbotId: string,
+  knownChatbot?: any | null
 ): Promise<WidgetSecurityResult> {
   try {
     // Chatbot'u bul
-    const chatbot = await prisma.chatbot.findUnique({
-      where: { id: chatbotId },
-      select: {
-        id: true,
-        name: true,
-        websiteUrl: true,
-        welcomeMessage: true,
-        aiEnabled: true,
-        aiInstructions: true,
-        mode: true,
-        isActive: true,
-        domains: true,
-        userId: true, // Required for subscription check
-      },
-    });
+    const chatbot = knownChatbot !== undefined && knownChatbot !== null
+      ? knownChatbot
+      : await prisma.chatbot.findUnique({
+          where: { id: chatbotId },
+          select: {
+            id: true,
+            name: true,
+            websiteUrl: true,
+            welcomeMessage: true,
+            aiEnabled: true,
+            aiInstructions: true,
+            mode: true,
+            isActive: true,
+            domains: true,
+            primaryColor: true,
+            position: true,
+            appearanceSettings: true,
+            userId: true, // Required for subscription check
+          },
+        });
 
     if (!chatbot || !chatbot.isActive) {
       return {
@@ -127,9 +137,10 @@ export async function validateWidgetRequest(
  */
 export async function validateWidgetRequestWithResponse(
   request: NextRequest,
-  chatbotId: string
+  chatbotId: string,
+  knownChatbot?: any | null
 ): Promise<{ response: NextResponse | null; chatbot: any | null }> {
-  const validation = await validateWidgetRequest(request, chatbotId);
+  const validation = await validateWidgetRequest(request, chatbotId, knownChatbot);
 
   if (!validation.isValid) {
     const response = NextResponse.json(

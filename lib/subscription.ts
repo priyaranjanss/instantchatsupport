@@ -44,12 +44,29 @@ const defaultPlanLimits: Record<string, PlanLimits> = {
   },
 };
 
+// Plan limits come from the single SiteSettings row and are edited rarely, but
+// every message and conversation creation reads them. On a database where each
+// round trip costs over a hundred milliseconds, a short cache is the difference
+// between a visible delay and none. Super-admin edits take up to this long to
+// apply.
+const SITE_SETTINGS_TTL_MS = 30_000;
+let siteSettingsCache: { plans: any; expiresAt: number } | null = null;
+
+async function subscriptionPlansFromSettings(): Promise<any> {
+  const now = Date.now();
+  if (siteSettingsCache && siteSettingsCache.expiresAt > now) return siteSettingsCache.plans;
+
+  const siteSettings = await prisma.siteSettings.findFirst();
+  const plans = (siteSettings?.subscriptionPlans as any) ?? null;
+  siteSettingsCache = { plans, expiresAt: now + SITE_SETTINGS_TTL_MS };
+  return plans;
+}
+
 // Function that returns limits for each plan (reads from database)
 export async function getPlanLimits(plan: Plan): Promise<PlanLimits> {
   try {
     // Get site settings from database
-    const siteSettings = await prisma.siteSettings.findFirst();
-    const planData = (siteSettings?.subscriptionPlans as any)?.[plan];
+    const planData = (await subscriptionPlansFromSettings())?.[plan];
 
     if (planData?.limits) {
       // Use limits from database, falling back per-field to defaults
@@ -274,9 +291,12 @@ export async function checkLeadLimit(userId: string): Promise<{
 }
 
 // Function to check per-conversation message limit
+// `knownConversation` lets a route that already loaded the conversation (with
+// its chatbot) skip two more round trips on the hottest path in the product.
 export async function checkMessageLimit(
   conversationId: string,
-  userId: string
+  userId: string,
+  knownConversation?: { chatbot: { userId: string } | null } | null
 ): Promise<{
   canSend: boolean;
   currentCount: number;
@@ -285,12 +305,14 @@ export async function checkMessageLimit(
   error?: string;
 }> {
   try {
-    const conversation = await prisma.conversation.findUnique({
-      where: { id: conversationId },
-      include: { chatbot: true },
-    });
+    const conversation = knownConversation !== undefined && knownConversation !== null
+      ? knownConversation
+      : await prisma.conversation.findUnique({
+          where: { id: conversationId },
+          include: { chatbot: true },
+        });
 
-    if (!conversation) {
+    if (!conversation?.chatbot) {
       return { canSend: false, currentCount: 0, maxAllowed: 0, plan: "FREE", error: "Conversation not found" };
     }
 
@@ -298,9 +320,12 @@ export async function checkMessageLimit(
       return { canSend: false, currentCount: 0, maxAllowed: 0, plan: "FREE", error: "Forbidden" };
     }
 
-    const subscription = await prisma.subscription.findUnique({
-      where: { userId: conversation.chatbot.userId },
-    });
+    // Every capped plan needs the transcript count, so it is fetched beside the
+    // subscription instead of after it: one round trip saved on each send.
+    const [subscription, currentCount] = await Promise.all([
+      prisma.subscription.findUnique({ where: { userId: conversation.chatbot.userId } }),
+      prisma.message.count({ where: { conversationId } }),
+    ]);
 
     const plan = effectivePlan(subscription);
     const limits = await getPlanLimits(plan);
@@ -309,10 +334,6 @@ export async function checkMessageLimit(
     if (maxMessages === -1 || !maxMessages) {
       return { canSend: true, currentCount: 0, maxAllowed: -1, plan };
     }
-
-    const currentCount = await prisma.message.count({
-      where: { conversationId },
-    });
 
     const canSend = currentCount < maxMessages;
 
