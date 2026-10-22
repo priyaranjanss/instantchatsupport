@@ -5,7 +5,7 @@ import { getTokenFromRequest } from "@/lib/auth-cookie";
 import { jsonError, routeError } from "@/lib/api-route";
 import { handleOptionsWithChatbot, handleCorsWithChatbot } from "@/lib/cors";
 import { mergeDomains } from "@/lib/utils";
-import { CHAT_ACCENT_COLOR, DEFAULT_CHATBOT_APPEARANCE, DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib/chatbot-defaults";
+import { DEFAULT_CHATBOT_APPEARANCE, resolveChatAccent } from "@/lib/chatbot-defaults";
 
 const DASHBOARD_FIELDS = [
   "id", "name", "websiteUrl", "welcomeMessage", "aiEnabled",
@@ -21,6 +21,20 @@ const WIDGET_FIELDS = [
 /** Copies only the whitelisted fields, preserving their declared key order. */
 const pick = <K extends string>(source: Record<K, unknown>, fields: readonly K[]) =>
   Object.fromEntries(fields.map((field) => [field, source[field]]));
+
+/** Stored appearance merged over the shipped defaults; unknown JSON shapes fall back. */
+const storedAppearance = (stored: unknown) => ({
+  ...DEFAULT_CHATBOT_APPEARANCE,
+  ...(stored && typeof stored === "object" && !Array.isArray(stored)
+    ? (stored as Record<string, string | number>)
+    : {}),
+});
+
+const chatbotAppearance = (chatbot: { primaryColor: string | null; position: string | null; appearanceSettings: unknown }) => ({
+  primaryColor: resolveChatAccent(chatbot.primaryColor),
+  position: chatbot.position || DEFAULT_CHATBOT_APPEARANCE.position,
+  appearanceSettings: storedAppearance(chatbot.appearanceSettings),
+});
 
 const findOwnedChatbot = (id: string, userId: string) =>
   prisma.chatbot.findFirst({ where: { id, userId } });
@@ -54,7 +68,8 @@ export async function GET(
             id: true, name: true, websiteUrl: true, welcomeMessage: true, aiEnabled: true,
             aiInstructions: true, mode: true, responseStyle: true, isActive: true, domains: true,
             woocommerceDomain: true, woocommerceUsername: true, woocommerceAppPassword: true,
-            woocommerceEnabled: true, createdAt: true, updatedAt: true,
+            woocommerceEnabled: true, primaryColor: true, position: true, appearanceSettings: true,
+            createdAt: true, updatedAt: true,
           },
         });
 
@@ -65,10 +80,7 @@ export async function GET(
         const { toStoreConnector } = await import("@/lib/store-connector");
         return NextResponse.json({
           ...pick(chatbot, DASHBOARD_FIELDS),
-          // Appearance is defined in code only — no DB involvement
-          primaryColor: DEFAULT_CHATBOT_PRIMARY_COLOR,
-          position: DEFAULT_CHATBOT_APPEARANCE.position,
-          appearanceSettings: DEFAULT_CHATBOT_APPEARANCE,
+          ...chatbotAppearance(chatbot),
           ...toStoreConnector(chatbot),
         });
       } catch (authError) {
@@ -92,13 +104,10 @@ export async function GET(
       return handleCorsWithChatbot(jsonError("Chatbot not found", 404), request, id);
     }
 
-    // Widget config with code-defined appearance (no DB involvement)
+    // Widget config: stored appearance wins, legacy palettes normalize to the brand color
     const widgetConfig = {
       ...pick(chatbot, WIDGET_FIELDS),
-      // Appearance is defined in code only — always use these defaults
-      primaryColor: CHAT_ACCENT_COLOR,
-      position: DEFAULT_CHATBOT_APPEARANCE.position,
-      appearanceSettings: DEFAULT_CHATBOT_APPEARANCE,
+      ...chatbotAppearance(chatbot),
     };
 
     const response = NextResponse.json(widgetConfig);

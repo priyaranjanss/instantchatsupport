@@ -1,31 +1,21 @@
 import { brand } from "@/tailwind.config";
 
-export const CHAT_ACCENT_COLOR = "#173D4D";
-
 export const DEFAULT_CHATBOT_PRIMARY_COLOR = brand.blue;
 
+// Widget palettes shipped before the ICS rebrand; a chatbot still storing one
+// renders with the current brand color instead.
+export const LEGACY_CHAT_COLORS = ["#173d4d", "#0f2b37", "#122f3c", "#0e2a35"];
+
+export function resolveChatAccent(stored?: string | null): string {
+  const c = (stored || "").trim().toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(c)) return DEFAULT_CHATBOT_PRIMARY_COLOR;
+  return LEGACY_CHAT_COLORS.includes(c) ? DEFAULT_CHATBOT_PRIMARY_COLOR : c;
+}
+
 export const DEFAULT_CHATBOT_APPEARANCE: Record<string, string | number> = {
-  primaryColor: CHAT_ACCENT_COLOR,
-  secondaryColor: brand.violet,
-  backgroundColor: "#ffffff",
-  textColor: "#1f2937",
-  headerColor: CHAT_ACCENT_COLOR,
-  headerTextColor: "#ffffff",
-  messageUserBg: CHAT_ACCENT_COLOR,
-  messageUserText: "#ffffff",
-  messageBotBg: "#ffffff",
-  messageBotText: "#1f2937",
-  messageBotBorder: "#e5e7eb",
-  inputBg: "#ffffff",
-  inputBorder: "#e5e7eb",
-  inputText: "#1f2937",
-  buttonRadius: 6,
-  messageRadius: 6,
-  widgetRadius: 6,
-  fontFamily: "Plus Jakarta Sans",
-  fontSize: 14,
-  shadowIntensity: 0.15,
-  animationSpeed: "normal",
+  primaryColor: DEFAULT_CHATBOT_PRIMARY_COLOR,
+  fontFamily: '"Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  fontSize: 13.5,
   buttonStyle: "solid",
   position: "bottom-right",
 };

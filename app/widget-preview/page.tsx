@@ -2,7 +2,7 @@
 
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { CHAT_ACCENT_COLOR } from "@/lib/chatbot-defaults";
+import { resolveChatAccent } from "@/lib/chatbot-defaults";
 
 
 function slackInitials(name: string) {
@@ -10,6 +10,16 @@ function slackInitials(name: string) {
   const parts = trimmed.split(/\s+/).filter(Boolean);
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
   return (trimmed[0] || "?").toUpperCase();
+}
+
+function rgbTriple(hex: string) {
+  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(" ");
+}
+
+function shade(hex: string, amount: number) {
+  const [r, g, b] = rgbTriple(hex).split(" ").map(Number);
+  const mix = (v: number) => Math.round(v * (1 - amount));
+  return `rgb(${mix(r)} ${mix(g)} ${mix(b)})`;
 }
 
 function previewHeaders(): Record<string, string> {
@@ -191,9 +201,9 @@ function WidgetPreviewContent() {
       positionStyles.window = { right: '20px', bottom: '20px' };
     }
 
-    const brandColor = CHAT_ACCENT_COLOR;
-    const radiusBtn = 16;
+    const brandColor = resolveChatAccent(appearance?.primaryColor);
 
+    // Mirrors public/widget.js — same tokens, same rules, full-bleed layout for the preview pane.
     const css = `
       html, body {
         margin: 0;
@@ -204,40 +214,79 @@ function WidgetPreviewContent() {
       }
       * { box-sizing: border-box; }
       #ics-widget {
-        font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        --ics-accent: ${brandColor};
+        --ics-accent-rgb: ${rgbTriple(brandColor)};
+        --ics-accent-hover: ${shade(brandColor, 0.18)};
+        --ics-accent-soft: rgb(var(--ics-accent-rgb) / 0.10);
+        --ics-accent-tint: #EEF3FE;
+        --ics-navy: #172554;
+
+        --ics-ink: #111827;
+        --ics-ink-2: #1F2937;
+        --ics-muted: #6B7280;
+        --ics-faint: #9CA3AF;
+        --ics-line: #E5E7EB;
+        --ics-line-soft: #F3F4F6;
+        --ics-surface: #FFFFFF;
+        --ics-subtle: #F9FAFB;
+
+        --ics-success: #059669;
+        --ics-danger: #DC2626;
+        --ics-danger-bg: #FEF2F2;
+
+        --ics-r-panel: 12px;
+        --ics-r-md: 8px;
+        --ics-r-sm: 6px;
+        --ics-r-pill: 999px;
+
+        --ics-shadow-pop: 0 8px 24px -6px rgba(15, 23, 42, 0.16), 0 3px 8px -2px rgba(15, 23, 42, 0.08);
+        --ics-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+        --ics-ease: cubic-bezier(0.16, 1, 0.3, 1);
+        --ics-font: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        --ics-msg-size: ${appearance.fontSize || 13.5}px;
+
+        font-family: var(--ics-font);
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
+        color: var(--ics-ink);
         z-index: 999999;
         position: absolute;
-        top: 0; left: 0; right: 0; bottom: 0;
-        width: 100%;
-        height: 100%;
-        margin: 0;
-        padding: 0;
+        inset: 0;
       }
+      #ics-widget button, #ics-widget input, #ics-widget textarea { font-family: inherit; }
+
       #ics-button {
         position: absolute;
         width: 56px;
         height: 56px;
-        border-radius: ${radiusBtn}px;
-        border: none;
+        border: 1px solid transparent;
+        border-radius: var(--ics-r-pill);
         cursor: pointer;
-        box-shadow: 0 8px 24px -4px rgba(23, 61, 77, 0.35), 0 4px 12px -2px rgba(0, 0, 0, 0.1);
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
         z-index: 999999;
+        background: var(--ics-accent);
         color: #ffffff;
-        ${appearance.buttonStyle === 'outline'
-        ? `background: #ffffff; color: ${brandColor}; border: 1.5px solid ${brandColor};`
-        : `background: ${brandColor};`}
+        box-shadow:
+          0 8px 20px -4px rgb(var(--ics-accent-rgb) / 0.35),
+          0 2px 6px -1px rgba(15, 23, 42, 0.12);
+        transition: background 0.2s var(--ics-ease), border-color 0.2s var(--ics-ease), color 0.2s var(--ics-ease), box-shadow 0.2s var(--ics-ease), transform 0.2s var(--ics-ease);
         ${Object.entries(positionStyles.button).map(([key, value]) => `${key}: ${value};`).join(' ')}
       }
-      #ics-button:hover {
-        transform: translateY(-2px) scale(1.03);
-        box-shadow: 0 12px 28px -4px rgba(23, 61, 77, 0.45), 0 6px 16px -2px rgba(0, 0, 0, 0.12);
+      #ics-button.ics-button-outline {
+        background: var(--ics-surface);
+        color: var(--ics-accent);
+        border-color: var(--ics-accent);
       }
+      #ics-button:hover {
+        background: var(--ics-accent-hover);
+        transform: translateY(-2px);
+        box-shadow:
+          0 12px 26px -4px rgb(var(--ics-accent-rgb) / 0.42),
+          0 4px 10px -2px rgba(15, 23, 42, 0.14);
+      }
+      #ics-button.ics-button-outline:hover { background: var(--ics-accent-tint); }
       #ics-button svg {
         width: 24px;
         height: 24px;
@@ -247,199 +296,270 @@ function WidgetPreviewContent() {
         stroke-linecap: round;
         stroke-linejoin: round;
       }
+
       #ics-chat-window {
         position: absolute;
-        width: 100%;
-        height: 100%;
-        top: 0; left: 0; right: 0; bottom: 0;
-        margin: 0;
-        padding: 0;
-        background: ${appearance.backgroundColor || '#ffffff'};
-        border-radius: 0;
+        inset: 0;
+        background: var(--ics-surface);
         display: none;
         flex-direction: column;
         overflow: hidden;
         z-index: 999998;
       }
-      #ics-chat-window.open { display: flex; animation: icsPanelIn 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+      #ics-chat-window.open {
+        display: flex;
+        animation: icsPanelIn 0.22s var(--ics-ease);
+      }
       @keyframes icsPanelIn {
-        from { opacity: 0; transform: translateY(12px) scale(0.98); }
+        from { opacity: 0; transform: translateY(12px) scale(0.985); }
         to { opacity: 1; transform: translateY(0) scale(1); }
       }
+
       #ics-header {
-        padding: 14px 16px;
-        min-height: 64px;
-        color: ${appearance.headerTextColor || '#ffffff'};
+        flex-shrink: 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        background: linear-gradient(135deg, ${brandColor} 0%, #0F2B37 100%);
-        flex-shrink: 0;
-        box-sizing: border-box;
-        border-bottom: 1px solid rgba(255,255,255,0.08);
+        gap: 10px;
+        padding: 12px 14px;
+        min-height: 62px;
+        background: var(--ics-navy);
+        color: #ffffff;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
       }
       #ics-header-content {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
         flex: 1;
         min-width: 0;
       }
+      #ics-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: var(--ics-r-md);
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      #ics-avatar svg { width: 17px; height: 17px; stroke: #ffffff; stroke-width: 1.85; }
       #ics-header-text { flex: 1; min-width: 0; }
       #ics-header-text h3 {
         margin: 0;
-        font-size: 15px;
+        font-size: 14.5px;
         font-weight: 700;
-        letter-spacing: -0.015em;
-        line-height: 1.25;
+        letter-spacing: -0.012em;
+        line-height: 1.3;
+        color: #ffffff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
-      #ics-header-text p {
-        margin: 3px 0 0 0;
+      #ics-header-text p,
+      #ics-status {
+        margin: 1px 0 0 0;
         font-size: 12px;
         font-weight: 500;
-        opacity: 0.85;
+        color: rgba(255, 255, 255, 0.72);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         display: flex;
         align-items: center;
         gap: 6px;
       }
-      #ics-header-text p::before {
+      #ics-status::before {
         content: "";
         width: 7px;
         height: 7px;
-        border-radius: 50%;
-        background: #10B981;
-        box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
-      }
-      #ics-avatar {
-        width: 38px;
-        height: 38px;
-        border-radius: 10px;
-        background: rgba(255,255,255,0.15);
-        border: 1px solid rgba(255,255,255,0.2);
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        border-radius: var(--ics-r-pill);
+        background: var(--ics-success);
+        box-shadow: 0 0 0 2px rgb(5 150 105 / 0.28);
         flex-shrink: 0;
       }
-      #ics-avatar svg { width: 19px; height: 19px; stroke: white; stroke-width: 1.85; }
-      #ics-header-actions { display: flex; align-items: center; gap: 4px; }
+      #ics-header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
       #ics-close {
-        background: transparent;
-        border: none;
-        color: white;
-        cursor: pointer;
         width: 30px;
         height: 30px;
-        border-radius: 8px;
+        padding: 0;
+        border: none;
+        border-radius: var(--ics-r-sm);
+        background: transparent;
+        color: #ffffff;
+        cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: center;
         font-size: 18px;
-        transition: background 0.15s ease;
+        line-height: 1;
+        transition: background 0.15s var(--ics-ease);
       }
-      #ics-close:hover { background: rgba(255,255,255,0.15); }
+      #ics-close:hover { background: rgba(255, 255, 255, 0.14); }
+
+      #ics-conversations-list {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        background: var(--ics-subtle);
+        padding: 16px;
+      }
+      .ics-list-label {
+        margin: 0 0 8px 0;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--ics-faint);
+      }
+      #ics-start-new-chat {
+        width: 100%;
+        padding: 12px 14px;
+        background: var(--ics-surface);
+        border: 1px solid var(--ics-line);
+        border-radius: var(--ics-r-md);
+        text-align: left;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        box-shadow: var(--ics-shadow-sm);
+        transition: border-color 0.15s var(--ics-ease), box-shadow 0.15s var(--ics-ease);
+      }
+      #ics-start-new-chat:hover {
+        border-color: var(--ics-accent);
+        box-shadow: 0 0 0 3px var(--ics-accent-soft);
+      }
+      .ics-new-title { font-weight: 600; font-size: 13px; color: var(--ics-ink); margin-bottom: 2px; }
+      .ics-new-sub { font-size: 12px; color: var(--ics-muted); }
+      #ics-no-conversations {
+        text-align: center;
+        padding: 28px 12px;
+        color: var(--ics-faint);
+        font-size: 13px;
+      }
+
       #ics-messages {
         flex: 1;
+        min-height: 0;
         overflow-y: auto;
-        padding: 12px 0 16px;
-        background: #F8FAFC;
+        padding: 16px 14px 12px;
+        background: var(--ics-surface);
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        scroll-behavior: smooth;
       }
+      #ics-messages::-webkit-scrollbar,
+      #ics-conversations-list::-webkit-scrollbar { width: 8px; }
+      #ics-messages::-webkit-scrollbar-thumb,
+      #ics-conversations-list::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: var(--ics-r-pill); border: 2px solid transparent; background-clip: content-box; }
+      #ics-messages::-webkit-scrollbar-track,
+      #ics-conversations-list::-webkit-scrollbar-track { background: transparent; }
       .ics-message {
         display: flex;
         align-items: flex-start;
-        gap: 10px;
-        padding: 8px 16px;
+        gap: 8px;
+        min-width: 0;
       }
-      .ics-message.user,
-      .ics-message.bot { justify-content: flex-start; }
-      .ics-message-compact { padding-top: 2px; padding-bottom: 2px; }
-      .ics-message-compact .ics-message-avatar { visibility: hidden; }
-      .ics-message-compact .ics-message-meta { display: none; }
+      .ics-message.user { flex-direction: row-reverse; }
+      .ics-message-compact { margin-top: -8px; }
       .ics-message-avatar {
-        width: 34px;
-        height: 34px;
-        border-radius: 9px;
-        background: ${brandColor};
+        flex-shrink: 0;
+        width: 24px;
+        height: 24px;
+        margin-top: 17px;
+        border-radius: var(--ics-r-sm);
+        background: var(--ics-accent);
         color: #ffffff;
-        font-size: 12px;
+        font-size: 10px;
         font-weight: 700;
+        letter-spacing: 0.01em;
+        line-height: 1;
         display: flex;
         align-items: center;
         justify-content: center;
-        flex-shrink: 0;
+        overflow: hidden;
+        user-select: none;
       }
-      .ics-message.user .ics-message-avatar {
-        background: rgba(23, 61, 77, 0.12);
-        color: ${brandColor};
+      .ics-message.user .ics-message-avatar { background: var(--ics-navy); }
+      .ics-message-compact .ics-message-avatar { visibility: hidden; }
+      .ics-message-body {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        min-width: 0;
+        max-width: 80%;
       }
-      .ics-message-body { min-width: 0; flex: 1; }
+      .ics-message.user .ics-message-body { align-items: flex-end; }
+      .ics-message-compact .ics-message-meta { visibility: hidden; height: 0; margin: 0; overflow: hidden; }
       .ics-message-meta {
         display: flex;
         align-items: baseline;
         gap: 8px;
-        margin-bottom: 3px;
+        margin-bottom: 4px;
+        padding: 0 2px;
       }
       .ics-message-author {
-        font-size: 13px;
-        font-weight: 700;
-        color: #0F172A;
-      }
-      .ics-message-time {
         font-size: 11px;
-        color: #94A3B8;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        color: var(--ics-muted);
       }
       .ics-message-content {
+        display: block;
         max-width: 100%;
-        padding: 10px 14px;
-        font-size: ${appearance.fontSize || 13.5}px;
-        line-height: 1.6;
-        letter-spacing: -0.01em;
+        padding: 9px 12px;
+        font-size: var(--ics-msg-size);
+        line-height: 1.55;
+        letter-spacing: -0.005em;
         word-wrap: break-word;
-        border-radius: 12px;
-        color: #1E293B;
-        background: #ffffff;
-        border: 1px solid #E2E8F0;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-      }
-      .ics-message.user .ics-message-content {
-        background: ${brandColor};
-        color: #ffffff;
+        overflow-wrap: break-word;
+        background: var(--ics-line-soft);
+        color: var(--ics-ink-2);
         border: none;
+        border-radius: var(--ics-r-sm);
       }
+      .ics-message.user .ics-message-content { background: var(--ics-accent); color: #ffffff; }
+
       #ics-input-area {
-        padding: 12px 14px;
-        background: ${appearance.inputBg || '#ffffff'};
-        border-top: 1px solid ${appearance.inputBorder || '#E2E8F0'};
+        flex-shrink: 0;
         display: flex;
         gap: 8px;
         align-items: flex-end;
-        flex-shrink: 0;
+        padding: 12px;
+        background: var(--ics-surface);
+        border-top: 1px solid var(--ics-line);
       }
-      #ics-input-wrapper { flex: 1; position: relative; }
+      #ics-input-wrapper { flex: 1; position: relative; min-width: 0; }
       #ics-input {
         width: 100%;
-        padding: 10px 96px 10px 14px;
-        border: 1.5px solid ${appearance.inputBorder || '#E2E8F0'};
-        border-radius: 12px;
-        font-size: ${appearance.fontSize || 13.5}px;
+        padding: 11px 92px 11px 12px;
+        border: 1px solid var(--ics-line);
+        border-radius: var(--ics-r-md);
+        font-size: var(--ics-msg-size);
         outline: none;
-        background: #ffffff;
+        background: var(--ics-surface);
         resize: none;
         max-height: 96px;
-        min-height: 42px;
+        min-height: 44px;
         line-height: 1.45;
-        color: ${appearance.inputText || appearance.textColor || '#0F172A'};
-        font-family: inherit;
-        transition: all 0.15s ease;
+        color: var(--ics-ink);
+        transition: border-color 0.15s var(--ics-ease), box-shadow 0.15s var(--ics-ease);
       }
+      #ics-input::placeholder { color: var(--ics-faint); }
       #ics-input:focus {
-        border-color: ${brandColor};
-        box-shadow: 0 0 0 3px rgba(23, 61, 77, 0.12);
+        border-color: var(--ics-accent);
+        box-shadow: 0 0 0 3px var(--ics-accent-soft);
       }
       #ics-input-buttons {
         position: absolute;
-        right: 6px;
+        right: 7px;
         top: 50%;
         transform: translateY(-50%);
         display: flex;
@@ -447,76 +567,104 @@ function WidgetPreviewContent() {
         gap: 2px;
       }
       #ics-emoji-btn, #ics-file-btn, #ics-mic-btn {
-        width: 28px;
-        height: 28px;
+        width: 30px;
+        height: 30px;
         padding: 0;
         background: transparent;
         border: none;
         cursor: pointer;
-        border-radius: 6px;
-        color: #64748B;
+        border-radius: var(--ics-r-sm);
+        color: var(--ics-muted);
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: all 0.15s ease;
+        transition: background 0.15s var(--ics-ease), color 0.15s var(--ics-ease);
       }
       #ics-emoji-btn:hover, #ics-file-btn:hover, #ics-mic-btn:hover {
-        background: #F1F5F9;
-        color: #0F172A;
+        background: var(--ics-line-soft);
+        color: var(--ics-ink);
       }
-      #ics-mic-btn.recording { background: #FEF2F2; color: #DC2626; }
+      #ics-mic-btn.recording { background: var(--ics-danger-bg); color: var(--ics-danger); }
       #ics-send-btn {
-        width: 42px;
-        height: 42px;
+        width: 44px;
+        height: 44px;
         padding: 0;
         border: none;
-        border-radius: 12px;
+        border-radius: var(--ics-r-md);
         color: #ffffff;
         cursor: pointer;
-        background: ${brandColor};
+        background: var(--ics-accent);
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        box-shadow: 0 2px 8px rgba(23, 61, 77, 0.25);
-        transition: all 0.15s ease;
+        transition: background 0.15s var(--ics-ease);
       }
-      #ics-send-btn:hover:not(:disabled) {
-        background: #0F2B37;
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(23, 61, 77, 0.35);
-      }
-      #ics-conversations-list {
-        flex: 1;
-        overflow-y: auto;
-        background: #F8FAFC;
-        padding: 18px;
-      }
+      #ics-send-btn:hover:not(:disabled) { background: var(--ics-accent-hover); }
+      #ics-send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
       #ics-user-form {
-        padding: 24px 22px;
-        background: #ffffff;
-        height: 100%;
+        flex: 1;
+        min-height: 0;
         overflow-y: auto;
+        padding: 24px 22px;
+        background: var(--ics-surface);
       }
-      #ics-user-form input {
+      .ics-form-intro { margin-bottom: 22px; }
+      .ics-form-intro h4 {
+        margin: 0 0 6px 0;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.022em;
+        color: var(--ics-ink);
+      }
+      .ics-form-intro p { margin: 0; font-size: 13px; color: var(--ics-muted); line-height: 1.5; }
+      #ics-form label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        color: var(--ics-ink-2);
+        margin-bottom: 6px;
+      }
+      #ics-form .ics-field { margin-bottom: 16px; }
+      .ics-req { color: var(--ics-danger); }
+      .ics-opt { font-weight: 400; color: var(--ics-faint); }
+      #ics-form input {
         width: 100%;
         height: 42px;
         padding: 0 14px;
-        border: 1.5px solid #E2E8F0;
-        border-radius: 10px;
+        border: 1px solid var(--ics-line);
+        border-radius: var(--ics-r-md);
         font-size: 14px;
         outline: none;
-        box-sizing: border-box;
-        font-family: inherit;
-        background: #F8FAFC;
-        color: #0F172A;
-        transition: all 0.15s ease;
+        background: var(--ics-surface);
+        color: var(--ics-ink);
+        transition: border-color 0.15s var(--ics-ease), box-shadow 0.15s var(--ics-ease);
       }
-      #ics-user-form input::placeholder { color: #94A3B8; }
-      #ics-user-form input:focus {
-        background: #ffffff;
-        border-color: ${brandColor};
-        box-shadow: 0 0 0 3.5px rgba(23, 61, 77, 0.12);
+      #ics-form input::placeholder { color: var(--ics-faint); }
+      #ics-form input:focus {
+        border-color: var(--ics-accent);
+        box-shadow: 0 0 0 3px var(--ics-accent-soft);
+      }
+      #ics-form-submit {
+        width: 100%;
+        height: 42px;
+        border: none;
+        border-radius: var(--ics-r-md);
+        background: var(--ics-accent);
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s var(--ics-ease);
+      }
+      #ics-form-submit:hover { background: var(--ics-accent-hover); }
+      .ics-form-note {
+        margin-top: 14px;
+        font-size: 11px;
+        color: var(--ics-faint);
+        text-align: center;
       }
     `;
 
@@ -556,6 +704,7 @@ function WidgetPreviewContent() {
           type="button"
           aria-label="Open chat"
           onClick={toggleChat}
+          className={appearance.buttonStyle === "outline" ? "ics-button-outline" : undefined}
           style={{ display: isOpen ? "none" : "flex" }}
         >
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -609,16 +758,16 @@ function WidgetPreviewContent() {
           {/* Conversation List View */}
           {currentView === "conversation-list" && (
             <div id="ics-conversations-list">
-              <div style={{ marginBottom: "20px" }}>
-                <h4 style={{ margin: "0 0 8px 0", fontSize: "11px", fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: "#6B7280" }}>New conversation</h4>
+              <div style={{ marginBottom: "16px" }}>
+                <h4 className="ics-list-label">New conversation</h4>
                 <button
                   type="button"
+                  id="ics-start-new-chat"
                   onClick={handleStartNewChat}
-                  className="w-full px-3.5 py-3 bg-white border border-gray-200 rounded-[6px] text-left flex items-center justify-between cursor-pointer hover:border-gray-900 transition-colors"
                 >
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: 13, color: "#111827", marginBottom: 2 }}>Start a conversation</div>
-                    <div style={{ fontSize: 12, color: "#6B7280" }}>Send a message to our team</div>
+                    <div className="ics-new-title">Start a conversation</div>
+                    <div className="ics-new-sub">Send a message to our team</div>
                   </div>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -627,10 +776,8 @@ function WidgetPreviewContent() {
                 </button>
               </div>
               <div>
-                <h4 style={{ margin: "0 0 8px 0", fontSize: "11px", fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: "#6B7280" }}>Recent</h4>
-                <div style={{ textAlign: "center", padding: "28px 12px", color: "#9CA3AF", fontSize: 13 }}>
-                  No conversations yet
-                </div>
+                <h4 className="ics-list-label">Recent</h4>
+                <div id="ics-no-conversations">No conversations yet</div>
               </div>
             </div>
           )}
@@ -638,39 +785,28 @@ function WidgetPreviewContent() {
           {/* User Form View */}
           {currentView === "user-form" && (
             <div id="ics-user-form">
-              <div style={{ marginBottom: 20 }}>
-                <h4 style={{ margin: "0 0 6px 0", fontSize: 16, fontWeight: 600, letterSpacing: "-0.02em", color: "#111827" }}>Before we start</h4>
-                <p style={{ margin: 0, fontSize: 13, color: "#6B7280" }}>A few details so we can help you faster.</p>
+              <div className="ics-form-intro">
+                <h4>Before we start</h4>
+                <p>A few details so we can help you faster.</p>
               </div>
               <form id="ics-form" onSubmit={handleFormSubmit} noValidate>
-                <div style={{ marginBottom: 14 }}>
-                  <label style={{ display: "block", fontSize: 12, marginBottom: 6, color: "#374151", fontWeight: 500 }}>
-                    Name <span style={{ color: "#DC2626" }}>*</span>
-                  </label>
+                <div className="ics-field">
+                  <label>Name <span className="ics-req">*</span></label>
                   <input type="text" id="ics-form-name" required placeholder="Your name" />
                 </div>
-                <div style={{ marginBottom: 14 }}>
-                  <label style={{ display: "block", fontSize: 12, marginBottom: 6, color: "#374151", fontWeight: 500 }}>
-                    Email <span style={{ color: "#DC2626" }}>*</span>
-                  </label>
+                <div className="ics-field">
+                  <label>Email <span className="ics-req">*</span></label>
                   <input type="email" id="ics-form-email" required placeholder="you@company.com" />
                 </div>
-                <div style={{ marginBottom: 14 }}>
-                  <label style={{ display: "block", fontSize: 12, marginBottom: 6, color: "#374151", fontWeight: 500 }}>
-                    Subject <span style={{ fontWeight: 400, color: "#9CA3AF" }}>optional</span>
-                  </label>
+                <div className="ics-field">
+                  <label>Subject <span className="ics-opt">optional</span></label>
                   <input type="text" id="ics-form-subject" placeholder="What do you need help with?" />
                 </div>
-                <button
-                  type="submit"
-                  id="ics-form-submit"
-                  className="w-full h-10 text-white border-none text-sm font-semibold cursor-pointer"
-                  style={{ background: CHAT_ACCENT_COLOR, borderRadius: 6 }}
-                >
+                <button type="submit" id="ics-form-submit">
                   Continue
                 </button>
               </form>
-              <p style={{ marginTop: 14, fontSize: 11, color: "#9CA3AF", textAlign: "center" }}>
+              <p className="ics-form-note">
                 Your information stays private and is never shared.
               </p>
             </div>

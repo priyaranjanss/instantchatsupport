@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { resolveChatAccent } from "@/lib/chatbot-defaults";
 import {
   Dialog,
   DialogContent,
@@ -555,7 +556,7 @@ export default function ChatbotKnowledgePage() {
             <div className="flex items-center gap-3.5 min-w-0">
               <div
                 className="h-10 w-10 rounded-sm flex items-center justify-center text-white font-bold shrink-0"
-                style={{ backgroundColor: chatbot?.primaryColor || "#173D4D" }}
+                style={{ backgroundColor: resolveChatAccent(chatbot?.primaryColor) }}
               >
                 <Bot className="h-5 w-5" />
               </div>
