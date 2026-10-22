@@ -88,11 +88,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    let conversationId: string | undefined;
+    if (body.conversationId != null) {
+      const conversation =
+        typeof body.conversationId === "string"
+          ? await prisma.conversation.findFirst({
+              where: { id: body.conversationId, chatbotId },
+              select: { id: true },
+            })
+          : null;
+      if (!conversation) {
+        return jsonError("Conversation not found for this chatbot", 404);
+      }
+      conversationId = conversation.id;
+    }
+
     const lead = await prisma.lead.create({
       data: {
         userId: user.userId,
         chatbotId,
-        conversationId: body.conversationId,
+        conversationId,
         name,
         email: body.email,
         phone: body.phone,

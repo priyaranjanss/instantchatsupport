@@ -21,17 +21,11 @@ export function secretsMatch(
   return timingSafeEqual(a, b);
 }
 
+// Header/body only — secrets must never travel in URLs (logs, referrers, history).
 export function getVisitorToken(request: NextRequest) {
-  return (
-    request.headers.get("x-visitor-token") ||
-    request.nextUrl.searchParams.get("visitorToken")
-  );
+  return request.headers.get("x-visitor-token");
 }
 
 export function getTicketAccessToken(request: NextRequest, body?: { accessToken?: string }) {
-  return (
-    body?.accessToken ||
-    request.headers.get("x-ticket-access") ||
-    request.nextUrl.searchParams.get("access")
-  );
+  return body?.accessToken || request.headers.get("x-ticket-access");
 }

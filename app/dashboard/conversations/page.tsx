@@ -135,10 +135,7 @@ export default function ConversationsPage() {
 
   const fetchConversations = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch("/api/conversations", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch("/api/conversations");
       const data = await res.json();
       const convs = Array.isArray(data) ? data : [];
       setConversations(convs);
@@ -198,12 +195,7 @@ export default function ConversationsPage() {
 
   const fetchMessages = async (conversationId: string) => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const res = await fetch(`/api/conversations/${conversationId}/messages`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/conversations/${conversationId}/messages`);
 
       if (!res.ok) return;
 
@@ -231,7 +223,6 @@ export default function ConversationsPage() {
       setSending(true);
 
       try {
-        const token = localStorage.getItem("token");
         let fileUrl = null;
         let fileName = null;
 
@@ -242,7 +233,6 @@ export default function ConversationsPage() {
 
           const uploadRes = await fetch("/api/upload", {
             method: "POST",
-            headers: { Authorization: `Bearer ${token}` },
             body: formData,
           });
 
@@ -257,7 +247,6 @@ export default function ConversationsPage() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
             content: messageToSend,
@@ -284,12 +273,10 @@ export default function ConversationsPage() {
     if (!selectedConversation) return;
 
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch(`/api/conversations/${selectedConversation.id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ [field]: value }),
       });

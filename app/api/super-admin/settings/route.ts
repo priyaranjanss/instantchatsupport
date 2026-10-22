@@ -7,26 +7,26 @@ import {
   getOrCreateSiteSettings,
 } from "@/lib/site-settings.server";
 
+function withoutSecrets(settings: Awaited<ReturnType<typeof getOrCreateSiteSettings>>) {
+  const {
+    razorpayKeySecret: _s1,
+    openaiApiKey: _s2,
+    geminiApiKey: _s3,
+    otherApiKeys: _s4,
+    ...safe
+  } = settings as typeof settings & {
+    razorpayKeySecret?: string | null;
+    openaiApiKey?: string | null;
+    geminiApiKey?: string | null;
+    otherApiKeys?: unknown;
+  };
+  return { ...safe, razorpayKeyId: settings.razorpayKeyId ? "set" : null };
+}
+
 export async function GET(request: NextRequest) {
   try {
     await requireSuperAdmin(request);
-    const settings = await getOrCreateSiteSettings();
-    const {
-      razorpayKeySecret: _s1,
-      openaiApiKey: _s2,
-      geminiApiKey: _s3,
-      otherApiKeys: _s4,
-      ...safe
-    } = settings as typeof settings & {
-      razorpayKeySecret?: string | null;
-      openaiApiKey?: string | null;
-      geminiApiKey?: string | null;
-      otherApiKeys?: unknown;
-    };
-    return NextResponse.json({
-      ...safe,
-      razorpayKeyId: settings.razorpayKeyId ? "set" : null,
-    });
+    return NextResponse.json(withoutSecrets(await getOrCreateSiteSettings()));
   } catch (error) {
     return routeError("Error fetching settings:", error);
   }
@@ -43,7 +43,7 @@ export async function PUT(request: NextRequest) {
       data: buildEditableSiteSettingsUpdate(body),
     });
 
-    return NextResponse.json(updated);
+    return NextResponse.json(withoutSecrets(updated));
   } catch (error) {
     return routeError("Error updating settings:", error);
   }

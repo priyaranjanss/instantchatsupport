@@ -1,10 +1,10 @@
 # ICS - Features and Capabilities
 
-## 🎯 Overview
+## Overview
 
 ICS is a fully-featured SaaS customer support chatbot platform for modern websites. It combines artificial intelligence and live support features to deliver a seamless customer experience.
 
-## 🚀 Core Features
+## Core Features
 
 ### 1. User Management and Authentication
 
@@ -137,7 +137,7 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 - Notifications and alerts
 - Help and documentation
 
-## 🔒 Security Features
+## Security Features
 
 - **JWT Token Authentication**: Secure session management
 - **Encrypted Passwords**: bcrypt hashing
@@ -146,7 +146,7 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 - **Rate Limiting**: DDoS protection (can be added)
 - **HTTPS Support**: Encrypted communication
 
-## 📊 Database and API
+## Database and API
 
 ### Prisma ORM
 - Type-safe database access
@@ -165,7 +165,7 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 - Event-based communication
 - Room management
 
-## 🎨 Customization Options
+## Customization Options
 
 ### Chatbot Widget
 - Primary color customization
@@ -185,7 +185,7 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 - Font selection (expandable)
 - Custom CSS (expandable)
 
-## 📈 Performance and Scalability
+## Performance and Scalability
 
 - **Next.js 14**: Fastest React framework
 - **Edge-Ready**: CDN-supported distribution
@@ -193,20 +193,20 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 - **Lazy Loading**: Fast page loading
 - **Code Splitting**: Optimized bundle sizes
 
-## 🌍 Multi-language Support
+## Multi-language Support
 
 - English (Default)
 - Turkish
 - Other languages (can be added with i18n infrastructure)
 
-## 🔧 Developer Tools
+## Developer Tools
 
 - TypeScript for type-safety
 - ESLint for code quality
 - Prisma Studio for database management
 - Hot-reload for fast development
 
-## 🚀 Future Features (Roadmap)
+## Future Features (Roadmap)
 
 - [ ] WhatsApp integration
 - [ ] Facebook Messenger integration
@@ -219,14 +219,14 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 - [ ] Multi-language interface
 - [ ] Mobile application
 
-## 📱 Supported Platforms
+## Supported Platforms
 
 - Web (All modern browsers)
 - Mobile responsive
 - Tablet compatible
 - Desktop application (can be added with Electron)
 
-## 🎓 Use Cases
+## Use Cases
 
 1. **E-commerce**: Product queries, order tracking
 2. **SaaS**: Technical support, onboarding
@@ -234,15 +234,15 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 4. **Healthcare**: Appointment booking, information
 5. **Finance**: Account queries, transaction support
 
-## 💡 Advantages
+## Advantages
 
-✅ Easy installation and use
-✅ Fully customizable
-✅ Scalable architecture
-✅ Modern technologies
-✅ Active development
-✅ Comprehensive documentation
-✅ Security-focused
-✅ SEO-friendly
-✅ Performance optimized
-✅ Multi-tenant SaaS structure
+ Easy installation and use
+ Fully customizable
+ Scalable architecture
+ Modern technologies
+ Active development
+ Comprehensive documentation
+ Security-focused
+ SEO-friendly
+ Performance optimized
+ Multi-tenant SaaS structure

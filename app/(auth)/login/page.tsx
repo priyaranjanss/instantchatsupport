@@ -64,7 +64,6 @@ export default function LoginPage() {
         return;
       }
 
-      localStorage.setItem("token", data.token);
       sessionStorage.removeItem("subscription_disclaimer_dismissed");
 
       window.location.replace(getPostLoginPath(data.user.role));

@@ -74,12 +74,7 @@ export default function SuperAdminAdminsPage() {
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const res = await fetch("/api/super-admin/admins?limit=100", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch("/api/super-admin/admins?limit=100");
 
       if (res.ok) {
         const data = await res.json();
@@ -103,13 +98,9 @@ export default function SuperAdminAdminsPage() {
     if (!confirmed) return;
 
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch(`/api/super-admin/admins/${user.id}/suspend`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ suspend: !user.isSuspended }),
       });
 
@@ -131,10 +122,7 @@ export default function SuperAdminAdminsPage() {
   const handleViewDetails = async (userId: string) => {
     setLoadingDetails(true);
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`/api/super-admin/admins/${userId}/details`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/super-admin/admins/${userId}/details`);
 
       if (res.ok) {
         const data = await res.json();

@@ -5,6 +5,7 @@ import { alertDialog, confirmDialog } from "@/components/ui/app-dialog";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
+import { fetchSession } from "@/lib/client-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -31,15 +32,10 @@ export default function SuperAdminOwnersPage() {
   const fetchOwners = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem("token");
-      if (!token) return;
+      const session = await fetchSession();
+      setCurrentUserId(session?.userId ?? null);
 
-      const payload = JSON.parse(atob(token.split(".")[1]));
-      setCurrentUserId(payload.userId || payload.id || null);
-
-      const res = await fetch("/api/super-admin/owners", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch("/api/super-admin/owners");
 
       if (res.ok) {
         const data = await res.json();
@@ -62,10 +58,8 @@ export default function SuperAdminOwnersPage() {
     if (!confirmed) return;
 
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch(`/api/super-admin/owners/${user.id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (res.ok) {

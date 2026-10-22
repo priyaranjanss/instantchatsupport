@@ -1,12 +1,12 @@
-# 🔑 How to Get and Configure API Keys
+# How to Get and Configure API Keys
 
-## 📋 Required API Keys
+## Required API Keys
 
-You need to update these API keys in your .env file:
+You need to update these API keys in your.env file:
 
 ---
 
-## 1️⃣ DATABASE_URL (MongoDB)
+## 1. DATABASE_URL (MongoDB)
 
 ### MongoDB Atlas (Free Cloud)
 
@@ -21,14 +21,14 @@ You need to update these API keys in your .env file:
    - Go to Database > Connect > Drivers
    - Copy the connection string
 
-4. **Update .env file:**
+4. **Update.env file:**
    ```env
    DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/ICS?retryWrites=true&w=majority"
    ```
 
 ---
 
-## 2️⃣ OPENAI_API_KEY
+## 2. OPENAI_API_KEY
 
 ### Step by Step:
 
@@ -44,19 +44,19 @@ You need to update these API keys in your .env file:
    - https://platform.openai.com/account/billing
    - Add at least $5 credit (for first use)
 
-4. **Paste into .env file:**
+4. **Paste into.env file:**
    ```env
    OPENAI_API_KEY="sk-proj-abc123XYZ..."
    ```
 
-### ⚠️ Important:
+### Important:
 - API key should start with `sk-` or `sk-proj-`
 - Never share your key
 - Set usage limits (e.g., max $10/month)
 
 ---
 
-## 3️⃣ STRIPE_SECRET_KEY (Optional)
+## 3. STRIPE_SECRET_KEY (Optional)
 
 Stripe is required for payment system. You can skip this for now.
 
@@ -70,7 +70,7 @@ Stripe is required for payment system. You can skip this for now.
    - Copy **Secret key** (sk_test_...)
    - Copy **Publishable key** (pk_test_...)
 
-3. **Update .env file:**
+3. **Update.env file:**
    ```env
    STRIPE_SECRET_KEY="sk_test_..."
    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..."
@@ -82,11 +82,11 @@ Using Stripe CLI:
 stripe listen --forward-to localhost:3000/api/stripe/webhook
 ```
 
-Copy the webhook secret and add it to .env as `STRIPE_WEBHOOK_SECRET`
+Copy the webhook secret and add it to.env as `STRIPE_WEBHOOK_SECRET`
 
 ---
 
-## 4️⃣ JWT_SECRET
+## 4. JWT_SECRET
 
 This is a secure password you set yourself:
 
@@ -106,7 +106,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ---
 
-## ✅ Minimum Setup (For Testing)
+## Minimum Setup (For Testing)
 
 To test chatbot features only:
 
@@ -121,15 +121,15 @@ You can add Stripe later.
 
 ---
 
-## 🧪 Test Your .env File
+## Test Your.env File
 
-1. **Open .env file:**
+1. **Open.env file:**
    ```bash
    # Windows
-   notepad .env
+   notepad.env
    
    # Mac/Linux
-   nano .env
+   nano.env
    ```
 
 2. **Update values**
@@ -143,10 +143,10 @@ You can add Stripe later.
 
 ---
 
-## 🆘 Common Issues
+## Common Issues
 
 ### "DATABASE_URL is not defined"
-- Is .env file in project root? (same directory as package.json)
+- Is.env file in project root? (same directory as package.json)
 - Is the filename exactly `.env`?
 - Check for typos in variable names
 
@@ -168,10 +168,20 @@ You can add Stripe later.
 
 ---
 
-## 📞 Help
+## Store Order Lookups (STORE_INTEGRATIONS_ENABLED)
+
+Store order lookups are disabled by default (`STORE_INTEGRATIONS_ENABLED = false` in `app/api/ai/chat/route.ts`). Before re-enabling:
+
+- Every order disclosure must pass `verifyOrderOwnership` in `lib/store-catalog.ts` — the visitor's billing email must match the order, and email-only searches additionally require a second factor (last 4 digits of the phone or the billing PIN/postcode) collected through the chat.
+- The guard is enforced in code, not via prompt instructions; lookups without proof fail closed (no order data reaches the model).
+- Only sanitized summary fields are ever passed back to the AI.
+
+---
+
+## Help
 
 If you encounter issues:
-1. Are there quotes in .env file? (Should be: `KEY="value"`)
+1. Are there quotes in.env file? (Should be: `KEY="value"`)
 2. Are there spaces at end of lines?
 3. Were keys copied correctly?
 4. Check for special characters that might need escaping
@@ -184,16 +194,16 @@ KEY_WITH_NUMBERS="value123"
 
 **Wrong Format:**
 ```env
-KEY = value (no quotes ❌)
-KEY= "value" (space before quote ❌)
-KEY=value (no quotes, might work but not recommended ❌)
+KEY = value (no quotes)
+KEY= "value" (space before quote)
+KEY=value (no quotes, might work but not recommended)
 ```
 
 ---
 
-## 🎉 You're Ready!
+## You're Ready!
 
-After configuring your .env file:
+After configuring your.env file:
 
 ```bash
 npm install
@@ -206,7 +216,7 @@ Go to http://localhost:3000 and test!
 
 ---
 
-## 📚 Additional Resources
+## Additional Resources
 
 - **OpenAI Documentation**: https://platform.openai.com/docs
 - **Stripe Documentation**: https://stripe.com/docs

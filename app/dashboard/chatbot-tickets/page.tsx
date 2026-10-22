@@ -39,12 +39,7 @@ export default function GlobalChatbotTicketsPage() {
   const fetchTickets = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const res = await fetch("/api/chatbot-tickets", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch("/api/chatbot-tickets");
       if (res.ok) {
         const data = await res.json();
         setTickets(Array.isArray(data) ? data : []);
@@ -58,12 +53,7 @@ export default function GlobalChatbotTicketsPage() {
 
   const fetchChatbots = async () => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const res = await fetch("/api/chatbots", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch("/api/chatbots");
       if (res.ok) {
         const data = await res.json();
         setChatbots(data);

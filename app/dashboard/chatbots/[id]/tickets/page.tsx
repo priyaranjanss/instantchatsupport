@@ -82,16 +82,8 @@ export default function ChatbotTicketsPage() {
   const fetchTickets = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       const res = await fetch(
-        `/api/chatbots/${chatbotId}/tickets?status=${statusFilter}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+        `/api/chatbots/${chatbotId}/tickets?status=${statusFilter}`
       );
       if (res.ok) {
         const data = await res.json();

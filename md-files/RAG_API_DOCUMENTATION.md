@@ -1,10 +1,10 @@
-# 📚 RAG System API Documentation
+# RAG System API Documentation
 
 Complete API reference for the Knowledge Base RAG system.
 
 ---
 
-## 🔐 Authentication
+## Authentication
 
 All endpoints require Bearer token authentication:
 
@@ -14,7 +14,7 @@ Authorization: Bearer YOUR_TOKEN
 
 ---
 
-## 📋 Knowledge Base Endpoints
+## Knowledge Base Endpoints
 
 ### 1. List Knowledge Entries
 
@@ -66,10 +66,10 @@ Create a new knowledge base entry. Automatically creates embeddings.
 ```
 
 **Features:**
-- ✅ Automatic embedding creation (OpenAI or Gemini based on chatbot's AI model)
-- ✅ Automatic chunking for large content (>1000 chars)
-- ✅ Metadata tracking (model, version, timestamp)
-- ✅ Retry logic with exponential backoff
+- Automatic embedding creation (OpenAI or Gemini based on chatbot's AI model)
+- Automatic chunking for large content (>1000 chars)
+- Metadata tracking (model, version, timestamp)
+- Retry logic with exponential backoff
 
 **Response:**
 ```json
@@ -124,9 +124,9 @@ Update an existing knowledge base entry. **Automatically re-creates embedding if
 ```
 
 **Smart Re-Embedding:**
-- ✅ If `title` or `content` changed → Re-creates embedding
-- ✅ If only `category` or `isActive` changed → No re-embedding (saves cost)
-- ✅ Updates metadata with new embedding timestamp
+- If `title` or `content` changed → Re-creates embedding
+- If only `category` or `isActive` changed → No re-embedding (saves cost)
+- Updates metadata with new embedding timestamp
 
 **Response:**
 ```json
@@ -160,7 +160,7 @@ Delete a knowledge base entry.
 
 ---
 
-## 🔄 Bulk Operations
+## Bulk Operations
 
 ### 5. Bulk Re-Index
 
@@ -220,7 +220,7 @@ Get statistics about embeddings coverage.
 
 ---
 
-## 📊 Analytics & Metrics
+## Analytics & Metrics
 
 ### 7. Get Analytics
 
@@ -297,7 +297,7 @@ Track which knowledge entries were used in a chat response.
 
 ---
 
-## 🔍 Test Search
+## Test Search
 
 ### 9. Test Search
 
@@ -369,7 +369,7 @@ Test semantic search from dashboard. Great for debugging and quality assurance.
 
 ---
 
-## 🤖 Chat Integration
+## Chat Integration
 
 The RAG system is automatically integrated into the chat API. No changes needed on your end!
 
@@ -393,14 +393,14 @@ The RAG system is automatically integrated into the chat API. No changes needed 
 
 ---
 
-## 🔧 Configuration
+## Configuration
 
 ### Environment Variables
 
 ```env
 # Required for embeddings
-OPENAI_API_KEY=sk-...          # For OpenAI embeddings
-GEMINI_API_KEY=...             # For Gemini embeddings
+OPENAI_API_KEY=sk-... # For OpenAI embeddings
+GEMINI_API_KEY=... # For Gemini embeddings
 
 # Database (MongoDB with Atlas Vector Search support)
 DATABASE_URL=mongodb+srv://username:password@cluster.mongodb.net/ICS?retryWrites=true&w=majority
@@ -415,7 +415,7 @@ The embedding model is automatically chosen based on chatbot's `aiModel`:
 
 ---
 
-## ⚡ Performance & Costs
+## Performance & Costs
 
 ### Embedding Costs
 
@@ -444,18 +444,18 @@ The embedding model is automatically chosen based on chatbot's `aiModel`:
 
 ---
 
-## 🎯 Best Practices
+## Best Practices
 
 ### 1. Content Guidelines
 
 ```
-✅ DO:
+ DO:
 - Keep entries focused (1 topic per entry)
 - Use clear, descriptive titles
 - Include relevant keywords naturally
 - Update entries regularly
 
-❌ DON'T:
+ DON'T:
 - Create duplicate entries
 - Use overly generic titles
 - Include irrelevant information
@@ -507,7 +507,7 @@ POST /api/chatbots/[id]/knowledge/test-search
 
 ---
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Embedding Not Created
 
@@ -542,7 +542,7 @@ POST /api/chatbots/[id]/knowledge/test-search
 
 ---
 
-## 📝 Examples
+## Examples
 
 ### Complete Workflow Example
 
@@ -586,19 +586,19 @@ curl "https://yourapi.com/api/chatbots/abc123/knowledge/analytics?days=7" \
 
 ---
 
-## 🎉 Summary
+## Summary
 
 Your RAG system now has:
 
-- ✅ Full CRUD operations (Create, Read, Update, Delete)
-- ✅ Automatic embedding creation & re-creation
-- ✅ Bulk re-indexing
-- ✅ Search quality testing
-- ✅ Usage analytics
-- ✅ Retry logic & error handling
-- ✅ Metadata tracking
-- ✅ Multi-model support (OpenAI + Gemini)
+- Full CRUD operations (Create, Read, Update, Delete)
+- Automatic embedding creation & re-creation
+- Bulk re-indexing
+- Search quality testing
+- Usage analytics
+- Retry logic & error handling
+- Metadata tracking
+- Multi-model support (OpenAI + Gemini)
 
-**Happy chatbot building!** 🚀
+**Happy chatbot building!** 
 
 

@@ -108,6 +108,7 @@ export default function MyTicketsPage() {
             };
             if (accessParam) {
                 sessionData.tokens[accessParam.slice(0, 8)] = accessParam;
+                window.history.replaceState(null, "", "/my-tickets");
             }
             setSession(sessionData);
             localStorage.setItem("ticketSession", JSON.stringify(sessionData));
@@ -506,7 +507,7 @@ export default function MyTicketsPage() {
                             <Card
                                 key={ticket.id}
                                 className="hover:shadow-lg transition-shadow cursor-pointer"
-                                onClick={() => router.push(`/my-tickets/${ticket.id}?access=${session.tokens[ticket.id] || ""}`)}
+                                onClick={() => router.push(`/my-tickets/${ticket.id}`)}
                             >
                                 <CardContent className="p-6">
                                     <div className="flex items-start justify-between gap-4">

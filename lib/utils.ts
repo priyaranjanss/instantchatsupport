@@ -59,3 +59,11 @@ export function mergeDomains(websiteUrl: string | null | undefined, existingDoma
     ? existingDomains
     : [...existingDomains, domainFromUrl];
 }
+
+/** Only http(s) or same-origin paths; anything else (javascript:, data:) is dropped. */
+export function safeHref(url: string | null | undefined): string | undefined {
+  if (!url) return undefined;
+  const value = url.trim();
+  if (/^https?:\/\//i.test(value) || /^\/(?!\/)/.test(value)) return value;
+  return undefined;
+}

@@ -46,25 +46,34 @@
   let pendingMessage = null; // Store message while user fills form
   let pendingFile = null; // Store file while user fills form
 
-  // Escape HTML to prevent XSS attacks
+  // Escape for both text and quoted-attribute contexts
   function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+    if (text === null || text === undefined || text === '') return '';
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
-  // Sanitize URL for safe usage in HTML attributes (for onclick, href, etc.)
-  // This doesn't escape HTML entities in URLs, just ensures basic safety
+  // Returns an http(s) URL safe to embed in an HTML attribute, including inline
+  // onclick JS strings ('&' and quotes are encoded so entity decoding can't break out).
   function sanitizeUrl(url) {
     if (!url) return '#';
-    // Remove any javascript:, data:, or other potentially dangerous protocols
-    const urlStr = String(url).trim();
-    if (urlStr.match(/^(javascript|data|vbscript|file):/i)) {
+    let parsed;
+    try {
+      parsed = new URL(String(url).trim(), window.location.href);
+    } catch (e) {
       return '#';
     }
-    // Return URL as-is for http/https (don't escape & to &amp; etc.)
-    return urlStr;
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '#';
+    return parsed.href
+      .replace(/'/g, '%27')
+      .replace(/"/g, '%22')
+      .replace(/</g, '%3C')
+      .replace(/>/g, '%3E')
+      .replace(/&/g, '&amp;');
   }
 
   // Decode HTML entities (for rich text in knowledge / product cards)
@@ -79,8 +88,17 @@
   function parseMarkdown(text) {
     if (!text) return '';
 
-    // Decode HTML entities first
-    text = decodeHtmlEntities(text);
+    // Decode entities from rich-text sources, then escape everything before adding markup
+    text = escapeHtml(decodeHtmlEntities(text).replace(/\u0000/g, ''));
+
+    // Links first, swapped for placeholders so emphasis rules can't touch URLs
+    const links = [];
+    text = text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (match, label, url) {
+      const raw = decodeHtmlEntities(url);
+      if (!/^https?:\/\//i.test(raw) && raw.charAt(0) !== '/') return label;
+      links.push({ label: label, href: sanitizeUrl(raw) });
+      return '\u0000' + (links.length - 1) + '\u0000';
+    });
 
     // Bold: **text** or __text__
     text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
@@ -90,8 +108,10 @@
     text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
     text = text.replace(/_([^_]+)_/g, '<em>$1</em>');
 
-    // Links: [text](url)
-    text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    text = text.replace(/\u0000(\d+)\u0000/g, function (match, index) {
+      const link = links[Number(index)];
+      return '<a href="' + link.href + '" target="_blank" rel="noopener noreferrer">' + link.label + '</a>';
+    });
 
     // Line breaks: double newline = paragraph
     text = text.replace(/\n\n/g, '</p><p>');
@@ -2286,9 +2306,7 @@
       // Fetch messages and conversation status together
       fetch(apiUrl + '/api/conversations/' + conversationId + '/messages', {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: visitorHeaders(),
         mode: 'cors',
         credentials: 'omit',
       })
@@ -2995,6 +3013,7 @@
 
     // Add chatbotId to formData for security validation
     formData.append('chatbotId', chatbotId);
+    formData.append('conversationId', conversationId);
 
     // Upload to server (don't set Content-Type with FormData, browser sets it automatically)
     fetch(apiUrl + '/api/upload?chatbotId=' + encodeURIComponent(chatbotId), {
@@ -3038,7 +3057,7 @@
           // Show file in UI with message ID to prevent duplicate from polling
           // Only add if message ID exists (to prevent duplicates)
           if (savedMessage && savedMessage.id) {
-            const fileUrl = apiUrl + data.url;
+            const fileUrl = apiUrl + (data.signedUrl || data.url);
 
             // Check if message already exists (from polling)
             const messagesContainer = getElement('ics-messages');
@@ -3063,14 +3082,14 @@
 
           // If it's an image, send to AI for analysis
           if (data.type && data.type.startsWith('image/')) {
-            const fullImageUrl = apiUrl + data.url;
+            const fullImageUrl = apiUrl + (data.signedUrl || data.url);
             const imageMessage = message || 'Can you analyze this image?';
 
             // Send image to AI for analysis
             sendImageToAI(imageMessage, fullImageUrl);
           } else if (data.type === 'application/pdf') {
             // If it's a PDF, send to AI for analysis
-            const fullPdfUrl = apiUrl + data.url;
+            const fullPdfUrl = apiUrl + (data.signedUrl || data.url);
             const pdfMessage = message || 'Can you analyze this PDF? Summarize the key points.';
 
             // Send PDF to AI for analysis
@@ -4657,7 +4676,8 @@
       console.log('[ICS Widget] No products to render, products:', products);
     }
 
-    // Add file if exists
+    // Add file if exists (http(s) or same-origin paths only)
+    if (fileUrl && !/^(https?:\/\/|\/(?!\/))/i.test(String(fileUrl))) fileUrl = null;
     if (fileUrl) {
       if (fileType && fileType.startsWith('image/')) {
         // Show image
@@ -4813,7 +4833,8 @@
       contentDiv.appendChild(productsContainer);
     }
 
-    // Add file if exists
+    // Add file if exists (http(s) or same-origin paths only)
+    if (fileUrl && !/^(https?:\/\/|\/(?!\/))/i.test(String(fileUrl))) fileUrl = null;
     if (fileUrl) {
       if (fileType && fileType.startsWith('image/')) {
         // Show image

@@ -6,6 +6,7 @@ import { jsonError } from "@/lib/api-route";
 import { findUserByEmailVerificationToken } from "@/lib/user-lookup";
 import { jsonWithAuthCookie } from "@/lib/auth-cookie";
 import { ensureFreeSubscription } from "@/lib/subscription-access";
+import { rateLimited } from "@/lib/rate-limit";
 
 async function completeVerification(token: string) {
   const user = await findUserByEmailVerificationToken(token);
@@ -49,7 +50,12 @@ async function completeVerification(token: string) {
   return jsonWithAuthCookie({
     success: true,
     message: "Email verified successfully!",
-    token: generateToken({ userId: user.id, email: nextEmail, role: user.role }),
+    token: generateToken({
+      userId: user.id,
+      email: nextEmail,
+      role: user.role,
+      tv: user.tokenVersion ?? 0,
+    }),
     email: nextEmail,
   });
 }
@@ -60,10 +66,13 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json().catch(() => ({}));
-    const token = body.token || new URL(request.url).searchParams.get("token");
+    const limited = await rateLimited(request, "auth:verify", 20, 15 * 60_000);
+    if (limited) return limited;
 
-    if (!token) {
+    const body = await request.json().catch(() => ({}));
+    const token = body?.token ?? request.nextUrl.searchParams.get("token");
+
+    if (typeof token !== "string" || !token) {
       return jsonError("Verification token is required", 400);
     }
 

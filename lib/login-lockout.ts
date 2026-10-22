@@ -1,35 +1,40 @@
 import { prisma } from "@/lib/prisma";
 import type { NextRequest } from "next/server";
+import { clientIp } from "@/lib/rate-limit";
 
-const MAX_FAILURES = 5;
 const WINDOW_MS = 15 * 60 * 1000;
-const LOCK_MS = 15 * 60 * 1000;
+// Keyed by email + IP so a stranger can't lock someone else out of their account.
+const MAX_FAILURES_PER_IP = 5;
+// Backstop against distributed guessing on a single account.
+const MAX_FAILURES_PER_EMAIL = 50;
 
-export function clientIp(request: NextRequest) {
-  return (
-    request.headers.get("x-real-client-ip") ||
-    request.headers.get("cf-connecting-ip") ||
-    request.headers.get("x-real-ip") ||
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "unknown"
-  );
+async function recentFailures(where: { email: string; ipAddress?: string }) {
+  const since = new Date(Date.now() - WINDOW_MS);
+  return prisma.loginAttempt.findMany({
+    where: { ...where, success: false, createdAt: { gte: since } },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true },
+    take: MAX_FAILURES_PER_EMAIL,
+  });
 }
 
-export async function getLoginLock(email: string) {
-  const user = await prisma.user.findUnique({
-    where: { email },
-    select: { id: true, lockedUntil: true },
-  });
+function retryAfter(failures: { createdAt: Date }[], max: number) {
+  const oldestCounted = failures[max - 1]?.createdAt ?? new Date();
+  return Math.max(1, Math.ceil((oldestCounted.getTime() + WINDOW_MS - Date.now()) / 1000));
+}
 
-  if (user?.lockedUntil && user.lockedUntil > new Date()) {
-    return {
-      locked: true as const,
-      lockedUntil: user.lockedUntil,
-      retryAfterSec: Math.ceil((user.lockedUntil.getTime() - Date.now()) / 1000),
-    };
+export async function getLoginLock(email: string, request: NextRequest) {
+  const byIp = await recentFailures({ email, ipAddress: clientIp(request) });
+  if (byIp.length >= MAX_FAILURES_PER_IP) {
+    return { locked: true as const, retryAfterSec: retryAfter(byIp, MAX_FAILURES_PER_IP) };
   }
 
-  return { locked: false as const, userId: user?.id ?? null };
+  const byEmail = await recentFailures({ email });
+  if (byEmail.length >= MAX_FAILURES_PER_EMAIL) {
+    return { locked: true as const, retryAfterSec: retryAfter(byEmail, MAX_FAILURES_PER_EMAIL) };
+  }
+
+  return { locked: false as const };
 }
 
 export async function recordLoginFailure(
@@ -46,22 +51,6 @@ export async function recordLoginFailure(
       userId: userId || undefined,
     },
   });
-
-  const since = new Date(Date.now() - WINDOW_MS);
-  const failures = await prisma.loginAttempt.count({
-    where: { email, success: false, createdAt: { gte: since } },
-  });
-
-  if (failures >= MAX_FAILURES && userId) {
-    const lockedUntil = new Date(Date.now() + LOCK_MS);
-    await prisma.user.update({
-      where: { id: userId },
-      data: { lockedUntil },
-    });
-    return { locked: true as const, lockedUntil };
-  }
-
-  return { locked: false as const };
 }
 
 export async function recordLoginSuccess(
@@ -69,23 +58,19 @@ export async function recordLoginSuccess(
   request: NextRequest,
   userId: string
 ) {
+  const ipAddress = clientIp(request);
   await prisma.loginAttempt.create({
     data: {
       email,
       success: true,
-      ipAddress: clientIp(request),
+      ipAddress,
       userAgent: request.headers.get("user-agent") || null,
       userId,
     },
   });
 
-  await prisma.user.update({
-    where: { id: userId },
-    data: { lockedUntil: null },
-  });
-
   const since = new Date(Date.now() - WINDOW_MS);
   await prisma.loginAttempt.deleteMany({
-    where: { email, success: false, createdAt: { gte: since } },
+    where: { email, ipAddress, success: false, createdAt: { gte: since } },
   });
 }

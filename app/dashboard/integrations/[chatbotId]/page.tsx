@@ -34,10 +34,7 @@ export default function IntegrationsDetailPage() {
 
   const fetchChatbot = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`/api/chatbots/${chatbotId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/chatbots/${chatbotId}`);
 
       if (!res.ok) {
         if (res.status === 403 || res.status === 404) {
@@ -60,12 +57,10 @@ export default function IntegrationsDetailPage() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const token = localStorage.getItem("token");
       await fetch(`/api/chatbots/${chatbotId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           ...chatbot,
@@ -202,10 +197,7 @@ export default function IntegrationsDetailPage() {
                         <Button
                           onClick={async () => {
                             try {
-                              const token = localStorage.getItem("token");
-                              const response = await fetch(`/api/chatbots/${chatbotId}/wordpress-plugin`, {
-                                headers: { Authorization: `Bearer ${token}` },
-                              });
+                              const response = await fetch(`/api/chatbots/${chatbotId}/wordpress-plugin`);
 
                               if (!response.ok) throw new Error("Failed to download plugin");
 

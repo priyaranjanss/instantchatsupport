@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/middleware";
 import { routeError } from "@/lib/api-route";
+import { mergeSubscriptionPlans } from "@/lib/subscription-plan-defaults";
 
 // Public endpoint - returns non-sensitive site settings
 export async function GET() {
@@ -29,16 +30,17 @@ export async function GET() {
       });
     }
 
-    // Public plan info
+    // Public plan info, merged with defaults so prices match what checkout charges
     const publicSubscriptionPlans = settings.subscriptionPlans
-      ? Object.entries(settings.subscriptionPlans as Record<string, any>).reduce(
+      ? Object.entries(mergeSubscriptionPlans(settings.subscriptionPlans)).reduce(
           (acc, [key, value]) => {
             acc[key] = {
-              name: value?.name || key,
-              price: value?.price || 0,
-              features: value?.features || [],
-              description: value?.description || null,
-              limits: value?.limits || null,
+              name: value.name || key,
+              price: value.price,
+              features: value.features || [],
+              description: value.description || null,
+              limits: value.limits || null,
+              isCustom: !!value.isCustom,
             };
             return acc;
           },

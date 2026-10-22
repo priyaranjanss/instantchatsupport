@@ -6,22 +6,29 @@ import { isSuperAdmin, normalizeEmail, normalizeRole } from "@/lib/roles";
 import { findUserByEmail } from "@/lib/user-lookup";
 import { jsonWithAuthCookie } from "@/lib/auth-cookie";
 import { ensureFreeSubscription } from "@/lib/subscription-access";
+import { rateLimited } from "@/lib/rate-limit";
 import {
   getLoginLock,
   recordLoginFailure,
   recordLoginSuccess,
 } from "@/lib/login-lockout";
 
+// Compared against when the email is unknown so response timing doesn't reveal accounts.
+const DUMMY_HASH = "$2a$12$uFtv65fT6uGvkDYpaLXjpeptwag.rWYaNvRdaXzBraaUnEH.eYDki";
+
 export async function POST(request: NextRequest) {
   try {
-    const { email, password } = await request.json();
-    const normalizedEmail = normalizeEmail(email || "");
+    const limited = await rateLimited(request, "auth:login", 20, 60_000);
+    if (limited) return limited;
 
-    if (!normalizedEmail || !password) {
+    const { email, password } = await request.json();
+    const normalizedEmail = normalizeEmail(typeof email === "string" ? email : "");
+
+    if (!normalizedEmail || typeof password !== "string" || !password) {
       return jsonError("Email and password are required", 400);
     }
 
-    const lock = await getLoginLock(normalizedEmail);
+    const lock = await getLoginLock(normalizedEmail, request);
     if (lock.locked) {
       return NextResponse.json(
         {
@@ -33,9 +40,10 @@ export async function POST(request: NextRequest) {
     }
 
     const user = await findUserByEmail(normalizedEmail);
+    const isValidPassword = await comparePassword(password, user?.password || DUMMY_HASH);
 
-    if (!user) {
-      await recordLoginFailure(normalizedEmail, request);
+    if (!user || !isValidPassword) {
+      await recordLoginFailure(normalizedEmail, request, user?.id);
       return jsonError("Invalid email or password", 401);
     }
 
@@ -59,18 +67,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const isValidPassword = await comparePassword(password, user.password);
-    if (!isValidPassword) {
-      const failure = await recordLoginFailure(normalizedEmail, request, user.id);
-      if (failure.locked) {
-        return NextResponse.json(
-          { error: "Too many failed login attempts. Try again later." },
-          { status: 429 }
-        );
-      }
-      return jsonError("Invalid email or password", 401);
-    }
-
     await recordLoginSuccess(normalizedEmail, request, user.id);
     await ensureFreeSubscription(user.id);
 
@@ -79,6 +75,7 @@ export async function POST(request: NextRequest) {
       userId: user.id,
       email: user.email,
       role,
+      tv: user.tokenVersion ?? 0,
     });
 
     return jsonWithAuthCookie({

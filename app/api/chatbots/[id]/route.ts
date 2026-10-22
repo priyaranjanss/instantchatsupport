@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
+import { getTokenFromRequest } from "@/lib/auth-cookie";
 import { jsonError, routeError } from "@/lib/api-route";
 import { handleOptionsWithChatbot, handleCorsWithChatbot } from "@/lib/cors";
 import { mergeDomains } from "@/lib/utils";
@@ -12,10 +13,9 @@ const DASHBOARD_FIELDS = [
   "createdAt", "updatedAt",
 ] as const;
 
-// Public widget config — knowledge base only (no store-platform flags, no timestamps)
+// Public widget config: no prompts, domains, store-platform flags or timestamps
 const WIDGET_FIELDS = [
-  "id", "name", "welcomeMessage", "aiEnabled",
-  "aiInstructions", "mode", "isActive", "domains",
+  "id", "name", "welcomeMessage", "aiEnabled", "mode", "isActive",
 ] as const;
 
 /** Copies only the whitelisted fields, preserving their declared key order. */
@@ -41,9 +41,9 @@ export async function GET(
 ) {
   const { id } = await params;
   try {
-    const token = request.headers.get("authorization")?.replace("Bearer ", "");
+    const token = getTokenFromRequest(request);
 
-    // If Authorization header exists, check user (for dashboard)
+    // If a cookie session exists, check user (for dashboard)
     if (token) {
       try {
         const user = await requireAuth(request);

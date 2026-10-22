@@ -63,10 +63,7 @@ export default function AnalyticsPage() {
 
   const fetchAnalytics = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`/api/analytics?days=${timeRange}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/analytics?days=${timeRange}`);
 
       if (res.ok) {
         const data = await res.json();
@@ -81,10 +78,7 @@ export default function AnalyticsPage() {
 
   const fetchLeadStats = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch("/api/leads/stats", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch("/api/leads/stats");
 
       if (response.ok) {
         const data = await response.json();

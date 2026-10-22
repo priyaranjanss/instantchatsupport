@@ -52,27 +52,3 @@ export function normalizeRole(role: string): PlatformRole {
 export function getPostLoginPath(role: string): "/super-admin" | "/dashboard" {
   return isSuperAdmin(role) ? "/super-admin" : "/dashboard";
 }
-
-export function getDuplicateEmailError(existingRole: string): string {
-  if (isSuperAdmin(existingRole)) {
-    return "This email is already registered as a super-admin. Sign in or use a different email.";
-  }
-  if (isAdmin(existingRole)) {
-    return "This email is already registered as an admin. Sign in or use a different email.";
-  }
-  return "This email address is already in use.";
-}
-
-export function assertSignupRoleMatch(
-  existingRole: string,
-  signupAs: "admin" | "super-admin"
-): string | null {
-  const normalized = normalizeRole(existingRole);
-  if (signupAs === "super-admin" && normalized === ROLES.ADMIN) {
-    return "This email is already registered as an admin. Use the Admin tab to sign in, or choose a different email for super-admin.";
-  }
-  if (signupAs === "admin" && normalized === ROLES.SUPER_ADMIN) {
-    return "This email is already registered as a super-admin. Sign in with that account or use a different email for admin.";
-  }
-  return getDuplicateEmailError(existingRole);
-}

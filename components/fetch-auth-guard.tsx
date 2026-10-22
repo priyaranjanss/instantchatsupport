@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { clearSessionCache } from "@/lib/client-auth";
 
 function requestUrl(input: RequestInfo | URL): string {
   if (typeof input === "string") return input;
@@ -12,6 +13,8 @@ function requestUrl(input: RequestInfo | URL): string {
 function isPublicAuthRequest(url: string) {
   return /\/api\/auth\//.test(url);
 }
+
+let guardHandled = false;
 
 export default function FetchAuthGuard() {
   useEffect(() => {
@@ -26,17 +29,19 @@ export default function FetchAuthGuard() {
 
       if (res.status !== 401) return res;
       if (isPublicAuthRequest(requestUrl(input))) return res;
-      if (!localStorage.getItem("token")) return res;
 
-      // Deleted / invalid session: clear token + cookie, then leave protected pages
-      localStorage.removeItem("token");
-      try {
-        await originalFetch("/api/auth/logout", {
-          method: "POST",
-          credentials: "same-origin",
-        });
-      } catch {
-        /* ignore */
+      // Deleted / invalid / revoked session: clear server session, then leave protected pages
+      clearSessionCache();
+      if (!guardHandled) {
+        guardHandled = true;
+        try {
+          await originalFetch("/api/auth/logout", {
+            method: "POST",
+            credentials: "same-origin",
+          });
+        } catch {
+          /* ignore */
+        }
       }
 
       const path = window.location.pathname;

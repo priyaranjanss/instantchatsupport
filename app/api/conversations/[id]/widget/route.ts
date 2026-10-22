@@ -32,7 +32,7 @@ export async function PATCH(
 ) {
   const { id } = await params;
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
     const { status, rating, feedback } = body;
 
     // Validate conversation exists
@@ -83,9 +83,11 @@ export async function PATCH(
       }
     }
 
-    // Feedback update
     if (feedback !== undefined) {
-      updateData.feedback = feedback;
+      if (typeof feedback !== "string") {
+        return handleCorsWithChatbot(jsonError("Invalid feedback", 400), request, chatbotId);
+      }
+      updateData.feedback = feedback.slice(0, 2000);
     }
 
     // At least one field must be updated
@@ -96,6 +98,7 @@ export async function PATCH(
     const updatedConversation = await prisma.conversation.update({
       where: { id: id },
       data: updateData,
+      select: { id: true, status: true, isResolved: true, rating: true, feedback: true },
     });
 
     const response = NextResponse.json({

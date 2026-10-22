@@ -112,12 +112,7 @@ export default function AdminNotificationsPage() {
   const searchUsers = async (query: string) => {
     try {
       setLoadingUsers(true);
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const res = await fetch(`/api/super-admin/admins?search=${encodeURIComponent(query)}&limit=50`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/super-admin/admins?search=${encodeURIComponent(query)}&limit=50`);
 
       if (res.ok) {
         const data = await res.json();
@@ -133,15 +128,10 @@ export default function AdminNotificationsPage() {
 
   const fetchTemplates = async () => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       const params = new URLSearchParams();
       if (templateCategoryFilter !== "all") params.append("category", templateCategoryFilter);
 
-      const res = await fetch(`/api/super-admin/notification-templates?${params}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/super-admin/notification-templates?${params}`);
 
       if (res.ok) {
         setTemplates(await res.json());
@@ -170,15 +160,10 @@ export default function AdminNotificationsPage() {
 
     try {
       setSending(true);
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       let userIds: string[] = [];
 
       if (sendToAll) {
-        const res = await fetch("/api/super-admin/admins?limit=500", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await fetch("/api/super-admin/admins?limit=500");
         if (res.ok) {
           const data = await res.json();
           const list = data.users || data;
@@ -196,10 +181,7 @@ export default function AdminNotificationsPage() {
 
       const res = await fetch("/api/super-admin/notifications", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userIds, title: notification.title, message: notification.message }),
       });
 
@@ -227,15 +209,9 @@ export default function AdminNotificationsPage() {
     }
 
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       const res = await fetch("/api/super-admin/notification-templates", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newTemplate),
       });
 
@@ -258,12 +234,8 @@ export default function AdminNotificationsPage() {
     });
     if (!confirmed) return;
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       const res = await fetch(`/api/super-admin/notification-templates/${id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (res.ok) {
@@ -290,15 +262,9 @@ export default function AdminNotificationsPage() {
     }
 
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       const res = await fetch(`/api/super-admin/notification-templates/${editingTemplate.id}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: editingTemplate.name,
           title: editingTemplate.title,

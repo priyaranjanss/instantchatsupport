@@ -2,7 +2,7 @@
 
 import { ReactNode } from "react";
 import { Paperclip } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, safeHref } from "@/lib/utils";
 
 export type SlackChatRole = "visitor" | "bot" | "agent" | "support" | "customer";
 
@@ -99,9 +99,9 @@ export function SlackMessageThread({
               <div className="text-[13px] leading-relaxed text-foreground whitespace-pre-wrap break-words">
                 {msg.content}
               </div>
-              {msg.fileUrl && (
+              {safeHref(msg.fileUrl) && (
                 <a
-                  href={msg.fileUrl}
+                  href={safeHref(msg.fileUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[#173D4D] hover:underline"

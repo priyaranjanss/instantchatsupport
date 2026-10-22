@@ -2,7 +2,7 @@
 
 This guide provides step-by-step instructions to deploy ICS to a production environment.
 
-## 🚀 Deploy to Vercel
+## Deploy to Vercel
 
 Vercel is the easiest deployment option for Next.js projects.
 
@@ -21,13 +21,14 @@ Add these variables in the Vercel dashboard:
 DATABASE_URL=mongodb+srv://username:password@cluster.mongodb.net/ICS?retryWrites=true&w=majority
 JWT_SECRET=your-secret-key
 OPENAI_API_KEY=sk-...
-STRIPE_SECRET_KEY=sk_live_...
-STRIPE_WEBHOOK_SECRET=whsec_...
+RAZORPAY_KEY_ID=rzp_live_...
+RAZORPAY_KEY_SECRET=...
+RAZORPAY_WEBHOOK_SECRET=...
 NEXT_PUBLIC_APP_URL=https://your-app.vercel.app
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_...
+NEXT_PUBLIC_RAZORPAY_KEY_ID=rzp_live_...
 ```
 
-## 🗄️ Database Setup
+## Database Setup
 
 ### MongoDB (Recommended)
 
@@ -59,7 +60,7 @@ Or add to Vercel build script in `package.json`:
 "build": "prisma generate && prisma db push && next build"
 ```
 
-## 🔌 Socket.io Server Deployment
+## Socket.io Server Deployment
 
 Socket.io requires a separate server (Vercel serverless functions don't support WebSockets).
 
@@ -99,36 +100,40 @@ NEXT_PUBLIC_APP_URL=https://your-app.vercel.app
 4. Start command: `node server.js`
 5. Add environment variables
 
-## 💳 Stripe Production Setup
+## Razorpay Production Setup
 
 ### Webhook Endpoint
 
-1. Stripe Dashboard > Developers > Webhooks
-2. Click "Add endpoint"
-3. URL: `https://your-app.vercel.app/api/stripe/webhook`
-4. Select events:
-   - `checkout.session.completed`
-   - `customer.subscription.updated`
-   - `customer.subscription.deleted`
-   - `invoice.payment_failed`
-5. Copy the webhook secret
-6. Add to Vercel as `STRIPE_WEBHOOK_SECRET`
+The webhook grants the plan even if the buyer closes the tab before the checkout callback runs.
+
+1. Razorpay Dashboard > Accounts & Settings > Webhooks
+2. Click "Add New Webhook"
+3. URL: `https://your-app.vercel.app/api/razorpay/webhook`
+4. Set a strong secret and select events:
+   - `payment.authorized`
+   - `payment.captured`
+   - `order.paid`
+5. Add the same secret as `RAZORPAY_WEBHOOK_SECRET`
+6. Run `npm run db:push` once so the unique index on `payments.razorpayPaymentId` exists
 
 ### Test vs Production Keys
 
 Development:
 ```
-STRIPE_SECRET_KEY=sk_test_...
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
+RAZORPAY_KEY_ID=rzp_test_...
+RAZORPAY_KEY_SECRET=...
+NEXT_PUBLIC_RAZORPAY_KEY_ID=rzp_test_...
 ```
 
 Production:
 ```
-STRIPE_SECRET_KEY=sk_live_...
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_...
+RAZORPAY_KEY_ID=rzp_live_...
+RAZORPAY_KEY_SECRET=...
+NEXT_PUBLIC_RAZORPAY_KEY_ID=rzp_live_...
+RAZORPAY_WEBHOOK_SECRET=...
 ```
 
-## 🤖 OpenAI API Setup
+## OpenAI API Setup
 
 1. Go to https://platform.openai.com
 2. Create API key
@@ -137,12 +142,12 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_...
 5. Add to Vercel
 
 **Important**: To protect your API key:
-- Use server-side only (✓)
-- Never use client-side (✗)
+- Use server-side only 
+- Never use client-side 
 - Add rate limiting
 - Monitor usage regularly
 
-## 🔒 Security Settings
+## Security Settings
 
 ### CORS Configuration
 
@@ -150,7 +155,7 @@ In `next.config.js`:
 
 ```javascript
 module.exports = {
-  async headers() {
+  async headers {
     return [
       {
         source: '/api/:path*',
@@ -166,17 +171,17 @@ module.exports = {
 
 ### Environment Variables
 
-✅ **Never commit:**
+ **Never commit:**
 - API keys
 - Database passwords
 - JWT secrets
 
-✅ **Use:**
+ **Use:**
 - Vercel environment variables
 - `.env.local` (local development)
 - `.env.example` (template for team)
 
-## 📊 Monitoring and Logging
+## Monitoring and Logging
 
 ### Vercel Analytics
 
@@ -205,21 +210,21 @@ Sentry.init({
 npm install @logtail/node
 ```
 
-## 🚦 Health Checks
+## Health Checks
 
 Create API health endpoint:
 
 `app/api/health/route.ts`:
 ```typescript
-export async function GET() {
+export async function GET {
   return Response.json({
     status: 'ok',
-    timestamp: new Date().toISOString(),
+    timestamp: new Date.toISOString,
   });
 }
 ```
 
-## 📈 Performance Optimization
+## Performance Optimization
 
 ### Next.js Optimization
 
@@ -242,7 +247,7 @@ The Prisma schema already uses MongoDB:
 ```prisma
 datasource db {
   provider = "mongodb"
-  url      = env("DATABASE_URL")
+  url = env("DATABASE_URL")
 }
 ```
 
@@ -254,7 +259,7 @@ Add Redis:
 npm install ioredis
 ```
 
-## 🔄 CI/CD Pipeline
+## CI/CD Pipeline
 
 ### GitHub Actions
 
@@ -279,7 +284,7 @@ jobs:
       - run: npx prisma generate
 ```
 
-## 📱 Domain Setup
+## Domain Setup
 
 ### Custom Domain (Vercel)
 
@@ -293,11 +298,11 @@ jobs:
 
 Vercel automatically provides SSL certificates (Let's Encrypt).
 
-## 🧪 Pre-deployment Checklist
+## Pre-deployment Checklist
 
 - [ ] All environment variables are set
 - [ ] Database migrations are run
-- [ ] Stripe webhook endpoint is configured
+- [ ] Razorpay webhook endpoint is configured
 - [ ] OpenAI API key is tested
 - [ ] CORS settings are configured
 - [ ] Error tracking is set up
@@ -306,7 +311,7 @@ Vercel automatically provides SSL certificates (Let's Encrypt).
 - [ ] Domain and SSL are configured
 - [ ] Rate limiting is added (optional)
 
-## 🆘 Troubleshooting
+## Troubleshooting
 
 ### Build Error
 
@@ -324,13 +329,13 @@ npm run build
 // lib/prisma.ts - Connection pooling
 import { PrismaClient } from '@prisma/client'
 
-const prismaClientSingleton = () => {
+const prismaClientSingleton =  => {
   return new PrismaClient({
     log: ['query', 'error', 'warn'],
   })
 }
 
-const prisma = globalThis.prisma ?? prismaClientSingleton()
+const prisma = globalThis.prisma ?? prismaClientSingleton
 
 export default prisma
 
@@ -344,7 +349,7 @@ If you get CORS errors when loading widget from different domain:
 ```javascript
 // next.config.js
 module.exports = {
-  async headers() {
+  async headers {
     return [
       {
         source: '/widget.js',
@@ -357,14 +362,14 @@ module.exports = {
 }
 ```
 
-## 📞 Support
+## Support
 
 For deployment issues:
 - Vercel Docs: https://vercel.com/docs
 - Prisma Docs: https://www.prisma.io/docs
 - Next.js Docs: https://nextjs.org/docs
 
-## 🎉 Post-Deployment
+## Post-Deployment
 
 1. Test:
    - Is homepage loading?
@@ -377,4 +382,4 @@ For deployment issues:
 3. Are backups running regularly?
 4. Is SSL certificate active?
 
-**Congratulations! 🎊 Your application is now live!**
+**Congratulations! Your application is now live!**

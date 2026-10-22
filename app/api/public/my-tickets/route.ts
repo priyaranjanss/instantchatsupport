@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { jsonError, routeError } from "@/lib/api-route";
-import { createAccessSecret, hashAccessSecret, secretsMatch } from "@/lib/access-secret";
+import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
+import { rateLimited } from "@/lib/rate-limit";
+import { parsePublicTicket } from "@/lib/public-ticket";
 
 export async function GET() {
   return jsonError("Use POST /api/public/my-tickets/lookup with ticket access tokens.", 405);
@@ -9,12 +11,14 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { chatbotId, name, email, subject, description, priority } = body;
+    const limited = await rateLimited(request, "ticket:create", 5, 15 * 60_000);
+    if (limited) return limited;
 
-    if (!chatbotId || !name || !email || !subject || !description) {
-      return jsonError("Missing required fields", 400);
+    const parsed = parsePublicTicket(await request.json().catch(() => null));
+    if ("error" in parsed) {
+      return jsonError(parsed.error, 400);
     }
+    const { chatbotId, name, email, subject, description, priority } = parsed.data;
 
     const chatbot = await prisma.chatbot.findUnique({
       where: { id: chatbotId },
@@ -30,11 +34,11 @@ export async function POST(request: NextRequest) {
       data: {
         chatbotId,
         name,
-        email: email.toLowerCase(),
+        email,
         subject,
         description,
         status: "OPEN",
-        priority: priority || "MEDIUM",
+        priority,
         accessTokenHash: hashAccessSecret(accessToken),
       },
       include: {

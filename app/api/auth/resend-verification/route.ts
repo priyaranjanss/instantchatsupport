@@ -5,68 +5,61 @@ import { apiErrorResponse } from "@/lib/api-errors";
 import { jsonError } from "@/lib/api-route";
 import { findUserByEmail } from "@/lib/user-lookup";
 import { normalizeEmail } from "@/lib/roles";
-import crypto from "crypto";
+import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
+import { rateLimited } from "@/lib/rate-limit";
+
+/** Same reply whether or not the account exists, so it can't be used to enumerate emails. */
+const RESEND_OK = {
+  success: true,
+  message: "If an unverified account exists for this email, a new verification link has been sent.",
+};
 
 export async function POST(request: NextRequest) {
   try {
     const { email } = await request.json().catch(() => ({}));
-    const normalizedEmail = normalizeEmail(email || "");
+    const normalizedEmail = normalizeEmail(typeof email === "string" ? email : "");
     if (!normalizedEmail) {
       return jsonError("Email is required", 400);
     }
 
+    const limited = await rateLimited(request, `auth:resend:${normalizedEmail}`, 1, 60_000);
+    if (limited) return limited;
+
     const user = await findUserByEmail(normalizedEmail);
 
-    if (!user) {
-      return jsonError("No account found with this email address.", 404);
+    if (!user || user.emailVerified) {
+      return NextResponse.json(RESEND_OK);
     }
 
-    if (user.emailVerified) {
-      return jsonError("This email address is already verified. Please sign in.", 400);
-    }
-
-    // Rate limiting: 60 seconds between resend requests
-    const now = new Date();
+    // 60 seconds between sends per account, across all IPs (silent, to avoid enumeration).
     const cooldownWindowInMs = 60 * 1000;
     const twentyFourHoursInMs = 24 * 60 * 60 * 1000;
 
     if (user.emailVerificationExpires) {
-      const timeUntilExpiry = user.emailVerificationExpires.getTime() - now.getTime();
-      const timeSinceEmailSent = twentyFourHoursInMs - timeUntilExpiry;
-
-      if (timeSinceEmailSent < cooldownWindowInMs) {
-        const waitMs = cooldownWindowInMs - timeSinceEmailSent;
-        const secondsRemaining = Math.ceil(waitMs / 1000);
-        return NextResponse.json(
-          {
-            error: `Please wait ${secondsRemaining} second${secondsRemaining > 1 ? 's' : ''} before requesting another verification email.`,
-            retryAfter: secondsRemaining,
-          },
-          { status: 429 }
-        );
+      const timeUntilExpiry = user.emailVerificationExpires.getTime() - Date.now();
+      if (twentyFourHoursInMs - timeUntilExpiry < cooldownWindowInMs) {
+        return NextResponse.json(RESEND_OK);
       }
     }
 
-    const verificationToken = crypto.randomBytes(32).toString("hex");
+    const verificationToken = createAccessSecret();
     const verificationExpires = new Date();
     verificationExpires.setHours(verificationExpires.getHours() + 24);
 
     await prisma.user.update({
       where: { id: user.id },
       data: {
-        emailVerificationToken: verificationToken,
+        emailVerificationToken: hashAccessSecret(verificationToken),
         emailVerificationExpires: verificationExpires,
       },
     });
 
     const emailResult = await sendVerificationEmail(user.email, user.name, verificationToken);
     if (!emailResult.sent) {
-      return jsonError("We couldn't send the verification email. Please try again later.", 503);
+      // Don't reveal account state through the response when SMTP fails.
+      console.error(`Verification email delivery failed for account ${user.id}`);
     }
-    return NextResponse.json({
-      success: true,
-      message: "Verification email has been sent. Please check your inbox.",
-    });
+    return NextResponse.json(RESEND_OK);
   } catch (error) {
     return apiErrorResponse(error, "Failed to resend verification email");
   }

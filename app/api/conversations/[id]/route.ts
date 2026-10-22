@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { bearerAuth, jsonError, routeError } from "@/lib/api-route";
 import { getVisitorToken, secretsMatch } from "@/lib/access-secret";
+import { getTokenFromRequest } from "@/lib/auth-cookie";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { handleCorsWithChatbot } from "@/lib/cors";
 import { getAppUrl } from "@/lib/app-url";
+import { signUploadUrl } from "@/lib/upload-sign";
 
 /**
  * Authenticates the caller and loads the conversation with its chatbot,
@@ -42,8 +44,8 @@ export async function GET(
 
     if (!conversation) return jsonError("Conversation not found", 404);
 
-    const authHeader = request.headers.get("authorization");
-    if (authHeader) {
+    const hasSession = !!getTokenFromRequest(request);
+    if (hasSession) {
       const user = await bearerAuth(request);
       if (user instanceof NextResponse) return user;
       if (conversation.chatbot.userId !== user.userId) return jsonError("Forbidden", 403);
@@ -61,6 +63,9 @@ export async function GET(
     const { visitorTokenHash: _hash, ...safeConversation } = conversation;
     return NextResponse.json({
       ...safeConversation,
+      messages: safeConversation.messages.map((m) =>
+        m.fileUrl ? { ...m, fileUrl: signUploadUrl(m.fileUrl) ?? m.fileUrl } : m
+      ),
       chatbot: {
         id: conversation.chatbot.id,
         name: conversation.chatbot.name,
@@ -114,7 +119,7 @@ export async function PATCH(
       fetch(`${getAppUrl()}/api/conversations/${id}/analyze-lead`, {
         method: 'POST',
         headers: {
-          'Authorization': request.headers.get('authorization') || '',
+          'Cookie': request.headers.get('cookie') || '',
           'Content-Type': 'application/json',
         },
       }).catch(err => {

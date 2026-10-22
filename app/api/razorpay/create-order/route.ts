@@ -3,7 +3,10 @@ import { getRazorpay } from "@/lib/razorpay";
 import { requireAuth } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
 import { prisma } from "@/lib/prisma";
-import { getServerPlanPrice, isPaidPlan } from "@/lib/plan-pricing";
+import { getServerPlanPrice, isPaidPlan, getServerPlanCatalog } from "@/lib/plan-pricing";
+
+const PLAN_RANK: Record<string, number> = { FREE: 0, STARTER: 1, PROFESSIONAL: 2, ENTERPRISE: 3 };
+const PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
 
 export async function POST(request: NextRequest) {
   try {
@@ -33,10 +36,67 @@ export async function POST(request: NextRequest) {
     }
 
     const priced = await getServerPlanPrice(session.plan);
+    if (!priced.purchasable) {
+      return jsonError("This plan is available on request. Please contact us.", 400);
+    }
+
+    // Mid-period upgrade: credit the unused part of the current plan against
+    // the new one (charged amount reduced; the period itself is not extended).
+    let chargePaise = priced.amountPaise;
+    let prorationCreditPaise = 0;
+    let upgradedFromPlan: string | null = null;
+    const currentSub = await prisma.subscription.findUnique({ where: { userId: user.userId } });
+    if (
+      currentSub &&
+      isPaidPlan(currentSub.plan) &&
+      currentSub.status === "ACTIVE" &&
+      currentSub.currentPeriodEnd &&
+      currentSub.currentPeriodEnd > new Date() &&
+      (PLAN_RANK[currentSub.plan] ?? 0) < (PLAN_RANK[priced.plan] ?? 0)
+    ) {
+      const catalog = await getServerPlanCatalog();
+      const oldPrice = catalog[currentSub.plan]?.price;
+      if (typeof oldPrice === "number" && oldPrice > 0) {
+        const oldAmountPaise = Math.round(oldPrice * 100);
+        const remainingMs = Math.max(
+          0,
+          Math.min(currentSub.currentPeriodEnd.getTime() - Date.now(), PERIOD_MS)
+        );
+        const credit = Math.round((remainingMs / PERIOD_MS) * oldAmountPaise);
+        if (credit > 0) {
+          prorationCreditPaise = credit;
+          upgradedFromPlan = currentSub.plan;
+          chargePaise = Math.max(100, priced.amountPaise - credit); // Razorpay minimum ₹1
+        }
+      }
+    }
+
     const razorpay = getRazorpay();
 
+    // One order per session, so a payment on an earlier attempt can never be orphaned.
+    if (session.razorpayOrderId) {
+      try {
+        const existing = await razorpay.orders.fetch(session.razorpayOrderId);
+        if (existing.status === "paid") {
+          return jsonError("This checkout has already been paid. Refresh your billing page.", 409);
+        }
+        if (Number(existing.amount) === chargePaise) {
+          return NextResponse.json({
+            order_id: existing.id,
+            amount: existing.amount,
+            currency: existing.currency,
+            plan: priced.plan,
+            price: priced.price,
+            prorationCreditPaise: session.prorationCreditPaise ?? 0,
+          });
+        }
+      } catch (error) {
+        console.warn("Could not reuse Razorpay order, creating a new one:", error);
+      }
+    }
+
     const order = await razorpay.orders.create({
-      amount: priced.amountPaise,
+      amount: chargePaise,
       currency: "INR",
       receipt: `rcpt_${session.plan}_${Date.now()}`.slice(0, 40),
       notes: {
@@ -51,6 +111,8 @@ export async function POST(request: NextRequest) {
       data: {
         price: priced.price,
         razorpayOrderId: order.id,
+        prorationCreditPaise: prorationCreditPaise || null,
+        upgradedFromPlan,
       },
     });
 
@@ -60,13 +122,14 @@ export async function POST(request: NextRequest) {
       currency: order.currency,
       plan: priced.plan,
       price: priced.price,
+      prorationCreditPaise,
     });
   } catch (error: any) {
     console.error("Razorpay create order error:", error);
 
     if (error.statusCode === 401) {
       return NextResponse.json(
-        { error: "Razorpay authentication failed. Check your API keys." },
+        { error: "Payment provider authentication failed. Please contact support." },
         { status: 502 }
       );
     }

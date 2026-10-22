@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
-import { jsonError } from "@/lib/api-route";
+import { routeError } from "@/lib/api-route";
 import { ensureFreeSubscription, getSubscriptionState } from "@/lib/subscription-access";
 
 export async function GET(request: NextRequest) {
@@ -16,8 +16,7 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json(getSubscriptionState(subscription));
-  } catch (error: any) {
-    console.error("Subscription check error:", error);
-    return jsonError(error.message || "Failed to check subscription", 401);
+  } catch (error) {
+    return routeError("Subscription check error:", error, "Failed to check subscription");
   }
 }

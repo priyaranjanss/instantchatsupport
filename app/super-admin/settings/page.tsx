@@ -2,10 +2,10 @@
 
 import { alertDialog } from "@/components/ui/app-dialog";
 
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
-import { getClientAuthPayload } from "@/lib/client-auth";
+import { fetchSession } from "@/lib/client-auth";
 import { isSuperAdmin } from "@/lib/roles";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -43,23 +43,29 @@ export default function SuperAdminSettingsPage() {
     confirmPassword: "",
   });
 
-  useLayoutEffect(() => {
-    const payload = getClientAuthPayload();
-    if (!payload) {
-      router.push("/login");
-      return;
-    }
-    if (!isSuperAdmin(payload.role)) {
-      router.push("/dashboard");
-      return;
-    }
+  useEffect(() => {
+    let cancelled = false;
+    fetchSession().then((session) => {
+      if (cancelled) return;
+      if (!session) {
+        router.push("/login");
+        return;
+      }
+      if (!isSuperAdmin(session.role)) {
+        router.push("/dashboard");
+        return;
+      }
 
-    setProfile({
-      name: (payload as any).name || "Super Admin",
-      email: payload.email || "admin@instantchatsupport.com",
-      role: payload.role || "SUPER_ADMIN",
+      setProfile({
+        name: session.name || "Super Admin",
+        email: session.email || "admin@instantchatsupport.com",
+        role: session.role || "SUPER_ADMIN",
+      });
+      setLoading(false);
     });
-    setLoading(false);
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   const handleSaveProfile = (e: React.FormEvent) => {

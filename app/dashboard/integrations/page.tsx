@@ -37,10 +37,7 @@ export default function IntegrationsPage() {
 
   const fetchChatbots = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch("/api/chatbots", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch("/api/chatbots");
 
       if (res.ok) {
         const data = await res.json();

@@ -1,44 +1,31 @@
-import type { JWTPayload } from "@/lib/auth";
-import { getPostLoginPath } from "@/lib/roles";
+import { getPostLoginPath, type PlatformRole } from "@/lib/roles";
 
-export function getClientAuthPayload(): JWTPayload | null {
-  if (typeof window === "undefined") return null;
+export type ClientSession = {
+  userId: string;
+  email: string;
+  name: string | null;
+  role: PlatformRole;
+};
 
-  const token = localStorage.getItem("token");
-  if (!token) return null;
+let sessionPromise: Promise<ClientSession | null> | null = null;
 
-  try {
-    const payload = JSON.parse(atob(token.split(".")[1])) as JWTPayload & { exp?: number };
-    if (payload.exp && payload.exp * 1000 < Date.now()) {
-      localStorage.removeItem("token");
-      return null;
-    }
-    return payload;
-  } catch {
-    localStorage.removeItem("token");
-    return null;
+/** Session snapshot from the httpOnly cookie — contains no secrets. */
+export function fetchSession(): Promise<ClientSession | null> {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  if (!sessionPromise) {
+    sessionPromise = fetch("/api/auth/me", { credentials: "same-origin" })
+      .then((res) => (res.ok ? (res.json() as Promise<ClientSession>) : null))
+      .catch(() => null);
   }
+  return sessionPromise;
 }
 
-export function getClientPostLoginPath(): string | null {
-  const payload = getClientAuthPayload();
-  if (!payload) return null;
-  return getPostLoginPath(payload.role);
+export function clearSessionCache() {
+  sessionPromise = null;
 }
 
-export function isClientDemoUser(): boolean {
-  return false;
-}
-
-export function getAuthToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("token");
-}
-
-export function authHeaders(extra?: HeadersInit): HeadersInit {
-  const token = getAuthToken();
-  return {
-    ...extra,
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
+export async function getClientPostLoginPath(): Promise<string | null> {
+  const session = await fetchSession();
+  if (!session) return null;
+  return getPostLoginPath(session.role);
 }

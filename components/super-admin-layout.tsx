@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { isSuperAdmin } from "@/lib/roles";
+import { fetchSession, clearSessionCache } from "@/lib/client-auth";
 import {
   LayoutDashboard,
   Users,
@@ -97,30 +98,23 @@ export default function SuperAdminLayout({
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      router.replace("/login");
-      return;
-    }
-
-    try {
-      const payload = JSON.parse(atob(token.split(".")[1]));
-      if (payload.exp && payload.exp * 1000 < Date.now()) {
-        localStorage.removeItem("token");
+    let cancelled = false;
+    fetchSession().then((session) => {
+      if (cancelled) return;
+      if (!session) {
         router.replace("/login");
         return;
       }
-      if (!isSuperAdmin(payload.role)) {
+      if (!isSuperAdmin(session.role)) {
         router.replace("/dashboard");
         return;
       }
-      setUser(payload);
-    } catch {
-      localStorage.removeItem("token");
-      router.replace("/login");
-    } finally {
+      setUser(session);
       setLoading(false);
-    }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   useEffect(() => {
@@ -129,7 +123,7 @@ export default function SuperAdminLayout({
   }, [pathname]);
 
   const handleLogout = async () => {
-    localStorage.removeItem("token");
+    clearSessionCache();
     await fetch("/api/auth/logout", { method: "POST" });
     router.replace("/login");
   };

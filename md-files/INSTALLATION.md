@@ -21,7 +21,7 @@ npm install
 Copy `.env.example` to `.env` and fill in the values:
 
 ```bash
-cp .env.example .env
+cp.env.example.env
 ```
 
 Edit the `.env` file:
@@ -45,6 +45,17 @@ NEXT_PUBLIC_APP_URL="http://localhost:3000"
 - **STRIPE_WEBHOOK_SECRET**: Stripe webhook secret
 - **CRON_SECRET**: Shared secret for cron job endpoints
 - **NEXT_PUBLIC_APP_URL**: Your application URL
+
+Security / billing options (see `.env.example` for defaults):
+
+- **TRUST_PROXY_HEADERS**: Set `true` only behind a trusted proxy that sets `cf-connecting-ip` / `X-Real-IP`. Otherwise these headers are ignored (spoofable).
+- **TRUSTED_PROXY_DEPTH**: Number of proxy hops in front of the app (e.g. 1 for a single nginx on the same host). `X-Forwarded-For` is ignored when `0`.
+- **IP_FALLBACK_SALT**: Random string used to salt the rate-limit bucket key when no client IP header is available. Never used for authentication.
+- **UPLOAD_DIR**: Private upload storage directory (default `./storage/uploads`). Files are served only through `/api/uploads/...` with a signature or an owning session — never statically. Run `node scripts/migrate-uploads.js` once after upgrading to move existing `public/uploads` files.
+- **UPLOAD_SIGNING_SECRET**: HMAC key for signed upload URLs (falls back to `JWT_SECRET` if unset; prefer a dedicated secret).
+- **UPLOAD_URL_TTL_SECONDS**: Lifetime of signed upload URLs (default 3600).
+- **COMPANY_NAME / COMPANY_GSTIN / COMPANY_GST_STATE / COMPANY_ADDRESS**: Printed on GST invoices. `COMPANY_GST_STATE` is the 2-digit state code; inferred from `COMPANY_GSTIN` when omitted.
+- **RAZORPAY_WEBHOOK_SECRET**: Shared secret configured on the Razorpay webhook for `/api/razorpay/webhook`.
 
 For detailed instructions on obtaining API keys, see [API-KEYS-GUIDE.md](./API-KEYS-GUIDE.md).
 
@@ -157,16 +168,41 @@ Test HTML file example:
     
     <!-- ICS Widget -->
     <script>
-      (function() {
+      (function {
         var script = document.createElement('script');
         script.src = 'http://localhost:3000/widget.js';
         script.setAttribute('data-chatbot-id', 'YOUR-CHATBOT-ID');
         document.body.appendChild(script);
-      })();
+      });
     </script>
 </body>
 </html>
 ```
+
+## Transactions / Replica Set
+
+Prisma's `$transaction` on MongoDB requires a **replica set** (any Atlas tier, including the free M0, or a self-hosted `mongod --replSet`). A plain standalone `mongod` still runs the app, with these differences:
+
+- On boot the server logs a warning: `MongoDB transactions unavailable`.
+- **Payments**: `applyVerifiedPayment` automatically falls back to sequential atomic writes (status latch + unique payment id + upsert), so checkout still completes.
+- **Account deletion**: runs its delete sequence without atomicity — if it fails halfway, retry the deletion.
+
+Recommended: use an Atlas replica-set connection string (`mongodb+srv://...`).
+
+## Scheduled Jobs (Cron)
+
+`/api/cron/check-trial-expiry` expires trials, cancels finished subscriptions, and emails plan-expiry reminders (controlled by the super-admin `trialReminderDays` / reminder settings; idempotent per billing period). Secure it with `CRON_SECRET` and run it daily:
+
+```cron
+# crontab -e (self-hosted VPS)
+0 6 * * * curl -s -H "Authorization: Bearer $CRON_SECRET" https://your-domain.com/api/cron/check-trial-expiry
+```
+
+On Vercel, add a `vercel.json` cron entry hitting the same URL. Invoices for a payment are generated automatically when the payment is verified — no cron needed.
+
+## Payment Data Retention
+
+Indian tax records must be retained (~8 years). When an account is deleted, its **Payment rows survive anonymized** (`userId` cleared); Razorpay order/payment IDs, amounts, plan, and period are kept. GST invoices likewise persist with the billing snapshot taken at issue time. Subscriptions, sessions, chats, and all other user data are deleted.
 
 ## Troubleshooting
 
@@ -190,24 +226,24 @@ Test HTML file example:
 - Run `npm run db:generate` again
 - Check DATABASE_URL format (must be MongoDB)
 - Ensure database is accessible
-- Try `npx prisma db push --force-reset` (⚠️ This will delete all data!)
+- Try `npx prisma db push --force-reset` ( This will delete all data!)
 
 ### Port Already in Use
 - Change the port in `package.json` scripts
 - Or kill the process using port 3000:
-  - Windows: `netstat -ano | findstr :3000` then `taskkill /PID <pid> /F`
+  - Windows: `netstat -ano | findstr:3000` then `taskkill /PID <pid> /F`
   - Mac/Linux: `lsof -ti:3000 | xargs kill`
 
 ## Features
 
-✅ **Core Features:**
+ **Core Features:**
 - User registration and login
 - Multiple chatbot management
 - Knowledge-base powered AI responses
 - Customizable widget
 - Conversation history
 
-✅ **Advanced Features:**
+ **Advanced Features:**
 - Admin panel (`/super-admin`)
 - Analytics and reporting
 - Stripe payment integration

@@ -4,7 +4,12 @@ import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChat
 import { bearerAuth, jsonError } from "@/lib/api-route";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { getVisitorToken, secretsMatch } from "@/lib/access-secret";
+import { getTokenFromRequest } from "@/lib/auth-cookie";
 import { checkMessageLimit } from "@/lib/subscription";
+import { rateLimited } from "@/lib/rate-limit";
+import { canonicalUploadUrl, signUploadUrl } from "@/lib/upload-sign";
+
+const MAX_CONTENT_LENGTH = 5000;
 
 /** CORS-wraps a response with the conversation's chatbot origin, falling back to wildcard. */
 async function corsForConversation(
@@ -22,6 +27,14 @@ async function corsForConversation(
     }
   } catch { }
   return handleCors(response);
+}
+
+/** Swaps the canonical file reference for a fresh signed URL before sending to clients. */
+function withSignedFile<T extends { fileUrl: string | null }>(message: T) {
+  return {
+    ...message,
+    fileUrl: message.fileUrl ? signUploadUrl(message.fileUrl) ?? message.fileUrl : message.fileUrl,
+  };
 }
 
 // OPTIONS handler for CORS
@@ -63,8 +76,8 @@ export async function GET(
 
     const chatbotId = conversation.chatbotId;
 
-    // Check authorization - if token exists, check admin
-    const token = request.headers.get("authorization")?.split(" ")[1];
+    // Check authorization - if a cookie session exists, treat as dashboard request
+    const token = getTokenFromRequest(request);
 
     if (token) {
       // Admin/dashboard request - check user ownership
@@ -90,7 +103,7 @@ export async function GET(
         return handleCorsWithChatbot(jsonError("Chatbot is not active", 403), request, chatbotId);
       }
 
-      if (conversation.visitorTokenHash && getVisitorToken(request) && !secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
+      if (!secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
         return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
       }
     }
@@ -102,7 +115,7 @@ export async function GET(
 
     // Include conversation status in response for widget to detect closed conversations
     const response = NextResponse.json({
-      messages,
+      messages: messages.map(withSignedFile),
       conversation: {
         id: conversation.id,
         status: conversation.status,
@@ -123,23 +136,52 @@ export async function POST(
 ) {
   const { id } = await params;
   try {
-    const { content, sender, fileUrl, fileName, fileType, fileSize, preview } = await request.json();
+    const body = await request.json().catch(() => ({}));
+    const { sender, preview } = body;
+    const content = typeof body.content === "string" ? body.content : "";
+    // Accept plain or signed upload URLs, persist only the canonical /uploads/<file> form
+    const rawFileUrl =
+      typeof body.fileUrl === "string" && body.fileUrl ? body.fileUrl : null;
+    const fileUrl = rawFileUrl ? canonicalUploadUrl(rawFileUrl) : null;
+    const fileName =
+      typeof body.fileName === "string" ? body.fileName.slice(0, 255) : null;
+    const fileType =
+      typeof body.fileType === "string" ? body.fileType.slice(0, 100) : null;
+    const fileSize =
+      typeof body.fileSize === "number" && Number.isFinite(body.fileSize)
+        ? Math.max(0, Math.floor(body.fileSize))
+        : null;
 
     if (preview === true || id.startsWith("preview-")) {
       return corsForConversation(
         NextResponse.json({
           id: `preview-msg-${Date.now()}`,
           conversationId: id,
-          content: content || "",
-          sender: sender || "USER",
-          fileUrl: fileUrl || null,
-          fileName: fileName || null,
+          content: content.slice(0, MAX_CONTENT_LENGTH),
+          sender: sender === "AGENT" ? "AGENT" : "USER",
+          fileUrl: null,
+          fileName: null,
           preview: true,
           createdAt: new Date().toISOString(),
         }),
         request,
         id
       );
+    }
+
+    const limited = await rateLimited(request, `msg:${id}`, 30, 60_000);
+    if (limited) return corsForConversation(limited, request, id);
+
+    if (content.length > MAX_CONTENT_LENGTH) {
+      return corsForConversation(
+        jsonError(`Message must be at most ${MAX_CONTENT_LENGTH} characters`, 400),
+        request,
+        id
+      );
+    }
+
+    if (rawFileUrl && !fileUrl) {
+      return corsForConversation(jsonError("Invalid file URL", 400), request, id);
     }
 
     // Check authentication for AGENT messages (admin messages require auth)
@@ -157,8 +199,7 @@ export async function POST(
 
     if (sender === "AGENT") {
       // Authentication required for AGENT messages
-      const token = request.headers.get("authorization")?.split(" ")[1];
-      if (!token) {
+      if (!getTokenFromRequest(request)) {
         return handleCorsWithChatbot(
           jsonError("Unauthorized - Agent messages require authentication", 401),
           request,
@@ -184,7 +225,7 @@ export async function POST(
         return securityResponse;
       }
 
-      if (conversation.visitorTokenHash && getVisitorToken(request) && !secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
+      if (!secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
         return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
       }
 
@@ -223,7 +264,7 @@ export async function POST(
       where: {
         conversationId: id,
         sender,
-        content: content || '',
+        content,
         createdAt: { gte: new Date(Date.now() - 10000) },
         ...(fileUrl ? { fileUrl } : {}),
       },
@@ -232,7 +273,7 @@ export async function POST(
 
     if (existingMessage) {
       console.log("Duplicate message prevented, returning existing:", existingMessage.id);
-      const response = NextResponse.json(existingMessage);
+      const response = NextResponse.json(withSignedFile(existingMessage));
       return handleCorsWithChatbot(response, request, id);
     }
 
@@ -248,7 +289,7 @@ export async function POST(
     const message = await prisma.message.create({
       data: {
         conversationId: id,
-        content: content || '',
+        content,
         sender,
         fileUrl,
         fileName,
@@ -263,7 +304,7 @@ export async function POST(
       data: { updatedAt: new Date() },
     });
 
-    const response = NextResponse.json(message);
+    const response = NextResponse.json(withSignedFile(message));
     return handleCorsWithChatbot(response, request, chatbotId);
   } catch (error) {
     console.error("Send message error:", error);

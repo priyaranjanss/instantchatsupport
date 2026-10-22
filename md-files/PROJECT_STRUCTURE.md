@@ -3,176 +3,176 @@
 ```
 ICS-saas/
 │
-├── app/                          # Next.js 14 App Router
-│   ├── (auth)/                   # Authentication route group
-│   │   ├── login/               # Login page
-│   │   ├── register/            # Registration page
-│   │   └── plans/               # Pricing plans page
-│   │
-│   ├── admin/                    # Admin panel
-│   │   ├── page.tsx             # Admin dashboard
-│   │   ├── users/               # User management
-│   │   ├── subscriptions/       # Subscription management
-│   │   ├── payment-failures/    # Payment failure tracking
-│   │   ├── settings/            # Site settings
-│   │   └── webhooks/            # Webhook management
-│   │
-│   ├── dashboard/                # User panel
-│   │   ├── page.tsx             # Main dashboard
-│   │   ├── chatbots/            # Chatbot management
-│   │   │   ├── page.tsx         # Chatbot list
-│   │   │   └── [id]/            # Chatbot detail/settings
-│   │   │       └── page.tsx
-│   │   ├── conversations/       # Conversation management
-│   │   │   └── page.tsx
-│   │   ├── leads/               # Lead management
-│   │   │   └── page.tsx
-│   │   ├── analytics/           # Analytics and reports
-│   │   │   └── page.tsx
-│   │   └── settings/            # User settings
-│   │       └── page.tsx
-│   │
-│   ├── api/                      # API Routes
-│   │   ├── auth/                # Authentication API
-│   │   │   ├── login/
-│   │   │   │   └── route.ts
-│   │   │   └── register/
-│   │   │       └── route.ts
-│   │   │
-│   │   ├── chatbots/            # Chatbot API
-│   │   │   ├── route.ts         # GET (list), POST (create)
-│   │   │   └── [id]/
-│   │   │       ├── route.ts     # GET, PUT, DELETE
-│   │   │       └── knowledge/
-│   │   │           └── route.ts # Knowledge base management
-│   │   │
-│   │   ├── conversations/       # Conversation API
-│   │   │   ├── route.ts
-│   │   │   └── [id]/
-│   │   │       ├── route.ts
-│   │   │       ├── messages/
-│   │   │       │   └── route.ts
-│   │   │       ├── analyze-lead/
-│   │   │       │   └── route.ts
-│   │   │       ├── heartbeat/
-│   │   │       │   └── route.ts
-│   │   │       └── widget/
-│   │   │           └── route.ts
-│   │   │
-│   │   ├── ai/                  # AI API
-│   │   │   └── chat/
-│   │   │       └── route.ts
-│   │   │
-│   │   ├── stripe/             # Stripe API
-│   │   │   ├── create-checkout/
-│   │   │   │   └── route.ts
-│   │   │   ├── cancel-subscription/
-│   │   │   │   └── route.ts
-│   │   │   ├── verify-session/
-│   │   │   │   └── route.ts
-│   │   │   └── webhook/
-│   │   │       └── route.ts
-│   │   │
-│   │   ├── admin/               # Admin API
-│   │   │   ├── users/
-│   │   │   ├── subscriptions/
-│   │   │   ├── settings/
-│   │   │   ├── stats/
-│   │   │   ├── payment-failures/
-│   │   │   ├── webhooks/
-│   │   │   └── check-expired-subscriptions/
-│   │   │
-│   │   ├── leads/               # Lead management API
-│   │   │   ├── route.ts
-│   │   │   ├── [id]/
-│   │   │   ├── export/
-│   │   │   └── stats/
-│   │   │
-│   │   ├── notifications/       # Notification API
-│   │   │   ├── route.ts
-│   │   │   └── unread-count/
-│   │   │
-│   │   ├── upload/              # File upload API
-│   │   │   └── route.ts
-│   │   │
-│   │   ├── subscription-check/  # Subscription validation
-│   │   │   └── route.ts
-│   │   │
-│   │   ├── user/                # User API
-│   │   │   └── subscription/
-│   │   │       ├── route.ts
-│   │   │       └── update/
-│   │   │
-│   │   ├── analytics/           # Analytics API
-│   │   │   └── route.ts
-│   │   │
-│   │   └── cron/                # Cron jobs
-│   │       └── check-expired-subscriptions/
-│   │
-│   ├── widget-preview/          # Widget preview page
-│   │   └── page.tsx
-│   │
-│   ├── globals.css              # Global CSS
-│   ├── layout.tsx               # Root layout
-│   └── page.tsx                 # Home page (landing)
+├── app/ # Next.js 14 App Router
+│ ├── (auth)/ # Authentication route group
+│ │   ├── login/ # Login page
+│ │   ├── register/ # Registration page
+│ │   └── plans/ # Pricing plans page
+│ │
+│ ├── admin/ # Admin panel
+│ │   ├── page.tsx # Admin dashboard
+│ │   ├── users/ # User management
+│ │   ├── subscriptions/ # Subscription management
+│ │   ├── payment-failures/ # Payment failure tracking
+│ │   ├── settings/ # Site settings
+│ │   └── webhooks/ # Webhook management
+│ │
+│ ├── dashboard/ # User panel
+│ │   ├── page.tsx # Main dashboard
+│ │   ├── chatbots/ # Chatbot management
+│ │   │ ├── page.tsx # Chatbot list
+│ │   │ └── [id]/ # Chatbot detail/settings
+│ │   │ └── page.tsx
+│ │   ├── conversations/ # Conversation management
+│ │   │ └── page.tsx
+│ │   ├── leads/ # Lead management
+│ │   │ └── page.tsx
+│ │   ├── analytics/ # Analytics and reports
+│ │   │ └── page.tsx
+│ │   └── settings/ # User settings
+│ │       └── page.tsx
+│ │
+│ ├── api/ # API Routes
+│ │   ├── auth/ # Authentication API
+│ │   │ ├── login/
+│ │   │ │   └── route.ts
+│ │   │ └── register/
+│ │   │ └── route.ts
+│ │   │
+│ │   ├── chatbots/ # Chatbot API
+│ │   │ ├── route.ts # GET (list), POST (create)
+│ │   │ └── [id]/
+│ │   │ ├── route.ts # GET, PUT, DELETE
+│ │   │ └── knowledge/
+│ │   │ └── route.ts # Knowledge base management
+│ │   │
+│ │   ├── conversations/ # Conversation API
+│ │   │ ├── route.ts
+│ │   │ └── [id]/
+│ │   │ ├── route.ts
+│ │   │ ├── messages/
+│ │   │ │   └── route.ts
+│ │   │ ├── analyze-lead/
+│ │   │ │   └── route.ts
+│ │   │ ├── heartbeat/
+│ │   │ │   └── route.ts
+│ │   │ └── widget/
+│ │   │ └── route.ts
+│ │   │
+│ │   ├── ai/ # AI API
+│ │   │ └── chat/
+│ │   │ └── route.ts
+│ │   │
+│ │   ├── stripe/ # Stripe API
+│ │   │ ├── create-checkout/
+│ │   │ │   └── route.ts
+│ │   │ ├── cancel-subscription/
+│ │   │ │   └── route.ts
+│ │   │ ├── verify-session/
+│ │   │ │   └── route.ts
+│ │   │ └── webhook/
+│ │   │ └── route.ts
+│ │   │
+│ │   ├── admin/ # Admin API
+│ │   │ ├── users/
+│ │   │ ├── subscriptions/
+│ │   │ ├── settings/
+│ │   │ ├── stats/
+│ │   │ ├── payment-failures/
+│ │   │ ├── webhooks/
+│ │   │ └── check-expired-subscriptions/
+│ │   │
+│ │   ├── leads/ # Lead management API
+│ │   │ ├── route.ts
+│ │   │ ├── [id]/
+│ │   │ ├── export/
+│ │   │ └── stats/
+│ │   │
+│ │   ├── notifications/ # Notification API
+│ │   │ ├── route.ts
+│ │   │ └── unread-count/
+│ │   │
+│ │   ├── upload/ # File upload API
+│ │   │ └── route.ts
+│ │   │
+│ │   ├── subscription-check/ # Subscription validation
+│ │   │ └── route.ts
+│ │   │
+│ │   ├── user/ # User API
+│ │   │ └── subscription/
+│ │   │ ├── route.ts
+│ │   │ └── update/
+│ │   │
+│ │   ├── analytics/ # Analytics API
+│ │   │ └── route.ts
+│ │   │
+│ │   └── cron/ # Cron jobs
+│ │       └── check-expired-subscriptions/
+│ │
+│ ├── widget-preview/ # Widget preview page
+│ │   └── page.tsx
+│ │
+│ ├── globals.css # Global CSS
+│ ├── layout.tsx # Root layout
+│ └── page.tsx # Home page (landing)
 │
-├── components/                   # React Components
-│   ├── ui/                      # Radix UI components
-│   │   ├── button.tsx
-│   │   ├── card.tsx
-│   │   ├── dialog.tsx
-│   │   ├── input.tsx
-│   │   ├── label.tsx
-│   │   ├── tabs.tsx
-│   │   ├── badge.tsx
-│   │   ├── alert.tsx
-│   │   ├── select.tsx
-│   │   ├── switch.tsx
-│   │   └── dropdown-menu.tsx
-│   │
-│   ├── dashboard-layout.tsx     # Dashboard layout component
-│   ├── admin-layout.tsx         # Admin layout component
-│   ├── route-protection.tsx     # Route protection component
-│   └── notification-dropdown.tsx # Notification dropdown
+├── components/ # React Components
+│ ├── ui/ # Radix UI components
+│ │   ├── button.tsx
+│ │   ├── card.tsx
+│ │   ├── dialog.tsx
+│ │   ├── input.tsx
+│ │   ├── label.tsx
+│ │   ├── tabs.tsx
+│ │   ├── badge.tsx
+│ │   ├── alert.tsx
+│ │   ├── select.tsx
+│ │   ├── switch.tsx
+│ │   └── dropdown-menu.tsx
+│ │
+│ ├── dashboard-layout.tsx # Dashboard layout component
+│ ├── admin-layout.tsx # Admin layout component
+│ ├── route-protection.tsx # Route protection component
+│ └── notification-dropdown.tsx # Notification dropdown
 │
-├── lib/                          # Helper functions
-│   ├── auth.ts                  # JWT and bcrypt functions
-│   ├── middleware.ts            # API middleware
-│   ├── prisma.ts                # Prisma client
-│   ├── socket.ts                # Socket.io types
-│   ├── subscription.ts          # Subscription utilities
-│   ├── utils.ts                 # General helpers
-│   └── cors.ts                  # CORS configuration
+├── lib/ # Helper functions
+│ ├── auth.ts # JWT and bcrypt functions
+│ ├── middleware.ts # API middleware
+│ ├── prisma.ts # Prisma client
+│ ├── socket.ts # Socket.io types
+│ ├── subscription.ts # Subscription utilities
+│ ├── utils.ts # General helpers
+│ └── cors.ts # CORS configuration
 │
-├── prisma/                       # Prisma ORM
-│   ├── schema.prisma            # Database schema
-│   └── migrations/              # Database migrations
+├── prisma/ # Prisma ORM
+│ ├── schema.prisma # Database schema
+│ └── migrations/ # Database migrations
 │
-├── public/                       # Static files
-│   ├── widget.js                # Chatbot widget script
-│   └── uploads/                 # Uploaded files
+├── public/ # Static files
+│ ├── widget.js # Chatbot widget script
+│ └── uploads/ # Uploaded files
 │
-├── scripts/                      # Utility scripts
-│   └── create-admin.js          # Admin user creation script
+├── scripts/ # Utility scripts
+│ └── create-admin.js # Admin user creation script
 │
-├── server.js                     # Socket.io server
+├── server.js # Socket.io server
 │
-├── .env.example                  # Environment variables example
-├── .gitignore                   # Git ignore
-├── next.config.js               # Next.js config
-├── package.json                 # NPM dependencies
-├── postcss.config.js            # PostCSS config
-├── tailwind.config.ts           # Tailwind config
-├── tsconfig.json                # TypeScript config
+├──.env.example # Environment variables example
+├──.gitignore # Git ignore
+├── next.config.js # Next.js config
+├── package.json # NPM dependencies
+├── postcss.config.js # PostCSS config
+├── tailwind.config.ts # Tailwind config
+├── tsconfig.json # TypeScript config
 │
-├── README.md                     # Project overview
-├── INSTALLATION.md              # Installation guide
-├── FEATURES.md                  # Features list
-├── DEPLOYMENT.md                # Deployment guide
-├── ADMIN_SETUP.md               # Admin setup guide
-├── API-KEYS-GUIDE.md            # API keys guide
-├── TRAINING_GUIDE.md            # Chatbot training guide
-└── PROJECT_STRUCTURE.md         # This file
+├── README.md # Project overview
+├── INSTALLATION.md # Installation guide
+├── FEATURES.md # Features list
+├── DEPLOYMENT.md # Deployment guide
+├── ADMIN_SETUP.md # Admin setup guide
+├── API-KEYS-GUIDE.md # API keys guide
+├── TRAINING_GUIDE.md # Chatbot training guide
+└── PROJECT_STRUCTURE.md # This file
 
 ```
 

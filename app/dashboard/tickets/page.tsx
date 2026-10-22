@@ -95,16 +95,11 @@ export default function TicketsPage() {
 
   const fetchTickets = async () => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       const params = new URLSearchParams();
       if (statusFilter !== "all") params.append("status", statusFilter);
       if (searchQuery) params.append("search", searchQuery);
 
-      const res = await fetch(`/api/tickets?${params}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/tickets?${params}`);
 
       if (res.ok) {
         const data = await res.json();
@@ -119,12 +114,7 @@ export default function TicketsPage() {
 
   const fetchTicketDetails = async (ticketId: string) => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const res = await fetch(`/api/tickets/${ticketId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/tickets/${ticketId}`);
 
       if (res.ok) {
         const data = await res.json();
@@ -142,14 +132,10 @@ export default function TicketsPage() {
     }
 
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       const res = await fetch("/api/tickets", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(newTicket),
       });
@@ -178,14 +164,10 @@ export default function TicketsPage() {
 
     try {
       setSendingMessage(true);
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       const res = await fetch(`/api/tickets/${selectedTicket.id}/messages`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ content: newMessage }),
       });
@@ -206,14 +188,10 @@ export default function TicketsPage() {
     if (!selectedTicket) return;
 
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       await fetch(`/api/tickets/${selectedTicket.id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ status: "CLOSED" }),
       });

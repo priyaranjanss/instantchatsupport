@@ -1,8 +1,24 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 
+const BCRYPT_COST = 12;
+export const PASSWORD_MIN_LENGTH = 8;
+// bcrypt silently ignores bytes past 72.
+export const PASSWORD_MAX_BYTES = 72;
+
+/** Returns an error message, or null when the password is acceptable. */
+export function validatePassword(password: unknown): string | null {
+  if (typeof password !== "string" || password.length < PASSWORD_MIN_LENGTH) {
+    return `Password must be at least ${PASSWORD_MIN_LENGTH} characters`;
+  }
+  if (Buffer.byteLength(password, "utf8") > PASSWORD_MAX_BYTES) {
+    return `Password must be at most ${PASSWORD_MAX_BYTES} bytes`;
+  }
+  return null;
+}
+
 export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, 10);
+  return bcrypt.hash(password, BCRYPT_COST);
 }
 
 export async function comparePassword(
@@ -37,10 +53,15 @@ export interface JWTPayload {
   userId: string;
   email: string;
   role: string;
+  /** User.tokenVersion at issue time; bumping it revokes older tokens. */
+  tv?: number;
 }
 
 export function generateToken(payload: JWTPayload): string {
-  return jwt.sign(payload, SECRET, { expiresIn: "7d" });
+  const { userId, email, role, tv } = payload;
+  return jwt.sign({ userId, email, role, tv: tv ?? 0 }, SECRET, {
+    expiresIn: "7d",
+  });
 }
 
 export function verifyToken(token: string): JWTPayload | null {
@@ -51,7 +72,9 @@ export function verifyToken(token: string): JWTPayload | null {
   }
 }
 
-
-
-
-
+export function tokenVersionMatches(
+  payload: JWTPayload,
+  current: number | null | undefined
+) {
+  return (payload.tv ?? 0) === (current ?? 0);
+}

@@ -4,7 +4,7 @@ This documentation provides a detailed explanation of all features provided by t
 
 ---
 
-## 📦 PRODUCT SEARCH FEATURES
+## PRODUCT SEARCH FEATURES
 
 ### 1. AI-Powered Product Search
 
@@ -60,7 +60,7 @@ AI displays products in this format:
 [PRODUCT_START]
 NAME: Product Name
 PRICE: 299.99 TL
-STOCK: ✅ In Stock
+STOCK: In Stock
 DESCRIPTION: Product description
 LINK: https://store.com/product/product
 IMAGE: https://store.com/image.jpg
@@ -68,15 +68,15 @@ IMAGE: https://store.com/image.jpg
 ```
 
 #### Information Displayed on Product Cards:
-- ✅ **Product Name**: Full product name
-- ✅ **Price**: Regular price and sale price (if available)
-- ✅ **Stock Status**: In Stock / Out of Stock (with emoji)
-- ✅ **Description**: Product description (truncated)
-- ✅ **Link**: Product page link
-- ✅ **Image**: Product image
-- ✅ **SKU**: Product SKU code (if available)
-- ✅ **Category**: Product category (if available)
-- ✅ **Sale Badge**: "SALE" badge for discounted products
+- **Product Name**: Full product name
+- **Price**: Regular price and sale price (if available)
+- **Stock Status**: In Stock / Out of Stock (with emoji)
+- **Description**: Product description (truncated)
+- **Link**: Product page link
+- **Image**: Product image
+- **SKU**: Product SKU code (if available)
+- **Category**: Product category (if available)
+- **Sale Badge**: "SALE" badge for discounted products
 
 #### Special Features:
 - **Sale Price Display**: Both regular and sale prices shown for discounted products
@@ -86,7 +86,7 @@ IMAGE: https://store.com/image.jpg
 
 ---
 
-## 📋 ORDER TRACKING FEATURES
+## ORDER TRACKING FEATURES
 
 ### 1. Order Tracking
 
@@ -134,24 +134,24 @@ ITEMS:
 ```
 
 ##### Detailed Information:
-- ✅ **Order Number**: In #12345 format
-- ✅ **Order Status**: Processing, Completed, Cancelled, etc.
-- ✅ **Order Date**: Creation date
-- ✅ **Total Amount**: With currency
-- ✅ **Tracking Number**: Shown if available
-- ✅ **Estimated Delivery Date**: Shown if available
-- ✅ **Order Items**: For each product:
+- **Order Number**: In #12345 format
+- **Order Status**: Processing, Completed, Cancelled, etc.
+- **Order Date**: Creation date
+- **Total Amount**: With currency
+- **Tracking Number**: Shown if available
+- **Estimated Delivery Date**: Shown if available
+- **Order Items**: For each product:
   - Product name
   - Quantity
   - Unit price
   - Total price
   - SKU (if available)
   - Image (if available)
-- ✅ **Customer Information**: Name, email, phone
-- ✅ **Address Information**: Billing and shipping address
-- ✅ **Payment Method**: Credit card, cash, etc.
-- ✅ **Shipping Method**: Shipping company and method
-- ✅ **Discount**: Shown if available
+- **Customer Information**: Name, email, phone
+- **Address Information**: Billing and shipping address
+- **Payment Method**: Credit card, cash, etc.
+- **Shipping Method**: Shipping company and method
+- **Discount**: Shown if available
 
 #### Special Features:
 - **Multiple Orders**: All orders shown when queried by email (limit: 5)
@@ -161,21 +161,21 @@ ITEMS:
 
 ---
 
-## 🤖 AI FEATURES
+## AI FEATURES
 
 ### 1. Intent Classification
 
 AI detects the intent of user messages:
 
 #### Product Query Detection:
-- ✅ Product search intent is detected
-- ✅ Non-product related messages are filtered
-- ✅ Greetings, general questions, order queries do not trigger product search
+- Product search intent is detected
+- Non-product related messages are filtered
+- Greetings, general questions, order queries do not trigger product search
 
 #### Order Query Detection:
-- ✅ Order tracking intent is detected
-- ✅ Email and order number are extracted
-- ✅ Does not conflict with product search
+- Order tracking intent is detected
+- Email and order number are extracted
+- Does not conflict with product search
 
 ### 2. Keyword Extraction
 
@@ -196,7 +196,7 @@ AI detects the intent of user messages:
 
 ---
 
-## 🎨 USER INTERFACE FEATURES
+## USER INTERFACE FEATURES
 
 ### 1. Product Cards
 
@@ -227,7 +227,7 @@ AI detects the intent of user messages:
 
 ---
 
-## 📝 USAGE EXAMPLES
+## USAGE EXAMPLES
 
 ### Product Search Examples:
 
@@ -260,7 +260,7 @@ Chatbot: Searches by both order number and email
 
 ---
 
-## 🚀 FUTURE FEATURES
+## FUTURE FEATURES
 
 ### Recommended Features:
 1. **Category Listing**: List all categories
@@ -274,16 +274,16 @@ Chatbot: Searches by both order number and email
 
 ---
 
-## 🎯 CONCLUSION
+## CONCLUSION
 
 This chatbot is a comprehensive e-commerce assistant for WooCommerce stores. It provides users with an excellent shopping experience through AI-powered product search and order tracking features.
 
 **Main Advantages:**
-- ✅ AI-powered smart search
-- ✅ Natural language processing
-- ✅ Modern and user-friendly interface
-- ✅ Comprehensive order tracking
-- ✅ Secure and performant
+- AI-powered smart search
+- Natural language processing
+- Modern and user-friendly interface
+- Comprehensive order tracking
+- Secure and performant
 
 ---
 

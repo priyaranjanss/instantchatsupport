@@ -40,10 +40,7 @@ export default function TrainingPage() {
 
   const fetchChatbots = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch("/api/chatbots", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch("/api/chatbots");
 
       if (res.ok) {
         const data = await res.json();
@@ -61,10 +58,7 @@ export default function TrainingPage() {
 
   const fetchKnowledgeDetails = async (chatbotId: string) => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`/api/chatbots/${chatbotId}/knowledge`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/chatbots/${chatbotId}/knowledge`);
 
       if (res.ok) {
         const data = await res.json();

@@ -26,7 +26,10 @@ export async function POST(
     const { id } = await params;
     const user = await requireAuth(request);
     const body = await request.json();
-    const { force = false, entryIds = [] } = body;
+    const { force = false } = body;
+    const entryIds: string[] = Array.isArray(body.entryIds)
+      ? body.entryIds.filter((value: unknown): value is string => typeof value === "string")
+      : [];
 
     console.log(`[Knowledge Base Reindex] Starting reindex for chatbot: ${id}, force: ${force}`);
 

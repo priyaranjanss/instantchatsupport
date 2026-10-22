@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { hashPassword } from "@/lib/auth";
+import { hashPassword, validatePassword } from "@/lib/auth";
 import { apiErrorResponse } from "@/lib/api-errors";
 import { jsonError } from "@/lib/api-route";
 import { findUserByPasswordResetToken } from "@/lib/user-lookup";
+import { rateLimited } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
   try {
+    const limited = await rateLimited(request, "auth:reset-check", 20, 15 * 60_000);
+    if (limited) return limited;
+
     const token = request.nextUrl.searchParams.get("token");
 
     if (!token) {
@@ -34,14 +38,18 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { token, password } = await request.json();
+    const limited = await rateLimited(request, "auth:reset", 10, 15 * 60_000);
+    if (limited) return limited;
 
-    if (!token || !password) {
+    const { token, password } = await request.json().catch(() => ({}));
+
+    if (typeof token !== "string" || !token || !password) {
       return jsonError("Token and password are required", 400);
     }
 
-    if (password.length < 8) {
-      return jsonError("Password must be at least 8 characters", 400);
+    const passwordError = validatePassword(password);
+    if (passwordError) {
+      return jsonError(passwordError, 400);
     }
 
     const user = await findUserByPasswordResetToken(token);
@@ -62,7 +70,8 @@ export async function POST(request: NextRequest) {
         password: hashedPassword,
         passwordResetToken: null,
         passwordResetExpires: null,
-        lockedUntil: null, // Clear lock status
+        lockedUntil: null,
+        tokenVersion: (user.tokenVersion ?? 0) + 1,
       },
     });
 

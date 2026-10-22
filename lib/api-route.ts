@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyToken, type JWTPayload } from "@/lib/auth";
+import { verifyToken, tokenVersionMatches, type JWTPayload } from "@/lib/auth";
+import { getTokenFromRequest } from "@/lib/auth-cookie";
 import { prisma } from "@/lib/prisma";
 
 /** Server-only route helpers. Never import from client components. */
@@ -11,22 +12,24 @@ export const jsonError = (error: string, status: number) =>
 const AUTH_ERRORS = new Set(["Unauthorized", "Forbidden", "Account suspended"]);
 
 /**
- * Bearer-token auth that also rejects missing or suspended accounts.
+ * Cookie-session auth that also rejects missing or suspended accounts.
  * Returns the payload, or the 401/403 response to hand straight back.
  */
 export async function bearerAuth(
   request: NextRequest
 ): Promise<JWTPayload | NextResponse> {
-  const token = request.headers.get("authorization")?.split(" ")[1];
+  const token = getTokenFromRequest(request);
   if (!token) return jsonError("Unauthorized", 401);
   const user = verifyToken(token);
   if (!user) return jsonError("Invalid token", 401);
 
   const dbUser = await prisma.user.findUnique({
     where: { id: user.userId },
-    select: { isSuspended: true },
+    select: { isSuspended: true, tokenVersion: true },
   });
-  if (!dbUser) return jsonError("Unauthorized", 401);
+  if (!dbUser || !tokenVersionMatches(user, dbUser.tokenVersion)) {
+    return jsonError("Unauthorized", 401);
+  }
   if (dbUser.isSuspended) return jsonError("Account suspended", 403);
   return user;
 }

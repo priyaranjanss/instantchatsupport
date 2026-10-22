@@ -16,6 +16,9 @@ export async function POST(request: NextRequest) {
     }
 
     const priced = await getServerPlanPrice(plan);
+    if (!priced.purchasable) {
+      return jsonError("This plan is available on request. Please contact us.", 400);
+    }
 
     await prisma.paymentSession.updateMany({
       where: { userId: user.userId, status: "ACTIVE" },

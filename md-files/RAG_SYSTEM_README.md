@@ -1,41 +1,41 @@
-# 🚀 RAG (Retrieval Augmented Generation) System
+# RAG (Retrieval Augmented Generation) System
 
-## 📋 Summary
+## Summary
 
 Your system now has a RAG (Retrieval Augmented Generation) system powered by **MongoDB** and **semantic search**!
 
-### ✅ Completed Operations
+### Completed Operations
 
-1. ✅ **MongoDB Schema Updated**
+1. **MongoDB Schema Updated**
    - New columns added to the `knowledge_base` table:
      - `embedding` (Float[]) - Semantic embeddings
      - `chunk_index` (Int?) - Chunk number for large documents
      - `source_url` (String?) - Source URL
      - `metadata` (Json?) - Additional metadata
 
-3. ✅ **Embedding Service** (`lib/embeddings.ts`)
+3. **Embedding Service** (`lib/embeddings.ts`)
    - OpenAI `text-embedding-3-small` support
    - Gemini `embedding-001` support (padded from 768 to 1536)
    - Batch embedding generation
    - Text chunking function
 
-4. ✅ **RAG Search Service** (`lib/rag.ts`)
+4. **RAG Search Service** (`lib/rag.ts`)
    - Semantic search (cosine similarity on MongoDB embeddings)
    - Hybrid search (semantic + keyword)
    - Fallback keyword search
    - Knowledge context builder
 
-5. ✅ **Knowledge Base API Updated** (`app/api/chatbots/[id]/knowledge/route.ts`)
+5. **Knowledge Base API Updated** (`app/api/chatbots/[id]/knowledge/route.ts`)
    - Automatic embedding generation when new knowledge is added
    - Splitting large content into chunks
    - Embedding model selection based on chatbot's AI model
 
-6. ✅ **RAG Integration in Chat API** (`app/api/ai/chat/route.ts`)
+6. **RAG Integration in Chat API** (`app/api/ai/chat/route.ts`)
    - Semantic search instead of keyword matching
    - Finding most relevant information with relevance score
    - Fallback mechanisms
 
-## 📦 Installation and Usage
+## Installation and Usage
 
 ### 1. Migrating Existing Knowledge
 
@@ -75,7 +75,7 @@ The Chat API now automatically uses RAG. When a user asks a question:
 3. **Context Building**: Retrieved information is given to AI as context
 4. **AI Response**: AI generates a response based on this context
 
-## 🔧 Configuration
+## Configuration
 
 ### Embedding Model Selection
 
@@ -92,8 +92,8 @@ Configurable in `lib/rag.ts`:
 const results = await semanticSearch(
   chatbotId,
   query,
-  5,      // Top 5 results
-  0.5     // Minimum 50% similarity
+  5, // Top 5 results
+  0.5 // Minimum 50% similarity
 );
 ```
 
@@ -104,12 +104,12 @@ Chunk size setting for large documents (`lib/embeddings.ts`):
 ```typescript
 const chunks = chunkText(
   text,
-  1000,   // Max 1000 characters
-  100     // 100 character overlap
+  1000, // Max 1000 characters
+  100 // 100 character overlap
 );
 ```
 
-## 📊 Performance
+## Performance
 
 ### Vector Search
 
@@ -125,23 +125,23 @@ Cosine similarity is computed in application code against MongoDB-stored embeddi
 - Semantic search: ~200-500ms
 - Keyword fallback: ~50-100ms
 
-## 🎯 Advantages
+## Advantages
 
 ### Previous System (Keyword Matching)
-- ❌ Only exact word matching
-- ❌ Does not understand different expressions
-- ❌ "refund" and "return" considered different
-- ✅ Very fast (~50ms)
+- Only exact word matching
+- Does not understand different expressions
+- "refund" and "return" considered different
+- Very fast (~50ms)
 
 ### New System (RAG)
-- ✅ Meaning-based search
-- ✅ Understands different expressions ("refund", "return")
-- ✅ Finds relevant information (80-90% accuracy)
-- ✅ Context-aware responses
-- ⚠️ Slightly slower (~200-500ms)
-- ⚠️ Embedding cost involved
+- Meaning-based search
+- Understands different expressions ("refund", "return")
+- Finds relevant information (80-90% accuracy)
+- Context-aware responses
+- Slightly slower (~200-500ms)
+- Embedding cost involved
 
-## 🔍 Testing
+## Testing
 
 ### 1. Add Knowledge Base Entry
 
@@ -168,7 +168,7 @@ Bot: "Products are shipped within 2-3 business days..."
 
 Thanks to RAG semantic search, all different expressions like "arrive", "delivery", "shipping time" will find the correct information.
 
-## 🛠️ Troubleshooting
+## Troubleshooting
 
 ### Embedding Not Being Created
 
@@ -182,7 +182,7 @@ tail -f logs/app.log | grep Embedding
 
 ```bash
 # Check if embeddings exist in the knowledge base
-npx tsx -e "const {prisma}=require('@/lib/prisma');prisma.knowledgeBase.count({where:{embedding:{isEmpty:false}}}).then(console.log).finally(()=>prisma.\$disconnect())"
+npx tsx -e "const {prisma}=require('@/lib/prisma');prisma.knowledgeBase.count({where:{embedding:{isEmpty:false}}}).then(console.log).finally(=>prisma.\$disconnect)"
 ```
 
 ### Falling Back to Fallback
@@ -193,7 +193,7 @@ If keyword search fallback is constantly being used:
 2. Check if API keys are correct (`OPENAI_API_KEY`, `GEMINI_API_KEY`)
 3. Might be hitting rate limits (wait and try again)
 
-## 📝 Scripts
+## Scripts
 
 ### 1. Migration Script
 
@@ -213,13 +213,13 @@ npx tsx scripts/migrate-knowledge-embeddings.ts --force
 npx tsx scripts/fix-migrations.ts
 ```
 
-## 🔐 Security
+## Security
 
 - Embeddings are stored in the database securely
 - API keys are stored in environment variables
 - Rate limiting and quota management are important
 
-## 📈 Future Improvements
+## Future Improvements
 
 - [ ] Make hybrid search the default
 - [ ] Embedding cache mechanism
@@ -227,14 +227,14 @@ npx tsx scripts/fix-migrations.ts
 - [ ] Add re-ranking algorithm
 - [ ] Vector search optimization for streaming responses
 
-## 🎉 Conclusion
+## Conclusion
 
 RAG system has been successfully installed! Now your chatbot:
 
-1. ✅ Performs meaning-based search
-2. ✅ Provides context-aware responses
-3. ✅ Understands different expressions
-4. ✅ 80-90% accuracy rate
-5. ✅ Automatic fallback mechanism
+1. Performs meaning-based search
+2. Provides context-aware responses
+3. Understands different expressions
+4. 80-90% accuracy rate
+5. Automatic fallback mechanism
 
-**Enjoy!** 🚀
+**Enjoy!** 

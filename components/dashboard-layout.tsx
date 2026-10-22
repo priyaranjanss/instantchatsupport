@@ -27,6 +27,7 @@ import {
   Package,
   Sparkles,
   Loader2,
+  ReceiptText,
 } from "lucide-react";
 import NotificationDropdown from "@/components/notification-dropdown";
 import Image from "next/image";
@@ -36,6 +37,7 @@ import {
 } from "@/components/subscription-context";
 import { SubscriptionDisclaimerCard } from "@/components/subscription-disclaimer-card";
 import { isSuperAdmin } from "@/lib/roles";
+import { fetchSession, clearSessionCache } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 
 interface DashboardLayoutProps {
@@ -76,11 +78,9 @@ export default function DashboardLayout({
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const fetchUserProfile = async (authToken: string) => {
+  const fetchUserProfile = async () => {
     try {
-      const res = await fetch("/api/user/profile", {
-        headers: { Authorization: `Bearer ${authToken}` },
-      });
+      const res = await fetch("/api/user/profile", { credentials: "same-origin" });
       if (res.ok) {
         const data = await res.json();
         setUser((prev: any) => ({
@@ -95,39 +95,31 @@ export default function DashboardLayout({
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      router.replace("/login");
-      return;
-    }
-
-    try {
-      const payload = JSON.parse(atob(token.split(".")[1]));
-      if (payload.exp && payload.exp * 1000 < Date.now()) {
-        localStorage.removeItem("token");
+    let cancelled = false;
+    fetchSession().then((session) => {
+      if (cancelled) return;
+      if (!session) {
         router.replace("/login");
         return;
       }
-      if (isSuperAdmin(payload.role)) {
+      if (isSuperAdmin(session.role)) {
         router.replace("/super-admin");
         return;
       }
-      setUser(payload);
-      fetchUserProfile(token);
+      setUser(session);
+      fetchUserProfile();
       setLoading(false);
-    } catch (error) {
-      console.error("Token decode error:", error);
-      localStorage.removeItem("token");
-      router.replace("/login");
-    }
+    });
 
     const handleProfileUpdate = () => {
-      const currentToken = localStorage.getItem("token");
-      if (currentToken) fetchUserProfile(currentToken);
+      fetchUserProfile();
     };
 
     window.addEventListener("user-profile-updated", handleProfileUpdate);
-    return () => window.removeEventListener("user-profile-updated", handleProfileUpdate);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("user-profile-updated", handleProfileUpdate);
+    };
   }, [router]);
 
   useEffect(() => {
@@ -136,7 +128,7 @@ export default function DashboardLayout({
   }, [pathname]);
 
   const handleLogout = async () => {
-    localStorage.removeItem("token");
+    clearSessionCache();
     await fetch("/api/auth/logout", { method: "POST" });
     router.replace("/login");
   };
@@ -177,6 +169,7 @@ export default function DashboardLayout({
       label: "Account",
       items: [
         { href: "/dashboard/tickets", label: "Support", icon: HelpCircle },
+        { href: "/dashboard/invoices", label: "Invoices", icon: ReceiptText },
         { href: "/dashboard/settings", label: "Settings", icon: Settings },
       ],
     },

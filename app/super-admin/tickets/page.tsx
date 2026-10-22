@@ -90,16 +90,11 @@ export default function SuperAdminTicketsPage() {
   const fetchTickets = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       const params = new URLSearchParams();
       if (statusFilter !== "ALL") params.append("status", statusFilter);
       if (priorityFilter !== "ALL") params.append("priority", priorityFilter);
 
-      const res = await fetch(`/api/tickets?${params}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/tickets?${params}`);
 
       if (res.ok) {
         const data = await res.json();
@@ -123,15 +118,9 @@ export default function SuperAdminTicketsPage() {
 
   const handleStatusChange = async (ticketId: string, newStatus: string) => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       const res = await fetch(`/api/tickets/${ticketId}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus }),
       });
 
@@ -151,23 +140,15 @@ export default function SuperAdminTicketsPage() {
 
     try {
       setSendingReply(true);
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       const res = await fetch(`/api/tickets/${selectedTicket.id}/messages`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: replyMessage }),
       });
 
       if (res.ok) {
         setReplyMessage("");
-        const updatedRes = await fetch(`/api/tickets/${selectedTicket.id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const updatedRes = await fetch(`/api/tickets/${selectedTicket.id}`);
         if (updatedRes.ok) {
           const data = await updatedRes.json();
           setSelectedTicket(data.ticket || data);

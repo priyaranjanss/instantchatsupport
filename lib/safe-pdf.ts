@@ -1,4 +1,5 @@
 import path from "path";
+import { extractUploadFile, getUploadDir } from "@/lib/upload-sign";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
@@ -7,8 +8,10 @@ function isSafeUploadName(name: string) {
 }
 
 /**
- * Only local uploaded PDFs under public/uploads are allowed.
- * Remote URLs and path traversal are rejected.
+ * Only locally uploaded PDFs inside the private upload store are allowed.
+ * Accepts /uploads/<file>, /api/uploads/<file>?sig=... and absolute URLs that
+ * point back at this app; the reference is reduced to a bare generated
+ * filename, so remote paths can never make us read anything external.
  */
 export function resolveSafePdfPath(pdfUrl: string): string {
   if (!pdfUrl || typeof pdfUrl !== "string") {
@@ -16,21 +19,16 @@ export function resolveSafePdfPath(pdfUrl: string): string {
   }
 
   const trimmed = pdfUrl.trim();
-  if (/^https?:\/\//i.test(trimmed) || trimmed.includes("\\") || trimmed.includes("..")) {
+  if (!trimmed.includes("/uploads/") || trimmed.includes("\\")) {
     throw new Error("Only uploaded PDF files from this app are allowed");
   }
 
-  const relative = trimmed.replace(/^\/+/, "");
-  if (!relative.startsWith("uploads/")) {
-    throw new Error("Only uploaded PDF files from this app are allowed");
-  }
-
-  const filename = path.posix.basename(relative);
-  if (!isSafeUploadName(filename)) {
+  const filename = extractUploadFile(trimmed);
+  if (!filename || !isSafeUploadName(filename)) {
     throw new Error("Invalid PDF file name");
   }
 
-  const uploadsDir = path.resolve(process.cwd(), "public", "uploads");
+  const uploadsDir = getUploadDir();
   const resolved = path.resolve(uploadsDir, filename);
   if (!resolved.startsWith(uploadsDir + path.sep)) {
     throw new Error("Invalid PDF file path");

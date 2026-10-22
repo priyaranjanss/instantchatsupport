@@ -28,6 +28,7 @@ coverage/
 # IDE
 .vscode/
 .idea/
+.qoder/
 *.swp
 *.swo
 *~
@@ -65,3 +66,5 @@ temp/
 *.tmp
 .blackboxrules
 tsconfig.tsbuildinfo
+# Private file uploads (served via /api/uploads signed/auth-gated route)
+storage/

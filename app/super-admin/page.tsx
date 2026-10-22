@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isSuperAdmin } from "@/lib/roles";
+import { fetchSession } from "@/lib/client-auth";
 import Link from "next/link";
 import SuperAdminLayout, { SuperAdminPageBody } from "@/components/super-admin-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -50,31 +51,20 @@ export default function SuperAdminDashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      router.push("/login");
-      return;
-    }
-    try {
-      const payload = JSON.parse(atob(token.split(".")[1]));
-      if (!isSuperAdmin(payload.role)) {
+    const checkAuth = async () => {
+      const session = await fetchSession();
+      if (!session || !isSuperAdmin(session.role)) {
         router.push("/login");
         return;
       }
-    } catch {
-      router.push("/login");
-      return;
-    }
-
-    fetchSuperAdminStats();
+      fetchSuperAdminStats();
+    };
+    checkAuth();
   }, [router]);
 
   const fetchSuperAdminStats = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch("/api/super-admin/stats", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch("/api/super-admin/stats");
 
       if (response.ok) {
         const data = await response.json();

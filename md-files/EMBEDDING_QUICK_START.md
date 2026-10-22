@@ -1,39 +1,39 @@
-# 🚀 Embedding Model Quick Start
+# Embedding Model Quick Start
 
-## ✅ Fixed Issues
+## Fixed Issues
 
 ### 1. Database Column Mapping Error
 **Problem**: `column "chatbot_id" of relation "knowledge_base" does not exist`
 
-**Solution**: ✅ Fixed! 
-- Added `@map()` directives to Prisma schema
+**Solution**: Fixed! 
+- Added `@map` directives to Prisma schema
 - Database columns converted to snake_case
 - Foreign keys and indexes updated
 
 ### 2. Sentence Transformers Connection Error
 **Problem**: `ECONNREFUSED 127.0.0.1:5001`
 
-**Solution**: ✅ Automatic fallback added!
+**Solution**: Automatic fallback added!
 - If Sentence Transformers server is not running → Falls back to OpenAI
 - User won't notice anything
 
 ---
 
-## 🎯 Embedding Model Options
+## Embedding Model Options
 
 ### Option 1: Global Setting via ENV (Recommended)
 
 ```env
 # Use a single model for all chatbots
-EMBEDDING_MODEL=groq                      # Same Groq key as chat (recommended)
+EMBEDDING_MODEL=groq # Same Groq key as chat (recommended)
 # or
-EMBEDDING_MODEL=openrouter                # Hosted OpenRouter embeddings
+EMBEDDING_MODEL=openrouter # Hosted OpenRouter embeddings
 # or
-EMBEDDING_MODEL=gemini                    # Cheap and high quality
+EMBEDDING_MODEL=gemini # Cheap and high quality
 # or
-EMBEDDING_MODEL=openai                    # Highest quality
+EMBEDDING_MODEL=openai # Highest quality
 # or
-EMBEDDING_MODEL=sentence-transformers     # Free (requires server)
+EMBEDDING_MODEL=sentence-transformers # Free (requires server)
 ```
 
 ### Option 2: Automatic Detection (Flexible)
@@ -47,18 +47,18 @@ EMBEDDING_MODEL=sentence-transformers     # Free (requires server)
 
 ---
 
-## 💡 Usage Scenarios
+## Usage Scenarios
 
-### 🏆 Best Choice (Production)
+### Best Choice (Production)
 ```env
 EMBEDDING_MODEL=gemini
 GEMINI_API_KEY=your-api-key
 ```
-✅ Excellent quality  
-✅ 16x cheaper ($0.00125/1M tokens)  
-✅ Fast
+ Excellent quality  
+ 16x cheaper ($0.00125/1M tokens)  
+ Fast
 
-### 💰 Cheapest (Free)
+### Cheapest (Free)
 ```bash
 # 1. Start the server
 pip install sentence-transformers flask flask-cors
@@ -68,22 +68,22 @@ python scripts/sentence-transformers-server.py
 EMBEDDING_MODEL=sentence-transformers
 SENTENCE_TRANSFORMERS_URL=http://localhost:5001
 ```
-✅ Completely free  
-✅ No API key required  
-✅ No rate limits  
-⚠️ Server must be running (fallback: OpenAI)
+ Completely free  
+ No API key required  
+ No rate limits  
+ Server must be running (fallback: OpenAI)
 
-### 🎯 Highest Quality
+### Highest Quality
 ```env
 EMBEDDING_MODEL=openai
 OPENAI_API_KEY=sk-...
 ```
-✅ Best quality  
-❌ Most expensive ($0.02/1M tokens)
+ Best quality  
+ Most expensive ($0.02/1M tokens)
 
 ---
 
-## 🔧 Sentence Transformers Server
+## Sentence Transformers Server
 
 ### Installation
 ```bash
@@ -119,10 +119,10 @@ curl -X POST http://localhost:5001/embed \
 
 ---
 
-## 🛠️ Troubleshooting
+## Troubleshooting
 
 ### "chatbot_id does not exist" Error
-✅ **Fixed!** Migration applied automatically.
+ **Fixed!** Migration applied automatically.
 
 If you still see it:
 ```bash
@@ -132,7 +132,7 @@ npx prisma generate
 ```
 
 ### "ECONNREFUSED 5001" Error
-✅ **Automatic fallback exists!** System switches to OpenAI.
+ **Automatic fallback exists!** System switches to OpenAI.
 
 If you want to start the server:
 ```bash
@@ -152,17 +152,17 @@ curl -X POST http://localhost:3000/api/chatbots/[chatbot-id]/knowledge/reindex \
 
 ---
 
-## 📊 Cost Comparison
+## Cost Comparison
 
 | Model | 1M Tokens | 10M Tokens | Quality | Speed |
 |-------|----------|-----------|--------|-----|
-| **Sentence Transformers** | **$0** | **$0** | ⭐⭐⭐⭐ | ⭐⭐⭐ |
-| **Gemini** | **$0.00125** | **$0.0125** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
-| **OpenAI** | $0.02 | $0.20 | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
+| **Sentence Transformers** | **$0** | **$0** | |  |
+| **Gemini** | **$0.00125** | **$0.0125** | |  |
+| **OpenAI** | $0.02 | $0.20 | |  |
 
 ---
 
-## ✨ Recommendations
+## Recommendations
 
 1. **Production**: `EMBEDDING_MODEL=gemini` (performance/price balance)
 2. **Development**: `EMBEDDING_MODEL=sentence-transformers` (free)
@@ -171,18 +171,18 @@ curl -X POST http://localhost:3000/api/chatbots/[chatbot-id]/knowledge/reindex \
 
 ---
 
-## 🎉 What Happens Now?
+## What Happens Now?
 
-1. ✅ Database fixed
-2. ✅ Prisma mappings updated
-3. ✅ Fallback system added
-4. ✅ 3 embedding model options available
+1. Database fixed
+2. Prisma mappings updated
+3. Fallback system added
+4. 3 embedding model options available
 
-**System is ready!** Add new entries to the knowledge base and test! 🚀
+**System is ready!** Add new entries to the knowledge base and test! 
 
 ---
 
-## 📝 Testing
+## Testing
 
 ```bash
 # 1. Add knowledge (via UI or API)
@@ -201,4 +201,4 @@ curl -X POST "http://localhost:3000/api/chatbots/[chatbot-id]/knowledge/test-sea
   }'
 ```
 
-System is **working flawlessly**! 🎊
+System is **working flawlessly**! 

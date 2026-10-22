@@ -2,15 +2,19 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { jsonError, routeError } from "@/lib/api-route";
 import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
+import { rateLimited } from "@/lib/rate-limit";
+import { parsePublicTicket } from "@/lib/public-ticket";
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { chatbotId, name, email, subject, description } = body;
+    const limited = await rateLimited(req, "ticket:create", 5, 15 * 60_000);
+    if (limited) return limited;
 
-    if (!chatbotId || !name || !email || !subject || !description) {
-      return jsonError("Missing required fields", 400);
+    const parsed = parsePublicTicket(await req.json().catch(() => null));
+    if ("error" in parsed) {
+      return jsonError(parsed.error, 400);
     }
+    const { chatbotId, name, email, subject, description } = parsed.data;
 
     const chatbot = await prisma.chatbot.findUnique({
       where: { id: chatbotId },
@@ -26,7 +30,7 @@ export async function POST(req: Request) {
       data: {
         chatbotId,
         name,
-        email: String(email).toLowerCase(),
+        email,
         subject,
         description,
         status: "OPEN",

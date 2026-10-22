@@ -1,8 +1,12 @@
 import { unlink } from "fs/promises";
 import path from "path";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { invalidateRagCache } from "@/lib/rag";
+import { getUploadDir } from "@/lib/upload-sign";
+import { isTransactionNotSupported } from "@/lib/mongo-capability";
 
+// Matches canonical (/uploads/x) and signed (/api/uploads/x?...) references.
 const UPLOAD_REF = /\/uploads\/([0-9]+-[a-z0-9]+\.[a-z0-9]+)/gi;
 
 function collectUploadNames(values: unknown[], into: Set<string>) {
@@ -13,10 +17,38 @@ function collectUploadNames(values: unknown[], into: Set<string>) {
   }
 }
 
+// Another account may still reference the same file; never delete those.
+async function referencedElsewhere(names: Set<string>) {
+  const referenced = new Set<string>();
+  if (names.size === 0) return referenced;
+  const urls = [...names].map((name) => ({ fileUrl: { contains: `/uploads/${name}` } }));
+
+  const [messages, ticketMessages, settings, chatbots, tickets] = await Promise.all([
+    prisma.message.findMany({ where: { OR: urls }, select: { fileUrl: true } }),
+    prisma.ticketMessage.findMany({ where: { OR: urls }, select: { fileUrl: true } }),
+    prisma.siteSettings.findMany({ select: { logoUrl: true, faviconUrl: true } }),
+    prisma.chatbot.findMany({ select: { appearanceSettings: true } }),
+    prisma.ticket.findMany({ select: { attachments: true } }),
+  ]);
+
+  collectUploadNames(
+    [
+      ...messages.map((m) => m.fileUrl),
+      ...ticketMessages.map((m) => m.fileUrl),
+      ...settings.flatMap((s) => [s.logoUrl, s.faviconUrl]),
+      ...chatbots.map((c) => c.appearanceSettings),
+      ...tickets.map((t) => t.attachments),
+    ],
+    referenced
+  );
+  return referenced;
+}
+
 async function removeUploads(names: Set<string>) {
-  const dir = path.resolve(process.cwd(), "public", "uploads");
+  const keep = await referencedElsewhere(names);
+  const dir = getUploadDir();
   await Promise.all(
-    [...names].map(async (name) => {
+    [...names].filter((name) => !keep.has(name)).map(async (name) => {
       try {
         await unlink(path.join(dir, name));
       } catch (error: any) {
@@ -39,8 +71,7 @@ export async function deleteUserAccount(userId: string): Promise<boolean> {
   const uploads = new Set<string>();
   let chatbotIds: string[] = [];
 
-  await prisma.$transaction(
-    async (tx) => {
+  const runDeletion = async (tx: Prisma.TransactionClient) => {
       const chatbots = await tx.chatbot.findMany({
         where: { userId },
         select: { id: true, appearanceSettings: true },
@@ -100,6 +131,8 @@ export async function deleteUserAccount(userId: string): Promise<boolean> {
 
       await tx.subscription.deleteMany({ where: { userId } });
       await tx.paymentSession.deleteMany({ where: { userId } });
+      // Indian tax retention: payment records survive deletion, anonymized.
+      await tx.payment.updateMany({ where: { userId }, data: { userId: null } });
       await tx.loginAttempt.deleteMany({ where: { OR: [{ userId }, { email: user.email }] } });
       await tx.user.delete({ where: { id: userId } });
 
@@ -109,9 +142,17 @@ export async function deleteUserAccount(userId: string): Promise<boolean> {
           await tx.organization.deleteMany({ where: { id: user.organizationId } });
         }
       }
-    },
-    { maxWait: 10_000, timeout: 60_000 }
-  );
+  };
+
+  try {
+    await prisma.$transaction(runDeletion, { maxWait: 10_000, timeout: 60_000 });
+  } catch (error) {
+    if (!isTransactionNotSupported(error)) throw error;
+    console.warn(
+      "[Account deletion] MongoDB transactions unavailable (standalone server); running deletes sequentially without atomicity."
+    );
+    await runDeletion(prisma);
+  }
 
   chatbotIds.forEach(invalidateRagCache);
   await removeUploads(uploads);

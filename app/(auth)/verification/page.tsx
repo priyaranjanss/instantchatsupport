@@ -69,7 +69,6 @@ function VerificationContent() {
     setStatus("success");
     setMessage(data?.message || "Email verified successfully!");
     if (data?.token) {
-      localStorage.setItem("token", data.token);
       setTimeout(() => router.push("/plans"), 2000);
     }
   };

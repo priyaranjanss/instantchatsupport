@@ -21,8 +21,8 @@ Install and run locally:
 
 ```bash
 npm install
-cp .env.example .env
-# edit .env to set DATABASE_URL and API keys
+cp.env.example.env
+# edit.env to set DATABASE_URL and API keys
 npm run dev
 ```
 

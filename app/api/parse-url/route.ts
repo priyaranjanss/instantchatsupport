@@ -3,10 +3,14 @@ import { jsonError, routeError } from "@/lib/api-route";
 import { requireAuth } from "@/lib/middleware";
 import { getTokenCount } from "@/lib/token-utils";
 import { htmlToKnowledgeText, cleanExtractedText, chunkKnowledgeDocument } from "@/lib/knowledge-text";
+import { safeFetch, UnsafeUrlError } from "@/lib/safe-fetch";
+import { rateLimited } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
-    await requireAuth(req);
+    const user = await requireAuth(req);
+    const limited = await rateLimited(req, `parse-url:${user.userId}`, 20, 60_000);
+    if (limited) return limited;
 
     const { url } = await req.json();
 
@@ -21,23 +25,32 @@ export async function POST(req: NextRequest) {
       return jsonError("Invalid URL format provided", 400);
     }
 
-    const res = await fetch(validUrl.toString(), {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-      },
-      signal: AbortSignal.timeout(10000), // 10 second timeout
-    });
+    let res;
+    try {
+      res = await safeFetch(validUrl.toString(), {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          Accept: "text/html,text/plain;q=0.9,application/json;q=0.8",
+        },
+        timeoutMs: 10_000,
+        maxRedirects: 5,
+      });
+    } catch (fetchError) {
+      if (fetchError instanceof UnsafeUrlError) return jsonError(fetchError.message, 400);
+      console.error("[Parse URL] Fetch failed:", fetchError);
+      return jsonError("Could not reach that URL", 400);
+    }
 
     if (!res.ok) {
       return jsonError(`Failed to fetch URL content (Status: ${res.status})`, 400);
     }
 
-    const contentType = res.headers.get("content-type") || "";
+    const contentType = String(res.headers["content-type"] || "");
     if (!contentType.includes("text/html") && !contentType.includes("text/plain") && !contentType.includes("application/json")) {
       return jsonError("URL must return HTML or text content", 400);
     }
 
-    const html = await res.text();
+    const html = res.text;
     const extracted = contentType.includes("text/html")
       ? htmlToKnowledgeText(html)
       : { title: validUrl.hostname, text: cleanExtractedText(html, "plain") };

@@ -2,22 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
 import { prisma } from "@/lib/prisma";
-import { getSubscriptionState, trialPeriodEnd } from "@/lib/subscription-access";
-
-const VALID_PLANS = ["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"] as const;
+import { ensureFreeSubscription, getSubscriptionState } from "@/lib/subscription-access";
 
 export async function POST(request: NextRequest) {
   try {
     const user = await requireAuth(request);
 
     const { plan } = await request.json();
-
-    if (!VALID_PLANS.includes(plan)) {
-      return jsonError(
-        `Invalid plan "${plan}". Allowed: ${VALID_PLANS.join(", ")}`,
-        400
-      );
-    }
 
     if (plan !== "FREE") {
       return jsonError(
@@ -26,21 +17,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const currentPeriodEnd = await trialPeriodEnd();
-    const data: Record<string, unknown> = {
-      plan,
-      status: currentPeriodEnd ? "TRIALING" : "ACTIVE",
-      currentPeriodStart: new Date(),
-      currentPeriodEnd,
-      razorpayOrderId: null,
-      razorpayPaymentId: null,
-    };
+    const existing = await prisma.subscription.findUnique({ where: { userId: user.userId } });
+    const state = getSubscriptionState(existing);
 
-    const subscription = await prisma.subscription.upsert({
-      where: { userId: user.userId },
-      create: { userId: user.userId, ...data },
-      update: data,
-    });
+    if (existing && existing.plan !== "FREE" && state.hasAccess) {
+      return jsonError(
+        "You already have an active paid plan. It stays active until the end of the billing period.",
+        409
+      );
+    }
+
+    // The trial is granted once, at first subscription; choosing Free again never restarts it.
+    const subscription = existing ?? (await ensureFreeSubscription(user.userId));
 
     return NextResponse.json({
       ...getSubscriptionState(subscription),

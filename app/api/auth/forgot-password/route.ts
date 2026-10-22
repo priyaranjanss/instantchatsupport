@@ -4,7 +4,9 @@ import { sendPasswordResetEmail } from "@/lib/email";
 import { apiErrorResponse } from "@/lib/api-errors";
 import { jsonError } from "@/lib/api-route";
 import { findUserByEmail } from "@/lib/user-lookup";
-import crypto from "crypto";
+import { normalizeEmail } from "@/lib/roles";
+import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
+import { rateLimited } from "@/lib/rate-limit";
 
 /** Identical in every case, so the reply can never be used to enumerate emails. */
 const RESET_LINK_SENT = {
@@ -13,25 +15,32 @@ const RESET_LINK_SENT = {
 
 export async function POST(request: NextRequest) {
   try {
-    const { email } = await request.json();
+    const limited = await rateLimited(request, "auth:forgot", 5, 15 * 60_000);
+    if (limited) return limited;
 
-    if (!email) {
+    const { email } = await request.json().catch(() => ({}));
+    const normalizedEmail = normalizeEmail(typeof email === "string" ? email : "");
+
+    if (!normalizedEmail) {
       return jsonError("Email is required", 400);
     }
 
-    const user = await findUserByEmail(email);
+    const user = await findUserByEmail(normalizedEmail);
 
     if (!user || !user.emailVerified) {
       return NextResponse.json(RESET_LINK_SENT);
     }
 
-    const resetToken = crypto.randomBytes(32).toString("hex");
+    const resetToken = createAccessSecret();
     const resetExpires = new Date();
     resetExpires.setHours(resetExpires.getHours() + 1); // 1 hour
 
     await prisma.user.update({
       where: { id: user.id },
-      data: { passwordResetToken: resetToken, passwordResetExpires: resetExpires },
+      data: {
+        passwordResetToken: hashAccessSecret(resetToken),
+        passwordResetExpires: resetExpires,
+      },
     });
 
     try {

@@ -75,10 +75,8 @@ export default function ChatbotSettingsPage() {
 
   const fetchChatbot = async () => {
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch(`/api/chatbots/${chatbotId}`, {
         method: "GET",
-        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (!res.ok) {
@@ -110,12 +108,10 @@ export default function ChatbotSettingsPage() {
     if (!hasChanges()) return;
     setSaving(true);
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch(`/api/chatbots/${chatbotId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(chatbot),
       });
@@ -133,10 +129,8 @@ export default function ChatbotSettingsPage() {
   const handleDelete = async () => {
     setDeleting(true);
     try {
-      const token = localStorage.getItem("token");
       await fetch(`/api/chatbots/${chatbotId}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
       });
       router.push("/dashboard/chatbots");
     } catch (error) {

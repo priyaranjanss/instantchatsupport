@@ -43,16 +43,8 @@ export default function TicketDetailPage() {
 
     const fetchTicket = async () => {
         try {
-            const token = localStorage.getItem("token");
-            if (!token) return;
-
             const res = await fetch(
-                `/api/chatbots/${chatbotId}/tickets/${ticketId}`,
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                }
+                `/api/chatbots/${chatbotId}/tickets/${ticketId}`
             );
             if (res.ok) {
                 const data = await res.json();
@@ -76,8 +68,7 @@ export default function TicketDetailPage() {
                 {
                     method: "PATCH",
                     headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${localStorage.getItem("token")}`
+                        "Content-Type": "application/json"
                     },
                     body: JSON.stringify({ status: newStatus }),
                 }
@@ -97,8 +88,7 @@ export default function TicketDetailPage() {
                 {
                     method: "PATCH",
                     headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${localStorage.getItem("token")}`
+                        "Content-Type": "application/json"
                     },
                     body: JSON.stringify({ priority: newPriority }),
                 }
@@ -121,8 +111,7 @@ export default function TicketDetailPage() {
                 {
                     method: "POST",
                     headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${localStorage.getItem("token")}`
+                        "Content-Type": "application/json"
                     },
                     body: JSON.stringify({
                         content: reply,

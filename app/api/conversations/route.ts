@@ -6,6 +6,10 @@ import { checkConversationLimit, checkLeadLimit } from "@/lib/subscription";
 import { triggerWorkflows } from "@/lib/workflow/workflow-engine";
 import { jsonError, routeError } from "@/lib/api-route";
 import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
+import { clientIp, rateLimited } from "@/lib/rate-limit";
+
+const optionalText = (value: unknown, max: number) =>
+  typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
 
 // Force dynamic rendering to prevent Server Action errors
 export const dynamic = 'force-dynamic';
@@ -51,8 +55,14 @@ export async function GET(request: NextRequest) {
 
 // Create new conversation (for widget) - public, no session required
 export async function POST(request: NextRequest) {
+  let chatbotId: string | null = null;
   try {
-    const { chatbotId, visitorName, visitorEmail, visitorIp, preview } = await request.json();
+    const body = await request.json().catch(() => ({}));
+    chatbotId = typeof body.chatbotId === "string" && body.chatbotId ? body.chatbotId : null;
+    const preview = body.preview;
+    const visitorName = optionalText(body.visitorName, 100);
+    const visitorEmail = optionalText(body.visitorEmail, 254);
+    const visitorIp = clientIp(request);
 
     if (!chatbotId) {
       // No chatbot to resolve an origin from, so fall back to wildcard CORS
@@ -72,6 +82,9 @@ export async function POST(request: NextRequest) {
         chatbotId
       );
     }
+
+    const limited = await rateLimited(request, "conversation:create", 20, 60 * 60_000);
+    if (limited) return handleCorsWithChatbot(limited, request, chatbotId);
 
     const { validateWidgetRequestWithResponse } = await import("@/lib/widget-security");
     const { response: securityResponse, chatbot } = await validateWidgetRequestWithResponse(
@@ -172,9 +185,9 @@ export async function POST(request: NextRequest) {
       request,
       chatbotId
     );
-  } catch (error: any) {
-    const { chatbotId } = await request.json().catch(() => ({ chatbotId: null }));
-    const response = jsonError(error.message || "Conversation could not be created", 500);
+  } catch (error) {
+    console.error("Create conversation error:", error);
+    const response = jsonError("Conversation could not be created", 500);
     if (chatbotId) {
       return handleCorsWithChatbot(response, request, chatbotId);
     }

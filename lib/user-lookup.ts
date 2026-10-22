@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { User } from "@prisma/client";
+import { hashAccessSecret } from "@/lib/access-secret";
 import {
   ensureLegacyRolesMigrated,
   fixUserRole,
@@ -39,6 +40,7 @@ function mapRawUser(doc: RawUserDoc): User {
     passwordResetToken:
       doc.passwordResetToken != null ? String(doc.passwordResetToken) : null,
     lockedUntil: doc.lockedUntil ? new Date(doc.lockedUntil as string | Date) : null,
+    tokenVersion: typeof doc.tokenVersion === "number" ? doc.tokenVersion : null,
   };
 }
 
@@ -77,23 +79,32 @@ async function findUserSafe(
   return findRawUser(rawFilter);
 }
 
-export async function findUserByEmail(email: string): Promise<User | null> {
+const isLookupValue = (value: unknown): value is string =>
+  typeof value === "string" && value.length > 0 && value.length <= 512;
+
+export async function findUserByEmail(email: unknown): Promise<User | null> {
+  if (!isLookupValue(email)) return null;
   return findUserSafe(
     () => prisma.user.findUnique({ where: { email } }),
     { email }
   );
 }
 
-export async function findUserByPasswordResetToken(token: string): Promise<User | null> {
+/** Tokens are stored as sha256 hashes; pass the raw token from the email link. */
+export async function findUserByPasswordResetToken(token: unknown): Promise<User | null> {
+  if (!isLookupValue(token)) return null;
+  const passwordResetToken = hashAccessSecret(token);
   return findUserSafe(
-    () => prisma.user.findFirst({ where: { passwordResetToken: token } }),
-    { passwordResetToken: token }
+    () => prisma.user.findFirst({ where: { passwordResetToken } }),
+    { passwordResetToken }
   );
 }
 
-export async function findUserByEmailVerificationToken(token: string): Promise<User | null> {
+export async function findUserByEmailVerificationToken(token: unknown): Promise<User | null> {
+  if (!isLookupValue(token)) return null;
+  const emailVerificationToken = hashAccessSecret(token);
   return findUserSafe(
-    () => prisma.user.findFirst({ where: { emailVerificationToken: token } }),
-    { emailVerificationToken: token }
+    () => prisma.user.findFirst({ where: { emailVerificationToken } }),
+    { emailVerificationToken }
   );
 }

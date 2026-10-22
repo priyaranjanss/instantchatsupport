@@ -9,34 +9,37 @@ export async function sendMessage(
     const { message, conversationId } = config;
 
     try {
-        const convId = conversationId || triggerData.data.conversationId;
+        const convId = conversationId || triggerData?.data?.conversationId;
 
-        if (!convId) {
+        if (!convId || typeof convId !== "string") {
             return { success: false, error: "No conversation ID provided" };
         }
 
         const conversation = await prisma.conversation.findUnique({
             where: { id: convId },
-            include: { chatbot: true },
+            select: { id: true, chatbot: { select: { userId: true } } },
         });
 
-        if (conversation) {
-            const msgLimit = await checkMessageLimit(convId, conversation.chatbot.userId);
-            if (!msgLimit.canSend) {
-                return { success: false, error: msgLimit.error || "Message limit reached for this conversation" };
-            }
+        if (!conversation || conversation.chatbot.userId !== workflow.userId) {
+            return { success: false, error: "Conversation not found" };
+        }
+
+        const msgLimit = await checkMessageLimit(convId, conversation.chatbot.userId);
+        if (!msgLimit.canSend) {
+            return { success: false, error: msgLimit.error || "Message limit reached for this conversation" };
         }
 
         await prisma.message.create({
             data: {
                 conversationId: convId,
-                content: message || "Automated message",
+                content: String(message || "Automated message").slice(0, 5000),
                 sender: "BOT",
             },
         });
 
         return { success: true, message: "Message sent to conversation" };
     } catch (error: any) {
-        return { success: false, error: error.message };
+        console.error("Workflow send_message failed:", error);
+        return { success: false, error: "Failed to send message" };
     }
 }

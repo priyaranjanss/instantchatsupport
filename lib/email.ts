@@ -314,6 +314,52 @@ export async function sendVerificationEmail(
   }
 }
 
+// 1b. Security notice when a signup attempt uses an already-registered email.
+// The registration response itself stays generic; this email is the only signal.
+export async function sendAlreadyRegisteredEmail(
+  email: string,
+  name: string | null
+): Promise<EmailSendResult> {
+  const siteName = "ICS";
+  const transporter = createTransporter();
+
+  if (!transporter) {
+    console.warn("SMTP is not configured. Already-registered notice email was not sent.");
+    return { sent: false };
+  }
+
+  const emailHtml = buildEmailHtml({
+    siteName,
+    preheader: `Someone tried to create an account using your email address.`,
+    badge: "Account Security",
+    title: "Account registration attempt",
+    greeting: `Hello ${name || "there"},`,
+    bodyParagraphs: [
+      `Someone tried to create a new ${siteName} account using this email address. Your existing account and password were not changed.`,
+      `If this wasn't you, you can safely ignore this email.`,
+    ],
+    noticeBox: {
+      title: "No action required",
+      text: `For your privacy, we don't include account details or links in this notice.`,
+    },
+    recipientEmail: email,
+  });
+
+  try {
+    const info = await transporter.sendMail({
+      from: getFromAddress(siteName),
+      to: email,
+      subject: `Registration attempt on your ${siteName} account`,
+      html: emailHtml,
+    });
+    console.log("Already-registered notice email sent. Message ID:", info.messageId);
+    return { sent: true };
+  } catch (error: any) {
+    console.error("Failed to send already-registered notice email:", error?.message || error);
+    return { sent: false };
+  }
+}
+
 // 2. Send Password Reset Email
 export async function sendPasswordResetEmail(
   email: string,
@@ -454,14 +500,11 @@ export async function sendReturnTicketEmail(
   ticketId: string,
   productName: string,
   reason: string,
-  chatbotId: string
+  accessToken: string
 ) {
-  const queryParams = new URLSearchParams({
-    chatbot: chatbotId,
-    email: email,
-    name: name,
-  }).toString();
-  const ticketUrl = `${getAppUrl()}/my-tickets?${queryParams}`;
+  // Token travels only through this private email channel; the page strips it
+  // from the URL on arrival and keeps it in the visitor's ticket session.
+  const ticketUrl = `${getAppUrl()}/my-tickets/${ticketId}?access=${encodeURIComponent(accessToken)}`;
   const siteName = "ICS";
 
   const transporter = createTransporter();
@@ -518,7 +561,7 @@ export async function sendTrialExpiredEmail(
   email: string,
   name: string | null
 ): Promise<EmailSendResult> {
-  const upgradeUrl = `${getAppUrl()}/dashboard/billing`;
+  const upgradeUrl = `${getAppUrl()}/dashboard/settings`;
   const siteName = "ICS";
   const displayName = name || "there";
 
@@ -561,6 +604,72 @@ export async function sendTrialExpiredEmail(
     return { sent: true };
   } catch (error) {
     console.error("Failed to send trial expiry email:", error);
+    throw error;
+  }
+}
+
+// 5b. Subscription / trial expiring soon reminder
+export async function sendSubscriptionExpiringEmail(
+  email: string,
+  name: string | null,
+  planLabel: string,
+  daysLeft: number,
+  periodEnd: Date,
+  isTrial: boolean
+): Promise<EmailSendResult> {
+  const renewUrl = `${getAppUrl()}/dashboard/settings`;
+  const siteName = "ICS";
+  const displayName = name || "there";
+
+  const transporter = createTransporter();
+
+  if (!transporter) {
+    console.warn("SMTP is not configured. Subscription expiry reminder will not be sent.");
+    if (process.env.NODE_ENV === "development") {
+      console.log(`=== SUBSCRIPTION EXPIRING (DEV MODE) ===\nTo: ${email}\nPlan: ${planLabel}\nDays left: ${daysLeft}\n================================`);
+    }
+    return { sent: false };
+  }
+
+  const endDate = periodEnd.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
+
+  const emailHtml = buildEmailHtml({
+    siteName,
+    preheader: isTrial
+      ? `Your ${planLabel} trial ends in ${daysLeft} day${daysLeft === 1 ? "" : "s"}.`
+      : `Your ${planLabel} plan renews or expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}.`,
+    badge: isTrial ? "Trial Ending" : "Billing Reminder",
+    title: isTrial
+      ? `Your free trial ends soon`
+      : `Your subscription period ends soon`,
+    greeting: `Hello ${escapeHtml(displayName)},`,
+    bodyParagraphs: [
+      isTrial
+        ? `Your ${escapeHtml(siteName)} trial (${escapeHtml(planLabel)} plan) ends on ${escapeHtml(endDate)} — in ${daysLeft} day${daysLeft === 1 ? "" : "s"}. Add a plan to keep your chatbots, knowledge base and live support running without interruption.`
+        : `Your ${escapeHtml(planLabel)} plan's current period ends on ${escapeHtml(endDate)} — in ${daysLeft} day${daysLeft === 1 ? "" : "s"}. Renew before then to avoid service pauses.`,
+    ],
+    cta: {
+      label: isTrial ? "Choose a Plan" : "Renew Plan",
+      url: renewUrl,
+    },
+    recipientEmail: email,
+  });
+
+  try {
+    await transporter.sendMail({
+      from: getFromAddress(siteName),
+      to: email,
+      subject: `${isTrial ? "Trial" : "Subscription"} ending in ${daysLeft} day${daysLeft === 1 ? "" : "s"} - ${siteName}`,
+      html: emailHtml,
+    });
+    return { sent: true };
+  } catch (error) {
+    console.error("Failed to send subscription expiring email:", error);
     throw error;
   }
 }

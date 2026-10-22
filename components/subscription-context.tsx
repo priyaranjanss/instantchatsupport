@@ -130,15 +130,7 @@ export function DashboardSubscriptionProvider({ children }: { children: ReactNod
 
   const refreshSubscription = useCallback(async () => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
-      const response = await fetch("/api/subscription-check", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch("/api/subscription-check", { credentials: "same-origin" });
 
       if (response.ok) {
         setSubscription(await response.json());

@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
-import { comparePassword, generateToken, hashPassword } from "@/lib/auth";
+import { comparePassword, generateToken, hashPassword, validatePassword } from "@/lib/auth";
 import { isSuperAdmin, normalizeRole } from "@/lib/roles";
 import { clearAuthCookie, jsonWithAuthCookie } from "@/lib/auth-cookie";
 import { sendVerificationEmail } from "@/lib/email";
 import { deleteUserAccount } from "@/lib/account-deletion";
-import crypto from "crypto";
+import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
 
 export async function GET(request: NextRequest) {
   try {
@@ -47,11 +47,13 @@ export async function PATCH(request: NextRequest) {
       pendingEmail?: string;
       emailVerificationToken?: string;
       emailVerificationExpires?: Date;
+      tokenVersion?: number;
     } = {};
     let pendingEmail: string | null = null;
+    let rawVerificationToken: string | null = null;
 
     if (typeof body.name === "string") {
-      const name = body.name.trim();
+      const name = body.name.trim().slice(0, 100);
       if (!name) {
         return jsonError("Name is required", 400);
       }
@@ -69,11 +71,11 @@ export async function PATCH(request: NextRequest) {
           return jsonError("Email is already in use", 409);
         }
         pendingEmail = email;
-        const verificationToken = crypto.randomBytes(32).toString("hex");
+        rawVerificationToken = createAccessSecret();
         const verificationExpires = new Date();
         verificationExpires.setHours(verificationExpires.getHours() + 24);
         data.pendingEmail = email;
-        data.emailVerificationToken = verificationToken;
+        data.emailVerificationToken = hashAccessSecret(rawVerificationToken);
         data.emailVerificationExpires = verificationExpires;
       }
     }
@@ -84,14 +86,17 @@ export async function PATCH(request: NextRequest) {
       if (!currentPassword || !newPassword) {
         return jsonError("Current and new password are required", 400);
       }
-      if (newPassword.length < 8) {
-        return jsonError("New password must be at least 8 characters", 400);
+      const passwordError = validatePassword(newPassword);
+      if (passwordError) {
+        return jsonError(passwordError, 400);
       }
       const valid = await comparePassword(currentPassword, user.password);
       if (!valid) {
         return jsonError("Current password is incorrect", 400);
       }
       data.password = await hashPassword(newPassword);
+      // Signs out every other session; this one gets a fresh token below.
+      data.tokenVersion = (user.tokenVersion ?? 0) + 1;
     }
 
     if (Object.keys(data).length === 0) {
@@ -101,17 +106,25 @@ export async function PATCH(request: NextRequest) {
     const updated = await prisma.user.update({
       where: { id: user.id },
       data,
-      select: { id: true, email: true, name: true, role: true, pendingEmail: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        pendingEmail: true,
+        tokenVersion: true,
+      },
     });
 
-    if (pendingEmail && data.emailVerificationToken) {
-      await sendVerificationEmail(pendingEmail, updated.name, data.emailVerificationToken);
+    if (pendingEmail && rawVerificationToken) {
+      await sendVerificationEmail(pendingEmail, updated.name, rawVerificationToken);
     }
 
     const token = generateToken({
       userId: updated.id,
       email: updated.email,
       role: normalizeRole(updated.role),
+      tv: updated.tokenVersion ?? 0,
     });
 
     return jsonWithAuthCookie({

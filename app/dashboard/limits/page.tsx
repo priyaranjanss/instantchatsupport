@@ -74,14 +74,7 @@ export default function LimitsPage() {
 
   const fetchLimits = async () => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const response = await fetch("/api/limits", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await fetch("/api/limits");
 
       if (response.ok) {
         const data = await response.json();

@@ -12,11 +12,6 @@ const cookieOptions = {
 };
 
 export function getTokenFromRequest(request: NextRequest): string | null {
-  const authHeader = request.headers.get("authorization");
-  if (authHeader?.startsWith("Bearer ")) {
-    return authHeader.substring(7);
-  }
-
   return request.cookies.get(AUTH_COOKIE_NAME)?.value ?? null;
 }
 

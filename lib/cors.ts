@@ -7,7 +7,8 @@ import { prisma } from './prisma';
  * Use a function to read at runtime
  */
 function isCorsDisabled(): boolean {
-  // Read environment variable at runtime
+  // Never honoured in production, where it would let any site drive widget APIs.
+  if (process.env.NODE_ENV === 'production') return false;
   const value = process.env.DISABLE_CORS_CHECK;
   const disabled = value === 'true' || value === '1' || value === 'yes';
   

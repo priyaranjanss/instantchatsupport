@@ -62,11 +62,16 @@ export async function GET(request: NextRequest) {
       new Date(lead.updatedAt).toISOString(),
     ]);
 
+    // Leading = + - @ tab/CR make spreadsheets evaluate visitor-supplied text as a formula.
+    const csvCell = (cell: unknown) => {
+      const text = String(cell);
+      const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+
     const csvContent = [
       headers.join(","),
-      ...rows.map((row) =>
-        row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")
-      ),
+      ...rows.map((row) => row.map(csvCell).join(",")),
     ].join("\n");
 
     return new NextResponse(csvContent, {

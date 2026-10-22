@@ -15,7 +15,6 @@ import {
   Loader2,
   Lock,
 } from "lucide-react";
-import { siteConfig } from "@/lib/site-settings";
 import { cn } from "@/lib/utils";
 
 declare global {
@@ -105,6 +104,7 @@ function PaymentContent() {
   const [loading, setLoading] = useState(false);
   const [planInfo, setPlanInfo] = useState<PlanInfo | null>(null);
   const [sessionCountdown, setSessionCountdown] = useState<number | null>(null);
+  const [gstForm, setGstForm] = useState({ gstin: "", tradeName: "", billingState: "" });
 
   const planLabel = planInfo?.name || PLAN_NAMES[plan] || plan;
   const features = buildFeaturesList(planInfo).slice(0, 5);
@@ -119,14 +119,8 @@ function PaymentContent() {
 
     const validate = async () => {
       try {
-        const authToken = localStorage.getItem("token");
         const res = await fetch(
-          `/api/payment-session/validate?token=${encodeURIComponent(sessionToken)}`,
-          {
-            headers: authToken
-              ? { Authorization: `Bearer ${authToken}` }
-              : undefined,
-          }
+          `/api/payment-session/validate?token=${encodeURIComponent(sessionToken)}`
         );
 
         if (res.status === 410) {
@@ -185,8 +179,6 @@ function PaymentContent() {
   useEffect(() => {
     if (sessionValidating) return;
 
-    const token = localStorage.getItem("token");
-
     const loadPlan = async () => {
       const readPlan = (source: any): PlanInfo | null => {
         const match = source?.subscriptionPlans?.[plan];
@@ -201,16 +193,12 @@ function PaymentContent() {
       };
 
       try {
-        if (token) {
-          const res = await fetch("/api/subscription-plans", {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (res.ok) {
-            const found = readPlan(await res.json());
-            if (found) {
-              setPlanInfo(found);
-              return;
-            }
+        const res = await fetch("/api/subscription-plans", { credentials: "same-origin" });
+        if (res.ok) {
+          const found = readPlan(await res.json());
+          if (found) {
+            setPlanInfo(found);
+            return;
           }
         }
 
@@ -242,15 +230,18 @@ function PaymentContent() {
         throw new Error("Failed to load Razorpay checkout. Please check your internet connection.");
       }
 
-      const token = localStorage.getItem("token");
-
       await fetch("/api/payment-session/billing", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ country: "India", address: "N/A" }),
+        body: JSON.stringify({
+          country: "India",
+          address: "N/A",
+          gstin: gstForm.gstin.trim(),
+          tradeName: gstForm.tradeName.trim(),
+          billingState: gstForm.billingState.trim(),
+        }),
       }).catch(() => {});
 
       const sessionToken = searchParams.get("session");
@@ -259,7 +250,6 @@ function PaymentContent() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           sessionToken,
@@ -286,7 +276,6 @@ function PaymentContent() {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
               },
               body: JSON.stringify({
                 razorpay_order_id: response.razorpay_order_id,
@@ -423,6 +412,35 @@ function PaymentContent() {
                 </div>
               </div>
 
+              <div className="rounded-[6px] border border-slate-200 p-4 space-y-3">
+                <div>
+                  <p className="text-xs sm:text-sm font-semibold text-slate-900">GST details (optional)</p>
+                  <p className="text-xs text-slate-500">
+                    Enter your GSTIN to receive a GST invoice for this payment.
+                  </p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <input
+                    value={gstForm.gstin}
+                    onChange={(e) => setGstForm((f) => ({ ...f, gstin: e.target.value.toUpperCase().slice(0, 15) }))}
+                    placeholder="GSTIN (e.g. 27ABCDE1234F1Z5)"
+                    className="h-9 rounded-[6px] border border-slate-200 bg-slate-50/70 px-3 text-xs font-medium outline-none focus:border-[#436CF4]"
+                  />
+                  <input
+                    value={gstForm.tradeName}
+                    onChange={(e) => setGstForm((f) => ({ ...f, tradeName: e.target.value.slice(0, 200) }))}
+                    placeholder="Business / trade name"
+                    className="h-9 rounded-[6px] border border-slate-200 bg-slate-50/70 px-3 text-xs font-medium outline-none focus:border-[#436CF4]"
+                  />
+                  <input
+                    value={gstForm.billingState}
+                    onChange={(e) => setGstForm((f) => ({ ...f, billingState: e.target.value.slice(0, 100) }))}
+                    placeholder="State (e.g. Maharashtra)"
+                    className="h-9 rounded-[6px] border border-slate-200 bg-slate-50/70 px-3 text-xs font-medium outline-none focus:border-[#436CF4]"
+                  />
+                </div>
+              </div>
+
               <Button
                 size="lg"
                 onClick={handlePayment}
@@ -521,11 +539,9 @@ function PaymentContent() {
               </div>
             </div>
 
-            {siteConfig.trialEnabled && (
-              <div className="p-3 rounded-[6px] bg-slate-50 border border-slate-200 text-xs text-slate-600">
-                Includes a {siteConfig.trialDays ?? 14}-day free trial period. You will only be billed after your trial expires.
-              </div>
-            )}
+            <div className="p-3 rounded-[6px] bg-slate-50 border border-slate-200 text-xs text-slate-600">
+              You are charged {formatMoney(price)} today for 30 days of access. Plans do not auto-renew; buying the same plan again before it ends extends your current period.
+            </div>
           </aside>
         </div>
       </div>

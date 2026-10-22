@@ -35,11 +35,10 @@ export default function DashboardPage() {
 
   const fetchStats = async () => {
     try {
-      const token = localStorage.getItem("token");
       const [chatbotsRes, conversationsRes, leadsRes] = await Promise.all([
-        fetch("/api/chatbots", { headers: { Authorization: `Bearer ${token}` } }),
-        fetch("/api/conversations", { headers: { Authorization: `Bearer ${token}` } }),
-        fetch("/api/leads", { headers: { Authorization: `Bearer ${token}` } }),
+        fetch("/api/chatbots"),
+        fetch("/api/conversations"),
+        fetch("/api/leads"),
       ]);
 
       const chatbots = await chatbotsRes.json();
@@ -70,10 +69,7 @@ export default function DashboardPage() {
 
   const fetchRecentConversations = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch("/api/conversations", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch("/api/conversations");
       const data = await res.json();
       const list = Array.isArray(data) ? data : (data?.conversations ?? data?.data ?? []);
       setRecentConversations(

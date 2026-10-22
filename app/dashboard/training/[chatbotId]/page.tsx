@@ -117,10 +117,7 @@ export default function ChatbotKnowledgePage() {
 
   const fetchChatbot = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`/api/chatbots/${chatbotId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/chatbots/${chatbotId}`);
 
       if (!res.ok) {
         router.push("/dashboard/training");
@@ -139,10 +136,7 @@ export default function ChatbotKnowledgePage() {
 
   const fetchKnowledge = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`/api/chatbots/${chatbotId}/knowledge`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/chatbots/${chatbotId}/knowledge`);
       const data = await res.json();
       setKnowledgeEntries(Array.isArray(data) ? data : []);
     } catch (error) {
@@ -302,10 +296,8 @@ export default function ChatbotKnowledgePage() {
       const formData = new FormData();
       formData.append("file", file);
 
-      const token = localStorage.getItem("token");
       const res = await fetch("/api/parse-document", {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
         body: formData,
       });
 
@@ -354,12 +346,10 @@ export default function ChatbotKnowledgePage() {
 
     setIsScrapingWeb(true);
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch("/api/parse-url", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ url: webUrlInput }),
       });
@@ -393,14 +383,12 @@ export default function ChatbotKnowledgePage() {
 
       setIsSubmitting(true);
       try {
-        const token = localStorage.getItem("token");
         const docId = `doc_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
 
         const res = await fetch(`/api/chatbots/${chatbotId}/knowledge`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
             title: entryTitle,
@@ -440,12 +428,10 @@ export default function ChatbotKnowledgePage() {
     }
 
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch(`/api/chatbots/${chatbotId}/knowledge?entryId=${editingKnowledge.id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           title: editingKnowledge.title,
@@ -476,11 +462,9 @@ export default function ChatbotKnowledgePage() {
     if (!confirmed) return;
 
     try {
-      const token = localStorage.getItem("token");
       const queryParam = docId ? `docId=${docId}` : `entryId=${entryId}`;
       await fetch(`/api/chatbots/${chatbotId}/knowledge?${queryParam}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
       });
       fetchKnowledge();
       setEditingKnowledge(null);
@@ -495,12 +479,10 @@ export default function ChatbotKnowledgePage() {
     setIsSearching(true);
     setTestResults(null);
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch(`/api/chatbots/${chatbotId}/knowledge/test-search`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           query: testQuery,
@@ -521,12 +503,10 @@ export default function ChatbotKnowledgePage() {
   const handleTriggerReindex = async (force: boolean = false) => {
     setIsReindexing(true);
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch(`/api/chatbots/${chatbotId}/knowledge/reindex`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ force }),
       });

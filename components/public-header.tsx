@@ -63,7 +63,13 @@ export default function PublicHeader() {
   const pathname = usePathname();
 
   useEffect(() => {
-    setAppHome(getClientPostLoginPath());
+    let cancelled = false;
+    getClientPostLoginPath().then((path) => {
+      if (!cancelled) setAppHome(path);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [pathname]);
 
   useEffect(() => {

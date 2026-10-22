@@ -23,6 +23,8 @@ import {
 } from "@/lib/subscription-plan-defaults";
 import { type PricingPlanConfig } from "@/lib/pricing-utils";
 import PlanCard from "@/components/plan-card";
+import { safeHref } from "@/lib/utils";
+import { fetchSession } from "@/lib/client-auth";
 
 function PlansContent() {
   const router = useRouter();
@@ -35,18 +37,15 @@ function PlansContent() {
   );
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      router.push("/login");
-      return;
-    }
-
-    try {
-      const payload = JSON.parse(atob(token.split(".")[1]));
-      setUser(payload);
-      fetch("/api/subscription-plans", {
-        headers: { Authorization: `Bearer ${token}` },
-      })
+    let cancelled = false;
+    fetchSession().then((session) => {
+      if (cancelled) return;
+      if (!session) {
+        router.push("/login");
+        return;
+      }
+      setUser(session);
+      fetch("/api/subscription-plans", { credentials: "same-origin" })
         .then((response) => (response.ok ? response.json() : null))
         .then((data) => {
           if (data?.subscriptionPlans) {
@@ -54,27 +53,21 @@ function PlansContent() {
           }
         })
         .catch((error) => console.error("Plan catalog fetch error:", error));
-    } catch (error) {
-      console.error("Token parse error:", error);
-      router.push("/login");
-    }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   const handleProceed = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        router.push("/login");
-        return;
-      }
-
       if (selectedPlan === "FREE") {
         const res = await fetch("/api/user/subscription/update", {
           method: "POST",
+          credentials: "same-origin",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({ plan: "FREE" }),
         });
@@ -89,14 +82,18 @@ function PlansContent() {
       }
 
       const planKey = selectedPlan as PlanKey;
-       const planData = planCatalog[planKey];
+      const planData = planCatalog[planKey];
+      if (planData?.isCustom) {
+        router.push(safeHref(planData.primaryHref) || "/contact");
+        return;
+      }
       const price = planData?.price || 0;
 
       const res = await fetch("/api/payment-session", {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ plan: selectedPlan, price }),
       });

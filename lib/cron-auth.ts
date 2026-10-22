@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { hashAccessSecret, secretsMatch } from "@/lib/access-secret";
 
 /**
  * Validates cron job Authorization header.
@@ -16,8 +17,9 @@ export function assertCronAuthorized(
     );
   }
 
-  const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${secret}`) {
+  const authHeader = request.headers.get("authorization") || "";
+  const provided = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  if (!provided || !secretsMatch(provided, hashAccessSecret(secret))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

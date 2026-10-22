@@ -12,6 +12,10 @@ function slackInitials(name: string) {
   return (trimmed[0] || "?").toUpperCase();
 }
 
+function previewHeaders(): Record<string, string> {
+  return { "Content-Type": "application/json" };
+}
+
 function WidgetPreviewContent() {
   const searchParams = useSearchParams();
   const chatbotId = searchParams.get("chatbotId");
@@ -62,7 +66,7 @@ function WidgetPreviewContent() {
       try {
         const res = await fetch(`/api/ai/chat${chatbotId ? `?chatbotId=${encodeURIComponent(chatbotId)}` : ''}`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: previewHeaders(),
           body: JSON.stringify({
             chatbotId,
             message: subject,
@@ -110,7 +114,7 @@ function WidgetPreviewContent() {
     try {
       const res = await fetch(`/api/ai/chat${chatbotId ? `?chatbotId=${encodeURIComponent(chatbotId)}` : ''}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: previewHeaders(),
         body: JSON.stringify({
           chatbotId,
           message: messageText,

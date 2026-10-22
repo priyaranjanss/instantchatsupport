@@ -33,12 +33,7 @@ export default function NotificationDropdown() {
   // Fetch notifications
   const fetchNotifications = async () => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const res = await fetch("/api/notifications", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch("/api/notifications");
 
       if (res.ok) {
         const data = await res.json();
@@ -53,11 +48,7 @@ export default function NotificationDropdown() {
   // Fetch unread count (for badge) with AbortController
   const fetchUnreadCount = async (signal?: AbortSignal) => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       const res = await fetch("/api/notifications/unread-count", {
-        headers: { Authorization: `Bearer ${token}` },
         signal,
       });
 
@@ -76,14 +67,10 @@ export default function NotificationDropdown() {
   // Mark notification as read
   const markAsRead = async (notificationId: string) => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       await fetch("/api/notifications", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ notificationId }),
       });
@@ -101,15 +88,11 @@ export default function NotificationDropdown() {
   // Mark all as read
   const markAllAsRead = async () => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       setLoading(true);
       await fetch("/api/notifications", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ markAllAsRead: true }),
       });
@@ -127,12 +110,8 @@ export default function NotificationDropdown() {
   // Delete notification
   const deleteNotification = async (notificationId: string) => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
       await fetch(`/api/notifications?id=${notificationId}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
       });
 
       // Update local state

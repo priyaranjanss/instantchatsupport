@@ -34,6 +34,19 @@ if (typeof window === "undefined") {
   void import("@/lib/legacy-user-roles").then(({ scheduleLegacyRoleMigration }) => {
     scheduleLegacyRoleMigration();
   });
+
+  // Warn once at boot if $transaction is unsupported (standalone Mongo, no replica set).
+  void import("@/lib/mongo-capability")
+    .then(({ supportsTransactions }) => supportsTransactions())
+    .then((ok) => {
+      if (!ok) {
+        console.warn(
+          "[prisma] MongoDB transactions unavailable — payments and account deletion fall back to sequential writes. " +
+            "Use a replica set (e.g. Atlas M0+) for atomic operations. See md-files/INSTALLATION.md (Transactions / Replica set)."
+        );
+      }
+    })
+    .catch(() => {});
 }
 
 if (process.env.NODE_ENV === "production") {

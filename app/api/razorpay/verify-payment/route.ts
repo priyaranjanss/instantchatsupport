@@ -1,88 +1,58 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
-import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
-import { isPaidPlan } from "@/lib/plan-pricing";
 import { getSubscriptionState } from "@/lib/subscription-access";
+import { applyVerifiedPayment, hmacMatches, PaymentError } from "@/lib/payments";
+import { isTransactionNotSupported } from "@/lib/mongo-capability";
 
 export async function POST(request: NextRequest) {
   try {
     const user = await requireAuth(request);
 
     const body = await request.json();
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body;
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body ?? {};
 
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    if (
+      typeof razorpay_order_id !== "string" ||
+      typeof razorpay_payment_id !== "string" ||
+      typeof razorpay_signature !== "string" ||
+      !razorpay_order_id ||
+      !razorpay_payment_id
+    ) {
       return jsonError("Missing payment verification fields", 400);
     }
 
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
     if (!keySecret) {
-      return jsonError("Razorpay key secret not configured", 500);
+      return jsonError("Payments are not configured", 500);
     }
 
-    const expectedSignature = crypto
-      .createHmac("sha256", keySecret)
-      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-      .digest("hex");
-
-    if (expectedSignature !== razorpay_signature) {
+    if (!hmacMatches(`${razorpay_order_id}|${razorpay_payment_id}`, razorpay_signature, keySecret)) {
       return jsonError("Payment verification failed. Invalid signature.", 400);
     }
 
-    const session = await prisma.paymentSession.findFirst({
-      where: {
-        razorpayOrderId: razorpay_order_id,
-        userId: user.userId,
-        status: "ACTIVE",
-      },
-    });
-
-    if (!session || !isPaidPlan(session.plan)) {
-      return jsonError("No matching payment session for this order", 400);
-    }
-
-    const currentPeriodEnd = new Date();
-    currentPeriodEnd.setDate(currentPeriodEnd.getDate() + 30);
-
-    const subscription = await prisma.$transaction(async (tx) => {
-      const updatedSubscription = await tx.subscription.upsert({
-        where: { userId: user.userId },
-        update: {
-          plan: session.plan as "STARTER" | "PROFESSIONAL" | "ENTERPRISE",
-          status: "ACTIVE",
-          razorpayOrderId: razorpay_order_id,
-          razorpayPaymentId: razorpay_payment_id,
-          currentPeriodStart: new Date(),
-          currentPeriodEnd,
-        },
-        create: {
-          userId: user.userId,
-          plan: session.plan as "STARTER" | "PROFESSIONAL" | "ENTERPRISE",
-          status: "ACTIVE",
-          razorpayOrderId: razorpay_order_id,
-          razorpayPaymentId: razorpay_payment_id,
-          currentPeriodStart: new Date(),
-          currentPeriodEnd,
-        },
-      });
-
-      await tx.paymentSession.update({
-        where: { id: session.id },
-        data: { status: "COMPLETED" },
-      });
-
-      return updatedSubscription;
+    const result = await applyVerifiedPayment({
+      orderId: razorpay_order_id,
+      paymentId: razorpay_payment_id,
+      userId: user.userId,
     });
 
     return NextResponse.json({
       success: true,
-      plan: session.plan,
-      subscription: getSubscriptionState(subscription),
+      plan: result.plan,
+      subscription: getSubscriptionState(result.subscription),
     });
   } catch (error: any) {
-    console.error("Razorpay verify payment error:", error);
-    return routeError("Failed to verify payment:", error, "Payment verification failed");
+    if (error instanceof PaymentError) {
+      return jsonError(error.message, error.status);
+    }
+    if (isTransactionNotSupported(error)) {
+      console.error("[Razorpay verify] MongoDB replica set required for transactions:", error);
+      return jsonError(
+        "Payment could not be finalized due to a database configuration issue. The charge is safe — contact support with your payment ID.",
+        500
+      );
+    }
+    return routeError("Razorpay verify payment error:", error, "Payment verification failed");
   }
 }

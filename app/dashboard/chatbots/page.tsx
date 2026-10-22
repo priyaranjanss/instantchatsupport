@@ -47,10 +47,7 @@ export default function ChatbotsPage() {
 
   const fetchChatbots = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch("/api/chatbots", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch("/api/chatbots");
       const data = await res.json();
 
       if (res.ok && Array.isArray(data)) {
@@ -77,7 +74,6 @@ export default function ChatbotsPage() {
       setError(null);
       setLimitInfo(null);
 
-      const token = localStorage.getItem("token");
       const { data, error: apiError } = await requestJson<{
         limitInfo?: typeof limitInfo;
       }>(
@@ -86,7 +82,6 @@ export default function ChatbotsPage() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
             name: newChatbotName,
@@ -113,10 +108,7 @@ export default function ChatbotsPage() {
 
   const handlePreview = async (chatbot: any) => {
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`/api/chatbots/${chatbot.id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`/api/chatbots/${chatbot.id}`);
       const data = await res.json();
 
       const settings = {

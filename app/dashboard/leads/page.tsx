@@ -65,15 +65,12 @@ export default function LeadsPage() {
 
   const fetchLeads = async () => {
     try {
-      const token = localStorage.getItem("token");
       const params = new URLSearchParams();
       if (statusFilter !== "ALL") params.append("status", statusFilter);
       if (chatbotFilter !== "ALL") params.append("chatbotId", chatbotFilter);
       if (searchTerm) params.append("search", searchTerm);
 
-      const response = await fetch(`/api/leads?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch(`/api/leads?${params.toString()}`);
 
       if (response.ok) {
         const data = await response.json();
@@ -91,10 +88,7 @@ export default function LeadsPage() {
 
   const fetchConversationMessages = async (conversationId: string) => {
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(`/api/conversations/${conversationId}/messages`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch(`/api/conversations/${conversationId}/messages`);
 
       if (response.ok) {
         const data = await response.json();
@@ -109,10 +103,7 @@ export default function LeadsPage() {
 
   const fetchStats = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch("/api/leads/stats", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch("/api/leads/stats");
 
       if (response.ok) {
         const data = await response.json();
@@ -125,10 +116,7 @@ export default function LeadsPage() {
 
   const fetchChatbots = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch("/api/chatbots", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch("/api/chatbots");
 
       if (response.ok) {
         const data = await response.json();
@@ -141,11 +129,9 @@ export default function LeadsPage() {
 
   const handleCreateLead = async (leadData: any) => {
     try {
-      const token = localStorage.getItem("token");
       const response = await fetch("/api/leads", {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify(leadData),
@@ -164,11 +150,9 @@ export default function LeadsPage() {
     if (!selectedLead) return;
 
     try {
-      const token = localStorage.getItem("token");
       const response = await fetch(`/api/leads/${selectedLead.id}`, {
         method: "PATCH",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify(updates),
@@ -187,11 +171,9 @@ export default function LeadsPage() {
 
   const handleUpdateLeadStatus = async (leadId: string, newStatus: string) => {
     try {
-      const token = localStorage.getItem("token");
       const response = await fetch(`/api/leads/${leadId}`, {
         method: "PATCH",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ status: newStatus }),
@@ -223,11 +205,9 @@ export default function LeadsPage() {
     if (!confirmed) return;
 
     try {
-      const token = localStorage.getItem("token");
       const response = await fetch(`/api/leads/${leadToDelete.id}`, {
         method: "DELETE",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
       });
@@ -252,14 +232,11 @@ export default function LeadsPage() {
   const handleExportCSV = async () => {
     setIsExporting(true);
     try {
-      const token = localStorage.getItem("token");
       const params = new URLSearchParams();
       if (statusFilter !== "ALL") params.append("status", statusFilter);
       if (chatbotFilter !== "ALL") params.append("chatbotId", chatbotFilter);
 
-      const response = await fetch(`/api/leads/export?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch(`/api/leads/export?${params.toString()}`);
 
       if (response.ok) {
         const blob = await response.blob();

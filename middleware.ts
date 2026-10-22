@@ -1,19 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyHs256Jwt } from "@/lib/edge-jwt";
 
+let warnedNoFallbackSalt = false;
+
 function resolveClientIp(request: NextRequest): string {
-  const cfIp = request.headers.get("cf-connecting-ip");
-  if (cfIp) return cfIp;
+  const trustProxyHeaders = process.env.TRUST_PROXY_HEADERS === "true";
+  const depth = parseInt(process.env.TRUSTED_PROXY_DEPTH || "0", 10) || 0;
 
-  const realIpHeader = request.headers.get("x-real-ip");
-  if (realIpHeader) return realIpHeader;
+  // Only trusted when the deployment declares it sits behind Cloudflare/nginx
+  // that sets (and overwrites) these headers; otherwise they are client-supplied.
+  if (trustProxyHeaders) {
+    const cfIp = request.headers.get("cf-connecting-ip");
+    if (cfIp) return cfIp;
+    const realIpHeader = request.headers.get("x-real-ip");
+    if (realIpHeader) return realIpHeader;
+  }
 
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
+  // TRUSTED_PROXY_DEPTH = number of trusted proxies prepending XFF hops.
+  // Take the hop appended by our own proxy (depth-from-right); entries further
+  // left are attacker-controlled. With depth 0, XFF is ignored entirely.
+  if (depth > 0) {
+    const forwarded = request.headers.get("x-forwarded-for");
+    if (forwarded) {
+      const hops = forwarded.split(",").map((hop) => hop.trim()).filter(Boolean);
+      if (hops.length >= depth) return hops[hops.length - depth];
+    }
+  }
 
   const ua = request.headers.get("user-agent") || "";
   const accept = request.headers.get("accept") || "";
-  const hash = btoa(ua + accept).substring(0, 16);
+  const salt = process.env.IP_FALLBACK_SALT || "";
+  if (!salt && !warnedNoFallbackSalt) {
+    warnedNoFallbackSalt = true;
+    console.warn(
+      "[middleware] No trusted proxy configured (TRUST_PROXY_HEADERS/TRUSTED_PROXY_DEPTH) and IP_FALLBACK_SALT is unset — rate-limit fallback buckets are attacker-rotatable."
+    );
+  }
+  const hash = btoa(salt + ua + accept).substring(0, 16);
   return `fallback_${hash}`;
 }
 
@@ -28,9 +51,10 @@ export default async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith("/api/")) {
-    const response = NextResponse.next();
-    response.headers.set("x-real-client-ip", resolveClientIp(request));
-    return response;
+    // Overwrite on the forwarded request so route handlers never see a client-supplied value.
+    const headers = new Headers(request.headers);
+    headers.set("x-real-client-ip", resolveClientIp(request));
+    return NextResponse.next({ request: { headers } });
   }
 
   const session = await getSession(request);

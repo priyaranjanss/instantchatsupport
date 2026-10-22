@@ -196,8 +196,8 @@ export async function PATCH(
     if (!chatbot) return jsonError("Chatbot not found", 404);
 
     // Get existing entry
-    const existingEntry = await prisma.knowledgeBase.findUnique({
-      where: { id: entryId },
+    const existingEntry = await prisma.knowledgeBase.findFirst({
+      where: { id: entryId, chatbotId: id },
     });
 
     if (!existingEntry) return jsonError("Knowledge base entry not found", 404);
@@ -308,12 +308,12 @@ export async function DELETE(
 
       if (matchingIds.length > 0) {
         await prisma.knowledgeBase.deleteMany({
-          where: { id: { in: matchingIds } },
+          where: { id: { in: matchingIds }, chatbotId: id },
         });
       }
     } else if (entryId) {
-      await prisma.knowledgeBase.delete({
-        where: { id: entryId },
+      await prisma.knowledgeBase.deleteMany({
+        where: { id: entryId, chatbotId: id },
       });
     }
 

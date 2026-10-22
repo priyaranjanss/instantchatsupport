@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState, Suspense } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import {
@@ -21,6 +23,7 @@ import {
   Zap,
   Info,
   ShieldCheck,
+  Loader2,
 } from "lucide-react";
 import { PremiumProtection } from "@/components/route-protection";
 import { useSiteSettings } from "@/components/site-settings-provider";
@@ -36,6 +39,8 @@ import {
 } from "@/lib/subscription-plan-defaults";
 import { type PricingPlanConfig } from "@/lib/pricing-utils";
 import PlanCard from "@/components/plan-card";
+import { safeHref } from "@/lib/utils";
+import { clearSessionCache, fetchSession } from "@/lib/client-auth";
 import { alertDialog, confirmDialog } from "@/components/ui/app-dialog";
 
 function toPricingPlanConfig(key: PlanKey, plan: typeof DEFAULT_SUBSCRIPTION_PLANS[PlanKey]): PricingPlanConfig {
@@ -83,16 +88,18 @@ function SettingsContent() {
   const [updatingPassword, setUpdatingPassword] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
 
+  const [billingForm, setBillingForm] = useState({ country: "", address: "", gstin: "", tradeName: "", billingState: "" });
+  const [savingBilling, setSavingBilling] = useState(false);
+  const [billingSaved, setBillingSaved] = useState(false);
+  const [billingError, setBillingError] = useState<string | null>(null);
+
   const trialDays = siteSettings.trialDays ?? 14;
   const trialEnabled = siteSettings.trialEnabled ?? true;
 
   useEffect(() => {
     const fetchPlanCatalog = async () => {
       try {
-        const token = localStorage.getItem("token");
-        const response = await fetch("/api/subscription-plans", {
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        });
+        const response = await fetch("/api/subscription-plans");
         if (!response.ok) return;
         const data = await response.json();
         setPlanCatalog(mergeSubscriptionPlans(data.subscriptionPlans));
@@ -105,21 +112,65 @@ function SettingsContent() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    fetch("/api/payment-session/billing")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data) {
+          setBillingForm({
+            country: data.country || "",
+            address: data.address || "",
+            gstin: data.gstin || "",
+            tradeName: data.tradeName || "",
+            billingState: data.billingState || "",
+          });
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const saveBillingDetails = async () => {
+    setSavingBilling(true);
+    setBillingError(null);
+    setBillingSaved(false);
+    try {
+      const res = await fetch("/api/payment-session/billing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          country: billingForm.country,
+          address: billingForm.address,
+          gstin: billingForm.gstin,
+          tradeName: billingForm.tradeName,
+          billingState: billingForm.billingState,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || "Failed to save billing details");
+      setBillingForm((f) => ({ ...f, gstin: f.gstin.trim().toUpperCase() }));
+      setBillingSaved(true);
+      void refreshSubscription();
+    } catch (err) {
+      setBillingError(err instanceof Error ? err.message : "Failed to save billing details");
+    } finally {
+      setSavingBilling(false);
+    }
+  };
+
+  useEffect(() => {
     const fetchUserProfile = async () => {
       try {
-        const token = localStorage.getItem("token");
-        if (token) {
-          const res = await fetch("/api/user/profile", {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (res.ok) {
-            const data = await res.json();
-            const fetchedUser = { name: data.name || "", email: data.email || "" };
-            setUser(fetchedUser);
-            setInitialUser(fetchedUser);
-          } else {
-            const payload = JSON.parse(atob(token.split(".")[1]));
-            const fetchedUser = { name: payload.name || "", email: payload.email || "" };
+        const res = await fetch("/api/user/profile");
+        if (res.ok) {
+          const data = await res.json();
+          const fetchedUser = { name: data.name || "", email: data.email || "" };
+          setUser(fetchedUser);
+          setInitialUser(fetchedUser);
+        } else {
+          const session = await fetchSession();
+          if (session) {
+            const fetchedUser = { name: session.name || "", email: session.email || "" };
             setUser(fetchedUser);
             setInitialUser(fetchedUser);
           }
@@ -137,14 +188,16 @@ function SettingsContent() {
     try {
       const planKey = planName as PlanKey;
       const plan = planCatalog[planKey];
+      if (plan?.isCustom) {
+        window.location.href = safeHref(plan.primaryHref) || "/contact";
+        return;
+      }
       const price = plan?.price || 0;
-      const token = localStorage.getItem("token");
 
       const sessionRes = await fetch("/api/payment-session", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ plan: planName, price }),
       });
@@ -171,12 +224,10 @@ function SettingsContent() {
   const handleSaveProfile = async () => {
     setSavingProfile(true);
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch("/api/user/profile", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ name: user.name, email: user.email }),
       });
@@ -187,7 +238,6 @@ function SettingsContent() {
         return;
       }
 
-      if (data.token) localStorage.setItem("token", data.token);
       const updatedUser = { name: data.name || user.name, email: data.email || user.email };
       setUser(updatedUser);
       setInitialUser(updatedUser);
@@ -229,12 +279,10 @@ function SettingsContent() {
 
     setUpdatingPassword(true);
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch("/api/user/profile", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ currentPassword, newPassword }),
       });
@@ -269,16 +317,12 @@ function SettingsContent() {
 
     setDeletingAccount(true);
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch("/api/user/profile", {
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
       });
 
       if (res.ok) {
-        localStorage.removeItem("token");
+        clearSessionCache();
         void alertDialog({
           title: "Account deleted",
           description: "Your account and all of its data have been permanently deleted.",
@@ -312,12 +356,10 @@ function SettingsContent() {
     if (!confirmed) return;
 
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch("/api/cancel-subscription", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
       });
 
@@ -526,6 +568,85 @@ function SettingsContent() {
                   </div>
                 </div>
               )}
+              {/* GST & Billing Details */}
+              <div className="p-6 rounded-sm border border-border/80 bg-card shadow-xs space-y-4">
+                <div className="pb-3 border-b border-border/60">
+                  <h4 className="font-bold text-sm text-foreground">GST &amp; Billing Details</h4>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Used for future invoices. GST invoices are issued automatically for each charge.
+                    {" "}<Link href="/dashboard/invoices" className="text-primary font-semibold hover:underline">View invoices</Link>.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <Label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Country *</Label>
+                    <Input
+                      value={billingForm.country}
+                      onChange={(e) => setBillingForm({ ...billingForm, country: e.target.value })}
+                      placeholder="India"
+                      className="text-xs h-9"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">State</Label>
+                    <Input
+                      value={billingForm.billingState}
+                      onChange={(e) => setBillingForm({ ...billingForm, billingState: e.target.value })}
+                      placeholder="Maharashtra"
+                      className="text-xs h-9"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">GSTIN (optional)</Label>
+                    <Input
+                      value={billingForm.gstin}
+                      onChange={(e) => setBillingForm({ ...billingForm, gstin: e.target.value.toUpperCase() })}
+                      placeholder="27ABCDE1234F1Z5"
+                      maxLength={15}
+                      className="text-xs h-9 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Trade / Business Name (optional)</Label>
+                    <Input
+                      value={billingForm.tradeName}
+                      onChange={(e) => setBillingForm({ ...billingForm, tradeName: e.target.value })}
+                      placeholder="Acme Pvt Ltd"
+                      className="text-xs h-9"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Billing Address</Label>
+                    <Textarea
+                      value={billingForm.address}
+                      onChange={(e) => setBillingForm({ ...billingForm, address: e.target.value })}
+                      placeholder="Street, city, PIN"
+                      rows={2}
+                      className="text-xs"
+                    />
+                  </div>
+                </div>
+
+                {billingError && <p className="text-xs text-red-600">{billingError}</p>}
+                {billingSaved && (
+                  <p className="text-xs text-emerald-600 flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Billing details saved.
+                  </p>
+                )}
+
+                <div className="flex justify-end">
+                  <Button
+                    size="sm"
+                    onClick={saveBillingDetails}
+                    disabled={savingBilling || !billingForm.country.trim()}
+                    className="text-xs h-9"
+                  >
+                    {savingBilling ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+                    Save billing details
+                  </Button>
+                </div>
+              </div>
             </div>
           )}
 

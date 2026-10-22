@@ -25,15 +25,21 @@ function useSeedAuthReturnHistory() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (getClientPostLoginPath()) return;
+    let cancelled = false;
+    getClientPostLoginPath().then((dest) => {
+      if (cancelled || dest) return;
 
-    const returnPath = getPublicReturnPath();
-    const currentPath = `${pathname}${window.location.search}`;
+      const returnPath = getPublicReturnPath();
+      const currentPath = `${pathname}${window.location.search}`;
 
-    if (window.history.length <= 1 && returnPath !== currentPath) {
-      window.history.replaceState({ seededReturn: true }, "", returnPath);
-      window.history.pushState({ authPage: true }, "", currentPath);
-    }
+      if (window.history.length <= 1 && returnPath !== currentPath) {
+        window.history.replaceState({ seededReturn: true }, "", returnPath);
+        window.history.pushState({ authPage: true }, "", currentPath);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [pathname]);
 }
 
@@ -43,8 +49,9 @@ function useRedirectAuthenticatedFromGuestAuth() {
 
   useEffect(() => {
     if (!isGuestOnlyPath(pathname)) return;
-    const dest = getClientPostLoginPath();
-    if (dest) router.replace(dest);
+    getClientPostLoginPath().then((dest) => {
+      if (dest) router.replace(dest);
+    });
   }, [pathname, router]);
 }
 

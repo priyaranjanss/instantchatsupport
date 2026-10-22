@@ -42,7 +42,10 @@ export async function validateWidgetRequest(
       };
     }
 
-    if (process.env.DISABLE_CORS_CHECK === "true" || process.env.DISABLE_CORS_CHECK === "1") {
+    if (
+      process.env.NODE_ENV !== "production" &&
+      (process.env.DISABLE_CORS_CHECK === "true" || process.env.DISABLE_CORS_CHECK === "1")
+    ) {
       return {
         isValid: true,
         chatbot,
@@ -84,14 +87,7 @@ export async function validateWidgetRequest(
     try {
       const originHost = new URL(origin).hostname.replace(/^www\./, "").toLowerCase();
 
-      // Always allow localhost and 127.0.0.1 in development or testing
-      if (
-        isDev ||
-        originHost === "localhost" ||
-        originHost === "127.0.0.1" ||
-        allowedHosts.size === 0 ||
-        allowedHosts.has(originHost)
-      ) {
+      if (isDev || allowedHosts.size === 0 || allowedHosts.has(originHost)) {
         return {
           isValid: true,
           chatbot,

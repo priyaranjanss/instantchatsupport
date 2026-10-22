@@ -14,6 +14,7 @@ export function isPaidPlan(plan: string): plan is PaidPlan {
 
 export async function getServerPlanCatalog() {
   const settings = await prisma.siteSettings.findFirst({
+    orderBy: { createdAt: "asc" },
     select: { subscriptionPlans: true },
   });
   return mergeSubscriptionPlans(settings?.subscriptionPlans);
@@ -29,6 +30,8 @@ export async function getServerPlanPrice(plan: PaidPlan) {
     plan,
     price,
     amountPaise: Math.round(price * 100),
+    // Custom plans are sold through sales, not self-serve checkout.
+    purchasable: !catalog[plan]?.isCustom,
   };
 }
 

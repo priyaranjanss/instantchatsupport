@@ -1,50 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
-import { existsSync, statSync as statSyncSync } from "fs";
+import { existsSync } from "fs";
+import { randomBytes } from "crypto";
 import path from "path";
 import { handleCors, handleOptions, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
-import { verifyToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { jsonError } from "@/lib/api-route";
-
-// Rate limiting storage (in-memory, should use Redis in production)
-const uploadAttempts = new Map<string, { count: number; resetTime: number }>();
-
-// Clean up old rate limit entries
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, value] of uploadAttempts.entries()) {
-    if (now > value.resetTime) {
-      uploadAttempts.delete(key);
-    }
-  }
-}, 60000); // Clean up every minute
-
-function getRateLimitKey(request: NextRequest): string {
-  // Use IP address for rate limiting
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded ? forwarded.split(",")[0] : request.headers.get("x-real-ip") || "unknown";
-  return ip;
-}
-
-function checkRateLimit(key: string): boolean {
-  const now = Date.now();
-  const limit = uploadAttempts.get(key);
-
-  if (!limit || now > limit.resetTime) {
-    // Reset: 10 uploads per minute
-    uploadAttempts.set(key, { count: 1, resetTime: now + 60000 });
-    return true;
-  }
-
-  if (limit.count >= 10) {
-    return false; // Rate limit exceeded
-  }
-
-  limit.count++;
-  return true;
-}
+import { bearerAuth, jsonError } from "@/lib/api-route";
+import { rateLimited } from "@/lib/rate-limit";
+import { getTokenFromRequest } from "@/lib/auth-cookie";
+import { secretsMatch } from "@/lib/access-secret";
+import { getUploadDir, signUploadUrl } from "@/lib/upload-sign";
 
 export async function OPTIONS(request: NextRequest) {
   // Get chatbotId from query param for preflight
@@ -59,16 +25,13 @@ export async function OPTIONS(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    // Rate limiting
-    const rateLimitKey = getRateLimitKey(request);
-    if (!checkRateLimit(rateLimitKey)) {
-      const response = jsonError("Too many upload requests. Please try again later.", 429);
-      return handleCors(response); // Rate limit - no chatbotId
-    }
+    const limited = await rateLimited(request, "upload", 10, 60_000);
+    if (limited) return handleCors(limited);
 
     const formData = await request.formData();
     const file = formData.get("file") as File;
     const chatbotId = formData.get("chatbotId") as string | null;
+    const conversationId = formData.get("conversationId") as string | null;
     const uploadType = formData.get("uploadType") as string | null; // "logo" or "chatbot"
     
     if (!file || !(file instanceof File)) {
@@ -79,15 +42,13 @@ export async function POST(request: NextRequest) {
       return handleCors(response);
     }
 
-    // Check if this is an admin request (has token) or widget request
-    const token = request.headers.get("authorization")?.split(" ")[1];
-    
-    if (token) {
-      // Admin/dashboard request - token check
-      const user = await verifyToken(token);
-      if (!user) {
-        const response = jsonError("Invalid token", 401);
-        return handleCors(response);
+    // True for dashboard/admin (cookie session), false for anonymous widget
+    const isSessionRequest = !!getTokenFromRequest(request);
+
+    if (isSessionRequest) {
+      const user = await bearerAuth(request);
+      if (user instanceof NextResponse) {
+        return handleCors(user);
       }
 
       // If uploadType is "logo", allow admin to upload without chatbotId
@@ -116,10 +77,34 @@ export async function POST(request: NextRequest) {
         return handleCors(response); // no chatbotId
       }
     } else {
-      // Widget request - widget security check (chatbotId required)
+      // Widget request - requires chatbotId, an open conversation, and a matching visitor token
       if (!chatbotId) {
         const response = jsonError("Chatbot ID is required", 400);
         return handleCors(response); // chatbotId yok
+      }
+
+      const visitorToken = request.headers.get("x-visitor-token");
+
+      if (!conversationId || !visitorToken) {
+        const response = jsonError("Conversation and visitor token are required for file uploads", 403);
+        return handleCorsWithChatbot(response, request, chatbotId);
+      }
+
+      const conversation = await prisma.conversation.findUnique({
+        where: { id: conversationId },
+        select: { chatbotId: true, visitorTokenHash: true, status: true },
+      });
+
+      if (
+        !conversation ||
+        conversation.chatbotId !== chatbotId ||
+        !conversation.visitorTokenHash ||
+        !secretsMatch(visitorToken, conversation.visitorTokenHash) ||
+        conversation.status === "CLOSED" ||
+        conversation.status === "RESOLVED"
+      ) {
+        const response = jsonError("Forbidden", 403);
+        return handleCorsWithChatbot(response, request, chatbotId);
       }
 
       const { response: securityResponse } = await validateWidgetRequestWithResponse(
@@ -219,26 +204,30 @@ export async function POST(request: NextRequest) {
       return handleCors(response);
     }
 
-    // Create uploads directory if it doesn't exist
-    const uploadsDir = path.join(process.cwd(), "public", "uploads");
-    if (!existsSync(uploadsDir)) {
-      await mkdir(uploadsDir, { recursive: true });
+    // Logo/favicon files are referenced by public marketing pages, so they stay
+    // under public/uploads/branding; chat attachments go to the private store.
+    const isLogoUpload = uploadType === "logo";
+    const uploadsDir = isLogoUpload
+      ? path.join(process.cwd(), "public", "uploads", "branding")
+      : getUploadDir();
+    if (!existsSync(/* turbopackIgnore: true */ uploadsDir)) {
+      await mkdir(/* turbopackIgnore: true */ uploadsDir, { recursive: true });
     }
 
     // Generate secure unique filename (prevent directory traversal and name collisions)
     const timestamp = Date.now();
-    const randomString = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    const randomString = randomBytes(16).toString("hex");
     
     // Use sanitized extension from validation above
     const safeExtension = extension as string;
     
     // Generate filename without user input to prevent path traversal
     const filename = `${timestamp}-${randomString}.${safeExtension}`;
-    const filepath = path.join(uploadsDir, filename);
+    const filepath = path.join(/* turbopackIgnore: true */ uploadsDir, filename);
 
     // Validate filepath is within uploads directory (prevent path traversal)
-    const resolvedPath = path.resolve(filepath);
-    const resolvedDir = path.resolve(uploadsDir);
+    const resolvedPath = path.resolve(/* turbopackIgnore: true */ filepath);
+    const resolvedDir = path.resolve(/* turbopackIgnore: true */ uploadsDir);
     if (!resolvedPath.startsWith(resolvedDir)) {
       const response = jsonError("Invalid file path", 400);
       if (chatbotId) {
@@ -286,22 +275,12 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Check available disk space (optional, but good practice)
-    try {
-      const stats = statSyncSync(uploadsDir);
-      // You can add disk space check here if needed
-    } catch (error) {
-      // Directory might not exist yet, that's okay
-    }
-
-    await writeFile(filepath, buffer);
-
-    // Return public URL
-    const fileUrl = `/uploads/${filename}`;
+    await writeFile(/* turbopackIgnore: true */ filepath, buffer);
 
     const response = NextResponse.json({
       success: true,
-      url: fileUrl,
+      url: isLogoUpload ? `/uploads/branding/${filename}` : `/uploads/${filename}`,
+      ...(isLogoUpload ? {} : { signedUrl: signUploadUrl(filename) }),
       filename: file.name,
       size: file.size,
       type: file.type,
