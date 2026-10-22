@@ -5,9 +5,10 @@ import Image from "next/image";
 import { ArrowRight, Menu, MessageSquare, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/lib/site-settings";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { getClientPostLoginPath } from "@/lib/client-auth";
+import { useAuthBootstrap } from "@/components/auth-bootstrap-provider";
 import { cn } from "@/lib/utils";
 
 const PRODUCT_LINKS = [
@@ -59,10 +60,18 @@ function BrandMark({ logoUrl }: { logoUrl: string | null }) {
 
 export default function PublicHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [appHome, setAppHome] = useState<string | null>(null);
+  const { appHome: serverAppHome } = useAuthBootstrap();
+  const [appHome, setAppHome] = useState<string | null>(serverAppHome);
   const pathname = usePathname();
+  const bootstrapped = useRef(false);
 
+  // The server render already resolved the cookie session; re-check only on
+  // client-side navigation, where the header outlives the page that changed it.
   useEffect(() => {
+    if (!bootstrapped.current) {
+      bootstrapped.current = true;
+      return;
+    }
     let cancelled = false;
     getClientPostLoginPath().then((path) => {
       if (!cancelled) setAppHome(path);

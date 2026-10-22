@@ -4,6 +4,8 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { getSiteSettings } from "@/lib/site-settings.server";
 import Script from "next/script";
 import { SiteSettingsProvider } from "@/components/site-settings-provider";
+import { AuthBootstrapProvider } from "@/components/auth-bootstrap-provider";
+import { getServerAppHomePath } from "@/lib/auth-session.server";
 import { PublicPathTracker } from "@/components/public-path-tracker";
 import { Toaster } from "@/components/ui/toaster";
 import { AppDialogHost } from "@/components/ui/app-dialog";
@@ -74,6 +76,8 @@ export default async function RootLayout({
     };
   }
 
+  const appHome = await getServerAppHomePath();
+
   return (
     <html lang="en" className={plusJakarta.variable}>
       <head>
@@ -99,18 +103,20 @@ export default async function RootLayout({
         suppressHydrationWarning
       >
         <SiteSettingsProvider initialSettings={settings}>
-          <FetchAuthGuard />
-          <PublicPathTracker />
-          {children}
-          <Toaster />
-          <AppDialogHost />
-          <Script
-            // src="https://instantchatsupport.vercel.app/widget.js"
-            src="http://localhost:3000/widget.js"
-            strategy="afterInteractive"
-            data-chatbot-id="cmvibd55r000dihjwhmh22xwh"
-            // data-chatbot-id="cmuv3haur0009ih4o02ces9l7"
-          />
+          <AuthBootstrapProvider initialAppHome={appHome}>
+            <FetchAuthGuard />
+            <PublicPathTracker />
+            {children}
+            <Toaster />
+            <AppDialogHost />
+            <Script
+              // src="https://instantchatsupport.vercel.app/widget.js"
+              src="http://localhost:3000/widget.js"
+              strategy="afterInteractive"
+              data-chatbot-id="cmvibd55r000dihjwhmh22xwh"
+              // data-chatbot-id="cmuv3haur0009ih4o02ces9l7"
+            />
+          </AuthBootstrapProvider>
         </SiteSettingsProvider>
       </body>
     </html>
