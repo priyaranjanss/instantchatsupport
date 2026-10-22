@@ -15,7 +15,7 @@ export function isLegacyCustomerRole(role: string): boolean {
 }
 
 /** Fix USER → ADMIN in MongoDB (Prisma enum no longer includes USER). */
-export async function migrateLegacyUserRoles(): Promise<void> {
+export async function migrateLegacyUserRoles(): Promise<boolean> {
   try {
     await prisma.$runCommandRaw({
       update: "users",
@@ -27,14 +27,21 @@ export async function migrateLegacyUserRoles(): Promise<void> {
         },
       ],
     });
+    return true;
   } catch (error) {
-    console.error("Legacy USER → ADMIN migration failed:", error);
+    console.warn(
+      "Legacy USER → ADMIN migration deferred:",
+      error instanceof Error ? error.message : error
+    );
+    return false;
   }
 }
 
 export function scheduleLegacyRoleMigration(): void {
   if (migrationPromise) return;
-  migrationPromise = migrateLegacyUserRoles();
+  migrationPromise = migrateLegacyUserRoles().then((done) => {
+    if (!done) migrationPromise = null;
+  });
 }
 
 export async function ensureLegacyRolesMigrated(): Promise<void> {

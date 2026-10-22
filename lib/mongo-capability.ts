@@ -13,7 +13,7 @@ export async function supportsTransactions(): Promise<boolean> {
     const res: any = await prisma.$runCommandRaw({ hello: 1 });
     cached = !!(res?.setName || res?.msg === "isdbgrid");
   } catch {
-    cached = false;
+    return false;
   }
   return cached;
 }

@@ -31,10 +31,6 @@ if (!globalForPrisma.prisma) {
 }
 
 if (typeof window === "undefined") {
-  void import("@/lib/legacy-user-roles").then(({ scheduleLegacyRoleMigration }) => {
-    scheduleLegacyRoleMigration();
-  });
-
   // Warn once at boot if $transaction is unsupported (standalone Mongo, no replica set).
   void import("@/lib/mongo-capability")
     .then(({ supportsTransactions }) => supportsTransactions())
