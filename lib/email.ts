@@ -493,6 +493,50 @@ export async function sendTicketReplyEmail(
   }
 }
 
+// 3b. Platform team replied to a customer's Help & support ticket
+export async function sendPlatformTicketReplyEmail(
+  email: string,
+  name: string | null,
+  ticketId: string,
+  ticketTitle: string,
+  replyContent: string
+) {
+  const ticketUrl = `${getAppUrl()}/dashboard/tickets`;
+  const siteName = "ICS";
+  const transporter = createTransporter();
+
+  if (!transporter) {
+    if (process.env.NODE_ENV === "development") {
+      console.log(`=== PLATFORM TICKET REPLY (DEV MODE) ===\nTo: ${email}\nTicket: ${ticketTitle}\nContent: ${replyContent}\n=================================`);
+      return;
+    }
+    throw new Error("Email service (SMTP) is not configured");
+  }
+
+  const formattedTicketRef = `#${ticketId.slice(-6)}`;
+  const emailHtml = buildEmailHtml({
+    siteName,
+    preheader: `New reply on ${formattedTicketRef}: ${escapeHtml(ticketTitle)}`,
+    badge: "Help & support",
+    title: `New reply on ticket ${formattedTicketRef}`,
+    greeting: `Hello ${escapeHtml(name || email.split("@")[0])},`,
+    bodyParagraphs: [`Our support team replied to your ticket “${escapeHtml(ticketTitle)}”.`],
+    customBlockHtml: `
+      <div style="margin: 20px 0; padding: 18px 20px; background-color: #f8fafc; border-left: 3px solid #436cf4; border-radius: 4px; color: #1e293b; font-size: 14px; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(replyContent)}</div>
+    `,
+    detailsGrid: [{ label: "Ticket", value: formattedTicketRef }],
+    cta: { label: "Open Help & support", url: ticketUrl },
+    recipientEmail: email,
+  });
+
+  return transporter.sendMail({
+    from: process.env.EMAIL_FROM || process.env.SMTP_USER,
+    to: email,
+    subject: `Re: ${ticketTitle} [${formattedTicketRef}] - ${siteName}`,
+    html: emailHtml,
+  });
+}
+
 // 4. Send Product Return Ticket Email
 export async function sendReturnTicketEmail(
   email: string,
@@ -672,6 +716,59 @@ export async function sendSubscriptionExpiringEmail(
     console.error("Failed to send subscription expiring email:", error);
     throw error;
   }
+}
+
+/** Contact-page inquiry, sent to the support inbox with the visitor as reply-to. */
+export async function sendContactInquiryEmail(
+  to: string,
+  inquiry: { name: string; email: string; company?: string | null; topic: string; message: string }
+): Promise<EmailSendResult> {
+  const siteName = "ICS";
+  const transporter = createTransporter();
+
+  if (!transporter) {
+    if (process.env.NODE_ENV !== "production") {
+      console.log(
+        `
+=== CONTACT INQUIRY (DEV MODE, SMTP not configured) ===
+To: ${to}
+From: ${inquiry.name} <${inquiry.email}>
+Topic: ${inquiry.topic}
+${inquiry.message}
+=================================
+`
+      );
+      return { sent: false };
+    }
+    throw new Error("Email service (SMTP) is not configured");
+  }
+
+  const emailHtml = buildEmailHtml({
+    siteName,
+    preheader: `${inquiry.topic} from ${escapeHtml(inquiry.name)}`,
+    badge: "Contact form",
+    title: `New message: ${escapeHtml(inquiry.topic)}`,
+    bodyParagraphs: [`${escapeHtml(inquiry.name)} sent a message from the contact page. Reply to this email to answer them directly.`],
+    customBlockHtml: `
+      <div style="margin: 20px 0; padding: 18px 20px; background-color: #f8fafc; border-left: 3px solid #436cf4; border-radius: 4px; color: #1e293b; font-size: 14px; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(inquiry.message)}</div>
+    `,
+    detailsGrid: [
+      { label: "Name", value: escapeHtml(inquiry.name) },
+      { label: "Email", value: escapeHtml(inquiry.email) },
+      ...(inquiry.company ? [{ label: "Company", value: escapeHtml(inquiry.company) }] : []),
+      { label: "Topic", value: escapeHtml(inquiry.topic) },
+    ],
+    recipientEmail: to,
+  });
+
+  await transporter.sendMail({
+    from: getFromAddress(siteName),
+    to,
+    replyTo: `"${inquiry.name.replace(/"/g, "")}" <${inquiry.email}>`,
+    subject: `[Contact] ${inquiry.topic} — ${inquiry.name}`,
+    html: emailHtml,
+  });
+  return { sent: true };
 }
 
 // Helper to escape HTML entities

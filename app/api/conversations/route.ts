@@ -8,6 +8,7 @@ import { jsonError, routeError } from "@/lib/api-route";
 import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
+import { listInbox } from "@/lib/inbox-query.server";
 
 const optionalText = (value: unknown, max: number) =>
   typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
@@ -31,7 +32,14 @@ export async function OPTIONS(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth(request);
-    const chatbotId = new URL(request.url).searchParams.get("chatbotId");
+    const searchParams = new URL(request.url).searchParams;
+
+    // Paged inbox listing (filters, search and counts run in the database).
+    if (searchParams.get("view") === "inbox") {
+      return NextResponse.json(await listInbox(user.userId, searchParams));
+    }
+
+    const chatbotId = searchParams.get("chatbotId");
 
     const where: any = { chatbot: { userId: user.userId } };
     if (chatbotId) {

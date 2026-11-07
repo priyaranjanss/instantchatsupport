@@ -188,6 +188,9 @@ model Conversation {
   messages        Message[]
 
   @@index([chatbotId, createdAt])
+  // Inbox: newest activity first, optionally narrowed to a status queue.
+  @@index([chatbotId, updatedAt])
+  @@index([chatbotId, status, updatedAt])
   @@map("conversations")
 }
 

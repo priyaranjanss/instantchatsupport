@@ -1,265 +1,314 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Inbox } from "lucide-react";
 import DashboardLayout from "@/components/dashboard-layout";
 import { PremiumProtection } from "@/components/route-protection";
 import { useRequireSubscription } from "@/components/subscription-context";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatDateTime } from "@/lib/utils";
+import { InboxViews } from "@/components/inbox/inbox-views";
+import { InboxList } from "@/components/inbox/inbox-list";
+import { InboxThread } from "@/components/inbox/inbox-thread";
+import { InboxDetails } from "@/components/inbox/inbox-details";
 import {
-  MessageCircle,
-  User,
-  Send,
-  Bot,
-  RefreshCw,
-  Zap,
-  ZapOff,
-  MessageSquare,
-  Search,
-  Filter,
-  X,
-  AlertCircle,
-  CheckCircle2,
-  Archive,
-  ChevronRight,
-  CircleDot,
-  History as HistoryIcon,
-  Inbox,
-  UserCheck,
-  Building,
-  Mail,
-  ExternalLink,
-  Save,
-  Check,
-} from "lucide-react";
-import { SlackMessageThread, SlackChatMessage } from "@/components/chat/slack-message-thread";
+  DEFAULT_FILTERS,
+  type InboxConversation,
+  type InboxFilters,
+  type InboxQueue,
+} from "@/components/inbox/types";
+import { cn } from "@/lib/utils";
 
-export default function ConversationsPage() {
-  const [conversations, setConversations] = useState<any[]>([]);
-  const [filteredConversations, setFilteredConversations] = useState<any[]>([]);
-  const [liveConversations, setLiveConversations] = useState<any[]>([]);
-  const [historyConversations, setHistoryConversations] = useState<any[]>([]);
-  const [selectedConversation, setSelectedConversation] = useState<any>(null);
-  const [messages, setMessages] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [messageInput, setMessageInput] = useState("");
-  const [sending, setSending] = useState(false);
-  const [aiEnabled, setAiEnabled] = useState(true);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [priorityFilter, setPriorityFilter] = useState<string>("all");
-  const [websiteFilter, setWebsiteFilter] = useState<string>("all");
-  const [websites, setWebsites] = useState<string[]>([]);
-  const [showFilters, setShowFilters] = useState(false);
-  const [showTemplates, setShowTemplates] = useState(false);
-  const [activeTab, setActiveTab] = useState<"live" | "history">("live");
+const PAGE_SIZE = 30;
+const LIST_POLL_MS = 10_000;
+const MESSAGE_POLL_MS = 5_000;
 
-  // Right customer drawer state
-  const [notesInput, setNotesInput] = useState("");
-  const [isSavingNotes, setIsSavingNotes] = useState(false);
-
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const { guardAction } = useRequireSubscription();
-
-  const quickReplyTemplates = [
-    { cat: "Greeting", texts: ["Hello! How can I help you today?", "Welcome! How may I assist you?"] },
-    { cat: "Support", texts: ["I understand your inquiry, checking details now.", "Our team is processing your request."] },
-    { cat: "Closing", texts: ["Glad I could assist! Let us know if you need anything else.", "Have a wonderful day!"] },
-  ];
-
+/** Runs `fn` now and every `ms` while the tab is visible. */
+function useVisiblePolling(fn: () => void, ms: number, enabled = true) {
+  const saved = useRef(fn);
+  saved.current = fn;
   useEffect(() => {
-    let interval: NodeJS.Timeout | null = null;
-    fetchConversations();
-
-    const handleVisibilityChange = () => {
+    if (!enabled) return;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const start = () => {
+      if (timer) clearInterval(timer);
+      timer = setInterval(() => saved.current(), ms);
+    };
+    const onVisibility = () => {
       if (document.hidden) {
-        if (interval) clearInterval(interval);
+        if (timer) clearInterval(timer);
+        timer = null;
       } else {
-        fetchConversations();
-        interval = setInterval(fetchConversations, 10000);
+        saved.current();
+        start();
       }
     };
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    interval = setInterval(fetchConversations, 10000);
-
+    start();
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      if (interval) clearInterval(interval);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (timer) clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
+  }, [ms, enabled]);
+}
+
+const isTyping = (target: EventTarget | null) => {
+  const el = target as HTMLElement | null;
+  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
+};
+
+export default function InboxPage() {
+  const { guardAction } = useRequireSubscription();
+
+  // Filters & list
+  const [filters, setFilters] = useState<InboxFilters>(DEFAULT_FILTERS);
+  const [searchInput, setSearchInput] = useState("");
+  const [items, setItems] = useState<InboxConversation[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [counts, setCounts] = useState<Partial<Record<InboxQueue, number>>>({});
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [chatbots, setChatbots] = useState<Array<{ id: string; name: string }>>([]);
+
+  // Selection & thread
+  const [selected, setSelected] = useState<InboxConversation | null>(null);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [loadingMessages, setLoadingMessages] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
+  const [notes, setNotes] = useState("");
+  const [savingNotes, setSavingNotes] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
+  const searchRef = useRef<HTMLInputElement>(null);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const filtersKey = useMemo(() => JSON.stringify(filters), [filters]);
+  const activeKey = useRef(filtersKey);
+  activeKey.current = filtersKey;
+  const deepLinkId = useRef<string | null>(null);
+
+  const buildUrl = useCallback(
+    (after?: string | null) => {
+      const params = new URLSearchParams({ view: "inbox", queue: filters.queue, sort: filters.sort, limit: String(PAGE_SIZE) });
+      if (filters.chatbotId) params.set("chatbotId", filters.chatbotId);
+      if (filters.priority) params.set("priority", filters.priority);
+      if (filters.q) params.set("q", filters.q);
+      if (after) params.set("cursor", after);
+      return `/api/conversations?${params.toString()}`;
+    },
+    [filters]
+  );
+
+  /** First page. "reset" replaces the list; "refresh" merges new activity in and keeps pages already loaded. */
+  const loadFirstPage = useCallback(
+    async (mode: "reset" | "refresh") => {
+      const key = filtersKey;
+      if (mode === "reset") setLoading(true);
+      try {
+        const res = await fetch(buildUrl());
+        if (!res.ok) return;
+        const data = await res.json();
+        if (activeKey.current !== key) return; // filters changed while this was in flight
+        const first: InboxConversation[] = data.conversations || [];
+        setCounts(data.counts || {});
+        if (mode === "reset") {
+          setItems(first);
+          setCursor(data.nextCursor);
+        } else {
+          const ids = new Set(first.map((item) => item.id));
+          const rest = itemsRef.current.slice(PAGE_SIZE).filter((item) => !ids.has(item.id));
+          setItems([...first, ...rest]);
+          // Only take the new cursor when no extra pages were loaded; otherwise keep paging from where we were.
+          if (!rest.length) setCursor(data.nextCursor);
+        }
+        // Keep the open conversation in sync with fresh list data.
+        setSelected((current) => {
+          if (!current) return current;
+          const fresh = first.find((item) => item.id === current.id);
+          return fresh ? { ...current, ...fresh } : current;
+        });
+      } catch (error) {
+        console.error("Inbox fetch error:", error);
+      } finally {
+        if (mode === "reset" && activeKey.current === key) setLoading(false);
+      }
+    },
+    [buildUrl, filtersKey]
+  );
+
+  const loadMore = useCallback(async () => {
+    if (!cursor || loadingMore) return;
+    const key = filtersKey;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(buildUrl(cursor));
+      if (!res.ok) return;
+      const data = await res.json();
+      if (activeKey.current !== key) return;
+      setItems((prev) => {
+        const ids = new Set(prev.map((item) => item.id));
+        return [...prev, ...(data.conversations || []).filter((item: InboxConversation) => !ids.has(item.id))];
+      });
+      setCursor(data.nextCursor);
+    } catch (error) {
+      console.error("Inbox load-more error:", error);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [buildUrl, cursor, filtersKey, loadingMore]);
+
+  // Reload from the top whenever a filter changes.
+  useEffect(() => {
+    loadFirstPage("reset");
+  }, [loadFirstPage]);
+  useVisiblePolling(() => loadFirstPage("refresh"), LIST_POLL_MS);
+
+  // Debounced search.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const q = searchInput.trim();
+      setFilters((current) => (current.q === q ? current : { ...current, q }));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const updateFilters = useCallback((patch: Partial<InboxFilters>) => {
+    if ("q" in patch) setSearchInput(patch.q ?? "");
+    setFilters((current) => ({ ...current, ...patch }));
   }, []);
 
+  // Chatbots for the filter.
   useEffect(() => {
-    applyFilters();
-  }, [conversations, searchQuery, statusFilter, priorityFilter, websiteFilter, activeTab]);
+    fetch("/api/chatbots")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => setChatbots(Array.isArray(data) ? data.map((bot: any) => ({ id: bot.id, name: bot.name })) : []))
+      .catch(() => setChatbots([]));
+  }, []);
 
-  useEffect(() => {
-    if (selectedConversation) {
-      let interval: NodeJS.Timeout | null = null;
-      fetchMessages(selectedConversation.id);
-      setAiEnabled(selectedConversation.aiEnabled !== false);
-      setNotesInput(selectedConversation.notes || "");
-
-      const handleVisibilityChange = () => {
-        if (document.hidden) {
-          if (interval) clearInterval(interval);
-        } else {
-          fetchMessages(selectedConversation.id);
-          interval = setInterval(() => fetchMessages(selectedConversation.id), 5000);
-        }
-      };
-
-      document.addEventListener("visibilitychange", handleVisibilityChange);
-      interval = setInterval(() => fetchMessages(selectedConversation.id), 5000);
-
-      return () => {
-        if (interval) clearInterval(interval);
-        document.removeEventListener("visibilitychange", handleVisibilityChange);
-      };
-    }
-  }, [selectedConversation]);
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  const fetchConversations = async () => {
+  // Messages for the open conversation.
+  const fetchMessages = useCallback(async (id: string) => {
     try {
-      const res = await fetch("/api/conversations");
-      const data = await res.json();
-      const convs = Array.isArray(data) ? data : [];
-      setConversations(convs);
-
-      const uniqueWebsites = [
-        ...new Set(
-          convs
-            .map((c: any) => c.chatbot?.websiteUrl)
-            .filter((url: string | null) => url != null)
-        ),
-      ] as string[];
-      setWebsites(uniqueWebsites);
-
-      const live = convs.filter(
-        (c: any) => c.status === "OPEN" || c.status === "IN_PROGRESS" || c.status === "WAITING_CUSTOMER"
-      );
-      setLiveConversations(live);
-
-      const history = convs.filter((c: any) => c.status === "RESOLVED" || c.status === "CLOSED");
-      setHistoryConversations(history);
-    } catch (error) {
-      console.error("Conversations fetch error:", error);
-      setConversations([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const applyFilters = () => {
-    const sourceList = activeTab === "live" ? liveConversations : historyConversations;
-    let filtered = [...sourceList];
-
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter((conv) => {
-        const nameMatch = conv.visitorName?.toLowerCase().includes(query);
-        const emailMatch = conv.visitorEmail?.toLowerCase().includes(query);
-        const chatbotMatch = conv.chatbot?.name?.toLowerCase().includes(query);
-        return nameMatch || emailMatch || chatbotMatch;
-      });
-    }
-
-    if (statusFilter !== "all") {
-      filtered = filtered.filter((conv) => conv.status === statusFilter);
-    }
-
-    if (priorityFilter !== "all") {
-      filtered = filtered.filter((conv) => conv.priority === priorityFilter);
-    }
-
-    if (websiteFilter !== "all") {
-      filtered = filtered.filter((conv) => conv.chatbot?.websiteUrl === websiteFilter);
-    }
-
-    setFilteredConversations(filtered);
-  };
-
-  const fetchMessages = async (conversationId: string) => {
-    try {
-      const res = await fetch(`/api/conversations/${conversationId}/messages`);
-
+      const res = await fetch(`/api/conversations/${id}/messages`);
       if (!res.ok) return;
-
       const data = await res.json();
-      const msgs = data.messages || data;
-      setMessages(Array.isArray(msgs) ? msgs : []);
+      const list = data.messages || data;
+      setMessages((current) => {
+        const next = Array.isArray(list) ? list : [];
+        // Avoid re-rendering the thread when nothing changed.
+        return current.length === next.length && current[current.length - 1]?.id === next[next.length - 1]?.id ? current : next;
+      });
     } catch (error) {
       console.error("Messages fetch error:", error);
     }
-  };
+  }, []);
 
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const selectedId = selected?.id ?? null;
+  useEffect(() => {
+    if (!selectedId) return;
+    setMessages([]);
+    setLoadingMessages(true);
+    fetchMessages(selectedId).finally(() => setLoadingMessages(false));
+  }, [selectedId, fetchMessages]);
+  useVisiblePolling(() => selectedId && fetchMessages(selectedId), MESSAGE_POLL_MS, Boolean(selectedId));
 
-    await guardAction(async () => {
-      if (!messageInput.trim() && !selectedFile) return;
-      if (!selectedConversation) return;
-      if (sending) return;
+  const select = useCallback((conversation: InboxConversation | null) => {
+    setSelected(conversation);
+    setDetailsOpen(false);
+    setDraft("");
+    setFile(null);
+    setNotes(conversation?.notes || "");
+    const url = new URL(window.location.href);
+    if (conversation) url.searchParams.set("id", conversation.id);
+    else url.searchParams.delete("id");
+    window.history.replaceState(null, "", url.toString());
+  }, []);
 
-      const messageToSend = messageInput.trim();
-      const fileToSend = selectedFile;
+  // Deep link: /dashboard/conversations?id=… opens that chat even if it isn't on the first page.
+  useEffect(() => {
+    deepLinkId.current = new URLSearchParams(window.location.search).get("id");
+  }, []);
+  useEffect(() => {
+    const id = deepLinkId.current;
+    if (!id || loading) return;
+    deepLinkId.current = null;
+    const inList = items.find((item) => item.id === id);
+    if (inList) return select(inList);
+    fetch(`/api/conversations/${id}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data) return;
+        const { messages: thread, ...rest } = data;
+        select({ ...rest, messages: thread?.length ? [thread[thread.length - 1]] : [] });
+      })
+      .catch(() => {});
+  }, [items, loading, select]);
 
-      setMessageInput("");
-      setSelectedFile(null);
-      setSending(true);
-
+  // Optimistic update of status / priority / AI / notes.
+  const updateConversation = useCallback(
+    async (patch: Partial<InboxConversation>) => {
+      if (!selected) return;
+      const id = selected.id;
+      setSelected((current) => (current && current.id === id ? { ...current, ...patch } : current));
+      setItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
       try {
-        let fileUrl = null;
-        let fileName = null;
+        const res = await fetch(`/api/conversations/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch),
+        });
+        if (res.ok) {
+          const saved = await res.json();
+          const fields = {
+            status: saved.status,
+            priority: saved.priority,
+            aiEnabled: saved.aiEnabled,
+            isResolved: saved.isResolved,
+            notes: saved.notes,
+            tags: saved.tags,
+            updatedAt: saved.updatedAt,
+          };
+          setSelected((current) => (current && current.id === id ? { ...current, ...fields } : current));
+        }
+      } catch (error) {
+        console.error("Update error:", error);
+      } finally {
+        loadFirstPage("refresh");
+      }
+    },
+    [selected, loadFirstPage]
+  );
 
-        if (fileToSend) {
-          const formData = new FormData();
-          formData.append("file", fileToSend);
-          formData.append("chatbotId", selectedConversation.chatbotId);
-
-          const uploadRes = await fetch("/api/upload", {
-            method: "POST",
-            body: formData,
-          });
-
-          if (uploadRes.ok) {
-            const uploadData = await uploadRes.json();
-            fileUrl = uploadData.url;
-            fileName = uploadData.filename;
+  const sendMessage = useCallback(async () => {
+    if (!selected) return;
+    await guardAction(async () => {
+      const content = draft.trim();
+      const attachment = file;
+      if (!content && !attachment) return;
+      setDraft("");
+      setFile(null);
+      setSending(true);
+      try {
+        let fileUrl: string | null = null;
+        let fileName: string | null = null;
+        if (attachment) {
+          const form = new FormData();
+          form.append("file", attachment);
+          form.append("chatbotId", selected.chatbotId);
+          const upload = await fetch("/api/upload", { method: "POST", body: form });
+          if (upload.ok) {
+            const data = await upload.json();
+            fileUrl = data.url;
+            fileName = data.filename;
           }
         }
-
-        const res = await fetch(`/api/conversations/${selectedConversation.id}/messages`, {
+        const res = await fetch(`/api/conversations/${selected.id}/messages`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            content: messageToSend,
-            sender: "AGENT",
-            fileUrl,
-            fileName,
-          }),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content, sender: "AGENT", fileUrl, fileName }),
         });
-
         if (res.ok) {
-          await fetchMessages(selectedConversation.id);
-          fetchConversations();
-          setTimeout(scrollToBottom, 100);
+          await fetchMessages(selected.id);
+          loadFirstPage("refresh");
         }
       } catch (error) {
         console.error("Send error:", error);
@@ -267,429 +316,135 @@ export default function ConversationsPage() {
         setSending(false);
       }
     });
-  };
+  }, [selected, draft, file, guardAction, fetchMessages, loadFirstPage]);
 
-  const updateConversationField = async (field: string, value: any) => {
-    if (!selectedConversation) return;
-
+  const saveNotes = useCallback(async () => {
+    setSavingNotes(true);
     try {
-      const res = await fetch(`/api/conversations/${selectedConversation.id}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ [field]: value }),
-      });
-
-      if (res.ok) {
-        const updatedData = await res.json();
-        setSelectedConversation(updatedData);
-        fetchConversations();
-      }
-    } catch (error) {
-      console.error("Update error:", error);
-    }
-  };
-
-  const handleToggleAI = async (enabled: boolean) => {
-    if (!selectedConversation) return;
-    setAiEnabled(enabled);
-    await updateConversationField("aiEnabled", enabled);
-  };
-
-  const handleSaveNotes = async () => {
-    if (!selectedConversation) return;
-    setIsSavingNotes(true);
-    try {
-      await updateConversationField("notes", notesInput);
+      await updateConversation({ notes });
     } finally {
-      setIsSavingNotes(false);
+      setSavingNotes(false);
     }
-  };
+  }, [notes, updateConversation]);
 
-  const getStatusBadge = (status: string) => {
-    const config: Record<string, { label: string; style: string }> = {
-      OPEN: { label: "OPEN", style: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30" },
-      ACTIVE: { label: "ACTIVE", style: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30" },
-      IN_PROGRESS: { label: "IN PROGRESS", style: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30" },
-      WAITING_CUSTOMER: { label: "WAITING", style: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30" },
-      RESOLVED: { label: "RESOLVED", style: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/30" },
-      CLOSED: { label: "CLOSED", style: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30" },
-      UNRESOLVED: { label: "UNRESOLVED", style: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30" },
+  // Keyboard: "/" search, j / k move through the list, Esc closes details.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === "Escape") setDetailsOpen(false);
+      if (isTyping(event.target)) return;
+      if (event.key === "/") {
+        event.preventDefault();
+        searchRef.current?.focus();
+      } else if (event.key === "j" || event.key === "k") {
+        if (!items.length) return;
+        const index = items.findIndex((item) => item.id === selectedId);
+        const next = event.key === "j" ? Math.min(items.length - 1, index + 1) : Math.max(0, index - 1);
+        const target = items[index === -1 ? 0 : next];
+        if (target && target.id !== selectedId) {
+          select(target);
+          document.querySelector(`[data-conversation-id="${target.id}"]`)?.scrollIntoView({ block: "nearest" });
+        }
+      }
     };
-    const item = config[status] || { label: status, style: "bg-muted text-muted-foreground border-border" };
-    return (
-      <Badge variant="outline" className={`text-[10px] font-bold px-2 py-0.5 ${item.style}`}>
-        {item.label}
-      </Badge>
-    );
-  };
-
-  const isUserOnline = (conv: any) => {
-    if (conv.lastSeenAt) {
-      const lastSeen = new Date(conv.lastSeenAt);
-      const now = new Date();
-      return (now.getTime() - lastSeen.getTime()) / (1000 * 60) < 3;
-    }
-    const updatedAt = new Date(conv.updatedAt);
-    const now = new Date();
-    return (now.getTime() - updatedAt.getTime()) / (1000 * 60) < 2;
-  };
-
-  if (loading) {
-    return (
-      <PremiumProtection>
-        <DashboardLayout>
-          <div className="flex flex-col items-center justify-center py-20 bg-card border border-border rounded-xl">
-            <RefreshCw className="h-8 w-8 text-primary animate-spin mb-3" />
-            <p className="text-sm font-medium text-muted-foreground">Loading Live Chat Console...</p>
-          </div>
-        </DashboardLayout>
-      </PremiumProtection>
-    );
-  }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [items, selectedId, select]);
 
   return (
     <PremiumProtection>
-      <DashboardLayout
-        title="Live Chat Console"
-        description="Real-time customer conversations, AI takeover, and support Inbox"
-      >
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 h-[calc(100vh-140px)] min-h-[600px] overflow-hidden">
-          {/* PANE 1: CONVERSATIONS LIST SIDEBAR */}
-          <div className={`${selectedConversation ? "hidden md:flex" : "flex"} md:col-span-4 lg:col-span-3 flex-col rounded-xl border border-border bg-card shadow-2xs overflow-hidden`}>
-            {/* Sidebar Search & Tab Controls */}
-            <div className="p-3 border-b border-border space-y-2 bg-muted/20">
-              <div className="relative">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
-                  placeholder="Search visitor name or email..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-8 h-9 text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-1 p-1 bg-muted rounded-lg text-xs font-semibold">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("live")}
-                  className={`py-1.5 px-3 rounded-md transition-all text-center ${
-                    activeTab === "live"
-                      ? "bg-card text-primary shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Live ({liveConversations.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("history")}
-                  className={`py-1.5 px-3 rounded-md transition-all text-center ${
-                    activeTab === "history"
-                      ? "bg-card text-primary shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  History ({historyConversations.length})
-                </button>
-              </div>
-            </div>
-
-            {/* Conversation Items List */}
-            <div className="flex-1 overflow-y-auto divide-y divide-border custom-scrollbar">
-              {filteredConversations.length === 0 ? (
-                <div className="flex flex-col items-center justify-center p-8 text-center h-full">
-                  <Inbox className="h-10 w-10 text-muted-foreground/30 mb-2" />
-                  <p className="text-xs font-bold text-foreground">No conversations</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">Incoming chats will appear here.</p>
-                </div>
-              ) : (
-                filteredConversations.map((conv) => {
-                  const isSelected = selectedConversation?.id === conv.id;
-                  const online = isUserOnline(conv);
-
-                  return (
-                    <div
-                      key={conv.id}
-                      onClick={() => setSelectedConversation(conv)}
-                      className={`p-3.5 cursor-pointer transition-colors relative ${
-                        isSelected ? "bg-card" : "hover:bg-muted/40"
-                      }`}
-                    >
-                      {isSelected && (
-                        <span className="absolute left-0 top-0 bottom-0 w-1 bg-primary rounded-r-xs" />
-                      )}
-                      <div className="flex items-start justify-between gap-2">
-                        {/* Left: Avatar + Visitor Info */}
-                        <div className="flex items-start gap-3 min-w-0 flex-1">
-                          <div className="relative shrink-0">
-                            <div className="h-9 w-9 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center border border-primary/20">
-                              {conv.visitorName?.charAt(0).toUpperCase() || "?"}
-                            </div>
-                            {online && (
-                              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-primary border-2 border-card" />
-                            )}
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <h4 className="font-bold text-xs text-foreground truncate">
-                              {conv.visitorName || "Anonymous"}
-                            </h4>
-                            <p className="text-xs text-muted-foreground truncate mt-0.5">
-                              {conv.visitorEmail || conv.chatbot?.name || "Visitor chat"}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Right: Badge on top, Time below */}
-                        <div className="flex flex-col items-end gap-1 shrink-0">
-                          <div className="flex items-center gap-1">
-                            {conv.aiEnabled === false && (
-                              <Badge className="text-[9px] px-1.5 py-0 bg-amber-500 text-white font-semibold">
-                                Human
-                              </Badge>
-                            )}
-                            {getStatusBadge(conv.status)}
-                          </div>
-
-                          <span className="text-[10px] text-muted-foreground whitespace-nowrap">
-                            {new Date(conv.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+      <DashboardLayout title="Inbox" description="Every visitor conversation, live and past." fullHeight>
+        <div
+          className={cn(
+            "console-panel relative grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-hidden",
+            "md:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[208px_340px_minmax(0,1fr)] 2xl:grid-cols-[216px_360px_minmax(0,1fr)]"
+          )}
+        >
+          {/* Views rail */}
+          <div className="hidden min-h-0 border-r border-border bg-canvas/70 xl:flex xl:flex-col">
+            <InboxViews
+              queue={filters.queue}
+              counts={counts}
+              onQueue={(queue) => updateFilters({ queue })}
+              chatbots={chatbots}
+              chatbotId={filters.chatbotId}
+              onChatbot={(chatbotId) => updateFilters({ chatbotId })}
+              sort={filters.sort}
+              onSort={(sort) => updateFilters({ sort })}
+              priority={filters.priority}
+              onPriority={(priority) => updateFilters({ priority })}
+            />
           </div>
 
-          {/* PANE 2: CENTER ACTIVE CHAT WINDOW */}
-          <div className={`${!selectedConversation ? "hidden md:flex" : "flex"} md:col-span-8 lg:col-span-6 flex-col rounded-xl border border-border bg-card shadow-2xs overflow-hidden`}>
-            {selectedConversation ? (
-              <div className="flex flex-col h-full">
-                {/* Chat Window Header */}
-                <div className="p-3.5 border-b border-border bg-muted/20 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Button variant="ghost" size="sm" onClick={() => setSelectedConversation(null)} className="md:hidden text-xs -ml-2">
-                      ← Back
-                    </Button>
-                    <div className="h-9 w-9 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0 border border-primary/20">
-                      {selectedConversation.visitorName?.charAt(0).toUpperCase() || "?"}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-bold text-sm text-foreground truncate">
-                          {selectedConversation.visitorName || "Anonymous Visitor"}
-                        </h3>
-                        {isUserOnline(selectedConversation) && (
-                          <Badge className="bg-primary text-primary-foreground text-[9px] px-1.5 py-0">Online</Badge>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-muted-foreground truncate">
-                        {selectedConversation.chatbot?.name} • {selectedConversation.visitorEmail || "No email"}
-                      </p>
-                    </div>
-                  </div>
+          {/* List */}
+          <div className={cn("min-h-0 flex-col border-border md:flex md:border-r", selected ? "hidden" : "flex")}>
+            <InboxList
+              ref={searchRef}
+              filters={filters}
+              searchInput={searchInput}
+              onSearchInput={setSearchInput}
+              onFilters={updateFilters}
+              counts={counts}
+              chatbots={chatbots}
+              items={items}
+              selectedId={selectedId}
+              onSelect={select}
+              loading={loading}
+              loadingMore={loadingMore}
+              hasMore={Boolean(cursor)}
+              onLoadMore={loadMore}
+              onRefresh={() => loadFirstPage("refresh")}
+            />
+          </div>
 
-                  {/* AI Takeover Switch */}
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Button
-                      variant={aiEnabled ? "outline" : "default"}
-                      size="sm"
-                      onClick={() => handleToggleAI(!aiEnabled)}
-                      className={`h-8 text-xs font-bold ${!aiEnabled ? "bg-amber-500 hover:bg-amber-600 text-white" : ""}`}
-                    >
-                      {aiEnabled ? <Zap className="h-3.5 w-3.5 mr-1 text-primary" /> : <ZapOff className="h-3.5 w-3.5 mr-1" />}
-                      {aiEnabled ? "AI Bot On" : "Human Takeover"}
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Messages Thread Container */}
-                <div className="flex-1 overflow-y-auto bg-card custom-scrollbar">
-                  <SlackMessageThread
-                    messages={messages.map((msg): SlackChatMessage => {
-                      const isUser = msg.sender === "USER";
-                      const isAgent = msg.sender === "AGENT";
-                      return {
-                        id: msg.id,
-                        content: msg.content,
-                        createdAt: msg.createdAt,
-                        role: isUser ? "visitor" : isAgent ? "agent" : "bot",
-                        author: isUser
-                          ? selectedConversation.visitorName || "Customer"
-                          : isAgent
-                            ? "Human Agent"
-                            : "AI Assistant",
-                        fileUrl: msg.fileUrl,
-                        fileName: msg.fileName,
-                      };
-                    })}
-                    empty={<div className="p-8 text-center text-muted-foreground text-xs">No messages exchanged yet.</div>}
-                  />
-                  <div ref={messagesEndRef} />
-                </div>
-
-                {/* Composer Form */}
-                <form onSubmit={handleSendMessage} className="p-3 border-t border-border bg-card space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Input
-                      placeholder="Type a reply..."
-                      value={messageInput}
-                      onChange={(e) => setMessageInput(e.target.value)}
-                      className="text-xs flex-1 h-9"
-                    />
-                    <Button type="submit" disabled={sending || !messageInput.trim()} className="h-9 bg-primary text-xs font-bold px-4">
-                      <Send className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </form>
-              </div>
+          {/* Thread */}
+          <div className={cn("min-h-0 flex-col", selected ? "flex" : "hidden md:flex")}>
+            {selected && detailsOpen ? (
+              <InboxDetails
+                conversation={selected}
+                notes={notes}
+                onNotes={setNotes}
+                savingNotes={savingNotes}
+                onSaveNotes={saveNotes}
+                onUpdate={updateConversation}
+                onClose={() => setDetailsOpen(false)}
+              />
+            ) : selected ? (
+              <InboxThread
+                conversation={selected}
+                messages={messages}
+                loadingMessages={loadingMessages}
+                draft={draft}
+                onDraft={setDraft}
+                file={file}
+                onFile={setFile}
+                sending={sending}
+                onSend={sendMessage}
+                onUpdate={updateConversation}
+                onBack={() => select(null)}
+                detailsOpen={detailsOpen}
+                onToggleDetails={() => setDetailsOpen((open) => !open)}
+              />
             ) : (
-              <div className="flex flex-col items-center justify-center h-full p-8 text-center text-muted-foreground">
-                <MessageSquare className="h-12 w-12 text-muted-foreground/30 mb-2" />
-                <h3 className="text-base font-bold text-foreground">Select a conversation</h3>
-                <p className="text-xs text-muted-foreground max-w-sm mt-1">
-                  Choose a live chat from the left sidebar to view messages, take over from AI, or reply.
+              <div className="m-auto max-w-xs px-6 text-center">
+                <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-blue-600 ring-1 ring-blue-100">
+                  <Inbox className="h-6 w-6" />
+                </span>
+                <p className="mt-4 text-sm font-semibold">Pick a conversation</p>
+                <p className="mt-1 text-sm text-muted-foreground">Read the thread, reply, or take over from the AI.</p>
+                <p className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <span>
+                    <kbd className="rounded border border-border bg-white px-1 font-mono">/</kbd> search
+                  </span>
+                  <span>
+                    <kbd className="rounded border border-border bg-white px-1 font-mono">j</kbd>{" "}
+                    <kbd className="rounded border border-border bg-white px-1 font-mono">k</kbd> move
+                  </span>
                 </p>
               </div>
             )}
           </div>
 
-          {/* PANE 3: RIGHT CUSTOMER & CRM DETAILS DRAWER */}
-          <div className="hidden lg:flex lg:col-span-3 flex-col rounded-xl border border-border bg-card shadow-2xs p-4 space-y-5 overflow-y-auto custom-scrollbar">
-            {selectedConversation ? (
-              <>
-                {/* Header Profile Summary */}
-                <div className="flex items-center gap-3 pb-3 border-b border-border">
-                  <div className="relative shrink-0">
-                    <div className="h-10 w-10 rounded-full bg-primary/10 text-primary font-bold text-sm flex items-center justify-center border border-primary/20">
-                      {selectedConversation.visitorName?.charAt(0).toUpperCase() || "?"}
-                    </div>
-                    {isUserOnline(selectedConversation) && (
-                      <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-primary border-2 border-card" />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-bold text-sm text-foreground truncate">
-                      {selectedConversation.visitorName || "Anonymous Visitor"}
-                    </h3>
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      {getStatusBadge(selectedConversation.status)}
-                      {isUserOnline(selectedConversation) ? (
-                        <span className="text-[10px] text-primary font-bold flex items-center gap-1">
-                          <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" /> Live Online
-                        </span>
-                      ) : (
-                        <span className="text-[10px] text-muted-foreground">Offline</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Customer Contact Property Table */}
-                <div className="space-y-2">
-                  <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5 text-primary" /> Customer Profile
-                  </h4>
-
-                  <div className="border border-border/80 rounded-xl bg-muted/20 divide-y divide-border/60 overflow-hidden text-xs">
-                    {/* Visitor Name */}
-                    <div className="p-2.5 flex items-center justify-between">
-                      <span className="text-muted-foreground font-semibold flex items-center gap-1.5">
-                        <User className="h-3 w-3 text-muted-foreground/70" /> Name
-                      </span>
-                      <span className="font-bold text-foreground truncate max-w-[140px]">
-                        {selectedConversation.visitorName || "Anonymous"}
-                      </span>
-                    </div>
-
-                    {/* Email */}
-                    <div className="p-2.5 flex items-center justify-between">
-                      <span className="text-muted-foreground font-semibold flex items-center gap-1.5">
-                        <Mail className="h-3 w-3 text-muted-foreground/70" /> Email
-                      </span>
-                      {selectedConversation.visitorEmail ? (
-                        <a
-                          href={`mailto:${selectedConversation.visitorEmail}`}
-                          className="font-bold text-primary hover:underline truncate max-w-[140px]"
-                        >
-                          {selectedConversation.visitorEmail}
-                        </a>
-                      ) : (
-                        <span className="text-muted-foreground/60 italic">Not provided</span>
-                      )}
-                    </div>
-
-                    {/* Chatbot Source */}
-                    <div className="p-2.5 flex items-center justify-between">
-                      <span className="text-muted-foreground font-semibold flex items-center gap-1.5">
-                        <Bot className="h-3 w-3 text-muted-foreground/70" /> Source Bot
-                      </span>
-                      <span className="font-bold text-foreground truncate max-w-[140px]">
-                        {selectedConversation.chatbot?.name || "Direct Chat"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Internal Support Notes */}
-                <div className="space-y-2.5 pt-2 border-t border-border">
-                  <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                    <MessageSquare className="h-3.5 w-3.5 text-primary" /> Internal Agent Notes
-                  </h4>
-                  <Textarea
-                    rows={4}
-                    placeholder="Add internal notes about customer issues, account details..."
-                    value={notesInput}
-                    onChange={(e) => setNotesInput(e.target.value)}
-                    className="text-xs leading-relaxed resize-none focus:ring-1 focus:ring-primary"
-                  />
-                  <Button
-                    onClick={handleSaveNotes}
-                    disabled={isSavingNotes}
-                    className="w-full bg-primary hover:bg-primary/90 text-xs font-bold h-8 shadow-2xs"
-                  >
-                    <Save className="h-3.5 w-3.5 mr-1.5" />
-                    {isSavingNotes ? "Saving..." : "Save Notes"}
-                  </Button>
-                </div>
-
-                {/* Quick Resolution Actions */}
-                <div className="pt-3 border-t border-border space-y-2">
-                  <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">
-                    Quick Actions
-                  </h4>
-
-                  <Button
-                    variant="outline"
-                    onClick={() => updateConversationField("status", "RESOLVED")}
-                    className="w-full text-xs font-bold h-9 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 border-emerald-500/30 transition-colors"
-                  >
-                    <CheckCircle2 className="h-4 w-4 mr-1.5" /> Mark Resolved
-                  </Button>
-
-                  <Button
-                    variant="outline"
-                    onClick={() => updateConversationField("status", "CLOSED")}
-                    className="w-full text-xs font-bold h-9 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border-rose-500/30 transition-colors"
-                  >
-                    <Archive className="h-4 w-4 mr-1.5" /> Close Conversation
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <div className="flex flex-col items-center justify-center h-full text-center text-xs text-muted-foreground p-4">
-                <div className="h-12 w-12 rounded-2xl bg-muted/50 border border-border flex items-center justify-center mb-2">
-                  <User className="h-6 w-6 text-muted-foreground/40" />
-                </div>
-                <h4 className="font-bold text-foreground mb-1">No Active Chat</h4>
-                <p className="text-[11px] leading-relaxed">Select a conversation from the left to view customer details and support tools.</p>
-              </div>
-            )}
-          </div>
         </div>
       </DashboardLayout>
     </PremiumProtection>

@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { CalendarDays, FileText, Landmark, Receipt } from "lucide-react";
 import DashboardLayout from "@/components/dashboard-layout";
-import { PremiumProtection } from "@/components/route-protection";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FileText, Loader2, ReceiptText } from "lucide-react";
+import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { EmptyState, LoadingRows, Panel, StatStrip, formatDate, toTitle } from "@/components/console/page";
+import { PremiumProtection } from "@/components/route-protection";
 
 interface InvoiceRow {
   id: string;
@@ -50,98 +50,100 @@ export default function InvoicesPage() {
     return () => { active = false; };
   }, []);
 
+  const list = invoices ?? [];
+  const totalPaid = list.reduce((sum, inv) => sum + inv.grossInclusivePaise, 0);
+  const totalTax = list.reduce((sum, inv) => sum + inv.taxPaise, 0);
+  const latest = list.reduce<InvoiceRow | null>(
+    (acc, inv) => (!acc || new Date(inv.issuedAt) > new Date(acc.issuedAt) ? inv : acc),
+    null
+  );
+
   return (
     <PremiumProtection>
-      <DashboardLayout>
-        <div className="space-y-6">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-lg bg-[#436CF4]/10 flex items-center justify-center">
-              <ReceiptText className="h-5 w-5 text-[#436CF4]" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold">Invoices</h1>
-              <p className="text-sm text-muted-foreground">
-                GST invoices for your subscription payments.
-              </p>
-            </div>
-          </div>
+      <DashboardLayout title="Invoices" description="GST invoices for every subscription payment.">
+        {list.length > 0 ? (
+          <StatStrip
+            items={[
+              { label: "Invoices", value: list.length.toLocaleString(), icon: FileText },
+              { label: "Total paid", value: rupees(totalPaid), hint: "Including GST", icon: Receipt },
+              { label: "GST paid", value: rupees(totalTax), icon: Landmark },
+              {
+                label: "Latest invoice",
+                value: latest ? formatDate(latest.issuedAt) : "—",
+                hint: latest ? toTitle(latest.plan) + " plan" : undefined,
+                icon: CalendarDays,
+              },
+            ]}
+          />
+        ) : null}
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Payment history</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {invoices === null && !error && (
-                <div className="flex items-center justify-center py-10 text-muted-foreground">
-                  <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                  Loading invoices...
-                </div>
-              )}
-              {error && (
-                <div className="py-6 text-sm text-red-600">{error}</div>
-              )}
-              {invoices && invoices.length === 0 && (
-                <div className="py-10 text-center space-y-3">
-                  <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">
-                    No invoices yet. Invoices are generated when a paid plan is charged.
-                  </p>
-                  <Button asChild size="sm" variant="outline">
-                    <Link href="/plans">View plans</Link>
-                  </Button>
-                </div>
-              )}
-              {invoices && invoices.length > 0 && (
-                <div className="overflow-x-auto -mx-6">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-left border-b text-muted-foreground">
-                        <th className="px-6 py-3 font-medium">Invoice #</th>
-                        <th className="px-4 py-3 font-medium">Date</th>
-                        <th className="px-4 py-3 font-medium">Plan</th>
-                        <th className="px-4 py-3 font-medium">Period</th>
-                        <th className="px-4 py-3 font-medium text-right">Amount</th>
-                        <th className="px-4 py-3 font-medium text-right">GST</th>
-                        <th className="px-4 py-3 font-medium">Supply</th>
-                        <th className="px-4 py-3 font-medium"></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {invoices.map((inv) => (
-                        <tr key={inv.id} className="border-b last:border-0 hover:bg-muted/40">
-                          <td className="px-6 py-3 font-mono text-xs">{inv.invoiceNumber}</td>
-                          <td className="px-4 py-3">
-                            {new Date(inv.issuedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
-                          </td>
-                          <td className="px-4 py-3">
-                            <Badge variant="secondary" className="capitalize">{inv.plan.toLowerCase()}</Badge>
-                          </td>
-                          <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
-                            {new Date(inv.periodStart).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
-                            {" → "}
-                            {new Date(inv.periodEnd).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
-                          </td>
-                          <td className="px-4 py-3 text-right font-semibold tabular-nums">{rupees(inv.grossInclusivePaise)}</td>
-                          <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
-                            {inv.taxPaise > 0 ? rupees(inv.taxPaise) : "—"}
-                          </td>
-                          <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
-                            {supplyLabel[inv.supplyType] || inv.supplyType}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <Button asChild size="sm" variant="outline">
-                              <Link href={`/dashboard/invoices/${inv.id}`}>View</Link>
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+        <Panel flush>
+          {invoices === null && !error ? (
+            <LoadingRows rows={3} />
+          ) : error ? (
+            <p className="px-5 py-6 text-sm text-destructive">{error}</p>
+          ) : invoices && invoices.length === 0 ? (
+            <EmptyState
+              title="No invoices yet"
+              description="An invoice is issued automatically each time a paid plan is charged."
+              action={
+                <Button asChild variant="outline">
+                  <Link href="/dashboard/settings">View plans</Link>
+                </Button>
+              }
+            />
+          ) : (
+            <Table className="min-w-[760px]">
+              <THead>
+                <tr>
+                  <TH>Invoice</TH>
+                  <TH>Issued</TH>
+                  <TH>Plan</TH>
+                  <TH>Period</TH>
+                  <TH className="text-right">Amount</TH>
+                  <TH className="text-right">GST</TH>
+                  <TH>Supply</TH>
+                  <TH className="text-right">
+                    <span className="sr-only">Actions</span>
+                  </TH>
+                </tr>
+              </THead>
+              <TBody>
+                {invoices!.map((inv) => (
+                  <TR key={inv.id}>
+                    <TD>
+                      <Link href={`/dashboard/invoices/${inv.id}`} className="group flex items-center gap-2.5">
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+                          <FileText className="h-4 w-4" />
+                        </span>
+                        <span className="font-mono text-xs group-hover:text-blue-700">{inv.invoiceNumber}</span>
+                      </Link>
+                    </TD>
+                    <TD className="whitespace-nowrap">{formatDate(inv.issuedAt)}</TD>
+                    <TD>
+                      <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium">{toTitle(inv.plan)}</span>
+                    </TD>
+                    <TD className="whitespace-nowrap text-muted-foreground">
+                      {formatDate(inv.periodStart)} – {formatDate(inv.periodEnd)}
+                    </TD>
+                    <TD className="text-right font-medium tabular-nums">{rupees(inv.grossInclusivePaise)}</TD>
+                    <TD className="text-right tabular-nums text-muted-foreground">
+                      {inv.taxPaise > 0 ? rupees(inv.taxPaise) : "—"}
+                    </TD>
+                    <TD className="whitespace-nowrap text-muted-foreground">
+                      {supplyLabel[inv.supplyType] || inv.supplyType}
+                    </TD>
+                    <TD className="text-right">
+                      <Button asChild variant="outline" size="sm">
+                        <Link href={`/dashboard/invoices/${inv.id}`}>View</Link>
+                      </Button>
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </Panel>
       </DashboardLayout>
     </PremiumProtection>
   );

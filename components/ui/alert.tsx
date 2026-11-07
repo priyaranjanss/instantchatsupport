@@ -5,15 +5,15 @@ import { AlertCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const alertVariants = cva(
-  "relative grid w-full grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-sm border p-4 text-sm [&>svg]:col-start-1 [&>svg]:row-start-1 [&>svg]:mt-0.5 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg~*]:col-start-2",
+  "relative grid w-full grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-md border p-3 text-sm [&>svg]:col-start-1 [&>svg]:row-start-1 [&>svg]:mt-0.5 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg~*]:col-start-2",
   {
     variants: {
       variant: {
         default: "bg-background text-foreground [&>svg]:text-foreground",
         destructive:
-          "border-destructive/50 bg-destructive/10 text-destructive [&>svg]:text-destructive",
+          "border-red-200 bg-red-50 text-red-700 [&>svg]:text-red-600",
         warning:
-          "border-yellow-500/50 bg-yellow-50 text-yellow-800 [&>svg]:text-yellow-600",
+          "border-amber-200 bg-amber-50 text-amber-800 [&>svg]:text-amber-600",
       },
     },
     defaultVariants: {

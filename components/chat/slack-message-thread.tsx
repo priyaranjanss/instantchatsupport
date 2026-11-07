@@ -40,10 +40,9 @@ function shouldGroup(prev: SlackChatMessage | undefined, current: SlackChatMessa
 }
 
 function avatarClass(role: SlackChatRole) {
-  if (role === "visitor" || role === "customer") {
-    return "bg-[#173D4D]/10 text-[#173D4D]";
-  }
-  return "bg-[#173D4D] text-white";
+  if (role === "visitor" || role === "customer") return "bg-muted text-foreground";
+  if (role === "bot") return "bg-accent text-accent-foreground";
+  return "bg-navy text-white";
 }
 
 export function SlackMessageThread({
@@ -58,13 +57,13 @@ export function SlackMessageThread({
   if (!messages.length) {
     return (
       empty || (
-        <div className="px-3 py-8 text-center text-xs text-muted-foreground">No messages yet.</div>
+        <div className="px-4 py-10 text-center text-sm text-muted-foreground">No messages yet.</div>
       )
     );
   }
 
   return (
-    <div className={cn("flex flex-col py-1", className)}>
+    <div className={cn("flex flex-col py-3", className)}>
       {messages.map((msg, i) => {
         const grouped = shouldGroup(messages[i - 1], msg);
         const time = formatTime(msg.createdAt);
@@ -73,16 +72,16 @@ export function SlackMessageThread({
           <div
             key={msg.id || i}
             className={cn(
-              "group flex gap-2 px-3 hover:bg-muted/40",
-              grouped ? "py-0.5" : "pt-2 pb-0.5"
+              "group flex gap-3 px-5",
+              grouped ? "py-0.5" : "pt-3 pb-0.5"
             )}
           >
             {grouped ? (
-              <div className="w-9 shrink-0" />
+              <div className="w-8 shrink-0" />
             ) : (
               <div
                 className={cn(
-                  "h-9 w-9 shrink-0 rounded-[6px] flex items-center justify-center text-[11px] font-semibold",
+                  "grid h-8 w-8 shrink-0 place-items-center rounded-md text-xs font-medium",
                   avatarClass(msg.role)
                 )}
               >
@@ -91,12 +90,12 @@ export function SlackMessageThread({
             )}
             <div className="min-w-0 flex-1">
               {!grouped && (
-                <div className="flex items-baseline gap-2 leading-none mb-0.5">
-                  <span className="text-[13px] font-semibold text-foreground">{msg.author}</span>
-                  {time && <span className="text-[11px] text-muted-foreground">{time}</span>}
+                <div className="mb-1 flex items-baseline gap-2 leading-none">
+                  <span className="text-sm font-medium text-foreground">{msg.author}</span>
+                  {time && <span className="text-xs text-muted-foreground">{time}</span>}
                 </div>
               )}
-              <div className="text-[13px] leading-relaxed text-foreground whitespace-pre-wrap break-words">
+              <div className="whitespace-pre-wrap break-words text-sm leading-6 text-foreground">
                 {msg.content}
               </div>
               {safeHref(msg.fileUrl) && (
@@ -104,9 +103,9 @@ export function SlackMessageThread({
                   href={safeHref(msg.fileUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[#173D4D] hover:underline"
+                  className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
                 >
-                  <Paperclip className="h-3 w-3" />
+                  <Paperclip className="h-3.5 w-3.5" />
                   {msg.fileName || "Attachment"}
                 </a>
               )}

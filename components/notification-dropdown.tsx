@@ -1,15 +1,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Bell, Check, Trash2, X } from "lucide-react";
+import { Bell, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
 
 interface Notification {
   id: string;
@@ -23,7 +23,14 @@ interface Notification {
   createdAt: string;
 }
 
-export default function NotificationDropdown() {
+export default function NotificationDropdown({
+  triggerClassName,
+  tone = "light",
+}: {
+  triggerClassName?: string;
+  /** Background the trigger sits on; sets the badge's outline colour. */
+  tone?: "light" | "dark";
+} = {}) {
   const router = useRouter();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -152,34 +159,6 @@ export default function NotificationDropdown() {
     return `${diffDays}d ago`;
   };
 
-  // Get notification icon color
-  const getNotificationColor = (type: string) => {
-    switch (type) {
-      case "NEW_LEAD":
-        return "bg-green-500";
-      case "NEW_CONVERSATION":
-        return "bg-blue-500";
-      case "NEW_MESSAGE":
-        return "bg-primary";
-      case "HUMAN_AGENT_REQUESTED":
-        return "bg-red-500";
-      case "LEAD_STATUS_CHANGE":
-        return "bg-orange-500";
-      case "CONVERSATION_CLOSED":
-        return "bg-gray-500";
-      case "NEW_TICKET":
-        return "bg-primary";
-      case "TICKET_MESSAGE":
-        return "bg-cyan-500";
-      case "TICKET_STATUS_CHANGE":
-        return "bg-amber-500";
-      case "TICKET_ASSIGNED":
-        return "bg-primary";
-      default:
-        return "bg-blue-500";
-    }
-  };
-
   // Poll for new notifications with Page Visibility API optimization
   useEffect(() => {
     // AbortController for cleanup
@@ -236,86 +215,80 @@ export default function NotificationDropdown() {
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
-          <Bell className="h-5 w-5" />
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+          className={triggerClassName ? `relative ${triggerClassName}` : "relative"}
+        >
+          <Bell className="h-4 w-4" />
           {unreadCount > 0 && (
-            <Badge
-              variant="destructive"
-              className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
+            <span
+              aria-hidden
+              className={cn(
+                "absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-blue-600 px-1 text-[10px] font-semibold tabular-nums leading-none text-white ring-2",
+                tone === "dark" ? "ring-navy" : "ring-white"
+              )}
             >
               {unreadCount > 9 ? "9+" : unreadCount}
-            </Badge>
+            </span>
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80 max-h-[500px] overflow-y-auto p-0">
-        <div className="sticky top-0 bg-background border-b p-4 flex items-center justify-between">
-          <h3 className="font-semibold">Notifications</h3>
+      <DropdownMenuContent align="end" className="w-80 p-0">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <p className="text-sm font-semibold">
+            Notifications
+            {unreadCount > 0 ? <span className="ml-1.5 text-xs font-normal text-muted-foreground">{unreadCount} unread</span> : null}
+          </p>
           {unreadCount > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
+            <button
+              type="button"
               onClick={markAllAsRead}
               disabled={loading}
-              className="text-xs"
+              className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
             >
-              <Check className="h-3 w-3 mr-1" />
               Mark all read
-            </Button>
+            </button>
           )}
         </div>
 
         {notifications.length === 0 ? (
-          <div className="p-8 text-center text-muted-foreground">
-            <Bell className="h-8 w-8 mx-auto mb-2 opacity-50" />
-            <p className="text-sm">No notifications yet</p>
-          </div>
+          <div className="px-4 py-10 text-center text-sm text-muted-foreground">You are all caught up.</div>
         ) : (
-          <div className="divide-y">
+          <ul className="max-h-[420px] divide-y divide-border overflow-y-auto">
             {notifications.map((notification) => (
-              <div
+              <li
                 key={notification.id}
-                className={`p-4 hover:bg-muted/50 cursor-pointer transition-colors ${
-                  !notification.isRead ? "bg-blue-50 dark:bg-blue-950/20" : ""
-                }`}
                 onClick={() => handleNotificationClick(notification)}
+                className="group flex cursor-pointer gap-3 px-4 py-3 hover:bg-muted/50"
               >
-                <div className="flex items-start gap-3">
-                  <div
-                    className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${
-                      !notification.isRead ? getNotificationColor(notification.type) : "bg-gray-300"
-                    }`}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="font-medium text-sm">{notification.title}</p>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 flex-shrink-0"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          deleteNotification(notification.id);
-                        }}
-                      >
-                        <X className="h-3 w-3" />
-                      </Button>
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
-                      {notification.message}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-2">
-                      {formatTimeAgo(notification.createdAt)}
-                    </p>
+                <span
+                  className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${notification.isRead ? "bg-transparent" : "bg-primary"}`}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className={`text-sm ${notification.isRead ? "" : "font-medium"}`}>{notification.title}</p>
+                    <button
+                      type="button"
+                      aria-label="Delete notification"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        deleteNotification(notification.id);
+                      }}
+                      className="invisible grid h-5 w-5 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted group-hover:visible"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
                   </div>
+                  <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{notification.message}</p>
+                  <p className="mt-1 text-xs text-muted-foreground/80">{formatTimeAgo(notification.createdAt)}</p>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
-
-

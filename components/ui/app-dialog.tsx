@@ -143,7 +143,7 @@ export function AppDialogHost() {
   return createPortal(
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-in fade-in-0"
+        className="absolute inset-0 bg-slate-950/40"
         onClick={() => close(false)}
         aria-hidden="true"
       />
@@ -152,7 +152,7 @@ export function AppDialogHost() {
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={current.description ? descriptionId : undefined}
-        className="relative w-full max-w-md rounded-sm border border-border bg-card p-6 shadow-2xl animate-in fade-in-0 zoom-in-95"
+        className="relative w-full max-w-md rounded-lg border border-border bg-card p-5 shadow-xl"
       >
         <div className="flex gap-4">
           <div

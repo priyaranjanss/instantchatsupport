@@ -5,26 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Label } from "@/components/ui/label";
-import {
-  AlertTriangle,
-  Crown,
-  Sparkles,
-  User,
-  Lock,
-  Trash2,
-  Save,
-  CheckCircle2,
-  CreditCard,
-  Zap,
-  Info,
-  ShieldCheck,
-  Loader2,
-} from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Field, Panel, toTitle } from "@/components/console/page";
+import { cn } from "@/lib/utils";
 import { PremiumProtection } from "@/components/route-protection";
 import { useSiteSettings } from "@/components/site-settings-provider";
 import {
@@ -380,443 +366,247 @@ function SettingsContent() {
   const billingPlan = subscription.billingPlan || subscription.plan || "FREE";
   const hasPaidBillingPlan = billingPlan !== "FREE";
 
+  const accessUntil = subscription.currentPeriodEnd
+    ? new Date(subscription.currentPeriodEnd).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })
+    : null;
+
   return (
     <PremiumProtection>
-      <DashboardLayout
-        title="Settings & Workspace Preferences"
-        description="Manage your subscription, billing, profile information, and account security"
-      >
-        <div className="space-y-6">
-          {/* Top Segmented Navigation Tabs */}
-          <div className="w-full border border-border/80 rounded-xl bg-card p-2 shadow-xs">
-            <div className="flex items-center gap-2 overflow-x-auto">
-              {[
-                { id: "billing", label: "Billing & Plans", icon: Crown },
-                { id: "profile", label: "Profile & Security", icon: User },
-              ].map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id as any)}
-                    className={`flex items-center gap-2.5 py-2 px-4 text-xs font-semibold rounded-lg transition-all shrink-0 ${
-                      isActive
-                        ? "bg-primary/10 text-primary shadow-2xs border border-primary/20 font-bold"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
-                    }`}
-                  >
-                    <Icon className={`h-4 w-4 ${isActive ? "text-primary" : "text-muted-foreground"}`} />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+      <DashboardLayout title="Settings" description="Your plan, billing details and account.">
+        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "billing" | "profile")}>
+          <TabsList>
+            <TabsTrigger value="billing">Plan &amp; billing</TabsTrigger>
+            <TabsTrigger value="profile">Profile &amp; security</TabsTrigger>
+          </TabsList>
 
-          {/* TAB 1: BILLING & PLANS */}
-          {activeTab === "billing" && (
-            <div className="space-y-4">
-
-              {/* Available Plans Grid */}
-              <div>
-                <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                  <CreditCard className="h-3.5 w-3.5 text-primary" /> Available Subscription Plans
-                </h3>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {allPlanKeys.map((planKey) => {
-                    const pricingPlan = toPricingPlanConfig(planKey, planCatalog[planKey]);
-                    // Use the same effective state as the dashboard shell.
-                    // Expired paid subscriptions resolve to the FREE fallback,
-                    // so the header and the green plan card always agree.
-                    const isCurrentPlan = effectivePlan === planKey;
-                    const isFreeDowngrade = planKey === "FREE" && !isCurrentPlan;
-
-                    return (
-                      <PlanCard
-                        key={planKey}
-                        plan={pricingPlan}
-                        mode="payment"
-                        isCurrentPlan={isCurrentPlan}
-                        isActionDisabled={isFreeDowngrade}
-                        isPaymentLoading={checkoutLoading && selectedPlan === planKey}
-                        trialSettings={{ enabled: trialEnabled, days: trialDays }}
-                        paymentActionLabel={
-                          isCurrentPlan
-                            ? "Active Plan"
-                            : isFreeDowngrade
-                              ? "Downgrade unavailable"
-                              : `Upgrade to ${pricingPlan.name}`
-                        }
-                        onPaymentAction={() => {
-                          setSelectedPlan(planKey);
-                          if (!isCurrentPlan) {
-                            handleUpgrade(planKey);
-                          }
-                        }}
-                      />
-                    );
-                  })}
+          <TabsContent value="billing" className="space-y-4">
+            <section className="overflow-hidden rounded-xl bg-navy text-white">
+              <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-[0.08em] text-white/55">Current plan</p>
+                  <p className="mt-1.5 flex items-center gap-2 text-2xl font-semibold tracking-tight">
+                    {toTitle(effectivePlan)}
+                    {subscription.isTrial ? (
+                      <span className="rounded-full bg-primary-yellow px-2 py-0.5 text-xs font-semibold text-navy">Trial</span>
+                    ) : null}
+                  </p>
                 </div>
+                {subscription.hasAccess && hasPaidBillingPlan && subscription.status !== "CANCELED" ? (
+                  <Button variant="outline-dark" size="sm" onClick={handleCancelSubscription}>
+                    Cancel subscription
+                  </Button>
+                ) : null}
               </div>
-
-              {/* Cancel Subscription Area */}
-              {hasPaidBillingPlan && (
-                <div className="p-6 rounded-sm border border-border/80 bg-card shadow-xs space-y-5">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border/60">
-                    <div className="flex items-center gap-3.5">
-                      <div className="h-10 w-10 rounded-sm bg-rose-500/10 text-rose-600 font-bold flex items-center justify-center shrink-0 border border-rose-500/20">
-                        <AlertTriangle className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-sm text-foreground">
-                          {subscription.hasAccess ? "Cancel Subscription" : "Previous Subscription"}
-                        </h4>
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          {subscription.hasAccess
-                            ? "Manage your plan termination and review key subscription details."
-                            : "Your previous plan no longer grants access. Choose a plan above to reactivate your workspace."}
-                        </p>
-                      </div>
-                    </div>
-
-                    {subscription.hasAccess && subscription.status !== "CANCELED" && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleCancelSubscription}
-                        className="text-xs font-bold text-rose-600 border-rose-500/30 hover:bg-rose-500/10 hover:border-rose-500/50 h-9 px-4 shrink-0 transition-colors shadow-2xs"
-                      >
-                        Cancel Subscription
-                      </Button>
-                    )}
-                  </div>
-
-                  {/* Useful Information Grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                    <div className="p-3.5 rounded-xl bg-muted/40 border border-border/50 space-y-1">
-                      <div className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                        <Crown className="h-3.5 w-3.5 text-primary" /> Current Plan
-                      </div>
-                      <div className="text-sm font-bold text-foreground">
-                        {effectivePlan} Plan
-                      </div>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-muted/40 border border-border/50 space-y-1">
-                      <div className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                        <CreditCard className="h-3.5 w-3.5 text-primary" /> Plan Access Until
-                      </div>
-                      <div className="text-sm font-bold text-foreground">
-                        {subscription.currentPeriodEnd
-                          ? new Date(subscription.currentPeriodEnd).toLocaleDateString("en-US", {
-                              day: "numeric",
-                              month: "long",
-                              year: "numeric",
-                            })
-                          : subscription.hasAccess
-                            ? "End of Billing Cycle"
-                            : "Access ended"}
-                      </div>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-muted/40 border border-border/50 space-y-1">
-                      <div className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                        <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> Data Retention
-                      </div>
-                      <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                        100% Data Preserved
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Policy and Key Information List */}
-                  <div className="space-y-2 text-xs text-muted-foreground pt-1">
-                    {subscription.hasAccess && (
-                      <div className="flex items-start gap-2.5">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
-                        <span>
-                          <strong className="text-foreground font-semibold">Uninterrupted Access:</strong> Canceling your subscription takes effect on{" "}
-                          <strong className="text-foreground font-semibold">
-                            {subscription.currentPeriodEnd
-                              ? new Date(subscription.currentPeriodEnd).toLocaleDateString("en-US", {
-                                  day: "numeric",
-                                  month: "long",
-                                  year: "numeric",
-                                })
-                              : "the end of your billing cycle"}
-                          </strong>
-                          . You maintain full access to all premium features until that exact date.
-                        </span>
-                      </div>
-                    )}
-
-                    <div className="flex items-start gap-2.5">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
-                      <span>
-                        <strong className="text-foreground font-semibold">Safe Data Storage:</strong> All your trained AI chatbots, custom prompt settings, lead records, and integrations are stored safely and will be restored if you re-subscribe.
-                      </span>
-                    </div>
-
-                    <div className="flex items-start gap-2.5">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
-                      <span>
-                        <strong className="text-foreground font-semibold">Reactivate Anytime:</strong> You can choose a new subscription plan at any time directly from this billing dashboard.
-                      </span>
-                    </div>
-                  </div>
+              <dl className="grid border-t border-white/10 sm:grid-cols-2">
+                <div className="px-5 py-3.5">
+                  <dt className="text-xs text-white/55">Status</dt>
+                  <dd className="mt-1 flex items-center gap-2 text-sm font-medium">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "h-2 w-2 rounded-full",
+                        !subscription.hasAccess ? "bg-white/40" : subscription.status === "CANCELED" ? "bg-primary-yellow" : "bg-emerald-400"
+                      )}
+                    />
+                    {subscription.hasAccess
+                      ? subscription.status === "CANCELED"
+                        ? "Cancels at period end"
+                        : "Active"
+                      : "No access"}
+                  </dd>
                 </div>
-              )}
-              {/* GST & Billing Details */}
-              <div className="p-6 rounded-sm border border-border/80 bg-card shadow-xs space-y-4">
-                <div className="pb-3 border-b border-border/60">
-                  <h4 className="font-bold text-sm text-foreground">GST &amp; Billing Details</h4>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Used for future invoices. GST invoices are issued automatically for each charge.
-                    {" "}<Link href="/dashboard/invoices" className="text-primary font-semibold hover:underline">View invoices</Link>.
-                  </p>
+                <div className="border-t border-white/10 px-5 py-3.5 sm:border-l sm:border-t-0">
+                  <dt className="text-xs text-white/55">{subscription.hasAccess ? "Access until" : "Access ended"}</dt>
+                  <dd className="mt-1 text-sm font-medium">{accessUntil ?? (subscription.hasAccess ? "End of billing cycle" : "—")}</dd>
                 </div>
+              </dl>
+              {hasPaidBillingPlan ? (
+                <p className="border-t border-white/10 px-5 py-3 text-xs leading-5 text-white/65">
+                  {subscription.hasAccess
+                    ? "Cancelling keeps full access until the date above. Your chatbots, knowledge and leads are always kept, and you can pick a plan again at any time."
+                    : "Your previous plan no longer grants access. Choose a plan below to reactivate the workspace. All your data is preserved."}
+                </p>
+              ) : null}
+            </section>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <Label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Country *</Label>
-                    <Input
-                      value={billingForm.country}
-                      onChange={(e) => setBillingForm({ ...billingForm, country: e.target.value })}
-                      placeholder="India"
-                      className="text-xs h-9"
+            <section>
+              <h2 className="console-panel-title">Plans</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Billed monthly in INR. Each purchase covers 30 days.</p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {allPlanKeys.map((planKey) => {
+                  const pricingPlan = toPricingPlanConfig(planKey, planCatalog[planKey]);
+                  // Same effective state as the shell, so the sidebar and this card agree.
+                  const isCurrentPlan = effectivePlan === planKey;
+                  const isFreeDowngrade = planKey === "FREE" && !isCurrentPlan;
+                  return (
+                    <PlanCard
+                      key={planKey}
+                      plan={pricingPlan}
+                      mode="payment"
+                      isCurrentPlan={isCurrentPlan}
+                      isActionDisabled={isFreeDowngrade}
+                      isPaymentLoading={checkoutLoading && selectedPlan === planKey}
+                      trialSettings={{ enabled: trialEnabled, days: trialDays }}
+                      paymentActionLabel={
+                        isCurrentPlan ? "Current plan" : isFreeDowngrade ? "Not available" : `Upgrade to ${pricingPlan.name}`
+                      }
+                      onPaymentAction={() => {
+                        setSelectedPlan(planKey);
+                        if (!isCurrentPlan) handleUpgrade(planKey);
+                      }}
                     />
-                  </div>
-                  <div>
-                    <Label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">State</Label>
-                    <Input
-                      value={billingForm.billingState}
-                      onChange={(e) => setBillingForm({ ...billingForm, billingState: e.target.value })}
-                      placeholder="Maharashtra"
-                      className="text-xs h-9"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">GSTIN (optional)</Label>
-                    <Input
-                      value={billingForm.gstin}
-                      onChange={(e) => setBillingForm({ ...billingForm, gstin: e.target.value.toUpperCase() })}
-                      placeholder="27ABCDE1234F1Z5"
-                      maxLength={15}
-                      className="text-xs h-9 font-mono"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Trade / Business Name (optional)</Label>
-                    <Input
-                      value={billingForm.tradeName}
-                      onChange={(e) => setBillingForm({ ...billingForm, tradeName: e.target.value })}
-                      placeholder="Acme Pvt Ltd"
-                      className="text-xs h-9"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Billing Address</Label>
-                    <Textarea
-                      value={billingForm.address}
-                      onChange={(e) => setBillingForm({ ...billingForm, address: e.target.value })}
-                      placeholder="Street, city, PIN"
-                      rows={2}
-                      className="text-xs"
-                    />
-                  </div>
-                </div>
+                  );
+                })}
+              </div>
+            </section>
 
-                {billingError && <p className="text-xs text-red-600">{billingError}</p>}
-                {billingSaved && (
-                  <p className="text-xs text-emerald-600 flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Billing details saved.
-                  </p>
-                )}
-
-                <div className="flex justify-end">
-                  <Button
-                    size="sm"
-                    onClick={saveBillingDetails}
-                    disabled={savingBilling || !billingForm.country.trim()}
-                    className="text-xs h-9"
-                  >
-                    {savingBilling ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-                    Save billing details
+            <Panel
+              title="Billing details"
+              description={
+                <>
+                  Printed on future invoices.{" "}
+                  <Link href="/dashboard/invoices" className="text-primary hover:underline">
+                    View invoices
+                  </Link>
+                </>
+              }
+              footer={
+                <div className="flex items-center justify-end gap-3">
+                  {billingError ? <p className="mr-auto text-sm text-destructive">{billingError}</p> : null}
+                  {billingSaved ? <p className="mr-auto text-sm text-emerald-700">Saved.</p> : null}
+                  <Button onClick={saveBillingDetails} disabled={savingBilling || !billingForm.country.trim()}>
+                    {savingBilling ? "Saving…" : "Save billing details"}
                   </Button>
                 </div>
+              }
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Country" htmlFor="bill-country">
+                  <Input
+                    id="bill-country"
+                    value={billingForm.country}
+                    onChange={(e) => setBillingForm({ ...billingForm, country: e.target.value })}
+                    placeholder="India"
+                    required
+                  />
+                </Field>
+                <Field label="State" htmlFor="bill-state">
+                  <Input
+                    id="bill-state"
+                    value={billingForm.billingState}
+                    onChange={(e) => setBillingForm({ ...billingForm, billingState: e.target.value })}
+                    placeholder="Maharashtra"
+                  />
+                </Field>
+                <Field label="GSTIN" htmlFor="bill-gstin" hint="Optional">
+                  <Input
+                    id="bill-gstin"
+                    value={billingForm.gstin}
+                    onChange={(e) => setBillingForm({ ...billingForm, gstin: e.target.value.toUpperCase() })}
+                    placeholder="27ABCDE1234F1Z5"
+                    maxLength={15}
+                  />
+                </Field>
+                <Field label="Business name" htmlFor="bill-trade" hint="Optional">
+                  <Input
+                    id="bill-trade"
+                    value={billingForm.tradeName}
+                    onChange={(e) => setBillingForm({ ...billingForm, tradeName: e.target.value })}
+                  />
+                </Field>
+                <Field label="Billing address" htmlFor="bill-address" className="sm:col-span-2">
+                  <Textarea
+                    id="bill-address"
+                    rows={2}
+                    value={billingForm.address}
+                    onChange={(e) => setBillingForm({ ...billingForm, address: e.target.value })}
+                    placeholder="Street, city, PIN"
+                  />
+                </Field>
               </div>
-            </div>
-          )}
+            </Panel>
+          </TabsContent>
 
-          {/* TAB 2: PROFILE & SECURITY (MERGED 2-COLUMN LAYOUT) */}
-          {activeTab === "profile" && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full items-start">
-              {/* LEFT HALF: PROFILE INFORMATION */}
-              <div className="space-y-4">
-                <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                  <User className="h-3.5 w-3.5 text-primary" /> Profile Information
-                </h3>
-
-                <div className="p-5 border border-border/80 rounded-xl bg-card space-y-4 shadow-2xs">
-                  <div className="flex items-center justify-between pb-3.5 border-b border-border/60">
-                    <div className="flex items-center gap-3">
-                      <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary font-bold text-xs flex items-center justify-center border border-primary/20 shrink-0">
-                        {initialUser.name ? initialUser.name.charAt(0).toUpperCase() : <User className="h-4 w-4 text-primary" />}
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-xs text-foreground leading-tight">{initialUser.name || "Account Profile"}</h4>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">{initialUser.email || "No email provided"}</p>
-                      </div>
-                    </div>
-                    <Badge variant="outline" className="text-[10px] font-semibold text-primary bg-primary/5 border-primary/20 px-2 py-0.5">
-                      Active Account
-                    </Badge>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div>
-                      <Label htmlFor="name" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Full Name</Label>
-                      <Input
-                        id="name"
-                        value={user.name}
-                        onChange={(e) => setUser({ ...user, name: e.target.value })}
-                        className="text-xs h-9 bg-muted/20 focus-visible:bg-card"
-                        placeholder="Enter your full name"
-                      />
-                    </div>
-
-                    <div>
-                      <Label htmlFor="email" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Email Address</Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        value={user.email}
-                        onChange={(e) => setUser({ ...user, email: e.target.value })}
-                        className="text-xs h-9 bg-muted/20 focus-visible:bg-card"
-                        placeholder="Enter your email address"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="pt-2 flex justify-end">
-                    <Button
-                      onClick={handleSaveProfile}
-                      disabled={!hasProfileChanges || savingProfile}
-                      className={`bg-primary text-primary-foreground text-xs font-bold h-9 px-4 shadow-2xs transition-all ${
-                        hasProfileChanges
-                          ? "opacity-100 hover:bg-primary/90 cursor-pointer"
-                          : "opacity-45 cursor-not-allowed pointer-events-none"
-                      }`}
-                    >
-                      <Save className="h-3.5 w-3.5 mr-1.5" />
-                      {savingProfile ? "Saving..." : "Save Profile Changes"}
+          <TabsContent value="profile" className="space-y-4">
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Panel
+                title="Profile"
+                footer={
+                  <div className="flex justify-end">
+                    <Button onClick={handleSaveProfile} disabled={!hasProfileChanges || savingProfile}>
+                      {savingProfile ? "Saving…" : "Save profile"}
                     </Button>
                   </div>
+                }
+              >
+                <div className="space-y-4">
+                  <Field label="Full name" htmlFor="name">
+                    <Input id="name" value={user.name} onChange={(e) => setUser({ ...user, name: e.target.value })} autoComplete="name" />
+                  </Field>
+                  <Field label="Email" htmlFor="email">
+                    <Input
+                      id="email"
+                      type="email"
+                      value={user.email}
+                      onChange={(e) => setUser({ ...user, email: e.target.value })}
+                      autoComplete="email"
+                    />
+                  </Field>
                 </div>
-              </div>
+              </Panel>
 
-              {/* RIGHT HALF: PASSWORD & SECURITY CONTROLS */}
-              <div className="space-y-4">
-                <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Password & Security Controls
-                </h3>
-
-                <div className="p-5 border border-border/80 rounded-xl bg-card space-y-4 shadow-2xs">
-                  <div className="flex items-center justify-between pb-3.5 border-b border-border/60">
-                    <div className="flex items-center gap-3">
-                      <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary font-bold text-xs flex items-center justify-center border border-primary/20 shrink-0">
-                        <Lock className="h-4 w-4 text-primary" />
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-xs text-foreground leading-tight">Security Credentials</h4>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">Update password & account security</p>
-                      </div>
-                    </div>
-                    <Badge variant="outline" className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20 px-2 py-0.5">
-                      Secured
-                    </Badge>
-                  </div>
-
-                  <form onSubmit={handleUpdatePassword} className="space-y-3">
-                    <div>
-                      <Label htmlFor="current" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Current Password</Label>
-                      <PasswordInput
-                        id="current"
-                        value={currentPassword}
-                        onChange={(e) => setCurrentPassword(e.target.value)}
-                        className="text-xs h-9 bg-muted/20 focus-visible:bg-card"
-                        required
-                      />
-                    </div>
-
-                    <div>
-                      <Label htmlFor="new" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">New Password</Label>
+              <Panel title="Password">
+                <form onSubmit={handleUpdatePassword} className="space-y-4">
+                  <Field label="Current password" htmlFor="current">
+                    <PasswordInput
+                      id="current"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      required
+                      autoComplete="current-password"
+                    />
+                  </Field>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label="New password" htmlFor="new">
                       <PasswordInput
                         id="new"
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        className="text-xs h-9 bg-muted/20 focus-visible:bg-card"
                         required
+                        autoComplete="new-password"
                       />
-                    </div>
-
-                    <div>
-                      <Label htmlFor="confirm" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1 block">Confirm New Password</Label>
+                    </Field>
+                    <Field label="Confirm" htmlFor="confirm">
                       <PasswordInput
                         id="confirm"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="text-xs h-9 bg-muted/20 focus-visible:bg-card"
                         required
+                        autoComplete="new-password"
                       />
-                    </div>
-
-                    <div className="pt-2 flex justify-end">
-                      <Button
-                        type="submit"
-                        disabled={updatingPassword}
-                        className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold h-9 px-4 shadow-2xs"
-                      >
-                        <Lock className="h-3.5 w-3.5 mr-1.5" />
-                        {updatingPassword ? "Updating..." : "Update Password"}
-                      </Button>
-                    </div>
-                  </form>
-                </div>
-
-                {/* Danger Zone */}
-                <div className="p-4 rounded-xl border border-rose-500/20 bg-rose-500/5 space-y-3">
-                  <div className="flex items-start gap-3">
-                    <div className="h-8 w-8 rounded-lg bg-rose-500/10 text-rose-600 flex items-center justify-center border border-rose-500/20 shrink-0">
-                      <Trash2 className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-xs text-rose-600 uppercase tracking-wider">Permanent Danger Zone</h4>
-                      <p className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">
-                        Permanently delete your account, chatbots, and stored data.
-                      </p>
-                    </div>
+                    </Field>
                   </div>
-
-                  <div className="flex justify-end pt-1">
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={handleDeleteAccount}
-                      disabled={deletingAccount}
-                      className="text-xs font-bold h-8 bg-rose-600 hover:bg-rose-700 px-3"
-                    >
-                      <Trash2 className="h-3 w-3 mr-1.5" />
-                      {deletingAccount ? "Deleting..." : "Delete Account"}
+                  <div className="flex justify-end">
+                    <Button type="submit" variant="outline" disabled={updatingPassword}>
+                      {updatingPassword ? "Updating…" : "Update password"}
                     </Button>
                   </div>
-                </div>
-              </div>
+                </form>
+              </Panel>
             </div>
-          )}
-        </div>
+
+            <Panel title="Delete account" className="border-red-200">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-muted-foreground">
+                  Permanently deletes your workspace, chatbots, conversations and leads. This cannot be undone.
+                </p>
+                <Button variant="destructive-outline" onClick={handleDeleteAccount} disabled={deletingAccount}>
+                  {deletingAccount ? "Deleting…" : "Delete account"}
+                </Button>
+              </div>
+            </Panel>
+          </TabsContent>
+        </Tabs>
       </DashboardLayout>
     </PremiumProtection>
   );
@@ -824,7 +614,9 @@ function SettingsContent() {
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs text-muted-foreground">Loading settings workspace...</div>}>
+    <Suspense
+      fallback={<div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading…</div>}
+    >
       <SettingsContent />
     </Suspense>
   );

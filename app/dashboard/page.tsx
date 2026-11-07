@@ -1,347 +1,436 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, CalendarPlus, CheckCircle2, MessagesSquare, UserPlus } from "lucide-react";
 import DashboardLayout from "@/components/dashboard-layout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Bot,
-  MessageCircle,
-  Users,
-  TrendingUp,
-  UserCheck,
-  ArrowUpRight,
-} from "lucide-react";
 import { PremiumProtection } from "@/components/route-protection";
+import { fetchSession } from "@/lib/client-auth";
+import {
+  Avatar,
+  DetailList,
+  DistributionBar,
+  EmptyState,
+  LoadingRows,
+  Panel,
+  StatStrip,
+  StatusBadge,
+  formatNumber,
+  formatRelative,
+} from "@/components/console/page";
+import { formatLeadValue } from "@/components/leads/lead-kpi-cards";
+import { cn } from "@/lib/utils";
+
+type Conversation = {
+  id: string;
+  visitorName?: string | null;
+  visitorEmail?: string | null;
+  isResolved?: boolean;
+  status?: string;
+  createdAt: string;
+  updatedAt: string;
+  chatbot?: { id: string; name: string } | null;
+  messages?: Array<{ content?: string }>;
+  _count?: { messages?: number };
+};
+
+type Chatbot = {
+  id: string;
+  name: string;
+  isActive?: boolean;
+  websiteUrl?: string | null;
+  _count?: { conversations?: number };
+};
+
+type LeadStats = {
+  totalLeads?: number;
+  totalValue?: number;
+  conversionRate?: string | number;
+  statusBreakdown?: Record<string, number>;
+};
+
+type Analytics = {
+  avgResponseTime?: number;
+  satisfactionRate?: number;
+  topQuestions?: Array<{ question: string; count: number }>;
+  performance?: { successful: number; transferred: number; unresolved: number };
+};
+
+const DAY = 24 * 60 * 60 * 1000;
+const TREND_DAYS = 14;
+
+const STAGES = [
+  { key: "NEW", label: "New" },
+  { key: "CONTACTED", label: "Contacted" },
+  { key: "QUALIFIED", label: "Qualified" },
+  { key: "NEGOTIATING", label: "Negotiating" },
+  { key: "WON", label: "Won" },
+  { key: "LOST", label: "Lost" },
+];
+
+const formatResponseTime = (seconds?: number) => {
+  if (!seconds) return "—";
+  if (seconds < 60) return `${Math.round(seconds)}s`;
+  if (seconds < 3600) return `${(seconds / 60).toFixed(1)}m`;
+  return `${(seconds / 3600).toFixed(1)}h`;
+};
+
+const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const [stats, setStats] = useState({
-    totalChatbots: 0,
-    totalConversations: 0,
-    activeConversations: 0,
-    totalMessages: 0,
-    totalLeads: 0,
-  });
   const [loading, setLoading] = useState(true);
-  const [recentConversations, setRecentConversations] = useState<any[]>([]);
+  const [firstName, setFirstName] = useState("");
+  const [chatbots, setChatbots] = useState<Chatbot[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [leadStats, setLeadStats] = useState<LeadStats | null>(null);
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
 
   useEffect(() => {
-    fetchStats();
-    fetchRecentConversations();
+    let cancelled = false;
+    fetchSession().then((session) => {
+      if (cancelled || !session) return;
+      const name = (session as { name?: string | null }).name || session.email?.split("@")[0] || "";
+      setFirstName(name.split(" ")[0]);
+    });
+
+    const json = (res: Response) => (res.ok ? res.json().catch(() => null) : null);
+
+    (async () => {
+      try {
+        const [bots, convs, stats, insight] = await Promise.all([
+          fetch("/api/chatbots").then(json),
+          fetch("/api/conversations").then(json),
+          fetch("/api/leads/stats").then(json),
+          fetch("/api/analytics?days=30").then(json),
+        ]);
+        if (cancelled) return;
+        setChatbots(Array.isArray(bots) ? bots : []);
+        const list: Conversation[] = Array.isArray(convs) ? convs : convs?.conversations ?? [];
+        setConversations([...list].sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt)));
+        setLeadStats(stats);
+        setAnalytics(insight);
+      } catch (error) {
+        console.error("Overview fetch error:", error);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const fetchStats = async () => {
-    try {
-      const [chatbotsRes, conversationsRes, leadsRes] = await Promise.all([
-        fetch("/api/chatbots"),
-        fetch("/api/conversations"),
-        fetch("/api/leads"),
-      ]);
+  const metrics = useMemo(() => {
+    const open = conversations.filter((c) => !c.isResolved).length;
+    const messages = conversations.reduce((sum, c) => sum + (c._count?.messages || 0), 0);
+    const weekAgo = Date.now() - 7 * DAY;
+    const thisWeek = conversations.filter((c) => +new Date(c.createdAt) >= weekAgo).length;
+    const resolvedRate = conversations.length
+      ? Math.round(((conversations.length - open) / conversations.length) * 100)
+      : 0;
+    return { open, messages, thisWeek, resolvedRate };
+  }, [conversations]);
 
-      const chatbots = await chatbotsRes.json();
-      const conversations = await conversationsRes.json();
-      const leads = await leadsRes.json();
-
-      const conversationsArray = Array.isArray(conversations) ? conversations : [];
-      const chatbotsArray = Array.isArray(chatbots) ? chatbots : [];
-
-      const totalMessages = conversationsArray.reduce(
-        (sum: number, conv: any) => sum + (conv._count?.messages || 0),
-        0
-      );
-
-      setStats({
-        totalChatbots: chatbotsArray.length,
-        totalConversations: conversationsArray.length,
-        activeConversations: conversationsArray.filter((c: any) => !c.isResolved).length,
-        totalMessages,
-        totalLeads: Array.isArray(leads) ? leads.length : 0,
-      });
-    } catch (error) {
-      console.error("Stats fetch error:", error);
-    } finally {
-      setLoading(false);
+  // Conversations started per day over the last two weeks.
+  const trend = useMemo(() => {
+    const today = startOfDay(new Date());
+    const days = Array.from({ length: TREND_DAYS }, (_, index) => {
+      const time = today - (TREND_DAYS - 1 - index) * DAY;
+      return { time, count: 0 };
+    });
+    for (const conversation of conversations) {
+      const day = startOfDay(new Date(conversation.createdAt));
+      const slot = days.find((item) => item.time === day);
+      if (slot) slot.count += 1;
     }
-  };
+    return days;
+  }, [conversations]);
+  const trendMax = Math.max(1, ...trend.map((day) => day.count));
+  const trendTotal = trend.reduce((sum, day) => sum + day.count, 0);
 
-  const fetchRecentConversations = async () => {
-    try {
-      const res = await fetch("/api/conversations");
-      const data = await res.json();
-      const list = Array.isArray(data) ? data : (data?.conversations ?? data?.data ?? []);
-      setRecentConversations(
-        list
-          .sort((a: any, b: any) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-          .slice(0, 5)
-      );
-    } catch (error) {
-      console.error("Recent conversations fetch error:", error);
-    }
-  };
-
-  const formatRelativeTime = (date: string) => {
-    const diffMins = Math.floor((Date.now() - new Date(date).getTime()) / 60000);
-    if (diffMins < 1) return "Just now";
-    if (diffMins < 60) return `${diffMins}m ago`;
-    const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
-    return `${Math.floor(diffHours / 24)}d ago`;
-  };
-
-  const statCards = [
-    {
-      title: "Total Chatbots",
-      value: stats.totalChatbots,
-      icon: Bot,
-      href: "/dashboard/chatbots",
-    },
-    {
-      title: "Conversations",
-      value: stats.totalConversations,
-      icon: MessageCircle,
-      href: "/dashboard/conversations",
-    },
-    {
-      title: "Active Chats",
-      value: stats.activeConversations,
-      icon: Users,
-      href: "/dashboard/conversations",
-    },
-    {
-      title: "Total Leads",
-      value: stats.totalLeads,
-      icon: UserCheck,
-      href: "/dashboard/leads",
-    },
-  ];
+  const leadCount = leadStats?.totalLeads ?? 0;
+  const stageItems = STAGES.map((stage) => ({ ...stage, value: leadStats?.statusBreakdown?.[stage.key] || 0 }));
+  const performance = analytics?.performance;
+  const outcomeTotal = performance ? performance.successful + performance.transferred + performance.unresolved : 0;
+  const topQuestions = (analytics?.topQuestions || []).slice(0, 5);
+  const maxConversations = Math.max(1, ...chatbots.map((bot) => bot._count?.conversations || 0));
 
   return (
     <PremiumProtection>
       <DashboardLayout
         title="Dashboard"
-        description="Your AI support workspace — chatbots, conversations, and leads at a glance."
-
+        description="Activity across your whole workspace."
+        intro={
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight">{firstName ? `Good to see you, ${firstName}` : "Welcome back"}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">Here&apos;s what&apos;s happening across your chatbots today.</p>
+          </div>
+        }
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link href="/dashboard/conversations">Open inbox</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/dashboard/chatbots">New chatbot</Link>
+            </Button>
+          </>
+        }
       >
-        <div className="space-y-4">
-          {/* Metric cards */}
+        <StatStrip
+          loading={loading}
+          items={[
+            {
+              label: "Open conversations",
+              value: formatNumber(metrics.open),
+              hint: "Waiting on your team or the AI",
+              href: "/dashboard/conversations",
+              icon: MessagesSquare,
+            },
+            {
+              label: "New this week",
+              value: formatNumber(metrics.thisWeek),
+              hint: `${formatNumber(conversations.length)} conversations in total`,
+              icon: CalendarPlus,
+            },
+            {
+              label: "Resolution rate",
+              value: `${metrics.resolvedRate}%`,
+              hint: `${formatNumber(metrics.messages)} messages exchanged`,
+              icon: CheckCircle2,
+            },
+            {
+              label: "Leads captured",
+              value: formatNumber(leadCount),
+              hint: "From all chatbots",
+              href: "/dashboard/leads",
+              icon: UserPlus,
+            },
+          ]}
+        />
+
+        {/* Lead pipeline, full width */}
+        <Panel
+          title="Lead pipeline"
+          description={
+            leadCount
+              ? `${formatNumber(leadCount)} leads · ${formatLeadValue(leadStats?.totalValue)} pipeline value · ${leadStats?.conversionRate ?? 0}% win rate`
+              : "Leads your chatbots capture, grouped by stage"
+          }
+          actions={
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/dashboard/leads">Open leads</Link>
+            </Button>
+          }
+        >
           {loading ? (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="h-28 animate-pulse rounded-sm bg-card border border-border" />
-              ))}
-            </div>
+            <div className="h-14 animate-pulse rounded-md bg-muted" />
+          ) : leadCount === 0 ? (
+            <p className="text-sm text-muted-foreground">No leads yet. They appear here as soon as a chatbot captures one.</p>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {[
-                {
-                  title: "Total Chatbots",
-                  value: stats.totalChatbots,
-                  icon: Bot,
-                  href: "/dashboard/chatbots",
-                  glow: "from-blue-500/25 via-indigo-500/15 to-transparent",
-                  iconBg: "bg-blue-500/15 text-blue-600 border border-blue-500/25 dark:bg-blue-500/25 dark:text-blue-400 dark:border-blue-500/35",
-                  badge: "Configured",
-                  subtext: "Deployed AI Assistants",
-                },
-                {
-                  title: "Conversations",
-                  value: stats.totalConversations,
-                  icon: MessageCircle,
-                  href: "/dashboard/conversations",
-                  glow: "from-violet-500/25 via-purple-500/15 to-transparent",
-                  iconBg: "bg-violet-500/15 text-violet-600 border border-violet-500/25 dark:bg-violet-500/25 dark:text-violet-400 dark:border-violet-500/35",
-                  badge: `${stats.totalMessages} msgs`,
-                  subtext: "Customer Dialogs",
-                },
-                {
-                  title: "Active Chats",
-                  value: stats.activeConversations,
-                  icon: Users,
-                  href: "/dashboard/conversations",
-                  glow: "from-emerald-500/25 via-teal-500/15 to-transparent",
-                  iconBg: "bg-emerald-500/15 text-emerald-600 border border-emerald-500/25 dark:bg-emerald-500/25 dark:text-emerald-400 dark:border-emerald-500/35",
-                  badge: "Live",
-                  subtext: "Ongoing Interactions",
-                },
-                {
-                  title: "Total Leads",
-                  value: stats.totalLeads,
-                  icon: UserCheck,
-                  href: "/dashboard/leads",
-                  glow: "from-amber-500/25 via-orange-500/15 to-transparent",
-                  iconBg: "bg-amber-500/15 text-amber-600 border border-amber-500/25 dark:bg-amber-500/25 dark:text-amber-400 dark:border-amber-500/35",
-                  badge: "CRM",
-                  subtext: "Auto-captured Leads",
-                },
-              ].map((stat, i) => {
-                const Icon = stat.icon;
-                return (
-                  <button
-                    key={stat.title}
-                    type="button"
-                    onClick={() => router.push(stat.href)}
-                    className="group relative overflow-hidden rounded-sm border border-border bg-card p-4 text-left transition-all duration-300 hover:shadow-md hover:border-primary/40 hover:-translate-y-0.5"
-                  >
-                    <div className="flex items-center justify-between mb-2 relative z-10">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        {stat.title}
-                      </span>
-                      <div className={`flex h-9 w-9 items-center justify-center rounded-sm ${stat.iconBg} shadow-2xs transition-transform duration-300 group-hover:scale-110`}>
-                        <Icon className="h-4.5 w-4.5" />
-                      </div>
-                    </div>
-
-                    <div className="flex items-baseline justify-between mt-1 relative z-10">
-                      <h3 className="text-2xl font-extrabold tracking-tight text-foreground">
-                        {stat.value}
-                      </h3>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-muted text-foreground border border-border">
-                        {stat.badge}
-                      </span>
-                    </div>
-
-                    <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/60 relative z-10">
-                      <span className="truncate">{stat.subtext}</span>
-                      <span className="flex items-center gap-0.5 font-bold text-primary opacity-80 group-hover:opacity-100 transition-opacity">
-                        View <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+            <DistributionBar items={stageItems} columns={6} />
           )}
+        </Panel>
 
-          {/* Secondary row */}
-          <div className="grid gap-4 lg:grid-cols-3">
-            <Card className="border-border bg-card lg:col-span-2">
-              <CardHeader className="flex flex-row items-center justify-between border-b border-border pb-2">
-                <div>
-                  <CardTitle className="font-semibold text-foreground">
-                    Recent conversations
-                  </CardTitle>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Latest customer interactions across your chatbots
-                  </p>
+        {/* Activity */}
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Panel
+            className="lg:col-span-2"
+            title="Conversations"
+            description={`${formatNumber(trendTotal)} started in the last ${TREND_DAYS} days`}
+          >
+            {loading ? (
+              <div className="h-36 animate-pulse rounded-md bg-muted" />
+            ) : (
+              <>
+                <div className="flex h-36 items-end gap-1.5" role="img" aria-label={`Conversations per day, last ${TREND_DAYS} days`}>
+                  {trend.map((day, index) => {
+                    const label = new Date(day.time).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+                    const isToday = index === trend.length - 1;
+                    return (
+                      <div key={day.time} className="group relative flex h-full flex-1 items-end">
+                        <div
+                          className={cn(
+                            "w-full rounded-t",
+                            !day.count ? "bg-muted" : isToday ? "bg-blue-700" : "bg-blue-500/80 group-hover:bg-blue-600"
+                          )}
+                          style={{ height: `${Math.max(4, (day.count / trendMax) * 100)}%` }}
+                        />
+                        <span className="pointer-events-none absolute -top-7 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded bg-navy px-1.5 py-0.5 text-xs text-white group-hover:block">
+                          {label} · {day.count}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-primary hover:text-primary hover:bg-muted"
-                  onClick={() => router.push("/dashboard/conversations")}
-                >
-                  View all
-                </Button>
-              </CardHeader>
-              <CardContent className="p-0">
-                {recentConversations.length === 0 ? (
-                  <div className="py-14 text-center">
-                    <MessageCircle className="mx-auto mb-3 h-10 w-10 text-gray-200" />
-                    <p className="text-xs text-muted-foreground">No conversations yet</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Embed a chatbot to start receiving messages
-                    </p>
-                  </div>
+                <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+                  <span>
+                    {new Date(trend[0].time).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+                  </span>
+                  <span>Today</span>
+                </div>
+              </>
+            )}
+          </Panel>
+
+          <Panel title="Last 30 days" description="How conversations ended">
+            {loading ? (
+              <div className="h-36 animate-pulse rounded-md bg-muted" />
+            ) : (
+              <>
+                {outcomeTotal ? (
+                  <DistributionBar
+                    columns={1}
+                    items={[
+                      { key: "resolved", label: "Resolved by AI", value: performance!.successful, tone: "emerald" },
+                      { key: "handoff", label: "Handed to your team", value: performance!.transferred, tone: "amber" },
+                      { key: "unresolved", label: "Unresolved", value: performance!.unresolved, tone: "red" },
+                    ]}
+                  />
                 ) : (
-                  <ul className="divide-y divide-border">
-                    {recentConversations.map((conv) => (
-                      <li
-                        key={conv.id}
-                        className="flex items-center gap-4 px-5 py-3 transition-colors hover:bg-muted/40"
-                      >
-                        {/* Column 1: Rounded Avatar Circle */}
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted border border-border text-xs font-bold text-foreground">
-                          {conv.visitorName?.[0]?.toUpperCase() ||
-                            conv.visitorEmail?.[0]?.toUpperCase() ||
-                            "?"}
-                        </div>
-
-                        {/* Column 2: Visitor Name & Last Message */}
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-bold text-foreground">
-                            {conv.visitorName || conv.visitorEmail || "Anonymous"}
-                          </p>
-                          <p className="truncate text-xs text-muted-foreground mt-0.5">
-                            {conv.messages?.[conv.messages.length - 1]?.content ||
-                              "No messages yet"}
-                          </p>
-                        </div>
-
-                        {/* Column 3: Active / Resolved Status Badge */}
-                        <div className="hidden sm:block w-24 shrink-0 text-center">
-                          <Badge
-                            variant="outline"
-                            className={`text-[10px] font-bold px-2.5 py-0.5 ${
-                              conv.isResolved
-                                ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/30"
-                                : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-                            }`}
-                          >
-                            {conv.isResolved ? "RESOLVED" : "ACTIVE"}
-                          </Badge>
-                        </div>
-
-                        {/* Column 4: Time */}
-                        <div className="hidden sm:block w-20 shrink-0 text-right text-xs text-muted-foreground whitespace-nowrap font-medium">
-                          {formatRelativeTime(conv.updatedAt)}
-                        </div>
-
-                        {/* Column 5: Open Chat Button */}
-                        <div className="shrink-0">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-8 text-xs font-bold px-3 border-border hover:bg-muted"
-                            onClick={() =>
-                              router.push(`/dashboard/conversations?id=${conv.id}`)
-                            }
-                          >
-                            Open Chat
-                          </Button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                  <p className="text-sm text-muted-foreground">Outcomes appear once visitors start chatting.</p>
                 )}
-              </CardContent>
-            </Card>
-
-            <Card className="border-border bg-card">
-              <CardHeader className="flex flex-row items-center justify-between border-b border-border pb-2">
-                <div>
-                  <CardTitle className="font-semibold text-foreground">
-                    Quick actions
-                  </CardTitle>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Common tasks to get started</p>
+                <div className="mt-4 border-t border-border pt-3">
+                  <DetailList
+                    items={[
+                      { label: "Average response time", value: formatResponseTime(analytics?.avgResponseTime) },
+                      {
+                        label: "Satisfaction",
+                        value: analytics?.satisfactionRate ? `${Math.round(analytics.satisfactionRate)}%` : "—",
+                      },
+                    ]}
+                  />
                 </div>
-              </CardHeader>
-              <CardContent className="space-y-2 pt-4">
-                {[
-                  { label: "Manage chatbots", href: "/dashboard/chatbots", icon: Bot },
-                  { label: "Train knowledge base", href: "/dashboard/training", icon: TrendingUp },
-                  { label: "View analytics", href: "/dashboard/analytics", icon: TrendingUp },
-                ].map(({ label, href, icon: Icon }) => (
-                  <button
-                    key={href}
-                    type="button"
-                    onClick={() => router.push(href)}
-                    className="flex w-full items-center gap-3 rounded-sm border border-border bg-card px-3 py-2.5 text-left text-sm font-medium text-foreground transition-colors hover:border-primary/30 hover:bg-muted hover:text-primary"
-                  >
-                    <Icon className="h-4 w-4 text-muted-foreground" />
-                    {label}
-                    <ArrowUpRight className="ml-auto h-3.5 w-3.5 text-muted-foreground" />
-                  </button>
-                ))}
-              </CardContent>
-            </Card>
+              </>
+            )}
+          </Panel>
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <Panel
+            title="Recent conversations"
+            description={conversations.length ? `Latest ${Math.min(5, conversations.length)} of ${formatNumber(conversations.length)}` : undefined}
+            footer={
+              conversations.length > 0 ? (
+                <Link
+                  href="/dashboard/conversations"
+                  className="flex items-center justify-center gap-1.5 text-sm font-medium text-blue-700 hover:underline"
+                >
+                  View all conversations
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              ) : undefined
+            }
+            flush
+          >
+            {loading ? (
+              <LoadingRows rows={5} />
+            ) : conversations.length === 0 ? (
+              <EmptyState
+                title="No conversations yet"
+                description="Install your chatbot on a website and visitor chats will appear here."
+                action={
+                  <Button asChild variant="outline">
+                    <Link href="/dashboard/integrations">Install the widget</Link>
+                  </Button>
+                }
+              />
+            ) : (
+              <ul className="divide-y divide-border">
+                {conversations.slice(0, 5).map((conversation) => {
+                  const name = conversation.visitorName || conversation.visitorEmail || "Anonymous visitor";
+                  return (
+                    <li key={conversation.id}>
+                      <Link
+                        href={`/dashboard/conversations?id=${conversation.id}`}
+                        className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40"
+                      >
+                        <Avatar name={name} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <p className="truncate text-sm font-medium">{name}</p>
+                            {conversation.chatbot?.name ? (
+                              <span className="hidden shrink-0 text-xs text-muted-foreground md:inline">
+                                · {conversation.chatbot.name}
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="truncate text-sm text-muted-foreground">
+                            {conversation.messages?.[0]?.content || "No messages yet"}
+                          </p>
+                        </div>
+                        <div className="hidden shrink-0 text-right sm:block">
+                          <StatusBadge status={conversation.isResolved ? "RESOLVED" : "OPEN"} />
+                          <p className="mt-1 text-xs text-muted-foreground">{formatRelative(conversation.updatedAt)}</p>
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Panel>
+
+          <div className="space-y-4">
+            <Panel title="Top questions" description="Most asked in the last 30 days" flush>
+              {loading ? (
+                <LoadingRows rows={3} />
+              ) : topQuestions.length === 0 ? (
+                <p className="px-4 pb-4 text-sm text-muted-foreground">Frequent visitor questions will appear here.</p>
+              ) : (
+                <ol className="divide-y divide-border">
+                  {topQuestions.map((item, index) => (
+                    <li key={index} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                      <span className="grid h-5 w-5 shrink-0 place-items-center rounded bg-muted text-[11px] font-semibold tabular-nums text-muted-foreground">
+                        {index + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">{item.question}</span>
+                      <span className="shrink-0 tabular-nums text-muted-foreground">{formatNumber(item.count)}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </Panel>
+
+            <Panel
+              title="Chatbots"
+              actions={
+                <Button asChild variant="ghost" size="sm">
+                  <Link href="/dashboard/chatbots">Manage</Link>
+                </Button>
+              }
+              flush
+            >
+              {!loading && chatbots.length === 0 ? (
+                <EmptyState title="No chatbots yet" description="Create one to start answering visitors." />
+              ) : (
+                <ul className="divide-y divide-border">
+                  {chatbots.slice(0, 5).map((bot) => {
+                    const count = bot._count?.conversations || 0;
+                    return (
+                      <li key={bot.id}>
+                        <Link href={`/dashboard/chatbots/${bot.id}`} className="block px-4 py-3 hover:bg-muted/40">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="truncate text-sm font-medium">{bot.name}</p>
+                            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                              {formatNumber(count)} chats
+                            </span>
+                          </div>
+                          <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
+                            <div className="h-full rounded-full bg-primary" style={{ width: `${(count / maxConversations) * 100}%` }} />
+                          </div>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Panel>
           </div>
         </div>
       </DashboardLayout>
     </PremiumProtection>
   );
 }
-
-
