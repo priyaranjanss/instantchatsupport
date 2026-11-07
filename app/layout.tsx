@@ -116,7 +116,7 @@ export default async function RootLayout({
             <AppDialogHost />
             <Script
               // src="https://instantchatsupport.vercel.app/widget.js"
-              src="http://localhost:3000/widget.js"
+              src="https://instantchatsupport.vercel.app/widget.js"
               strategy="afterInteractive"
               data-chatbot-id="cmvibd55r000dihjwhmh22xwh"
               // data-chatbot-id="cmuv3haur0009ih4o02ces9l7"
