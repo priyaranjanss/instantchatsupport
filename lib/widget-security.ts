@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "./prisma";
 import { handleCors } from "./cors";
+import { isOriginAllowed } from "./widget-origin";
 
 interface WidgetSecurityResult {
   isValid: boolean;
@@ -64,64 +65,22 @@ export async function validateWidgetRequest(
     }
 
     const origin = request.headers.get("origin") || request.headers.get("referer");
-    const allowedHosts = new Set<string>();
-
-    const rememberHost = (value?: string | null) => {
-      if (!value) return;
-      try {
-        const raw = value.startsWith("http://") || value.startsWith("https://")
-          ? value
-          : `https://${value}`;
-        allowedHosts.add(new URL(raw).hostname.replace(/^www\./, "").toLowerCase());
-      } catch {
-        // ignore malformed domain entries
-      }
-    };
-
-    rememberHost(chatbot.websiteUrl);
-    rememberHost(process.env.NEXT_PUBLIC_APP_URL);
-    for (const domain of chatbot.domains || []) rememberHost(domain);
-
     const isDev = process.env.NODE_ENV === "development";
 
     if (!origin) {
-      if (isDev) {
-        return { isValid: true, chatbot };
-      }
-      return {
-        isValid: false,
-        error: "Missing request origin",
-        statusCode: 403,
-      };
+      if (isDev) return { isValid: true, chatbot };
+      return { isValid: false, error: "Missing request origin", statusCode: 403 };
     }
 
-    try {
-      const originHost = new URL(origin).hostname.replace(/^www\./, "").toLowerCase();
-
-      if (isDev || allowedHosts.size === 0 || allowedHosts.has(originHost)) {
-        return {
-          isValid: true,
-          chatbot,
-        };
-      }
-
-      return {
-        isValid: false,
-        error: "This chatbot is not allowed on this domain",
-        statusCode: 403,
-      };
-    } catch {
-      if (isDev) return { isValid: true, chatbot };
-      return {
-        isValid: false,
-        error: "Invalid request origin",
-        statusCode: 403,
-      };
+    // Same rule as the CORS headers (lib/widget-origin.ts): empty Website = any site.
+    if (isDev || isOriginAllowed(chatbot, origin)) {
+      return { isValid: true, chatbot };
     }
 
     return {
-      isValid: true,
-      chatbot,
+      isValid: false,
+      error: "This chatbot is not allowed on this domain",
+      statusCode: 403,
     };
   } catch (error: any) {
     console.error("Widget security validation error:", error);

@@ -230,7 +230,10 @@ const wordsOf = (text: string) => text.split(/(\s+)/);
 
 export default function HeroDemo() {
   const [industryId, setIndustryId] = useState(INDUSTRIES[0].id);
-  const [messages, setMessages] = useState<Message[]>([]);
+  // The greeting is part of the first render (server HTML included), so the panel never starts empty.
+  const [messages, setMessages] = useState<Message[]>(() => [
+    { id: 0, from: "bot", text: `Hi! I'm the ${INDUSTRIES[0].business} assistant. How can I help?`, shown: 999 },
+  ]);
   const [typing, setTyping] = useState(false);
   const [busy, setBusy] = useState(false);
   const [asked, setAsked] = useState<number[]>([]);
@@ -245,6 +248,7 @@ export default function HeroDemo() {
   const scroller = useRef<HTMLDivElement>(null);
   const interacted = useRef(false);
   const reduceMotion = useRef(false);
+  const shownIndustry = useRef(INDUSTRIES[0].id);
 
   const later = useCallback((fn: () => void, ms: number) => {
     const handle = window.setTimeout(fn, reduceMotion.current ? Math.min(ms, 120) : ms);
@@ -375,6 +379,10 @@ export default function HeroDemo() {
   // Fresh conversation whenever the industry changes.
   useEffect(() => {
     reduceMotion.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // The first business's greeting is already rendered; only switching business starts over.
+    // (Comparing ids keeps this correct when React runs mount effects twice in development.)
+    if (shownIndustry.current === industryId) return clearTimers;
+    shownIndustry.current = industryId;
     reset(true);
     return clearTimers;
   }, [industryId, reset]);

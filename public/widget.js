@@ -604,16 +604,21 @@
     font-family: inherit;
   }
 
-  /* —— Launcher —— */
+  /* —— Launcher ——
+   * A 60px rounded square ("squircle") in the brand colour with a chat-bubble icon and an
+   * online dot. Hover only changes colour and ripples the three dots once; the button itself
+   * never moves (a moving target flickers under the cursor). One gentle pop-in on load.
+   */
   #ics-button {
     pointer-events: auto;
     position: fixed;
     bottom: 20px;
     right: 20px;
-    width: 56px;
-    height: 56px;
-    border: 1px solid transparent;
-    border-radius: var(--ics-r-pill);
+    width: 60px;
+    height: 60px;
+    padding: 0;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -622,46 +627,83 @@
     background: var(--ics-accent);
     color: #ffffff;
     box-shadow:
-      0 8px 20px -4px rgb(var(--ics-accent-rgb) / 0.35),
-      0 2px 6px -1px rgba(15, 23, 42, 0.12);
-    transition: background 0.2s var(--ics-ease), border-color 0.2s var(--ics-ease), color 0.2s var(--ics-ease), box-shadow 0.32s var(--ics-ease), transform 0.38s var(--ics-ease), opacity 0.24s ease;
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 10px 24px -6px rgb(var(--ics-accent-rgb) / 0.45),
+      0 3px 8px -2px rgba(15, 23, 42, 0.16);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.16s ease, opacity 0.24s ease;
+    animation: icsLauncherIn 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) 0.35s backwards;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @keyframes icsLauncherIn {
+    from { opacity: 0; transform: scale(0.6); }
+    to { opacity: 1; transform: scale(1); }
   }
   #ics-button.ics-button-outline {
     background: var(--ics-surface);
     color: var(--ics-accent);
     border-color: var(--ics-accent);
+    box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.25);
   }
   #ics-button.hidden {
     opacity: 0;
-    transform: none;
+    transform: scale(0.9);
     pointer-events: none;
-    transition: opacity 0.08s linear;
-  }
-  #ics-button:active:not(.hidden) {
-    transform: scale(0.94);
+    animation: none;
+    transition: opacity 0.12s linear, transform 0.12s linear;
   }
   #ics-button:hover:not(.hidden) {
     background: var(--ics-accent-hover);
-    transform: translateY(-2px);
     box-shadow:
-      0 12px 26px -4px rgb(var(--ics-accent-rgb) / 0.42),
-      0 4px 10px -2px rgba(15, 23, 42, 0.14);
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 14px 30px -8px rgb(var(--ics-accent-rgb) / 0.55),
+      0 4px 10px -2px rgba(15, 23, 42, 0.18);
   }
   #ics-button.ics-button-outline:hover:not(.hidden) {
     background: var(--ics-accent-tint);
   }
+  #ics-button:active:not(.hidden) {
+    transform: scale(0.95);
+  }
   #ics-button:focus-visible {
-    outline: 2px solid var(--ics-accent);
+    outline: 3px solid rgb(var(--ics-accent-rgb) / 0.45);
     outline-offset: 3px;
   }
   #ics-button svg {
-    width: 24px;
-    height: 24px;
+    width: 30px;
+    height: 30px;
+    overflow: visible;
+  }
+  #ics-button .ics-launcher-bubble {
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.85;
-    stroke-linecap: round;
+    stroke-width: 1.9;
     stroke-linejoin: round;
+  }
+  #ics-button .ics-launcher-dot {
+    fill: currentColor;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  #ics-button:hover:not(.hidden) .ics-launcher-dot {
+    animation: icsLauncherDot 0.6s ease-in-out 1;
+  }
+  #ics-button:hover:not(.hidden) .ics-launcher-dot:nth-child(3) { animation-delay: 0.08s; }
+  #ics-button:hover:not(.hidden) .ics-launcher-dot:nth-child(4) { animation-delay: 0.16s; }
+  @keyframes icsLauncherDot {
+    0%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-1.6px); }
+  }
+  /* Online indicator */
+  #ics-button .ics-launcher-status {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: #22C55E;
+    border: 2.5px solid #FFFFFF;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
   }
 
   /* —— Window —— */
@@ -719,8 +761,10 @@
   }
   @media (prefers-reduced-motion: reduce) {
     #ics-button,
-    #ics-button svg {
+    #ics-button svg,
+    #ics-button .ics-launcher-dot {
       transition: none;
+      animation: none !important;
     }
     #ics-chat-window.open,
     #ics-chat-window.closing {
@@ -1802,11 +1846,13 @@
       </style>
       
       <button id="ics-button" type="button" aria-label="Open chat" aria-expanded="false" aria-controls="ics-chat-window">
-        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="4.5" y="4.5" width="15" height="15" rx="1.5"/>
-          <path d="M8 10h8"/>
-          <path d="M8 14h5.5"/>
+        <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+          <path class="ics-launcher-bubble" d="M6.5 4.5h15a3.5 3.5 0 0 1 3.5 3.5v9a3.5 3.5 0 0 1-3.5 3.5H12.4l-5.2 3.9c-.5.37-1.2.02-1.2-.6V20.5h.5A3.5 3.5 0 0 1 3 17V8a3.5 3.5 0 0 1 3.5-3.5Z"/>
+          <circle class="ics-launcher-dot" cx="9.5" cy="12.5" r="1.45"/>
+          <circle class="ics-launcher-dot" cx="14" cy="12.5" r="1.45"/>
+          <circle class="ics-launcher-dot" cx="18.5" cy="12.5" r="1.45"/>
         </svg>
+        <span class="ics-launcher-status" aria-hidden="true"></span>
       </button>
       
       <div id="ics-chat-window" role="dialog" aria-label="Chat" aria-hidden="true">

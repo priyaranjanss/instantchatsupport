@@ -4,7 +4,7 @@ import { requireAuth } from "@/lib/middleware";
 import { getTokenFromRequest } from "@/lib/auth-cookie";
 import { jsonError, routeError } from "@/lib/api-route";
 import { handleOptionsWithChatbot, handleCorsWithChatbot } from "@/lib/cors";
-import { mergeDomains } from "@/lib/utils";
+import { domainsForWebsite } from "@/lib/widget-origin";
 import { DEFAULT_CHATBOT_APPEARANCE, resolveChatAccent } from "@/lib/chatbot-defaults";
 
 const DASHBOARD_FIELDS = [
@@ -134,9 +134,14 @@ export async function PUT(
     const chatbot = await findOwnedChatbot(id, user.userId);
     if (!chatbot) return jsonError("Chatbot not found", 404);
 
-    // If websiteUrl is being updated, add to domains array
-    const websiteUrl = data.websiteUrl !== undefined ? data.websiteUrl : chatbot.websiteUrl;
-    const existingDomains = data.domains !== undefined ? data.domains : chatbot.domains;
+    // The Website field is the single source for allowed sites; `domains` is rebuilt from it so a
+    // changed or cleared website takes effect immediately (no stale domains left behind).
+    const websiteUrl =
+      data.websiteUrl !== undefined
+        ? typeof data.websiteUrl === "string" && data.websiteUrl.trim()
+          ? data.websiteUrl.trim()
+          : null
+        : chatbot.websiteUrl;
 
     const { storeConnectorToPrisma, toStoreConnector } = await import("@/lib/store-connector");
     const storeData = storeConnectorToPrisma(data);
@@ -150,7 +155,7 @@ export async function PUT(
       ...(data.mode !== undefined && { mode: data.mode }),
       ...(data.responseStyle !== undefined && { responseStyle: data.responseStyle }),
       ...(data.isActive !== undefined && { isActive: data.isActive }),
-      ...(data.domains !== undefined && { domains: mergeDomains(websiteUrl, existingDomains) }),
+      ...((data.websiteUrl !== undefined || data.domains !== undefined) && { domains: domainsForWebsite(websiteUrl) }),
       ...(storeData.woocommerceDomain !== undefined && { woocommerceDomain: storeData.woocommerceDomain }),
       ...(storeData.woocommerceUsername !== undefined && { woocommerceUsername: storeData.woocommerceUsername }),
       ...(storeData.woocommerceAppPassword !== undefined && { woocommerceAppPassword: storeData.woocommerceAppPassword }),

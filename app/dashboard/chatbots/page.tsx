@@ -184,8 +184,10 @@ export default function ChatbotsPage() {
               <Field label="Website" htmlFor="website" hint="Optional. The domain where the widget will run.">
                 <Input
                   id="website"
-                  type="url"
-                  placeholder="https://example.com"
+                  type="text"
+                  inputMode="url"
+                  autoComplete="off"
+                  placeholder="example.com"
                   value={newChatbotWebsite}
                   onChange={(e) => setNewChatbotWebsite(e.target.value)}
                 />

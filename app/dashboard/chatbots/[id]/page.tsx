@@ -228,11 +228,13 @@ export default function ChatbotSettingsPage() {
                     onChange={(e) => setChatbot({ ...chatbot, welcomeMessage: e.target.value })}
                   />
                 </Field>
-                <Field label="Website" htmlFor="websiteUrl" hint="Leave empty to allow the widget on any domain.">
+                <Field label="Website" htmlFor="websiteUrl" hint="Your site, e.g. example.com (subdomains included). Leave empty to allow the widget on any site.">
                   <Input
                     id="websiteUrl"
-                    type="url"
-                    placeholder="https://example.com"
+                    type="text"
+                    inputMode="url"
+                    autoComplete="off"
+                    placeholder="example.com"
                     value={chatbot.websiteUrl || ""}
                     onChange={(e) => setChatbot({ ...chatbot, websiteUrl: e.target.value.trim() || null })}
                   />

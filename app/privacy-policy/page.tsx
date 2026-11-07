@@ -1,11 +1,10 @@
 import { PageIntro, SiteFrame } from "@/components/site/blocks";
-import { getPublicSite } from "@/lib/public-data.server";
+import { siteContact } from "@/lib/site-contact";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Privacy policy · Instant Chat Support" };
 
 export default async function PrivacyPolicyPage() {
-  const site = await getPublicSite();
 
   return (
     <SiteFrame>
@@ -123,8 +122,17 @@ export default async function PrivacyPolicyPage() {
                   <li>Export your data in a portable format.</li>
                 </ul>
                 <p>
-                  To exercise these rights, please contact us at 
-                  {site.contactEmail || "support@ics.com"}.
+                  To exercise these rights, please contact us{" "}
+                  {siteContact.email ? (
+                    <>
+                      at <a href={`mailto:${siteContact.email}`}>{siteContact.email}</a>
+                    </>
+                  ) : (
+                    <>
+                      through our <a href="/contact">contact page</a>
+                    </>
+                  )}
+                  .
                 </p>
               </section>
 
@@ -148,19 +156,19 @@ export default async function PrivacyPolicyPage() {
                   If you have questions about this Privacy Policy, please contact us:
                 </p>
                 <div>
-                  {site.contactEmail && (
+                  {siteContact.email && (
                     <p>
-                      <strong>Email:</strong> <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+                      <strong>Email:</strong> <a href={`mailto:${siteContact.email}`}>{siteContact.email}</a>
                     </p>
                   )}
-                  {site.contactPhone && (
+                  {siteContact.phone && (
                     <p>
-                      <strong>Phone:</strong> <a href={`tel:${site.contactPhone}`}>{site.contactPhone}</a>
+                      <strong>Phone:</strong> <a href={`tel:${siteContact.phone}`}>{siteContact.phone}</a>
                     </p>
                   )}
-                  {site.contactAddress && (
+                  {siteContact.address && (
                     <p>
-                      <strong>Address:</strong> <span>{site.contactAddress}</span>
+                      <strong>Address:</strong> <span>{siteContact.address}</span>
                     </p>
                   )}
                 </div>

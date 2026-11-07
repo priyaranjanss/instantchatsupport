@@ -1,11 +1,10 @@
 import { PageIntro, SiteFrame } from "@/components/site/blocks";
-import { getPublicSite } from "@/lib/public-data.server";
+import { siteContact } from "@/lib/site-contact";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Terms of service · Instant Chat Support" };
 
 export default async function TermsOfServicePage() {
-  const site = await getPublicSite();
 
   return (
     <SiteFrame>
@@ -126,19 +125,19 @@ export default async function TermsOfServicePage() {
                   If you have any questions about these Terms, please contact us:
                 </p>
                 <div>
-                  {site.contactEmail && (
+                  {siteContact.email && (
                     <p>
-                      <strong>Email:</strong> <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+                      <strong>Email:</strong> <a href={`mailto:${siteContact.email}`}>{siteContact.email}</a>
                     </p>
                   )}
-                  {site.contactPhone && (
+                  {siteContact.phone && (
                     <p>
-                      <strong>Phone:</strong> <a href={`tel:${site.contactPhone}`}>{site.contactPhone}</a>
+                      <strong>Phone:</strong> <a href={`tel:${siteContact.phone}`}>{siteContact.phone}</a>
                     </p>
                   )}
-                  {site.contactAddress && (
+                  {siteContact.address && (
                     <p>
-                      <strong>Address:</strong> <span>{site.contactAddress}</span>
+                      <strong>Address:</strong> <span>{siteContact.address}</span>
                     </p>
                   )}
                 </div>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from './prisma';
+import { isOriginAllowed, type ChatbotSites } from './widget-origin';
 
 /**
  * Manage CORS check from environment variable
@@ -42,39 +43,7 @@ export function corsHeaders() {
 }
 
 /** Chatbot fields needed to decide whether a request origin may be echoed back. */
-interface ChatbotOriginRecord {
-  websiteUrl?: string | null;
-  domains?: string[] | null;
-}
-
-/**
- * Hosts a chatbot is allowed to run on: its primary site, extra configured
- * domains and the app origin (for the dashboard preview). Mirrors the rules in
- * lib/widget-security.ts so the CORS decision and the authorization decision
- * can never disagree.
- */
-function allowedHosts(chatbot: ChatbotOriginRecord | null): Set<string> {
-  const hosts = new Set<string>();
-  if (!chatbot) return hosts;
-
-  const rememberHost = (value?: string | null) => {
-    if (!value) return;
-    try {
-      const raw = value.startsWith('http://') || value.startsWith('https://')
-        ? value
-        : `https://${value}`;
-      hosts.add(new URL(raw).hostname.replace(/^www\./, '').toLowerCase());
-    } catch {
-      // ignore malformed domain entries
-    }
-  };
-
-  rememberHost(chatbot.websiteUrl);
-  rememberHost(process.env.NEXT_PUBLIC_APP_URL);
-  for (const domain of chatbot.domains || []) rememberHost(domain);
-
-  return hosts;
-}
+type ChatbotOriginRecord = ChatbotSites;
 
 function baseCorsHeaders(): Record<string, string> {
   return {
@@ -95,19 +64,8 @@ function allowCorsOrigin(headers: Record<string, string>, request: NextRequest, 
   const origin = request.headers.get('origin');
   if (!origin) return headers;
 
-  const hosts = allowedHosts(chatbot);
-  let originHost: string;
-  try {
-    originHost = new URL(origin).hostname.replace(/^www\./, '').toLowerCase();
-  } catch {
-    return headers;
-  }
-
-  // No configured hosts means nothing to validate against; stay closed rather
-  // than widening to wildcard.
-  if (hosts.size === 0) return headers;
-
-  if (hosts.has(originHost)) {
+  // Same rule as lib/widget-security.ts (lib/widget-origin.ts): empty Website = any site.
+  if (isOriginAllowed(chatbot, origin)) {
     // No Access-Control-Allow-Credentials: the widget sends credentials: 'omit'
     // and every credentialed call in the app is same-origin, so echoing an
     // configured domain back must not let it ride on a cookie.

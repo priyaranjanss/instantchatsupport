@@ -1,6 +1,7 @@
 import { CtaBand, FaqList, PageIntro, PricingGrid, Section, SiteFrame } from "@/components/site/blocks";
 import { getPublicPlans, getPublicSite } from "@/lib/public-data.server";
 import { formatLimit, formatPrice } from "@/lib/pricing-utils";
+import { siteContact } from "@/lib/site-contact";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Pricing · Instant Chat Support" };
@@ -73,7 +74,7 @@ export default async function PricingPage() {
       </Section>
 
       <Section>
-        <FaqList email={site.contactEmail} />
+        <FaqList email={siteContact.email} />
       </Section>
 
       <CtaBand trialDays={site.trialDays} trialEnabled={site.trialEnabled} />

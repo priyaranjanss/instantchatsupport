@@ -10,7 +10,6 @@ import { PublicPathTracker } from "@/components/public-path-tracker";
 import { Toaster } from "@/components/ui/toaster";
 import { AppDialogHost } from "@/components/ui/app-dialog";
 import FetchAuthGuard from "@/components/fetch-auth-guard";
-import { REVEAL_BOOT_SCRIPT } from "@/lib/reveal-boot";
 
 export const dynamic = "force-dynamic";
 
@@ -87,10 +86,6 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth" className={`${geist.variable} ${geistMono.variable}`}>
       <head>
-        {/* Hides [data-reveal] content until it fades in; harmless on pages without it. */}
-        <Script id="reveal-boot" strategy="beforeInteractive">
-          {REVEAL_BOOT_SCRIPT}
-        </Script>
         {settings.googleAnalyticsId && (
           <>
             <Script

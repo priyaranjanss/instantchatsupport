@@ -167,7 +167,9 @@ export default function Shell({
       intro={page?.intro ?? page?.description}
       customIntro={Boolean(page?.intro)}
     >
-    <div className={cn("flex h-[100dvh] overflow-hidden", dark ? "bg-navy" : "bg-canvas")}>
+    {/* `relative` here and on <main> keeps absolutely positioned helpers (sr-only labels, Radix's hidden
+        form inputs) inside the shell; otherwise they anchor to the page and stretch it past the screen. */}
+    <div className={cn("relative flex h-[100dvh] overflow-hidden", dark ? "bg-navy" : "bg-canvas")}>
       {/* Mobile scrim */}
       <div
         aria-hidden
@@ -373,7 +375,7 @@ export default function Shell({
 
         <main
           className={cn(
-            "flex min-h-0 flex-1 flex-col",
+            "relative flex min-h-0 flex-1 flex-col",
             fullHeight ? "overflow-hidden" : "overflow-y-auto",
             // Admin: the page floats as a light sheet on the navy frame.
             dark &&

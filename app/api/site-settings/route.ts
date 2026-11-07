@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSuperAdmin } from "@/lib/middleware";
 import { routeError } from "@/lib/api-route";
 import { mergeSubscriptionPlans } from "@/lib/subscription-plan-defaults";
+import { siteContact } from "@/lib/site-contact";
 
 // Public endpoint - returns non-sensitive site settings
 export async function GET() {
@@ -20,9 +21,9 @@ export async function GET() {
         logoUrl: null,
         faviconUrl: null,
         copyright: null,
-        contactEmail: null,
-        contactPhone: null,
-        contactAddress: null,
+        contactEmail: siteContact.email,
+        contactPhone: siteContact.phone,
+        contactAddress: siteContact.address,
         contactWebsite: null,
         socialMedia: null,
         trialEnabled: true,
@@ -56,9 +57,9 @@ export async function GET() {
       logoUrl: settings.logoUrl || null,
       faviconUrl: settings.faviconUrl || null,
       copyright: settings.copyright || null,
-      contactEmail: settings.contactEmail || null,
-      contactPhone: settings.contactPhone || null,
-      contactAddress: settings.contactAddress || null,
+      contactEmail: siteContact.email,
+      contactPhone: siteContact.phone,
+      contactAddress: siteContact.address,
       contactWebsite: settings.contactWebsite || null,
       socialMedia: settings.socialMedia || null,
       subscriptionPlans: publicSubscriptionPlans,
@@ -75,9 +76,9 @@ export async function GET() {
       logoUrl: null,
       faviconUrl: null,
       copyright: null,
-      contactEmail: null,
-      contactPhone: null,
-      contactAddress: null,
+      contactEmail: siteContact.email,
+      contactPhone: siteContact.phone,
+      contactAddress: siteContact.address,
       contactWebsite: null,
       socialMedia: null,
     });

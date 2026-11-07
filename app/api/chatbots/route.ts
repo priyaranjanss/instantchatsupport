@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { routeError } from "@/lib/api-route";
 import { checkChatbotLimit } from "@/lib/subscription";
-import { mergeDomains } from "@/lib/utils";
+import { domainsForWebsite } from "@/lib/widget-origin";
 import { DEFAULT_CHATBOT_APPEARANCE, DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib/chatbot-defaults";
 import { getChatModel } from "@/lib/ai-config";
 
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const websiteUrl = data.websiteUrl || null;
+    const websiteUrl = typeof data.websiteUrl === "string" && data.websiteUrl.trim() ? data.websiteUrl.trim() : null;
 
     const chatbot = await prisma.chatbot.create({
       data: {
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
         aiEnabled: data.aiEnabled ?? true,
         aiModel: getChatModel(),
         aiInstructions: data.aiInstructions || "You are a helpful customer support assistant.",
-        domains: mergeDomains(websiteUrl, data.domains),
+        domains: domainsForWebsite(websiteUrl),
         appearanceSettings: DEFAULT_CHATBOT_APPEARANCE,
       },
     });

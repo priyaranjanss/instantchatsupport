@@ -9,6 +9,7 @@ import { useCases } from "@/lib/use-cases-content";
 import { getPublicPlans, getPublicSite } from "@/lib/public-data.server";
 import { formatPrice } from "@/lib/pricing-utils";
 import { stripHtml } from "@/lib/safe-html";
+import { siteContact } from "@/lib/site-contact";
 
 export const dynamic = "force-dynamic";
 
@@ -229,7 +230,7 @@ export default async function HomePage() {
       </Section>
 
       <Section>
-        <FaqList email={site.contactEmail} />
+        <FaqList email={siteContact.email} />
       </Section>
 
       <CtaBand trialDays={site.trialDays} trialEnabled={site.trialEnabled} />

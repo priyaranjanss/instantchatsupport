@@ -317,7 +317,7 @@ export default function LeadsPage() {
           <div className="flex h-[640px] min-h-0 flex-col">
             <LeadKanbanBoard
               leads={leads}
-              selectedLeadId={selectedLead?.id}
+              selectedLeadId={isDetailDrawerOpen ? selectedLead?.id : undefined}
               onSelectLead={handleSelectLead}
               onUpdateStatus={handleUpdateLeadStatus}
               onOpenCreateDialog={() => setShowCreateDialog(true)}
@@ -330,7 +330,7 @@ export default function LeadsPage() {
             ) : (
               <LeadTableView
                 leads={leads}
-                selectedLeadId={selectedLead?.id}
+                selectedLeadId={isDetailDrawerOpen ? selectedLead?.id : undefined}
                 onSelectLead={handleSelectLead}
                 onUpdateStatus={handleUpdateLeadStatus}
                 onDeleteLead={(lead) => handleDeleteLead(lead)}

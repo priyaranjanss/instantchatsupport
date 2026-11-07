@@ -6,6 +6,7 @@ import RevealRoot from "@/components/site/reveal-root";
 import PlanCard from "@/components/plan-card";
 import { Button } from "@/components/ui/button";
 import { faqContent } from "@/lib/faq-content";
+import { FaqAccordion } from "@/components/site/faq-accordion";
 import {
   compactNumber,
   getPublicPlans,
@@ -202,21 +203,8 @@ export function FaqList({ email }: { email?: string | null }) {
           .
         </p>
       </div>
-      <div data-reveal="1" className="divide-y divide-border border-y border-border">
-        {faqContent.items.map((item) => (
-          <details key={item.question} className="group py-5">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-base font-medium [&::-webkit-details-marker]:hidden">
-              {item.question}
-              <span
-                aria-hidden
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-accent text-base leading-none text-primary transition-transform duration-200 group-open:rotate-45"
-              >
-                +
-              </span>
-            </summary>
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">{item.answer}</p>
-          </details>
-        ))}
+      <div data-reveal="1">
+        <FaqAccordion items={faqContent.items} />
       </div>
     </div>
   );

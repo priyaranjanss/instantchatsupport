@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteLogo } from "@/components/site/site-header";
 import type { PublicSite } from "@/lib/public-data.server";
+import { siteContact, siteSocial } from "@/lib/site-contact";
 
 const COLUMNS = [
   {
@@ -37,19 +38,7 @@ const COLUMNS = [
   },
 ];
 
-const SOCIAL_LABELS: Record<string, string> = {
-  twitter: "X / Twitter",
-  linkedin: "LinkedIn",
-  facebook: "Facebook",
-  instagram: "Instagram",
-  youtube: "YouTube",
-  github: "GitHub",
-};
-
 export default function SiteFooter({ site }: { site: PublicSite }) {
-  const socials = Object.entries(site.socialMedia ?? {}).filter(
-    (entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim().length > 0
-  );
   const year = new Date().getFullYear();
 
   return (
@@ -61,22 +50,22 @@ export default function SiteFooter({ site }: { site: PublicSite }) {
             {site.description || "AI chatbots, a shared inbox and lead capture for customer support teams."}
           </p>
           <dl className="mt-6 space-y-1.5 text-sm">
-            {site.contactEmail ? (
+            {siteContact.email ? (
               <div className="flex gap-2">
                 <dt className="text-white/40">Email</dt>
                 <dd>
-                  <a href={`mailto:${site.contactEmail}`} className="text-white/80 hover:text-white">
-                    {site.contactEmail}
+                  <a href={`mailto:${siteContact.email}`} className="text-white/80 hover:text-white">
+                    {siteContact.email}
                   </a>
                 </dd>
               </div>
             ) : null}
-            {site.contactPhone ? (
+            {siteContact.phone ? (
               <div className="flex gap-2">
                 <dt className="text-white/40">Phone</dt>
                 <dd>
-                  <a href={`tel:${site.contactPhone.replace(/\s+/g, "")}`} className="text-white/80 hover:text-white">
-                    {site.contactPhone}
+                  <a href={`tel:${siteContact.phone.replace(/\s+/g, "")}`} className="text-white/80 hover:text-white">
+                    {siteContact.phone}
                   </a>
                 </dd>
               </div>
@@ -105,12 +94,12 @@ export default function SiteFooter({ site }: { site: PublicSite }) {
       <div className="border-t border-white/10">
         <div className="site-container flex flex-col gap-3 py-5 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between">
           <p>{site.copyright || `© ${year} Instant Chat Support. All rights reserved.`}</p>
-          {socials.length > 0 ? (
+          {siteSocial.length > 0 ? (
             <ul className="flex flex-wrap gap-x-5 gap-y-2">
-              {socials.map(([key, url]) => (
-                <li key={key}>
-                  <a href={url} target="_blank" rel="noopener noreferrer" className="hover:text-white">
-                    {SOCIAL_LABELS[key] ?? key}
+              {siteSocial.map((profile) => (
+                <li key={profile.network}>
+                  <a href={profile.url} target="_blank" rel="noopener noreferrer" className="hover:text-white">
+                    {profile.label}
                   </a>
                 </li>
               ))}

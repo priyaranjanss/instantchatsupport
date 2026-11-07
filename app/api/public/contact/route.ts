@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { jsonError } from "@/lib/api-route";
 import { rateLimited } from "@/lib/rate-limit";
-import { getPublicSite } from "@/lib/public-data.server";
 import { sendContactInquiryEmail } from "@/lib/email";
 import { CONTACT_TOPICS } from "@/lib/contact";
+import { siteContact } from "@/lib/site-contact";
 
 export const dynamic = "force-dynamic";
 
@@ -36,9 +36,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please check the highlighted fields.", fields: errors }, { status: 400 });
   }
 
-  const site = await getPublicSite();
-  // Published support address first; otherwise a private inbox from the environment.
-  const inbox = site.contactEmail || process.env.CONTACT_INBOX?.trim() || null;
+  // Messages go to the support email in lib/site-contact.ts.
+  const inbox = siteContact.email;
   if (!inbox) {
     return jsonError("Messages can't be sent right now. Please try again later.", 503);
   }
@@ -50,8 +49,8 @@ export async function POST(req: Request) {
     console.error("Contact inquiry email failed:", error);
     return NextResponse.json(
       {
-        error: site.contactEmail
-          ? `We couldn't send your message. Please email us at ${site.contactEmail} instead.`
+        error: inbox
+          ? `We couldn't send your message. Please email us at ${inbox} instead.`
           : "We couldn't send your message. Please try again in a few minutes.",
       },
       { status: 502 }

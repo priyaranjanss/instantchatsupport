@@ -7,6 +7,7 @@ import {
   type SiteSettings,
 } from "@/lib/site-settings";
 import type { SiteSettings as SiteSettingsRecord } from "@prisma/client";
+import { siteContact } from "@/lib/site-contact";
 
 function mapDbSettings(settings: SiteSettingsRecord): SiteSettings {
   return {
@@ -17,9 +18,10 @@ function mapDbSettings(settings: SiteSettingsRecord): SiteSettings {
     logoUrl: settings.logoUrl || null,
     faviconUrl: settings.faviconUrl || null,
     copyright: settings.copyright || null,
-    contactEmail: settings.contactEmail || null,
-    contactPhone: settings.contactPhone || null,
-    contactAddress: settings.contactAddress || null,
+    // Contact details live in lib/site-contact.ts.
+    contactEmail: siteContact.email,
+    contactPhone: siteContact.phone,
+    contactAddress: siteContact.address,
     contactWebsite: settings.contactWebsite || null,
     socialMedia: (settings.socialMedia as SiteSettings["socialMedia"]) || null,
     trialEnabled: settings.trialEnabled ?? true,
@@ -35,7 +37,12 @@ export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
     return mapDbSettings(settings);
   } catch (error) {
     console.error("Error fetching site settings:", error);
-    return defaultSiteSettings;
+    return {
+      ...defaultSiteSettings,
+      contactEmail: siteContact.email,
+      contactPhone: siteContact.phone,
+      contactAddress: siteContact.address,
+    };
   }
 });
 
