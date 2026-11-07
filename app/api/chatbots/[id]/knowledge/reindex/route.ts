@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
-import { createEmbedding, getEmbeddingProvider, getEmbeddingVersion } from "@/lib/embeddings";
+import { createEmbeddings, getEmbeddingProvider, getEmbeddingVersion } from "@/lib/embeddings";
 import { buildEmbeddingText } from "@/lib/knowledge-text";
 import { jsonError, routeError } from "@/lib/api-route";
 import { invalidateRagCache } from "@/lib/rag";
@@ -89,46 +89,70 @@ export async function POST(
     let reindexed = 0;
     let errors = 0;
     const errorDetails: Array<{ entryId: string; title: string; error: string }> = [];
+    const batchSize = 8;
 
-    for (const entry of entries) {
-      try {
-        console.log(`[Knowledge Base Reindex] Processing: ${entry.title} (${entry.id})`);
-
+    for (let start = 0; start < entries.length; start += batchSize) {
+      const slice = entries.slice(start, start + batchSize);
+      const texts = slice.map((entry) => {
         const meta = (entry.metadata as any) || {};
-        const textForEmbedding = buildEmbeddingText({
+        return buildEmbeddingText({
           title: entry.title,
           content: entry.content,
           category: entry.category,
           heading: meta.heading || null,
           sourceType: meta.sourceType || null,
         });
-        const embedding = await createEmbedding(textForEmbedding);
+      });
 
-        await prisma.knowledgeBase.update({
-          where: { id: entry.id },
-          data: {
-            embedding,
-            metadata: {
-              ...(entry.metadata as any || {}),
-              embedding_model: embeddingProvider,
-              embedding_version: getEmbeddingVersion(),
-              embedding_created_at: new Date().toISOString(),
-            },
-          },
-        });
-
-        reindexed++;
-        console.log(`[Knowledge Base Reindex] Reindexed: ${entry.title}`);
-
-        await new Promise((resolve) => setTimeout(resolve, 100));
+      let vectors: Array<number[] | null> = texts.map(() => null);
+      try {
+        vectors = await createEmbeddings(texts);
       } catch (error: any) {
-        console.error(`[Knowledge Base Reindex] Error for ${entry.title}:`, error);
-        errors++;
-        errorDetails.push({
-          entryId: entry.id,
-          title: entry.title,
-          error: error.message || "Unknown error",
-        });
+        console.error("[Knowledge Base Reindex] Batch error:", error);
+      }
+
+      for (let index = 0; index < slice.length; index++) {
+        const entry = slice[index];
+        const embedding = vectors[index];
+        if (!embedding) {
+          errors++;
+          errorDetails.push({
+            entryId: entry.id,
+            title: entry.title,
+            error: "Embedding failed",
+          });
+          continue;
+        }
+
+        try {
+          await prisma.knowledgeBase.update({
+            where: { id: entry.id },
+            data: {
+              embedding,
+              metadata: {
+                ...(entry.metadata as any || {}),
+                embedding_model: embeddingProvider,
+                embedding_version: getEmbeddingVersion(),
+                embedding_status: "ready",
+                embedding_error: null,
+                embedding_created_at: new Date().toISOString(),
+              },
+            },
+          });
+          reindexed++;
+        } catch (error: any) {
+          console.error(`[Knowledge Base Reindex] Error for ${entry.title}:`, error);
+          errors++;
+          errorDetails.push({
+            entryId: entry.id,
+            title: entry.title,
+            error: error.message || "Unknown error",
+          });
+        }
+      }
+
+      if (start + batchSize < entries.length) {
+        await new Promise((resolve) => setTimeout(resolve, 150));
       }
     }
 

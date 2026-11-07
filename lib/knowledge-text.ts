@@ -1,9 +1,10 @@
 import { encode, decode } from "gpt-tokenizer";
 import { getTokenCount } from "@/lib/token-utils";
 
-export const RAG_CHUNK_TOKENS = 450;
-export const RAG_CHUNK_OVERLAP = 32;
-export const RAG_MIN_CHUNK_TOKENS = 20;
+/** Small enough to retrieve a single fact, with enough overlap to survive a split. */
+export const RAG_CHUNK_TOKENS = 320;
+export const RAG_CHUNK_OVERLAP = 80;
+export const RAG_MIN_CHUNK_TOKENS = 18;
 
 export type ExtractKind = "pdf" | "html" | "csv" | "plain";
 
@@ -115,12 +116,71 @@ export function htmlToKnowledgeText(html: string): { title: string; text: string
   return { title, text };
 }
 
+function looksTabular(text: string): boolean {
+  const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
+  if (lines.length < 4) return false;
+  const tabular = lines.filter((line) => {
+    if ((line.match(/\|/g) || []).length >= 2) return true;
+    const cells = line.split(",");
+    return cells.length >= 4 && line.length < 500 && cells.every((cell) => cell.trim().length < 120);
+  });
+  return tabular.length / lines.length >= 0.7;
+}
+
+/** Repeat the header on every piece so a price row never loses its column names. */
+function chunkTable(text: string, maxTokens: number): KnowledgeChunk[] {
+  const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
+  const header = lines[0];
+  const rows = lines.slice(1);
+  const chunks: KnowledgeChunk[] = [];
+  let batch: string[] = [];
+
+  const flush = () => {
+    if (batch.length === 0) return;
+    chunks.push({
+      content: [header, ...batch].join("\n"),
+      heading: header.slice(0, 80),
+    });
+    batch = [];
+  };
+
+  for (const row of rows) {
+    const candidate = [header, ...batch, row].join("\n");
+    if (batch.length > 0 && getTokenCount(candidate) > maxTokens) flush();
+    batch.push(row);
+    if (getTokenCount([header, ...batch].join("\n")) > maxTokens) flush();
+  }
+  flush();
+  return chunks.length > 0 ? chunks : [{ content: text, heading: null }];
+}
+
+/** Keep a short question attached to the answer that follows it. */
+function glueQuestions(blocks: string[], maxTokens: number): string[] {
+  const glued: string[] = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i];
+    const next = blocks[i + 1];
+    const isQuestion = /\?\s*$/.test(block) && getTokenCount(block) <= 90;
+    if (isQuestion && next && getTokenCount(`${block}\n\n${next}`) <= maxTokens) {
+      glued.push(`${block}\n\n${next}`);
+      i += 1;
+      continue;
+    }
+    glued.push(block);
+  }
+  return glued;
+}
+
 export function chunkKnowledgeDocument(
   text: string,
   maxTokens: number = RAG_CHUNK_TOKENS,
   overlapTokens: number = RAG_CHUNK_OVERLAP
 ): KnowledgeChunk[] {
-  const cleaned = cleanExtractedText(text, "plain");
+  const raw = (text || "").replace(/\r\n?/g, "\n").trim();
+  if (!raw) return [];
+  if (looksTabular(raw)) return dedupeChunks(chunkTable(raw, maxTokens));
+
+  const cleaned = cleanExtractedText(raw, "plain");
   if (!cleaned) return [];
 
   if (getTokenCount(cleaned) <= maxTokens) {
@@ -144,6 +204,11 @@ export function chunkKnowledgeDocument(
     }
   }
 
+  const unique = dedupeChunks(chunks);
+  return unique.length > 0 ? unique : [{ content: cleaned, heading: null }];
+}
+
+function dedupeChunks(chunks: KnowledgeChunk[]): KnowledgeChunk[] {
   const unique: KnowledgeChunk[] = [];
   const seen = new Set<string>();
   for (const chunk of chunks) {
@@ -152,8 +217,7 @@ export function chunkKnowledgeDocument(
     seen.add(key);
     unique.push(chunk);
   }
-
-  return unique.length > 0 ? unique : [{ content: cleaned, heading: null }];
+  return unique;
 }
 
 export function buildEmbeddingText(input: {
@@ -350,10 +414,13 @@ function mergeTinySections(
 }
 
 function packBlocks(text: string, maxTokens: number, overlapTokens: number): string[] {
-  const blocks = text
-    .split(/\n{2,}/)
-    .map((block) => block.trim())
-    .filter(Boolean);
+  const blocks = glueQuestions(
+    text
+      .split(/\n{2,}/)
+      .map((block) => block.trim())
+      .filter(Boolean),
+    maxTokens
+  );
 
   const chunks: string[] = [];
   let current = "";

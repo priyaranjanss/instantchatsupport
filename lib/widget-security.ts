@@ -34,6 +34,7 @@ export async function validateWidgetRequest(
             welcomeMessage: true,
             aiEnabled: true,
             aiInstructions: true,
+            responseStyle: true,
             mode: true,
             isActive: true,
             domains: true,

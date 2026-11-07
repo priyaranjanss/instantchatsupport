@@ -123,8 +123,8 @@ export const featureCategories: FeatureCategory[] = [
         description: "Let customers share screenshots, invoices, or documents directly in the chat window.",
       },
       {
-        title: "Emoji & sound notifications",
-        description: "A familiar messaging UI with emoji picker and optional audio alerts for new messages.",
+        title: "Emoji picker",
+        description: "A familiar messaging UI with an emoji picker, so visitors can reply the way they would anywhere else.",
       },
       {
         title: "Speech-to-text input",

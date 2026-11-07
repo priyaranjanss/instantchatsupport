@@ -12,6 +12,7 @@ import {
   recordLoginFailure,
   recordLoginSuccess,
 } from "@/lib/login-lockout";
+import { authMessages } from "@/lib/auth-messages";
 
 // Compared against when the email is unknown so response timing doesn't reveal accounts.
 const DUMMY_HASH = "$2a$12$uFtv65fT6uGvkDYpaLXjpeptwag.rWYaNvRdaXzBraaUnEH.eYDki";
@@ -25,14 +26,14 @@ export async function POST(request: NextRequest) {
     const normalizedEmail = normalizeEmail(typeof email === "string" ? email : "");
 
     if (!normalizedEmail || typeof password !== "string" || !password) {
-      return jsonError("Email and password are required", 400);
+      return jsonError(authMessages.login.missing, 400);
     }
 
     const lock = await getLoginLock(normalizedEmail, request);
     if (lock.locked) {
       return NextResponse.json(
         {
-          error: "Too many failed login attempts. Try again later.",
+          error: authMessages.login.locked(lock.retryAfterSec),
           retryAfter: lock.retryAfterSec,
         },
         { status: 429 }
@@ -44,13 +45,13 @@ export async function POST(request: NextRequest) {
 
     if (!user || !isValidPassword) {
       await recordLoginFailure(normalizedEmail, request, user?.id);
-      return jsonError("Invalid email or password", 401);
+      return jsonError(authMessages.login.rejected, 401);
     }
 
     if (user.isSuspended) {
       return NextResponse.json(
         {
-          error: "Your account has been suspended. Contact platform support for help.",
+          error: authMessages.login.suspended,
           suspended: true,
         },
         { status: 403 }
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest) {
     if (!user.emailVerified && !isSuperAdmin(user.role)) {
       return NextResponse.json(
         {
-          error: "Please verify your email before logging in.",
+          error: authMessages.login.unverified,
           requiresVerification: true,
         },
         { status: 403 }
@@ -88,6 +89,6 @@ export async function POST(request: NextRequest) {
       token,
     });
   } catch (error) {
-    return apiErrorResponse(error, "Login failed");
+    return apiErrorResponse(error, authMessages.login.failed);
   }
 }

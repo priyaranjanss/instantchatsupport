@@ -46,19 +46,18 @@ export default function LoginPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: email.trim(), password }),
         },
-        "Login failed"
+        "Sign-in failed. Try again."
       );
 
       if (apiError) {
-        setError(apiError);
-        if (data?.requiresVerification || apiError.toLowerCase().includes("verify")) {
-          setRequiresVerification(true);
-        }
+        const needsVerification = Boolean(data?.requiresVerification);
+        setRequiresVerification(needsVerification);
+        if (!needsVerification) setError(apiError);
         return;
       }
 
       if (!data?.token || !data.user?.role) {
-        setError("Could not start your session. Please try again.");
+        setError("Sign-in failed. Try again.");
         return;
       }
 
@@ -68,7 +67,7 @@ export default function LoginPage() {
         isSafeReturnPath(nextPath) ? nextPath : getPostLoginPath(data.user.role)
       );
     } catch {
-      setError("Login failed. Please try again.");
+      setError("Sign-in failed. Try again.");
     } finally {
       setLoading(false);
     }
@@ -78,7 +77,7 @@ export default function LoginPage() {
     <AuthShell
       title="Sign in"
       aside={<SignInAside />}
-      description="Welcome back. Enter your details to open your workspace."
+      description="Enter your email and password."
       footer={
         <>
           New to Instant Chat Support?{" "}
@@ -91,19 +90,19 @@ export default function LoginPage() {
       <div className="space-y-4">
         {sessionExpired && (
           <Alert variant="warning">
-            <AlertDescription>Your session expired. Sign in again to continue.</AlertDescription>
+            <AlertDescription>Your session ended. Sign in again.</AlertDescription>
           </Alert>
         )}
         {error && <FormError>{error}</FormError>}
         {requiresVerification && (
           <Alert>
             <AlertDescription>
-              Your email isn&apos;t verified yet.{" "}
+              Confirm your email before signing in.{" "}
               <Link
-                href={email ? `/verify-email?email=${encodeURIComponent(email)}` : "/verify-email"}
+                href={email ? `/verify-email?email=${encodeURIComponent(email.trim())}` : "/verify-email"}
                 className="font-medium text-primary hover:underline"
               >
-                Send a new verification link
+                Send a new link
               </Link>
             </AlertDescription>
           </Alert>

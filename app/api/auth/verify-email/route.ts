@@ -7,18 +7,19 @@ import { findUserByEmailVerificationToken } from "@/lib/user-lookup";
 import { jsonWithAuthCookie } from "@/lib/auth-cookie";
 import { ensureFreeSubscription } from "@/lib/subscription-access";
 import { rateLimited } from "@/lib/rate-limit";
+import { authMessages } from "@/lib/auth-messages";
 
 async function completeVerification(token: string) {
   const user = await findUserByEmailVerificationToken(token);
 
   if (!user) {
-    return jsonError("Invalid or expired verification token", 400);
+    return jsonError(authMessages.verify.invalid, 400);
   }
 
   if (user.emailVerificationExpires && user.emailVerificationExpires < new Date()) {
     return NextResponse.json(
       {
-        error: "Verification token has expired. Please request a new one.",
+        error: authMessages.verify.expired,
         email: user.email,
       },
       { status: 400 }
@@ -30,7 +31,7 @@ async function completeVerification(token: string) {
   if (user.pendingEmail && user.pendingEmail !== user.email) {
     const taken = await prisma.user.findUnique({ where: { email: user.pendingEmail } });
     if (taken && taken.id !== user.id) {
-      return jsonError("That email is already in use", 409);
+      return jsonError(authMessages.verify.taken, 409);
     }
   }
 
@@ -49,7 +50,7 @@ async function completeVerification(token: string) {
 
   return jsonWithAuthCookie({
     success: true,
-    message: "Email verified successfully!",
+    message: authMessages.verify.success,
     token: generateToken({
       userId: user.id,
       email: nextEmail,
@@ -73,11 +74,11 @@ export async function POST(request: NextRequest) {
     const token = body?.token ?? request.nextUrl.searchParams.get("token");
 
     if (typeof token !== "string" || !token) {
-      return jsonError("Verification token is required", 400);
+      return jsonError(authMessages.verify.missing, 400);
     }
 
     return completeVerification(token);
   } catch (error) {
-    return apiErrorResponse(error, "Email verification failed");
+    return apiErrorResponse(error, authMessages.verify.failed);
   }
 }

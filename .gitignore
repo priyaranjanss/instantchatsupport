@@ -68,3 +68,8 @@ temp/
 tsconfig.tsbuildinfo
 # Private file uploads (served via /api/uploads signed/auth-gated route)
 storage/
+
+# AI agent instruction files (next dev regenerates AGENTS.md / CLAUDE.md locally)
+AGENTS.md
+CLAUDE.md
+.claude/

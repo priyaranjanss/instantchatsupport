@@ -1,8 +1,10 @@
+import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import {
   createEmbedding,
+  createEmbeddings,
   getTokenCount,
   getEmbeddingProvider,
   getEmbeddingVersion,
@@ -14,6 +16,7 @@ import {
   RAG_CHUNK_TOKENS,
   RAG_CHUNK_OVERLAP,
 } from "@/lib/knowledge-text";
+import { criticalNeedles } from "@/lib/rag-rank";
 import { jsonError, routeError } from "@/lib/api-route";
 import { invalidateRagCache } from "@/lib/rag";
 
@@ -92,33 +95,27 @@ export async function POST(
     const entries = [];
     const failedChunks: { index: number; error: string | null }[] = [];
     const docId = data.docId || data.metadata?.docId || `doc_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-
-    for (let i = 0; i < knowledgeChunks.length; i++) {
-      const chunk = knowledgeChunks[i];
-      const textForEmbedding = buildEmbeddingText({
+    const embeddingVersion = getEmbeddingVersion();
+    const texts = knowledgeChunks.map((chunk) =>
+      buildEmbeddingText({
         title: data.title,
         content: chunk.content,
         category: data.category || null,
         heading: chunk.heading,
         sourceType,
-      });
-      let embedding: number[] | null = null;
-      let embeddingErrorMsg: string | null = null;
+      })
+    );
+    const vectors = await createEmbeddings(texts);
 
-      try {
-        embedding = await createEmbedding(textForEmbedding);
-        console.log(`[Knowledge Base] Embedding created for chunk ${i + 1}/${knowledgeChunks.length}`);
-      } catch (embeddingError: any) {
-        embeddingErrorMsg = embeddingError?.message || String(embeddingError);
-        console.error(`[Knowledge Base] Failed to create embedding for chunk ${i + 1}/${knowledgeChunks.length}:`, embeddingErrorMsg);
-        failedChunks.push({ index: i + 1, error: embeddingErrorMsg });
-      }
-
+    for (let i = 0; i < knowledgeChunks.length; i++) {
+      const chunk = knowledgeChunks[i];
+      const embedding = vectors[i];
       if (!embedding) {
-        continue;
+        failedChunks.push({
+          index: i + 1,
+          error: "Embedding failed. The passage was saved and can be reindexed.",
+        });
       }
-
-      const embeddingVersion = getEmbeddingVersion();
 
       const metadataObj = {
         ...(data.metadata || {}),
@@ -128,9 +125,13 @@ export async function POST(
         docId: docId,
         parentTitle: data.title,
         heading: chunk.heading,
-        embedding_model: embeddingProvider,
-        embedding_version: embeddingVersion,
-        embedding_created_at: new Date().toISOString(),
+        embedding_model: embedding ? embeddingProvider : null,
+        embedding_version: embedding ? embeddingVersion : null,
+        embedding_status: embedding ? "ready" : "pending",
+        embedding_error: embedding ? null : "Embedding failed. Reindex to retry.",
+        embedding_created_at: embedding ? new Date().toISOString() : null,
+        content_hash: createHash("sha256").update(chunk.content).digest("hex").slice(0, 20),
+        exact_tokens: criticalNeedles(chunk.content).slice(0, 24),
         chunk_total: knowledgeChunks.length > 1 ? knowledgeChunks.length : null,
         chunk_tokens: getTokenCount(chunk.content),
         chunk_max_tokens: maxTokensPerChunk,
@@ -145,7 +146,7 @@ export async function POST(
           content: chunk.content,
           category: data.category || null,
           isActive: data.isActive !== undefined ? data.isActive : true,
-          embedding,
+          embedding: embedding || [],
           chunkIndex: knowledgeChunks.length > 1 ? i : null,
           sourceUrl: data.sourceUrl || null,
           metadata: metadataObj,
@@ -156,16 +157,12 @@ export async function POST(
     }
 
     if (entries.length === 0) {
-      const allErrors = failedChunks.map(f => `Chunk ${f.index}: ${f.error}`).join("; ");
-      return jsonError(
-        `Failed to create embeddings for all ${failedChunks.length} chunk(s). ${allErrors}. Check your EMBEDDING_API_KEY and try again.`,
-        502
-      );
+      return jsonError("Failed to store knowledge base chunks.", 500);
     }
 
     console.log(`[Knowledge Base] Created ${entries.length}/${knowledgeChunks.length} knowledge base entry(ies)`);
     if (failedChunks.length > 0) {
-      console.warn(`[Knowledge Base] Skipped ${failedChunks.length} chunk(s) due to embedding failures:`, failedChunks);
+      console.warn(`[Knowledge Base] Saved ${failedChunks.length} chunk(s) without embeddings. Reindex to retry:`, failedChunks);
     }
 
     invalidateRagCache(id);

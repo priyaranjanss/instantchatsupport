@@ -1,12 +1,11 @@
 import Razorpay from "razorpay";
 
 let instance: Razorpay | null = null;
+let instanceKey = "";
 
 export function getRazorpay(): Razorpay {
-  if (instance) return instance;
-
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  const keyId = process.env.RAZORPAY_KEY_ID?.trim();
+  const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
 
   if (!keyId || !keySecret) {
     throw new Error(
@@ -14,7 +13,11 @@ export function getRazorpay(): Razorpay {
     );
   }
 
+  const key = `${keyId}:${keySecret}`;
+  if (instance && instanceKey === key) return instance;
+
   instance = new Razorpay({ key_id: keyId, key_secret: keySecret });
+  instanceKey = key;
   return instance;
 }
 

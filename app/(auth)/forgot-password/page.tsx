@@ -28,7 +28,7 @@ export default function ForgotPasswordPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       },
-      "Failed to send reset email"
+      "Could not send the email. Try again."
     );
 
     if (apiError) {
@@ -44,8 +44,8 @@ export default function ForgotPasswordPage() {
       title={success ? "Check your inbox" : "Reset your password"}
       description={
         success
-          ? `If an account exists for ${email}, a reset link is on its way. It expires in one hour.`
-          : "Enter the email you signed up with and we'll send you a link to choose a new password."
+          ? `If an account exists for ${email}, we sent a reset link. It expires in 1 hour.`
+          : "Enter your email. We'll send a link to reset your password."
       }
       footer={
         <Link href="/login" className="font-medium text-primary hover:underline">

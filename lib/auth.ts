@@ -9,10 +9,10 @@ export const PASSWORD_MAX_BYTES = 72;
 /** Returns an error message, or null when the password is acceptable. */
 export function validatePassword(password: unknown): string | null {
   if (typeof password !== "string" || password.length < PASSWORD_MIN_LENGTH) {
-    return `Password must be at least ${PASSWORD_MIN_LENGTH} characters`;
+    return "Use at least 8 characters.";
   }
   if (Buffer.byteLength(password, "utf8") > PASSWORD_MAX_BYTES) {
-    return `Password must be at most ${PASSWORD_MAX_BYTES} bytes`;
+    return "Password is too long.";
   }
   return null;
 }

@@ -86,7 +86,7 @@ function VerifyEmailContent() {
     e.preventDefault();
 
     if (!email || !email.trim()) {
-      setResendError("Please provide a valid email address.");
+      setResendError("Enter your email.");
       return;
     }
 
@@ -104,7 +104,7 @@ function VerifyEmailContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim() }),
       },
-      "Failed to send verification email"
+      "Could not send the email. Try again."
     );
 
     if (apiError) {
@@ -121,8 +121,8 @@ function VerifyEmailContent() {
 
   return (
     <AuthShell
-      title="Verify your email"
-      description="Enter the email you registered with and we'll send a fresh verification link."
+      title="Confirm your email"
+      description="Enter your email. We'll send a new confirmation link."
       footer={
         <Link href="/login" className="font-medium text-primary hover:underline">
           Back to sign in
@@ -134,7 +134,7 @@ function VerifyEmailContent() {
         {resendSuccess && (
           <Alert>
             <AlertDescription>
-              Link sent. Check your inbox (and spam folder) for a message from us.
+              If this email needs confirmation, a new link is on its way.
             </AlertDescription>
           </Alert>
         )}
@@ -150,7 +150,7 @@ function VerifyEmailContent() {
           />
         </Field>
         <Button type="submit" disabled={resending || resendCooldown > 0} className="w-full">
-          {resending ? "Sending…" : resendCooldown > 0 ? `Send again in ${resendCooldown}s` : "Send verification link"}
+          {resending ? "Sending…" : resendCooldown > 0 ? `Send again in ${resendCooldown}s` : "Send confirmation link"}
         </Button>
       </form>
     </AuthShell>

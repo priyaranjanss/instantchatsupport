@@ -32,7 +32,7 @@ function ResetPasswordContent() {
     if (!tokenParam) {
       setValidatingToken(false);
       setTokenValid(false);
-      setTokenError("Invalid or missing password reset link. Please request a new link.");
+      setTokenError("This link is incomplete. Request a new one.");
       return;
     }
 
@@ -43,13 +43,13 @@ function ResetPasswordContent() {
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           setTokenValid(false);
-          setTokenError(data.error || "This password reset link is invalid or has already been used.");
+          setTokenError(data.error || "This link has expired or was already used.");
         } else {
           setTokenValid(true);
         }
       } catch {
         setTokenValid(false);
-        setTokenError("Failed to validate password reset link. Please try again.");
+        setTokenError("Could not check this link. Try again.");
       }
       setValidatingToken(false);
     };
@@ -62,17 +62,17 @@ function ResetPasswordContent() {
     setError("");
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match. Please re-enter both passwords.");
+      setError("Passwords don't match.");
       return;
     }
 
     if (password.length < 8) {
-      setError("Password must be at least 8 characters long.");
+      setError("Use at least 8 characters.");
       return;
     }
 
     if (!token || !tokenValid) {
-      setError("Invalid or expired reset token. Please request a new link.");
+      setError("This link has expired or was already used.");
       return;
     }
 
@@ -85,7 +85,7 @@ function ResetPasswordContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, password }),
       },
-      "Failed to reset password"
+      "Could not update the password. Request a new link."
     );
 
     if (apiError) {
@@ -108,12 +108,12 @@ function ResetPasswordContent() {
         : "Choose a new password";
 
   const description = validatingToken
-    ? "One moment while we verify your reset link."
+    ? "Checking your link."
     : !tokenValid
       ? tokenError
       : success
-        ? "You can now sign in with your new password. Redirecting…"
-        : "Use at least 8 characters. You'll be signed out on other devices.";
+        ? "Password updated. You can sign in."
+        : "Use at least 8 characters. Other devices will be signed out.";
 
   return (
     <AuthShell

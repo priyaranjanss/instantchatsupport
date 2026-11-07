@@ -7,11 +7,12 @@ import { findUserByEmail } from "@/lib/user-lookup";
 import { normalizeEmail } from "@/lib/roles";
 import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
 import { rateLimited } from "@/lib/rate-limit";
+import { authMessages } from "@/lib/auth-messages";
 
 /** Same reply whether or not the account exists, so it can't be used to enumerate emails. */
 const RESEND_OK = {
   success: true,
-  message: "If an unverified account exists for this email, a new verification link has been sent.",
+  message: authMessages.verify.resendOk,
 };
 
 export async function POST(request: NextRequest) {
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
     const { email } = await request.json().catch(() => ({}));
     const normalizedEmail = normalizeEmail(typeof email === "string" ? email : "");
     if (!normalizedEmail) {
-      return jsonError("Email is required", 400);
+      return jsonError(authMessages.verify.resendMissing, 400);
     }
 
     const limited = await rateLimited(request, `auth:resend:${normalizedEmail}`, 1, 60_000);
@@ -61,6 +62,6 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json(RESEND_OK);
   } catch (error) {
-    return apiErrorResponse(error, "Failed to resend verification email");
+    return apiErrorResponse(error, authMessages.verify.resendFailed);
   }
 }

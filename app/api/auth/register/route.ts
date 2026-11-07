@@ -9,6 +9,7 @@ import { findUserByEmail } from "@/lib/user-lookup";
 import { ensureFreeSubscription } from "@/lib/subscription-access";
 import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
 import { rateLimited } from "@/lib/rate-limit";
+import { authMessages } from "@/lib/auth-messages";
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) || null : null;
 
     if (!normalizedEmail || !password) {
-      return jsonError("Email and password are required", 400);
+      return jsonError(authMessages.register.missing, 400);
     }
 
     const passwordError = validatePassword(password);
@@ -32,17 +33,17 @@ export async function POST(request: NextRequest) {
     const existingUser = await findUserByEmail(normalizedEmail);
 
     if (existingUser) {
-      // Match the work done on the real signup path so timing doesn't leak either.
+      // Hash anyway so a taken address does not answer faster than a new signup.
       await hashPassword(password);
-      sendAlreadyRegisteredEmail(normalizedEmail, existingUser.name).catch((e) =>
-        console.error("Failed to send registration-attempt notice:", e)
+      try {
+        await sendAlreadyRegisteredEmail(normalizedEmail, existingUser.name);
+      } catch (emailError) {
+        console.error("Failed to send registration-attempt notice:", emailError);
+      }
+      return NextResponse.json(
+        { error: authMessages.register.taken, accountExists: true },
+        { status: 409 }
       );
-      return NextResponse.json({
-        user: null,
-        requiresOnboarding: true,
-        emailSent: true,
-        message: "Registration successful! Please check your email to verify your account.",
-      });
     }
 
     const hashedPassword = await hashPassword(password);
@@ -82,11 +83,9 @@ export async function POST(request: NextRequest) {
       user,
       requiresOnboarding: true,
       emailSent,
-      message: emailSent
-        ? "Registration successful! Please check your email to verify your account."
-        : "Your account was created, but we couldn't send the verification email. Please request a new link.",
+      message: emailSent ? authMessages.register.pending : authMessages.register.createdWithoutEmail,
     });
   } catch (error) {
-    return apiErrorResponse(error, "Registration failed");
+    return apiErrorResponse(error, authMessages.register.failed);
   }
 }

@@ -236,6 +236,92 @@ export async function createQueryEmbedding(query: string): Promise<number[]> {
   return createEmbedding(query);
 }
 
+function canBatchEmbeddings(): boolean {
+  const config = getEmbeddingConfig();
+  const provider = config.apiKey?.startsWith("sk-or-") ? "openrouter" : config.provider;
+  return provider !== "gemini" && provider !== "sentence-transformers" && provider !== "groq";
+}
+
+async function embedCompatibleBatch(texts: string[]): Promise<number[][]> {
+  const prepared = texts.map((text) => trimToTokenLimit(text, 2000).substring(0, 8000));
+  let provider = getEmbeddingConfig().provider;
+  let model = getEmbeddingConfig().model;
+  let apiKey = getEmbeddingConfig().apiKey;
+  let endpointUrl = getEmbeddingConfig().endpointUrl;
+
+  if (apiKey?.startsWith("sk-or-")) {
+    provider = "openrouter";
+    if (!model?.includes("/") || model === "nomic-embed-text-v1_5") {
+      model = "qwen/qwen3-embedding-8b";
+    }
+    endpointUrl = "https://openrouter.ai/api/v1";
+  }
+
+  const client = createProviderClient(provider, apiKey, endpointUrl);
+  const payload = {
+    model,
+    input: prepared,
+    encoding_format: "float" as const,
+  };
+
+  let response;
+  try {
+    response = await client.embeddings.create({ ...payload, dimensions: 1536 });
+  } catch (dimensionError: any) {
+    const message = String(dimensionError?.message || dimensionError);
+    if (!/dimension/i.test(message)) throw dimensionError;
+    response = await client.embeddings.create(payload);
+  }
+
+  const rows = [...(response.data || [])].sort((a, b) => a.index - b.index);
+  if (rows.length !== prepared.length || rows.some((row) => !Array.isArray(row.embedding))) {
+    throw new Error(`Incomplete embedding batch from ${provider}`);
+  }
+
+  console.log(`[${provider}] Created ${rows.length} embeddings`);
+  return rows.map((row) => padTo1536(row.embedding));
+}
+
+/**
+ * Embed many chunks. A failed item is null so the caller can store the text
+ * and retry later instead of dropping the passage.
+ */
+export async function createEmbeddings(texts: string[]): Promise<Array<number[] | null>> {
+  const results: Array<number[] | null> = new Array(texts.length).fill(null);
+  const jobs = texts.flatMap((text, index) => (text && text.trim() ? [{ index, text }] : []));
+  const batchSize = canBatchEmbeddings() ? 16 : 1;
+
+  for (let start = 0; start < jobs.length; start += batchSize) {
+    const slice = jobs.slice(start, start + batchSize);
+    const writeOneByOne = async () => {
+      for (const job of slice) {
+        try {
+          results[job.index] = await createEmbedding(job.text);
+        } catch (error: any) {
+          console.error(`[Embedding] Item ${job.index + 1} failed:`, error?.message || error);
+        }
+      }
+    };
+
+    if (slice.length === 1 || batchSize === 1) {
+      await writeOneByOne();
+      continue;
+    }
+
+    try {
+      const vectors = await embedCompatibleBatch(slice.map((job) => job.text));
+      slice.forEach((job, index) => {
+        results[job.index] = vectors[index];
+      });
+    } catch (error: any) {
+      console.warn(`[Embedding] Batch failed (${error?.message || error}). Retrying one by one.`);
+      await writeOneByOne();
+    }
+  }
+
+  return results;
+}
+
 export function cosineSimilarity(a: number[], b: number[]): number {
   if (a.length !== b.length) {
     throw new Error("Vectors must have the same length");

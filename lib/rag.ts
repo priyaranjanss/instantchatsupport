@@ -2,6 +2,24 @@ import { prisma } from "@/lib/prisma";
 import { createQueryEmbedding, cosineSimilarity } from "@/lib/embeddings";
 import { getEmbeddingConfig } from "@/lib/ai-config";
 import { stripPartSuffix } from "@/lib/knowledge-text";
+import {
+  bm25Score,
+  buildContextualQuery,
+  containsNeedle,
+  criticalNeedles,
+  displayScore,
+  isChitchat,
+  lexicalDoc,
+  phraseBoost,
+  queryTerms,
+  retrievalConfidence,
+  rrfScore,
+  type LexicalDoc,
+  type RetrievalConfidence,
+  type RetrievalMode,
+} from "@/lib/rag-rank";
+
+export type { RetrievalConfidence, RetrievalMode };
 
 export interface RAGResult {
   id: string;
@@ -13,6 +31,12 @@ export interface RAGResult {
   metadata: any;
 }
 
+export type RetrievalPack = {
+  results: RAGResult[];
+  confidence: RetrievalConfidence;
+  mode: RetrievalMode;
+};
+
 type KnowledgeRow = {
   id: string;
   title: string;
@@ -21,26 +45,44 @@ type KnowledgeRow = {
   chunkIndex: number | null;
   metadata: any;
   embedding: number[];
-  titleStems: Set<string>;
-  contentStems: Set<string>;
+  lexical: LexicalDoc;
+  searchText: string;
 };
 
 type RetrieveOptions = {
   topK?: number;
+  /** Drop hits whose blended score and cosine both sit under this value. */
   minScore?: number;
   expandNeighbors?: boolean;
+  /** Rank and filter by cosine only. Used by the dashboard semantic test. */
+  semanticOnly?: boolean;
   history?: Array<{ role?: string; content?: string }>;
 };
 
-const MAX_INDEX_ENTRIES = 2500;
+type Scored = {
+  entry: KnowledgeRow;
+  semantic: number;
+  lexical: number;
+  phrase: number;
+  exact: boolean;
+  blend: number;
+  rrf: number;
+};
+
+const MAX_INDEX_ENTRIES = 4000;
 const LOAD_BATCH = 400;
-const CANDIDATE_POOL = 30;
+const CANDIDATE_POOL = 36;
 const MAX_NEIGHBORS = 6;
 
-type CacheEntry = { entries: KnowledgeRow[]; docFreq: Map<string, number>; signature: string };
+type CacheEntry = {
+  entries: KnowledgeRow[];
+  docFreq: Map<string, number>;
+  avgTitleLen: number;
+  avgContentLen: number;
+  signature: string;
+  truncated: boolean;
+};
 
-// Next.js bundles route handlers separately, so module-level state is not shared between
-// the knowledge routes (which invalidate) and the chat route (which reads).
 const globalForRag = globalThis as unknown as { ragCache?: Map<string, CacheEntry> };
 const ragCache = (globalForRag.ragCache ??= new Map<string, CacheEntry>());
 
@@ -51,17 +93,6 @@ export function invalidateRagCache(chatbotId: string) {
 export function invalidateAllRagCache() {
   ragCache.clear();
 }
-
-const STOPWORDS = new Set([
-  "the", "a", "an", "and", "or", "but", "is", "are", "was", "were", "be", "been",
-  "being", "to", "of", "in", "for", "on", "with", "at", "by", "from", "as", "that",
-  "this", "it", "its", "you", "your", "we", "our", "i", "me", "my", "do", "does",
-  "did", "can", "could", "would", "should", "what", "which", "who", "how", "when",
-  "where", "why", "please", "tell", "about", "need", "want", "get", "has", "have",
-  "had", "not", "no", "yes", "just", "also", "any", "some", "than", "then", "there",
-  "hi", "hello", "hey", "thanks", "thank", "ok", "okay", "will", "am", "us", "they",
-  "them", "their", "if", "so", "too", "very", "much", "many", "more", "here",
-]);
 
 function hasEmbedding(embedding: number[] | null | undefined): embedding is number[] {
   return Array.isArray(embedding) && embedding.length > 0;
@@ -77,78 +108,7 @@ function safeCosine(a: number[], b: number[]): number {
   }
 }
 
-function stem(word: string): string {
-  let w = word;
-  if (w.length > 5 && w.endsWith("ing")) w = w.slice(0, -3);
-  else if (w.length > 4 && w.endsWith("ies")) w = `${w.slice(0, -3)}y`;
-  else if (w.length > 4 && w.endsWith("ed")) w = w.slice(0, -2);
-  else if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w = w.slice(0, -1);
-  if (w.length > 4 && w.endsWith("e")) w = w.slice(0, -1);
-  return w;
-}
-
-function stems(text: string): string[] {
-  return (text || "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .split(/\s+/)
-    .filter((word) => word.length > 1 && !STOPWORDS.has(word))
-    .map(stem);
-}
-
-function lexicalScore(
-  queryLower: string,
-  queryStems: string[],
-  entry: KnowledgeRow,
-  docFreq: Map<string, number>,
-  totalDocs: number
-): number {
-  if (queryStems.length === 0) return 0;
-
-  let totalWeight = 0;
-  let titleWeight = 0;
-  let contentWeight = 0;
-  for (const term of queryStems) {
-    const weight = Math.log(1 + totalDocs / (1 + (docFreq.get(term) || 0)));
-    totalWeight += weight;
-    if (entry.titleStems.has(term)) titleWeight += weight;
-    if (entry.contentStems.has(term)) contentWeight += weight;
-  }
-
-  const phraseBonus =
-    queryLower.length > 5 &&
-    (entry.title.toLowerCase().includes(queryLower) || entry.content.toLowerCase().includes(queryLower))
-      ? 0.22
-      : 0;
-
-  return Math.min(1, (titleWeight / totalWeight) * 0.35 + (contentWeight / totalWeight) * 0.65 + phraseBonus);
-}
-
-const FOLLOW_UP_START = /^(what about|how about|and\b|also\b|but\b|same\b|that\b|those\b|these\b|it\b|this\b|they\b|ok\b|okay\b|so\b)/i;
-const ANAPHORA = /\b(it|its|that|this|those|these|they|them|there|one|ones)\b/i;
-
-function contextualQuery(
-  query: string,
-  history?: Array<{ role?: string; content?: string }>
-): string | null {
-  if (!history || history.length === 0) return null;
-
-  const wordCount = query.split(/\s+/).filter(Boolean).length;
-  const isFollowUp =
-    FOLLOW_UP_START.test(query) || wordCount <= 3 || (wordCount <= 10 && ANAPHORA.test(query));
-  if (!isFollowUp) return null;
-
-  const previousUser = [...history]
-    .reverse()
-    .find((item) => item.role === "user" && typeof item.content === "string" && item.content.trim());
-  if (!previousUser?.content) return null;
-
-  const previous = previousUser.content.trim().slice(0, 280);
-  if (previous.toLowerCase() === query.toLowerCase()) return null;
-  return `${previous}\n${query}`.slice(0, 500);
-}
-
-async function knowledgeSignature(chatbotId: string): Promise<string> {
+async function knowledgeSignature(chatbotId: string): Promise<{ signature: string; count: number }> {
   const [count, latest] = await Promise.all([
     prisma.knowledgeBase.count({ where: { chatbotId, isActive: true } }),
     prisma.knowledgeBase.findFirst({
@@ -157,15 +117,16 @@ async function knowledgeSignature(chatbotId: string): Promise<string> {
       select: { updatedAt: true },
     }),
   ]);
-  return `${count}:${latest?.updatedAt ? new Date(latest.updatedAt).getTime() : 0}`;
+  return {
+    count,
+    signature: `${count}:${latest?.updatedAt ? new Date(latest.updatedAt).getTime() : 0}`,
+  };
 }
 
 async function loadKnowledgeEntries(chatbotId: string): Promise<CacheEntry> {
-  const signature = await knowledgeSignature(chatbotId);
+  const { signature, count } = await knowledgeSignature(chatbotId);
   const cached = ragCache.get(chatbotId);
-  if (cached && cached.signature === signature) {
-    return cached;
-  }
+  if (cached && cached.signature === signature) return cached;
 
   const entries: KnowledgeRow[] = [];
 
@@ -186,34 +147,53 @@ async function loadKnowledgeEntries(chatbotId: string): Promise<CacheEntry> {
       take: LOAD_BATCH,
     });
 
-    entries.push(
-      ...batch.map((entry) => ({
+    for (const entry of batch) {
+      const heading = (entry.metadata as { heading?: string } | null)?.heading || "";
+      const titleText = `${stripPartSuffix(entry.title)} ${heading}`.trim();
+      entries.push({
         ...entry,
         embedding: Array.isArray(entry.embedding) ? entry.embedding : [],
-        titleStems: new Set(stems(`${stripPartSuffix(entry.title)} ${(entry.metadata as any)?.heading || ""}`)),
-        contentStems: new Set(stems(entry.content)),
-      }))
-    );
+        lexical: lexicalDoc(titleText, entry.content),
+        searchText: `${entry.title}\n${heading}\n${entry.content}`.toLowerCase(),
+      });
+    }
 
     if (batch.length < LOAD_BATCH) break;
   }
 
   const docFreq = new Map<string, number>();
+  let titleSum = 0;
+  let contentSum = 0;
   for (const entry of entries) {
-    for (const term of new Set([...entry.titleStems, ...entry.contentStems])) {
-      docFreq.set(term, (docFreq.get(term) || 0) + 1);
-    }
+    titleSum += entry.lexical.titleLength;
+    contentSum += entry.lexical.contentLength;
+    const seen = new Set<string>([
+      ...entry.lexical.titleFreq.keys(),
+      ...entry.lexical.contentFreq.keys(),
+    ]);
+    for (const term of seen) docFreq.set(term, (docFreq.get(term) || 0) + 1);
   }
 
-  const loaded = { entries, docFreq, signature };
+  const loaded: CacheEntry = {
+    entries,
+    docFreq,
+    avgTitleLen: entries.length ? titleSum / entries.length : 1,
+    avgContentLen: entries.length ? contentSum / entries.length : 1,
+    signature,
+    truncated: count > entries.length,
+  };
   ragCache.set(chatbotId, loaded);
+
+  if (loaded.truncated) {
+    console.warn(
+      `[RAG] Chatbot ${chatbotId} has ${count} active chunks. Search uses the first ${entries.length}.`
+    );
+  }
+
   return loaded;
 }
 
-function toResult(
-  entry: KnowledgeRow,
-  similarity: number
-): RAGResult {
+function toResult(entry: KnowledgeRow, similarity: number): RAGResult {
   return {
     id: entry.id,
     title: entry.title,
@@ -225,13 +205,13 @@ function toResult(
   };
 }
 
-function mmrSelect(
-  scored: Array<{ entry: KnowledgeRow; score: number; semantic: number }>,
-  topK: number,
-  lambda = 0.78
-): Array<{ entry: KnowledgeRow; score: number }> {
+function docKey(entry: { title: string; metadata: any }): string {
+  return String(entry.metadata?.docId || stripPartSuffix(entry.title));
+}
+
+function mmrSelect(scored: Scored[], topK: number, lambda = 0.84): Scored[] {
   const remaining = [...scored];
-  const selected: Array<{ entry: KnowledgeRow; score: number; semantic: number }> = [];
+  const selected: Scored[] = [];
 
   while (selected.length < topK && remaining.length > 0) {
     let bestIndex = 0;
@@ -241,16 +221,16 @@ function mmrSelect(
       const candidate = remaining[i];
       let redundancy = 0;
       for (const chosen of selected) {
+        const sameDocument = docKey(candidate.entry) === docKey(chosen.entry);
         if (hasEmbedding(candidate.entry.embedding) && hasEmbedding(chosen.entry.embedding)) {
-          redundancy = Math.max(
-            redundancy,
-            safeCosine(candidate.entry.embedding, chosen.entry.embedding)
-          );
-        } else if (candidate.entry.metadata?.docId && candidate.entry.metadata.docId === chosen.entry.metadata?.docId) {
-          redundancy = Math.max(redundancy, 0.55);
+          const cosine = safeCosine(candidate.entry.embedding, chosen.entry.embedding);
+          // Overlapping chunks of one document are similar on purpose.
+          redundancy = Math.max(redundancy, sameDocument ? cosine * 0.35 : cosine);
+        } else if (sameDocument) {
+          redundancy = Math.max(redundancy, 0.12);
         }
       }
-      const mmrScore = lambda * candidate.score - (1 - lambda) * redundancy;
+      const mmrScore = lambda * candidate.rrf - (1 - lambda) * redundancy;
       if (mmrScore > bestScore) {
         bestScore = mmrScore;
         bestIndex = i;
@@ -260,43 +240,241 @@ function mmrSelect(
     selected.push(remaining.splice(bestIndex, 1)[0]);
   }
 
-  return selected.map((item) => ({ entry: item.entry, score: item.score }));
+  return selected;
 }
 
-function expandWithNeighbors(
-  selected: RAGResult[],
-  allEntries: KnowledgeRow[],
-  maxExtra: number
-): RAGResult[] {
-  const selectedIds = new Set(selected.map((item) => item.id));
-  const extras: RAGResult[] = [];
-
-  for (const result of selected) {
-    const docId = result.metadata?.docId;
-    const index = result.chunkIndex;
-    if (typeof index !== "number") continue;
-
-    for (const neighborIndex of [index - 1, index + 1]) {
-      if (extras.length >= maxExtra) break;
-      const neighbor = allEntries.find((entry) => {
-        if (entry.chunkIndex !== neighborIndex || selectedIds.has(entry.id)) return false;
-        if (docId) return entry.metadata?.docId === docId;
-        return stripPartSuffix(entry.title) === stripPartSuffix(result.title);
-      });
-      if (!neighbor) continue;
-      selectedIds.add(neighbor.id);
-      extras.push(toResult(neighbor, Math.max(0.35, result.similarity * 0.93)));
-    }
+function expandWithNeighbors(selected: Scored[], allEntries: KnowledgeRow[], maxExtra: number): RAGResult[] {
+  const bySlot = new Map<string, KnowledgeRow>();
+  for (const entry of allEntries) {
+    if (typeof entry.chunkIndex !== "number") continue;
+    bySlot.set(`${docKey(entry)}:${entry.chunkIndex}`, entry);
   }
 
-  const merged = [...selected, ...extras];
-  merged.sort((a, b) => {
-    const docA = a.metadata?.docId || stripPartSuffix(a.title);
-    const docB = b.metadata?.docId || stripPartSuffix(b.title);
-    if (docA !== docB) return String(docA).localeCompare(String(docB));
-    return (a.chunkIndex ?? 0) - (b.chunkIndex ?? 0);
+  const anchors = selected.map((item) => toResult(item.entry, item.blend));
+  const extras: RAGResult[] = [];
+  const seen = new Set(anchors.map((item) => item.id));
+
+  selected.forEach((item, anchorIndex) => {
+    const index = item.entry.chunkIndex;
+    if (typeof index !== "number") return;
+    const radius = anchorIndex === 0 ? 2 : 1;
+    const key = docKey(item.entry);
+
+    for (let offset = -radius; offset <= radius; offset++) {
+      if (offset === 0 || extras.length >= maxExtra) continue;
+      const neighbor = bySlot.get(`${key}:${index + offset}`);
+      if (!neighbor || seen.has(neighbor.id)) continue;
+      seen.add(neighbor.id);
+      extras.push(toResult(neighbor, Math.max(0.3, item.blend * 0.9)));
+    }
   });
-  return merged;
+
+  return orderPassages(anchors, extras);
+}
+
+function orderPassages(anchors: RAGResult[], extras: RAGResult[]): RAGResult[] {
+  type Group = { best: number; items: RAGResult[] };
+  const groups = new Map<string, Group>();
+
+  const add = (result: RAGResult, rank: number) => {
+    const key = docKey(result);
+    const group = groups.get(key) || { best: rank, items: [] };
+    group.best = Math.min(group.best, rank);
+    if (!group.items.some((item) => item.id === result.id)) group.items.push(result);
+    groups.set(key, group);
+  };
+
+  anchors.forEach((result, index) => add(result, index));
+  extras.forEach((result, index) => add(result, anchors.length + index));
+
+  const ordered = [...groups.values()].sort((a, b) => a.best - b.best);
+  const out: RAGResult[] = [];
+  for (const group of ordered) {
+    group.items.sort((a, b) => (a.chunkIndex ?? 0) - (b.chunkIndex ?? 0));
+    out.push(...group.items);
+  }
+  return out;
+}
+
+function ranksFor(
+  scored: Array<{ id: string; semantic: number; lexical: number }>,
+  pick: (item: { semantic: number; lexical: number }) => number,
+  minimum: number
+) {
+  const sorted = scored
+    .filter((item) => pick(item) >= minimum)
+    .sort((a, b) => pick(b) - pick(a));
+  const ranks = new Map<string, number>();
+  sorted.forEach((item, index) => ranks.set(item.id, index + 1));
+  return ranks;
+}
+
+export async function retrieveForAnswer(
+  chatbotId: string,
+  query: string,
+  options: RetrieveOptions = {}
+): Promise<RetrievalPack> {
+  const searchQuery = (query || "").trim();
+  if (!searchQuery) return { results: [], confidence: "none", mode: "factual" };
+  if (isChitchat(searchQuery)) return { results: [], confidence: "none", mode: "chitchat" };
+
+  const topK = options.topK ?? 6;
+  const minScore = options.minScore ?? 0;
+  const expandNeighbors = options.expandNeighbors !== false && !options.semanticOnly;
+
+  const loaded = await loadKnowledgeEntries(chatbotId);
+  if (loaded.entries.length === 0) return { results: [], confidence: "none", mode: "factual" };
+
+  const { provider, model } = getEmbeddingConfig();
+  const contextQuery = buildContextualQuery(searchQuery, options.history);
+  const queries = contextQuery ? [searchQuery, contextQuery] : [searchQuery];
+
+  console.log(
+    `[RAG] Chatbot ${chatbotId}: ${loaded.entries.length} chunks via ${provider}/${model}.` +
+      (contextQuery ? " Follow-up context added." : "")
+  );
+
+  const queryEmbeddings = await Promise.all(
+    queries.map((text) =>
+      createQueryEmbedding(text).catch((error: any) => {
+        console.warn(`[RAG] Query embedding unavailable (${error.message}). Lexical search only.`);
+        return null;
+      })
+    )
+  );
+  const embeddingAvailable = queryEmbeddings.some((vector) => hasEmbedding(vector || undefined));
+
+  const isCompatible = (entry: KnowledgeRow) =>
+    hasEmbedding(entry.embedding) &&
+    (!entry.metadata?.embedding_version || entry.metadata.embedding_version === model);
+
+  const stale = loaded.entries.filter((entry) => hasEmbedding(entry.embedding) && !isCompatible(entry)).length;
+  if (stale > 0) {
+    console.warn(`[RAG] ${stale} chunks were embedded with another model. Reindex the knowledge base.`);
+  }
+
+  const needles = criticalNeedles(searchQuery);
+  const variants = queries.map((text, index) => ({
+    lower: text.toLowerCase(),
+    terms: queryTerms(text),
+    embedding: queryEmbeddings[index],
+    weight: index === 0 ? 1 : 0.92,
+  }));
+
+  const gathered = loaded.entries.map((entry) => {
+    let semantic = 0;
+    let rawLexical = 0;
+    let phrase = 0;
+
+    for (let variantIndex = 0; variantIndex < variants.length; variantIndex++) {
+      const variant = variants[variantIndex];
+      const lexical =
+        bm25Score(
+          variant.terms,
+          entry.lexical,
+          loaded.docFreq,
+          loaded.entries.length,
+          loaded.avgTitleLen,
+          loaded.avgContentLen
+        ) * variant.weight;
+      const variantSemantic = Math.max(
+        0,
+        variant.embedding && isCompatible(entry)
+          ? safeCosine(variant.embedding, entry.embedding) * variant.weight
+          : 0
+      );
+      if (lexical > rawLexical) rawLexical = lexical;
+      if (variantSemantic > semantic) semantic = variantSemantic;
+      if (variantIndex === 0) {
+        phrase = phraseBoost(variant.lower, stripPartSuffix(entry.title).toLowerCase(), entry.searchText);
+      }
+    }
+
+    const exact =
+      needles.length > 0 && needles.some((needle) => containsNeedle(entry.searchText, needle));
+    return { id: entry.id, entry, semantic, rawLexical, phrase, exact };
+  });
+
+  const maxLexical = gathered.reduce((max, item) => Math.max(max, item.rawLexical), 0);
+  const partial: Array<Omit<Scored, "rrf"> & { id: string }> = gathered.map((item) => {
+    const lexical = maxLexical > 0 ? item.rawLexical / maxLexical : 0;
+    const blend = displayScore({
+      semantic: item.semantic,
+      lexical,
+      phrase: item.phrase,
+      exact: item.exact,
+    });
+    return { ...item, lexical, blend };
+  });
+
+  const semanticRanks = ranksFor(partial, (item) => item.semantic, 0.08);
+  const lexicalRanks = ranksFor(partial, (item) => item.lexical, 0.04);
+
+  let scored: Scored[] = partial
+    .map((item) => ({
+      ...item,
+      rrf: rrfScore(semanticRanks.get(item.id) ?? null, lexicalRanks.get(item.id) ?? null, item.exact),
+    }))
+    .sort((a, b) => b.rrf - a.rrf || b.blend - a.blend);
+
+  if (options.semanticOnly) {
+    const minimum = minScore > 0 ? minScore : 0.5;
+    scored = scored
+      .filter((item) => item.exact || item.semantic >= minimum)
+      .sort((a, b) => b.semantic - a.semantic || b.lexical - a.lexical);
+    const picked = scored.slice(0, topK).map((item) => toResult(item.entry, item.semantic));
+    return {
+      results: picked,
+      confidence: confidenceOf(scored[0], embeddingAvailable),
+      mode: "factual",
+    };
+  }
+
+  if (minScore > 0) {
+    scored = scored.filter(
+      (item) => item.exact || item.blend >= minScore || item.semantic >= minScore
+    );
+  }
+
+  const best = scored[0];
+  const confidence = confidenceOf(best, embeddingAvailable);
+  if (!best || (confidence === "none" && !best.exact)) {
+    console.log("[RAG] No passage cleared the relevance gate.");
+    return { results: [], confidence: "none", mode: "factual" };
+  }
+
+  const floor = Math.max(0.32, best.blend * 0.76);
+  const gated = scored
+    .filter((item) => item.exact || item.blend >= floor)
+    .slice(0, Math.max(CANDIDATE_POOL, topK * 4));
+
+  console.log(
+    `[RAG] Top: ${gated
+      .slice(0, 5)
+      .map(
+        (item) =>
+          `"${item.entry.title}" blend ${(item.blend * 100).toFixed(0)}% (sem ${(item.semantic * 100).toFixed(0)}, lex ${(item.lexical * 100).toFixed(0)}${item.exact ? ", exact" : ""})`
+      )
+      .join(" | ")} | confidence ${confidence}`
+  );
+
+  if (gated.length === 0) return { results: [], confidence: "none", mode: "factual" };
+
+  const selected = mmrSelect(gated, Math.min(topK, gated.length));
+  const results = expandNeighbors
+    ? expandWithNeighbors(selected, loaded.entries, MAX_NEIGHBORS)
+    : selected.map((item) => toResult(item.entry, item.blend));
+
+  console.log(`[RAG] Returning ${results.length} passages.`);
+  return { results, confidence, mode: "factual" };
+}
+
+function confidenceOf(
+  best: { blend: number; semantic: number; lexical: number; exact: boolean } | undefined,
+  embeddingAvailable: boolean
+): RetrievalConfidence {
+  if (!best) return "none";
+  return retrievalConfidence({ ...best, embeddingAvailable });
 }
 
 export async function retrieveKnowledge(
@@ -304,90 +482,8 @@ export async function retrieveKnowledge(
   query: string,
   options: RetrieveOptions = {}
 ): Promise<RAGResult[]> {
-  const topK = options.topK ?? 8;
-  const minScore = options.minScore ?? 0.0;
-  const expandNeighbors = options.expandNeighbors !== false;
-  const searchQuery = (query || "").trim();
-
-  if (!searchQuery) {
-    console.warn("[RAG] Empty query provided");
-    return [];
-  }
-
-  const { entries, docFreq } = await loadKnowledgeEntries(chatbotId);
-  if (entries.length === 0) return [];
-
-  const { provider, model } = getEmbeddingConfig();
-  const contextQuery = contextualQuery(searchQuery, options.history);
-  console.log(
-    `[RAG] Chatbot ${chatbotId}: ${entries.length} entries via ${provider}/${model}. Query: "${searchQuery.slice(0, 120)}"` +
-      (contextQuery ? " (+follow-up context)" : "")
-  );
-
-  const queries = contextQuery ? [searchQuery, contextQuery] : [searchQuery];
-  const queryEmbeddings = await Promise.all(
-    queries.map((text) =>
-      createQueryEmbedding(text).catch((error: any) => {
-        console.warn(`[RAG] Query embedding unavailable (${error.message}). Using lexical search.`);
-        return null;
-      })
-    )
-  );
-
-  // Vectors from a different model share the padded 1536 length but live in another space.
-  const isCompatible = (entry: KnowledgeRow) =>
-    hasEmbedding(entry.embedding) &&
-    (!entry.metadata?.embedding_version || entry.metadata.embedding_version === model);
-
-  const variants = queries.map((text, i) => ({
-    lower: text.toLowerCase(),
-    stems: stems(text),
-    embedding: queryEmbeddings[i],
-    weight: i === 0 ? 1 : 0.95,
-  }));
-
-  const scoredAll = entries.map((entry) => {
-    let best = { score: 0, semantic: 0, lexical: 0 };
-    for (const variant of variants) {
-      const lexical = lexicalScore(variant.lower, variant.stems, entry, docFreq, entries.length);
-      const useSemantic = variant.embedding && isCompatible(entry);
-      const semantic = useSemantic ? safeCosine(variant.embedding!, entry.embedding) : 0;
-      const score = (useSemantic ? 0.75 * semantic + 0.25 * lexical : lexical) * variant.weight;
-      if (score > best.score) best = { score, semantic, lexical };
-    }
-    return { entry, ...best };
-  });
-
-  const stale = entries.filter((entry) => hasEmbedding(entry.embedding) && !isCompatible(entry)).length;
-  if (stale > 0) {
-    console.warn(`[RAG] ${stale} entries were embedded with a different model; re-index the knowledge base.`);
-  }
-
-  const scored = scoredAll
-    .sort((a, b) => b.score - a.score)
-    .slice(0, Math.max(CANDIDATE_POOL, topK * 3));
-
-  const filtered = scored.filter((item) => item.score >= minScore);
-  const candidates = filtered.length > 0 ? filtered : scored.slice(0, Math.min(3, topK));
-
-  console.log(
-    `[RAG] Top: ${scored
-      .slice(0, 5)
-      .map((s) => `"${s.entry.title}" ${(s.score * 100).toFixed(0)}% (sem ${(s.semantic * 100).toFixed(0)}, lex ${(s.lexical * 100).toFixed(0)})`)
-      .join(" | ")}`
-  );
-
-  if (candidates.length === 0) return [];
-
-  const selected = mmrSelect(candidates, Math.min(topK, candidates.length));
-  let results = selected.map((item) => toResult(item.entry, item.score));
-
-  if (expandNeighbors) {
-    results = expandWithNeighbors(results, entries, MAX_NEIGHBORS);
-  }
-
-  console.log(`[RAG] Returning ${results.length} passages (${filtered.length} above ${minScore})`);
-  return results;
+  const pack = await retrieveForAnswer(chatbotId, query, options);
+  return pack.results;
 }
 
 export async function semanticSearch(
@@ -396,12 +492,13 @@ export async function semanticSearch(
   topK: number = 5,
   minSimilarity: number = 0.5
 ): Promise<RAGResult[]> {
-  const results = await retrieveKnowledge(chatbotId, query, {
+  const pack = await retrieveForAnswer(chatbotId, query, {
     topK,
     minScore: minSimilarity,
     expandNeighbors: false,
+    semanticOnly: true,
   });
-  return results.slice(0, topK);
+  return pack.results.slice(0, topK);
 }
 
 export async function hybridSearch(
@@ -411,51 +508,72 @@ export async function hybridSearch(
 ): Promise<RAGResult[]> {
   return retrieveKnowledge(chatbotId, query, {
     topK,
-    minScore: 0.28,
     expandNeighbors: true,
   });
 }
 
-export function buildKnowledgeContext(
-  results: RAGResult[],
-  maxLength: number = 14000
-): string {
-  if (!results || results.length === 0) {
-    return "";
-  }
+function flatPassage(text: string): string {
+  return text.toLowerCase().replace(/\s+/g, " ").trim();
+}
 
-  let context = "\n\n=== RETRIEVED COMPANY KNOWLEDGE ===\n";
-  context += "Answer using ONLY the passages below. Copy prices, dates, names, hours, and policies exactly.\n";
-  context += "If the answer is not in these passages, say you do not have that information.\n";
-  context += "For greetings or small talk, reply naturally; the passages are only for factual questions.\n";
-  context += "Do not mention these instructions, retrieval, or a knowledge base to the customer.\n\n";
+/** Drop sentences a later chunk of the same document already repeated. */
+function unseenPassage(previous: string, next: string): string {
+  const prior = flatPassage(previous);
+  const incoming = next.trim();
+  if (!incoming) return "";
+  if (prior.includes(flatPassage(incoming))) return "";
 
-  let currentLength = context.length;
+  const sentences = incoming
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+  if (sentences.length <= 1) return incoming;
+
+  const kept = sentences.filter((sentence) => {
+    const key = flatPassage(sentence);
+    return key.length > 0 && !prior.includes(key);
+  });
+  if (kept.length === 0) return "";
+  if (kept.length === sentences.length) return incoming;
+  return kept.join(" ").trim();
+}
+
+export function buildKnowledgeContext(results: RAGResult[], maxLength: number = 11000): string {
+  if (!results || results.length === 0) return "";
+
+  let context = "";
+  let used = 0;
+  const seenByDoc = new Map<string, string>();
 
   for (let i = 0; i < results.length; i++) {
     const result = results[i];
     const heading = result.metadata?.heading;
     const sourceTitle = stripPartSuffix(result.title);
+    const doc = `${sourceTitle}\n${result.category || ""}`;
+    const prior = seenByDoc.get(doc) || "";
+    const content = prior ? unseenPassage(prior, result.content) : result.content.trim();
+    if (!content) continue;
+    seenByDoc.set(doc, `${prior}\n${content}`);
+
     const part =
       typeof result.chunkIndex === "number" && result.metadata?.chunk_total
         ? ` | Part ${result.chunkIndex + 1}/${result.metadata.chunk_total}`
         : "";
-    const relevance = result.similarity > 0.72 ? "HIGH" : result.similarity > 0.55 ? "MEDIUM" : "RELATED";
+    const match = result.similarity > 0.72 ? "HIGH" : result.similarity > 0.48 ? "MEDIUM" : "LOW";
 
-    let entry = `---\nSource: ${sourceTitle}${part} | Relevance: ${relevance} (${(result.similarity * 100).toFixed(0)}%)\n`;
+    let entry = `[${i + 1}] ${sourceTitle}${part} | Match: ${match}\n`;
     if (result.category) entry += `Category: ${result.category}\n`;
     if (heading) entry += `Section: ${heading}\n`;
-    entry += `${result.content}\n`;
+    entry += `${content}\n\n`;
 
-    if (currentLength + entry.length > maxLength) {
+    if (used + entry.length > maxLength) {
       console.log(`[RAG] Context truncated at ${i} passages (max ${maxLength} chars)`);
       break;
     }
 
     context += entry;
-    currentLength += entry.length;
+    used += entry.length;
   }
 
-  context += "---\n=== END OF RETRIEVED KNOWLEDGE ===\n";
-  return context;
+  return context.trim();
 }

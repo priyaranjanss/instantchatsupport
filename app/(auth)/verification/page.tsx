@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useState, useRef, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AuthShell from "@/components/auth/auth-shell";
 import { parseApiResponse } from "@/lib/api-errors";
+import { clearSessionCache } from "@/lib/client-auth";
 
 function VerificationContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const tokenParam = searchParams.get("token");
 
@@ -24,7 +24,7 @@ function VerificationContent() {
       verifyEmailToken(tokenParam);
     } else if (!tokenParam) {
       setStatus("error");
-      setMessage("Verification token is missing from the link.");
+      setMessage("This link is incomplete. Request a new one.");
     }
   }, [tokenParam]);
 
@@ -32,6 +32,7 @@ function VerificationContent() {
     setStatus("loading");
     const response = await fetch("/api/auth/verify-email", {
       method: "POST",
+      credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token }),
     });
@@ -41,7 +42,7 @@ function VerificationContent() {
       token?: string;
       error?: string;
       message?: string;
-    }>(response, "Failed to verify email");
+    }>(response, "Could not confirm your email. Request a new link.");
 
     if (apiError) {
       setStatus("error");
@@ -52,27 +53,27 @@ function VerificationContent() {
     const isVerified = data?.success === true || !!data?.token;
     if (!isVerified) {
       setStatus("error");
-      setMessage("Failed to verify email token");
+      setMessage("This link has expired or was already used.");
       return;
     }
 
     setStatus("success");
-    setMessage(data?.message || "Email verified successfully!");
-    if (data?.token) {
-      setTimeout(() => router.push("/plans"), 2000);
-    }
+    setMessage(data?.message || "Email confirmed.");
   };
+
+  useEffect(() => {
+    if (status !== "success") return;
+    const timer = setTimeout(() => {
+      clearSessionCache();
+      window.location.assign("/plans");
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [status]);
 
   return (
     <AuthShell
-      title={status === "loading" ? "Verifying your email" : status === "success" ? "Email verified" : "Verification failed"}
-      description={
-        status === "loading"
-          ? "This only takes a moment."
-          : status === "success"
-            ? `${message} Next, choose a plan for your workspace.`
-            : message
-      }
+      title={status === "loading" ? "Confirming your email" : status === "success" ? "Email confirmed" : "Link not valid"}
+      description={status === "loading" ? "Checking your link." : status === "error" ? message : undefined}
       footer={
         <Link href="/login" className="font-medium text-primary hover:underline">
           Back to sign in
@@ -81,15 +82,15 @@ function VerificationContent() {
     >
       {status === "loading" ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Checking your link…
+          <Loader2 className="h-4 w-4 animate-spin" /> Confirming your link…
         </div>
       ) : status === "success" ? (
-        <Button className="w-full" onClick={() => router.push("/plans")}>
-          Choose a plan
-        </Button>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Redirecting to the plans page.
+        </div>
       ) : (
         <Button asChild className="w-full">
-          <Link href="/verify-email">Send a new link</Link>
+          <Link href="/verify-email">Request a new link</Link>
         </Button>
       )}
     </AuthShell>

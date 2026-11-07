@@ -61,13 +61,19 @@ export async function PATCH(
       return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
     }
 
-    // Widget users can only update status (CLOSED) and rating
+    // Visitors can end their conversation, reopen an ended one, and rate it.
     const updateData: any = {};
 
-    // Status update - can only be set to CLOSED
     if (status === "CLOSED") {
       updateData.status = "CLOSED";
       updateData.isResolved = true;
+    } else if (status === "OPEN") {
+      // Continue an ended conversation (closed by the visitor or resolved by the team / AI).
+      if (conversation.status !== "CLOSED" && conversation.status !== "RESOLVED") {
+        return handleCorsWithChatbot(jsonError("Conversation is already open", 409), request, chatbotId);
+      }
+      updateData.status = "OPEN";
+      updateData.isResolved = false;
     }
 
     // Rating update - between 1-5

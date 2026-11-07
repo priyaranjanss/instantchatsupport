@@ -5,6 +5,7 @@ import { apiErrorResponse } from "@/lib/api-errors";
 import { jsonError } from "@/lib/api-route";
 import { findUserByPasswordResetToken } from "@/lib/user-lookup";
 import { rateLimited } from "@/lib/rate-limit";
+import { authMessages } from "@/lib/auth-messages";
 
 export async function GET(request: NextRequest) {
   try {
@@ -14,17 +15,17 @@ export async function GET(request: NextRequest) {
     const token = request.nextUrl.searchParams.get("token");
 
     if (!token) {
-      return jsonError("Reset token is required", 400);
+      return jsonError(authMessages.reset.missingToken, 400);
     }
 
     const user = await findUserByPasswordResetToken(token);
 
     if (!user) {
-      return jsonError("This password reset link is invalid or has already been used.", 400);
+      return jsonError(authMessages.reset.invalid, 400);
     }
 
     if (user.passwordResetExpires && user.passwordResetExpires < new Date()) {
-      return jsonError("This password reset link has expired. Please request a new link.", 400);
+      return jsonError(authMessages.reset.expired, 400);
     }
 
     return NextResponse.json({
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
       email: user.email,
     });
   } catch (error) {
-    return apiErrorResponse(error, "Failed to validate reset token");
+    return apiErrorResponse(error, authMessages.reset.checkFailed);
   }
 }
 
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
     const { token, password } = await request.json().catch(() => ({}));
 
     if (typeof token !== "string" || !token || !password) {
-      return jsonError("Token and password are required", 400);
+      return jsonError(authMessages.reset.missingPassword, 400);
     }
 
     const passwordError = validatePassword(password);
@@ -55,11 +56,11 @@ export async function POST(request: NextRequest) {
     const user = await findUserByPasswordResetToken(token);
 
     if (!user) {
-      return jsonError("This password reset link is invalid or has already been used.", 400);
+      return jsonError(authMessages.reset.invalid, 400);
     }
 
     if (user.passwordResetExpires && user.passwordResetExpires < new Date()) {
-      return jsonError("This password reset link has expired. Please request a new link.", 400);
+      return jsonError(authMessages.reset.expired, 400);
     }
 
     const hashedPassword = await hashPassword(password);
@@ -80,9 +81,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "Password has been reset successfully. You can now login with your new password.",
+      message: authMessages.reset.success,
     });
   } catch (error) {
-    return apiErrorResponse(error, "Password reset failed");
+    return apiErrorResponse(error, authMessages.reset.failed);
   }
 }

@@ -46,7 +46,13 @@ function logDevVerificationEmail(email: string, verificationUrl: string) {
   console.log(`\n[dev] Verification link for ${email}:\n${verificationUrl}\n`);
 }
 
-// Master HTML Layout Builder with Project Dark Navy Header & Footer
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+
+/**
+ * Transactional letter. Visual language matches the product:
+ * white sheet, brand-blue eyebrow and button, navy footer.
+ * Callers pass text that may already contain escaped HTML.
+ */
 function buildEmailHtml(options: {
   siteName: string;
   preheader: string;
@@ -54,7 +60,7 @@ function buildEmailHtml(options: {
   title: string;
   greeting?: string;
   bodyParagraphs: string[];
-  customBlockHtml?: string;
+  quote?: string;
   cta?: {
     label: string;
     url: string;
@@ -74,7 +80,7 @@ function buildEmailHtml(options: {
     title,
     greeting,
     bodyParagraphs,
-    customBlockHtml,
+    quote,
     cta,
     detailsGrid,
     secondaryLinkUrl,
@@ -82,173 +88,108 @@ function buildEmailHtml(options: {
     recipientEmail,
   } = options;
 
-  const currentYear = new Date().getFullYear();
+  const year = new Date().getFullYear();
+  const paragraphs = bodyParagraphs
+    .map(
+      (paragraph) =>
+        `<p style="margin:0 0 14px;font-size:14px;line-height:22px;color:#475569;">${paragraph}</p>`
+    )
+    .join("");
+
+  const quoteBlock = quote
+    ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:4px 0 18px;">
+        <tr>
+          <td style="padding:14px 16px;background:#F7F8FB;border:1px solid #E6E8EE;border-radius:6px;font-size:14px;line-height:22px;color:#0F172A;white-space:pre-wrap;">${quote}</td>
+        </tr>
+      </table>`
+    : "";
+
+  const details =
+    detailsGrid && detailsGrid.length > 0
+      ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:6px 0 18px;">
+          ${detailsGrid
+            .map(
+              (item) => `<tr>
+                <td style="padding:10px 0;border-top:1px solid #E6E8EE;font-size:12px;line-height:18px;color:#656B78;width:38%;vertical-align:top;">${item.label}</td>
+                <td style="padding:10px 0;border-top:1px solid #E6E8EE;font-size:14px;line-height:20px;font-weight:600;color:#0F172A;vertical-align:top;">${item.value}</td>
+              </tr>`
+            )
+            .join("")}
+        </table>`
+      : "";
+
+  const button = cta
+    ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:8px 0 18px;">
+        <tr>
+          <td style="border-radius:6px;background:#436CF4;">
+            <a href="${cta.url}" target="_blank" style="display:inline-block;padding:10px 16px;font-family:${FONT};font-size:14px;font-weight:500;line-height:20px;color:#ffffff;text-decoration:none;border-radius:6px;">${cta.label}</a>
+          </td>
+        </tr>
+      </table>`
+    : "";
+
+  const fallback = secondaryLinkUrl
+    ? `<p style="margin:0 0 6px;font-size:12px;line-height:18px;color:#656B78;">If the button does not open, paste this address into your browser.</p>
+       <p style="margin:0 0 18px;font-size:13px;line-height:20px;word-break:break-all;"><a href="${secondaryLinkUrl}" style="color:#436CF4;text-decoration:none;">${secondaryLinkUrl}</a></p>`
+    : "";
+
+  const notice = noticeBox
+    ? `<p style="margin:8px 0 4px;padding-top:14px;border-top:1px solid #E6E8EE;font-size:13px;line-height:20px;font-weight:600;color:#0F172A;">${noticeBox.title}</p>
+       <p style="margin:0 0 8px;font-size:13px;line-height:20px;color:#656B78;">${noticeBox.text}</p>`
+    : "";
+
+  const eyebrow = badge
+    ? `<p style="margin:0;font-size:11px;line-height:16px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#436CF4;">${badge}</p>`
+    : "";
 
   return `<!DOCTYPE html>
-<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <title>${title} - ${siteName}</title>
-    <!--[if mso]>
-    <style type="text/css">
-      table {border-collapse:collapse;border-spacing:0;margin:0;}
-      div, td {padding:0;}
-      div {margin:0 !important;}
-    </style>
-    <![endif]-->
-  </head>
-  <body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; -webkit-font-smoothing: antialiased;">
-    
-    <!-- Hidden Preheader Snippet -->
-    <div style="display: none; font-size: 1px; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden; mso-hide: all;">
-      ${preheader}
-    </div>
-
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #f1f5f9; padding: 40px 16px;">
-      <tr>
-        <td align="center">
-          <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 560px; background-color: #ffffff; border-radius: 12px; border: 1px solid #cbd5e1; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(11, 15, 25, 0.08);">
-            
-            <!-- Dark Navy Brand Header -->
-            <tr>
-              <td style="padding: 28px 36px; background-color: #0b0f19;">
-                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                  <tr>
-                    <td>
-                      <span style="font-size: 20px; font-weight: 700; color: #ffffff; letter-spacing: -0.5px;">
-                        ${siteName}
-                      </span>
-                    </td>
-                    ${
-                      badge
-                        ? `<td align="right">
-                      <span style="display: inline-block; padding: 4px 10px; background-color: rgba(67, 108, 244, 0.2); border: 1px solid rgba(96, 165, 250, 0.3); border-radius: 4px; font-size: 11px; font-weight: 600; color: #60a5fa; letter-spacing: 0.5px; text-transform: uppercase;">
-                        ${badge}
-                      </span>
-                    </td>`
-                        : ""
-                    }
-                  </tr>
-                </table>
-              </td>
-            </tr>
-
-            <!-- Main Content Area -->
-            <tr>
-              <td style="padding: 36px;">
-                
-                <h1 style="margin: 0 0 20px 0; font-size: 22px; font-weight: 700; color: #0f172a; letter-spacing: -0.4px; line-height: 1.3;">
-                  ${title}
-                </h1>
-
-                ${
-                  greeting
-                    ? `<p style="margin: 0 0 16px 0; font-size: 15px; font-weight: 600; color: #1e293b;">
-                  ${greeting}
-                </p>`
-                    : ""
-                }
-
-                ${bodyParagraphs
-                  .map(
-                    (p) =>
-                      `<p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #334155;">${p}</p>`
-                  )
-                  .join("")}
-
-                ${customBlockHtml || ""}
-
-                ${
-                  detailsGrid && detailsGrid.length > 0
-                    ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin: 24px 0; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
-                  ${detailsGrid
-                    .map(
-                      (item, idx) => `
-                    <tr>
-                      <td style="padding: 12px 16px; font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; width: 35%; border-bottom: ${
-                        idx < detailsGrid.length - 1 ? "1px solid #e2e8f0" : "none"
-                      };">
-                        ${item.label}
-                      </td>
-                      <td style="padding: 12px 16px; font-size: 14px; font-weight: 500; color: #0f172a; border-bottom: ${
-                        idx < detailsGrid.length - 1 ? "1px solid #e2e8f0" : "none"
-                      };">
-                        ${item.value}
-                      </td>
-                    </tr>
-                  `
-                    )
-                    .join("")}
-                </table>`
-                    : ""
-                }
-
-                ${
-                  cta
-                    ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin: 32px 0 24px 0;">
-                  <tr>
-                    <td align="left">
-                      <a href="${cta.url}" target="_blank" style="display: inline-block; padding: 13px 28px; background-color: #436cf4; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 15px; text-align: center; box-shadow: 0 2px 4px rgba(67, 108, 244, 0.25);">
-                        ${cta.label}
-                      </a>
-                    </td>
-                  </tr>
-                </table>`
-                    : ""
-                }
-
-                ${
-                  secondaryLinkUrl
-                    ? `<div style="margin: 24px 0 0 0; padding: 16px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;">
-                  <p style="margin: 0 0 6px 0; font-size: 12px; font-weight: 600; color: #475569; text-transform: uppercase; letter-spacing: 0.5px;">
-                    Or copy and paste this link into your browser:
-                  </p>
-                  <p style="margin: 0; font-size: 13px; color: #436cf4; word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">
-                    ${secondaryLinkUrl}
-                  </p>
-                </div>`
-                    : ""
-                }
-
-                ${
-                  noticeBox
-                    ? `<div style="margin: 24px 0 0 0; padding: 14px 16px; background-color: #f8fafc; border-left: 3px solid #436cf4; border-radius: 4px;">
-                  <p style="margin: 0 0 4px 0; font-size: 13px; font-weight: 600; color: #0f172a;">
-                    ${noticeBox.title}
-                  </p>
-                  <p style="margin: 0; font-size: 13px; color: #64748b; line-height: 1.5;">
-                    ${noticeBox.text}
-                  </p>
-                </div>`
-                    : ""
-                }
-
-              </td>
-            </tr>
-
-            <!-- Dark Navy Brand Footer -->
-            <tr>
-              <td style="padding: 24px 36px; background-color: #0b0f19; border-top: 1px solid #1e293b; text-align: center;">
-                <p style="margin: 0 0 6px 0; font-size: 12px; color: #94a3b8; line-height: 1.5;">
-                  &copy; ${currentYear} ${siteName}. All rights reserved.
-                </p>
-                ${
-                  recipientEmail
-                    ? `<p style="margin: 0; font-size: 12px; color: #64748b;">
-                  This email was sent to <span style="color: #94a3b8;">${recipientEmail}</span>
-                </p>`
-                    : ""
-                }
-              </td>
-            </tr>
-
-          </table>
-        </td>
-      </tr>
-    </table>
-  </body>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>${title}</title>
+</head>
+<body style="margin:0;padding:0;background:#F7F8FB;">
+  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${preheader}</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#F7F8FB;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background:#ffffff;border:1px solid #E6E8EE;border-radius:8px;overflow:hidden;">
+          <tr>
+            <td style="padding:18px 28px;border-bottom:1px solid #E6E8EE;font-family:${FONT};">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td style="font-size:15px;line-height:22px;font-weight:600;letter-spacing:-0.02em;color:#0F172A;">Instant Chat Support</td>
+                  <td align="right" style="font-family:${FONT};">${eyebrow}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px 28px 20px;font-family:${FONT};">
+              <h1 style="margin:0 0 16px;font-size:20px;line-height:28px;font-weight:600;letter-spacing:-0.02em;color:#0F172A;">${title}</h1>
+              ${greeting ? `<p style="margin:0 0 14px;font-size:14px;line-height:22px;font-weight:600;color:#0F172A;">${greeting}</p>` : ""}
+              ${paragraphs}
+              ${quoteBlock}
+              ${details}
+              ${button}
+              ${fallback}
+              ${notice}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 28px;background:#172554;font-family:${FONT};">
+              <p style="margin:0 0 6px;font-size:14px;line-height:20px;font-weight:600;color:#ffffff;">Instant Chat Support</p>
+              <p style="margin:0;font-size:12px;line-height:18px;color:#A7ACBE;">&copy; ${year} ${siteName}</p>
+              ${recipientEmail ? `<p style="margin:4px 0 0;font-size:12px;line-height:18px;color:#7F87A1;">Sent to ${recipientEmail}</p>` : ""}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
 </html>`;
 }
 
@@ -269,29 +210,29 @@ export async function sendVerificationEmail(
     return { sent: false };
   }
 
+  const safeName = escapeHtml(name || "there");
+  const safeEmail = escapeHtml(email);
   const emailHtml = buildEmailHtml({
     siteName,
-    preheader: `Confirm your email address to complete your account setup.`,
-    badge: "Account Security",
-    title: "Verify your email address",
-    greeting: `Hello ${name || "there"},`,
-    bodyParagraphs: [
-      `Welcome to ${siteName}. To finalize your registration and activate your secure account workspace, please confirm your email address below.`,
-    ],
+    preheader: "Confirm your email to finish creating your account.",
+    badge: "Verification",
+    title: "Confirm your email",
+    greeting: `Hello ${safeName},`,
+    bodyParagraphs: ["Confirm this email to finish creating your account."],
     cta: {
-      label: "Verify Email Address",
+      label: "Confirm email",
       url: verificationUrl,
     },
     detailsGrid: [
-      { label: "Account Email", value: email },
-      { label: "Link Validity", value: "24 Hours" },
+      { label: "Email", value: safeEmail },
+      { label: "Expires", value: "In 24 hours" },
     ],
     secondaryLinkUrl: verificationUrl,
     noticeBox: {
-      title: "Security Notice",
-      text: `This link is valid for 24 hours. If you did not create an account with ${siteName}, no further action is required.`,
+      title: "Didn't create an account?",
+      text: "Ignore this email. The link expires in 24 hours.",
     },
-    recipientEmail: email,
+    recipientEmail: safeEmail,
   });
 
   try {
@@ -301,7 +242,7 @@ export async function sendVerificationEmail(
     const info = await transporter.sendMail({
       from: fromAddress,
       to: email,
-      subject: `Verify your email address - ${siteName}`,
+      subject: `Confirm your email — ${siteName}`,
       html: emailHtml,
     });
 
@@ -314,8 +255,8 @@ export async function sendVerificationEmail(
   }
 }
 
-// 1b. Security notice when a signup attempt uses an already-registered email.
-// The registration response itself stays generic; this email is the only signal.
+// 1b. Security notice to the existing account when a signup uses its email.
+// The signup form tells the visitor the address is already registered.
 export async function sendAlreadyRegisteredEmail(
   email: string,
   name: string | null
@@ -328,28 +269,35 @@ export async function sendAlreadyRegisteredEmail(
     return { sent: false };
   }
 
+  const safeName = escapeHtml(name || "there");
+  const safeEmail = escapeHtml(email);
+  const signInUrl = `${getAppUrl()}/login`;
   const emailHtml = buildEmailHtml({
     siteName,
-    preheader: `Someone tried to create an account using your email address.`,
-    badge: "Account Security",
-    title: "Account registration attempt",
-    greeting: `Hello ${name || "there"},`,
+    preheader: "Someone tried to register with your email.",
+    badge: "Security",
+    title: "Registration attempt",
+    greeting: `Hello ${safeName},`,
     bodyParagraphs: [
-      `Someone tried to create a new ${siteName} account using this email address. Your existing account and password were not changed.`,
-      `If this wasn't you, you can safely ignore this email.`,
+      "Someone tried to create an account with this email. Your password was not changed.",
+      "If this was you, sign in. If not, ignore this email.",
     ],
-    noticeBox: {
-      title: "No action required",
-      text: `For your privacy, we don't include account details or links in this notice.`,
+    cta: {
+      label: "Sign in",
+      url: signInUrl,
     },
-    recipientEmail: email,
+    noticeBox: {
+      title: "Your account is unchanged",
+      text: "No new account was created.",
+    },
+    recipientEmail: safeEmail,
   });
 
   try {
     const info = await transporter.sendMail({
       from: getFromAddress(siteName),
       to: email,
-      subject: `Registration attempt on your ${siteName} account`,
+      subject: `Registration attempt — ${siteName}`,
       html: emailHtml,
     });
     console.log("Already-registered notice email sent. Message ID:", info.messageId);
@@ -383,36 +331,36 @@ export async function sendPasswordResetEmail(
     throw new Error("Email service (SMTP) is not configured");
   }
 
+  const safeName = escapeHtml(name || "there");
+  const safeEmail = escapeHtml(email);
   const emailHtml = buildEmailHtml({
     siteName,
-    preheader: `Reset password request for your ${siteName} account.`,
-    badge: "Password Reset",
+    preheader: "Reset your password. This link expires in 1 hour.",
+    badge: "Security",
     title: "Reset your password",
-    greeting: `Hello ${name || "there"},`,
-    bodyParagraphs: [
-      `We received a request to reset the password associated with your ${siteName} account. Click the button below to choose a new password.`,
-    ],
+    greeting: `Hello ${safeName},`,
+    bodyParagraphs: ["We received a request to reset your password."],
     cta: {
-      label: "Reset Password",
+      label: "Reset password",
       url: resetUrl,
     },
     detailsGrid: [
-      { label: "Account Email", value: email },
-      { label: "Link Validity", value: "1 Hour" },
+      { label: "Email", value: safeEmail },
+      { label: "Expires", value: "In 1 hour" },
     ],
     secondaryLinkUrl: resetUrl,
     noticeBox: {
-      title: "Security Notice",
-      text: `This link will expire in 1 hour. If you did not request a password reset, your account remains secure and no further action is needed.`,
+      title: "Didn't request this?",
+      text: "Ignore this email. Your password stays the same.",
     },
-    recipientEmail: email,
+    recipientEmail: safeEmail,
   });
 
   try {
     const info = await transporter.sendMail({
       from: process.env.EMAIL_FROM || process.env.SMTP_USER,
       to: email,
-      subject: `Reset your password - ${siteName}`,
+      subject: `Reset your password — ${siteName}`,
       html: emailHtml,
     });
 
@@ -464,9 +412,7 @@ export async function sendTicketReplyEmail(
     bodyParagraphs: [
       `A support representative has added a new reply to your support ticket.`,
     ],
-    customBlockHtml: `
-      <div style="margin: 20px 0; padding: 18px 20px; background-color: #f8fafc; border-left: 3px solid #436cf4; border-radius: 4px; color: #1e293b; font-size: 14px; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(replyContent)}</div>
-    `,
+    quote: escapeHtml(replyContent),
     detailsGrid: [
       { label: "Ticket ID", value: formattedTicketRef },
       { label: "Status", value: "Agent Replied" },
@@ -521,9 +467,7 @@ export async function sendPlatformTicketReplyEmail(
     title: `New reply on ticket ${formattedTicketRef}`,
     greeting: `Hello ${escapeHtml(name || email.split("@")[0])},`,
     bodyParagraphs: [`Our support team replied to your ticket “${escapeHtml(ticketTitle)}”.`],
-    customBlockHtml: `
-      <div style="margin: 20px 0; padding: 18px 20px; background-color: #f8fafc; border-left: 3px solid #436cf4; border-radius: 4px; color: #1e293b; font-size: 14px; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(replyContent)}</div>
-    `,
+    quote: escapeHtml(replyContent),
     detailsGrid: [{ label: "Ticket", value: formattedTicketRef }],
     cta: { label: "Open Help & support", url: ticketUrl },
     recipientEmail: email,
@@ -749,9 +693,7 @@ ${inquiry.message}
     badge: "Contact form",
     title: `New message: ${escapeHtml(inquiry.topic)}`,
     bodyParagraphs: [`${escapeHtml(inquiry.name)} sent a message from the contact page. Reply to this email to answer them directly.`],
-    customBlockHtml: `
-      <div style="margin: 20px 0; padding: 18px 20px; background-color: #f8fafc; border-left: 3px solid #436cf4; border-radius: 4px; color: #1e293b; font-size: 14px; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(inquiry.message)}</div>
-    `,
+    quote: escapeHtml(inquiry.message),
     detailsGrid: [
       { label: "Name", value: escapeHtml(inquiry.name) },
       { label: "Email", value: escapeHtml(inquiry.email) },

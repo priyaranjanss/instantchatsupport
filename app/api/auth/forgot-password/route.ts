@@ -7,10 +7,11 @@ import { findUserByEmail } from "@/lib/user-lookup";
 import { normalizeEmail } from "@/lib/roles";
 import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
 import { rateLimited } from "@/lib/rate-limit";
+import { authMessages } from "@/lib/auth-messages";
 
 /** Identical in every case, so the reply can never be used to enumerate emails. */
 const RESET_LINK_SENT = {
-  message: "If an account with that email exists, we've sent a password reset link.",
+  message: authMessages.reset.sent,
 };
 
 export async function POST(request: NextRequest) {
@@ -22,7 +23,7 @@ export async function POST(request: NextRequest) {
     const normalizedEmail = normalizeEmail(typeof email === "string" ? email : "");
 
     if (!normalizedEmail) {
-      return jsonError("Email is required", 400);
+      return jsonError(authMessages.reset.missingEmail, 400);
     }
 
     const user = await findUserByEmail(normalizedEmail);
@@ -52,6 +53,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(RESET_LINK_SENT);
   } catch (error) {
-    return apiErrorResponse(error, "Failed to send reset email");
+    return apiErrorResponse(error, authMessages.reset.sendFailed);
   }
 }

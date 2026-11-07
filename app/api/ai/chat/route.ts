@@ -5,6 +5,11 @@ import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { checkAiResponseLimit, checkMessageLimit } from "@/lib/subscription";
 import { getChatbotProducts, searchOrdersByEmail, getOrderByNumber, formatOrderForAI, verifyOrderOwnership, extractVerificationFactors } from "@/lib/store-catalog";
 import { getChatClient, getChatModel } from "@/lib/ai-config";
+import {
+  answerGenerationSettings,
+  knowledgeAnswerDirective,
+  normalizeResponseStyle,
+} from "@/lib/answer-policy";
 import { getAppUrl } from "@/lib/app-url";
 // Optional store connectors can be enabled per chatbot by admins.
 // Knowledge base remains the default answer source.
@@ -820,15 +825,17 @@ export async function POST(request: NextRequest) {
       conversationCustomerEmail = conversation.visitorEmail || '';
     }
 
-    // Get conversation history (optimized: last 5 messages only to reduce token usage)
+    // Recent turns only. Enough for follow-up questions, short enough to leave room for passages.
     // Skip history and knowledge base for sentiment analysis
     let validHistory: any[] = [];
     let knowledgeContext = '';
     let knowledgeStyleDirective = '';
+    let retrievalMode: "chitchat" | "factual" = "factual";
+    let retrievalConfidence: "high" | "medium" | "low" | "none" = "none";
 
     if (!sentimentAnalysis) {
       const previewHistory = isPreview && Array.isArray(history)
-        ? history.slice(-8).flatMap((item: { role?: unknown; content?: unknown }) => {
+        ? history.slice(-10).flatMap((item: { role?: unknown; content?: unknown }) => {
             const role = item?.role === "assistant" ? "assistant" : item?.role === "user" ? "user" : null;
             const content = typeof item?.content === "string" ? sanitizeUntrusted(item.content.slice(0, 4000)) : "";
             return role && content ? [{ role, content }] : [];
@@ -841,7 +848,7 @@ export async function POST(request: NextRequest) {
         ? await prisma.message.findMany({
           where: { conversationId },
           orderBy: { createdAt: "desc" },
-          take: 5,
+          take: 10,
         }).then(msgs => msgs.reverse()) // Reverse to get chronologically ascending order
         : [];
 
@@ -871,58 +878,62 @@ export async function POST(request: NextRequest) {
         console.log("Warning: Skipping initial bot message for Gemini compatibility");
       }
 
-      // RAG: retrieve only relevant knowledge passages for this question
+      // RAG: retrieve only passages that clear the relevance gate, then
+      // tell the model how confident that match is.
       try {
-        const { retrieveKnowledge, buildKnowledgeContext } = await import("@/lib/rag");
+        const { retrieveForAnswer, buildKnowledgeContext } = await import("@/lib/rag");
+        const style = normalizeResponseStyle((chatbot as { responseStyle?: string }).responseStyle);
 
-        const ragResults = await retrieveKnowledge(chatbotId, message, {
-          topK: 8,
-          minScore: 0.32,
+        const pack = await retrieveForAnswer(chatbotId, message, {
+          topK: 6,
           expandNeighbors: true,
           history: validHistory,
         });
+        retrievalMode = pack.mode;
+        retrievalConfidence = pack.confidence;
 
-        if (ragResults.length > 0) {
-          console.log(`[RAG] Found ${ragResults.length} relevant knowledge passages`);
-          knowledgeContext = buildKnowledgeContext(ragResults, 14000);
+        const kbCount =
+          pack.mode === "chitchat"
+            ? 0
+            : pack.results.length > 0
+              ? pack.results.length
+              : await prisma.knowledgeBase.count({ where: { chatbotId, isActive: true } });
+        const knowledgeExists = pack.mode === "chitchat" ? true : kbCount > 0;
 
-          const style = (chatbot as any).responseStyle || "balanced";
-          if (style === "strict") {
-            knowledgeStyleDirective += "\n\nRESPONSE STYLE: STRICT.\nUse ONLY the retrieved passages. If they do not contain the answer, politely say you do not have that information. Do not use general knowledge or invent facts.";
-          } else if (style === "creative") {
-            knowledgeStyleDirective += "\n\nRESPONSE STYLE: CREATIVE.\nUse the retrieved passages as the source of company facts. You may be conversational, but never contradict or invent company details that are not in the passages.";
-          } else {
-            knowledgeStyleDirective += "\n\nRESPONSE STYLE: BALANCED (Professional & Helpful).\nPrioritize facts from the retrieved passages. Stay polite and concise. Do not mention store or catalog features unless they appear in the passages.";
-          }
+        if (pack.results.length > 0) {
+          knowledgeContext = buildKnowledgeContext(pack.results, 11000);
+          console.log(`[RAG] Using ${pack.results.length} passages (${pack.confidence})`);
 
-          if (!sentimentAnalysis && conversationId) {
+          if (conversationId) {
             fetch(`${getAppUrl()}/api/chatbots/${chatbotId}/knowledge/analytics`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                entryIds: ragResults.map((r) => r.id),
+                entryIds: pack.results.map((result) => result.id),
                 query: message,
-                similarityScores: ragResults.map((r) => r.similarity),
+                similarityScores: pack.results.map((result) => result.similarity),
               }),
             }).catch((err) => console.error("[RAG] Failed to track usage:", err));
           }
-        } else {
-          const kbCount = await prisma.knowledgeBase.count({
-            where: { chatbotId, isActive: true },
-          });
-
-          if (kbCount > 0) {
-            console.log("[RAG] Knowledge exists but nothing relevant matched this question");
-            knowledgeContext = "\n\n=== RETRIEVED COMPANY KNOWLEDGE ===\nNo passages matched this question.\nIf the customer asks about this company's products, policies, pricing, hours, or other specifics, politely say you do not have that information. Do not invent facts. For greetings or general conversation, respond naturally.\n";
-          }
+        } else if (pack.mode !== "chitchat" && kbCount === 0) {
+          console.log("[RAG] No knowledge uploaded");
+        } else if (pack.mode !== "chitchat") {
+          console.log("[RAG] Knowledge exists but nothing relevant matched this question");
         }
+
+        knowledgeStyleDirective = knowledgeAnswerDirective({
+          style,
+          mode: pack.mode,
+          confidence: pack.confidence,
+          knowledgeExists,
+          assistantName: chatbot.name || "",
+          websiteUrl: chatbot.websiteUrl,
+        });
       } catch (ragError: any) {
         console.error("[RAG] Error during retrieval:", ragError);
+        knowledgeStyleDirective =
+          "\n\nCompany knowledge could not be searched. Do not invent prices, policies, hours, or product details. Say you cannot confirm that information right now.";
       }
-    }
-
-    if (!sentimentAnalysis && !knowledgeContext) {
-      knowledgeContext = `\n\n=== KNOWLEDGE BASE STATUS ===\nNote: No custom knowledge base documents have been uploaded to this chatbot yet.\nStrict Rules for responding when Knowledge Base is empty:\n1. If the customer asks about business services, company products, pricing, or company background: State clearly and politely that detailed company knowledge base information has not been uploaded yet, and offer to help answer any specific questions or connect them with a support team representative.\n2. NEVER output placeholder text or brackets such as "[brief generic description]" or "[insert services]".\n3. Keep your response concise, professional, and natural.`;
     }
 
     // Conversation ending detection instruction
@@ -1382,17 +1393,20 @@ Return ONLY the JSON object, nothing else.`;
 
     let aiResponse = "";
 
-    // Check if products or orders were found
-    const hasProducts = productContext && productContext.includes('STORE PRODUCTS');
-    const hasOrders = orderContext && orderContext.includes('ORDER INFORMATION');
-
     // For Groq models
     {
       try {
         // Increase max_tokens for PDF (PDF content may be long)
-        const maxTokens = pdfUrl && pdfText ? 4000 : (sentimentAnalysis ? 100 : 1000);
+        const generation = answerGenerationSettings({
+          sentiment: Boolean(sentimentAnalysis),
+          style: normalizeResponseStyle((chatbot as { responseStyle?: string }).responseStyle),
+          mode: retrievalMode,
+          confidence: retrievalConfidence,
+          hasAttachment: Boolean(pdfUrl || imageUrl),
+        });
+        const maxTokens = pdfUrl && pdfText ? 1400 : generation.maxTokens;
 
-        console.log('Sending to chat provider, model:', getChatModel(), 'max_tokens:', maxTokens, 'messages count:', groqMessages.length);
+        console.log('Sending to chat provider, model:', getChatModel(), 'max_tokens:', maxTokens, 'temperature:', generation.temperature, 'messages count:', groqMessages.length);
         if (pdfUrl) {
           console.log('PDF message length:', groqMessages[groqMessages.length - 1]?.content?.length || 0);
         }
@@ -1434,7 +1448,7 @@ Return ONLY the JSON object, nothing else.`;
         const completion = await chatClient.chat.completions.create({
           model: getChatModel(),
           messages: groqMessages,
-          temperature: sentimentAnalysis ? 0.3 : 0.7, // More deterministic for sentiment
+          temperature: generation.temperature,
           max_tokens: maxTokens,
           ...(tools.length > 0 && !sentimentAnalysis ? { tools, tool_choice: "auto" } : {})
         });

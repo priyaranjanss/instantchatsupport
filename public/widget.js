@@ -56,6 +56,7 @@
   log('ICS Widget: Initializing...', { chatbotId, apiUrl });
 
   let isOpen = false;
+  let panelCloseTimer = null;
   let conversationId = null;
   let chatbotConfig = null;
   let userInfo = null; // Store user information
@@ -63,7 +64,6 @@
   let selectedFile = null; // Store selected file
   let emojiPickerOpen = false;
   let menuOpen = false;
-  let soundEnabled = true; // Sound notifications enabled by default
   let ecommerceQuickRepliesEnabled = false; // Ecommerce quick replies disabled by default
   let conversations = []; // Array to store multiple conversations
   let currentView = 'list'; // 'list' or 'chat'
@@ -229,6 +229,12 @@
   // Register a row in the store. Local rows announce their fingerprint so a
   // later server echo is adopted into this row instead of appended next to it.
   function registerRow(row) {
+    // Idempotent: the same message can reach the store from more than one path
+    // (AI response, poll tick, save echo). A known id is merged, never re-added.
+    if (store.byId[row.id]) {
+      store.byId[row.id] = Object.assign({}, store.byId[row.id], row);
+      return store.byId[row.id];
+    }
     store.byId[row.id] = row;
     store.order.push(row.id);
     if (row.local) {
@@ -243,6 +249,9 @@
   function appendRow(msg, forceScroll) {
     const container = messagesEl();
     if (!container) return null;
+    // Last line of defence: one DOM node per message id.
+    const existing = messageNode(msg.id);
+    if (existing) return existing;
     const node = renderMessageRow(msg, container);
     store.rendered = store.order.length;
     scrollToBottom(container, forceScroll);
@@ -381,12 +390,6 @@
   }
 
   browserId = getBrowserId();
-
-  // Check for sound setting in localStorage
-  const storedSoundSetting = localStorage.getItem('ics_sound_' + chatbotId);
-  if (storedSoundSetting !== null) {
-    soundEnabled = storedSoundSetting === 'true';
-  }
 
   // Load conversations list from localStorage (browser-specific)
   function loadConversationsList() {
@@ -575,7 +578,11 @@
     /* Config-driven: chatbot.primaryColor feeds --ics-accent, which feeds all of these */
     --ics-window-bg: var(--ics-surface);
     --ics-msg-text: var(--ics-ink-2);
-    --ics-bubble-bot-bg: var(--ics-line-soft);
+    --ics-bubble-bot-bg: rgb(var(--ics-accent-rgb) / 0.08);
+    --ics-bubble-bot-line: rgb(var(--ics-accent-rgb) / 0.16);
+    --ics-thread-bg: #F8FAFC;
+    --ics-r-bubble: 16px;
+    --ics-r-bubble-tail: 5px;
     --ics-bubble-user-bg: var(--ics-accent);
     --ics-bubble-user-text: #FFFFFF;
     --ics-header-bg: var(--ics-navy);
@@ -617,7 +624,7 @@
     box-shadow:
       0 8px 20px -4px rgb(var(--ics-accent-rgb) / 0.35),
       0 2px 6px -1px rgba(15, 23, 42, 0.12);
-    transition: background 0.2s var(--ics-ease), border-color 0.2s var(--ics-ease), color 0.2s var(--ics-ease), box-shadow 0.2s var(--ics-ease), transform 0.2s var(--ics-ease), opacity 0.2s var(--ics-ease);
+    transition: background 0.2s var(--ics-ease), border-color 0.2s var(--ics-ease), color 0.2s var(--ics-ease), box-shadow 0.32s var(--ics-ease), transform 0.38s var(--ics-ease), opacity 0.24s ease;
   }
   #ics-button.ics-button-outline {
     background: var(--ics-surface);
@@ -626,8 +633,12 @@
   }
   #ics-button.hidden {
     opacity: 0;
-    transform: translateY(6px) scale(0.94);
+    transform: none;
     pointer-events: none;
+    transition: opacity 0.08s linear;
+  }
+  #ics-button:active:not(.hidden) {
+    transform: scale(0.94);
   }
   #ics-button:hover:not(.hidden) {
     background: var(--ics-accent-hover);
@@ -659,10 +670,10 @@
     position: fixed;
     bottom: 20px;
     right: 20px;
-    width: 384px;
-    height: 640px;
-    max-width: calc(100vw - 24px);
-    max-height: calc(100vh - 24px);
+    width: min(440px, calc(100vw - 32px));
+    height: min(760px, calc(100dvh - 32px));
+    max-width: calc(100vw - 32px);
+    max-height: calc(100dvh - 32px);
     background: var(--ics-window-bg);
     border-radius: var(--ics-r-panel);
     border: 1px solid var(--ics-line);
@@ -671,18 +682,59 @@
     flex-direction: column;
     overflow: hidden;
     z-index: 999998;
+    transform-origin: var(--ics-origin, bottom right);
+  }
+  #ics-chat-window.open,
+  #ics-chat-window.closing {
+    display: flex;
   }
   #ics-chat-window.open {
-    display: flex;
-    animation: icsPanelIn 0.22s var(--ics-ease);
+    animation: icsPanelIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  #ics-chat-window.closing {
+    pointer-events: none;
+    animation: icsPanelOut 0.32s cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  #ics-chat-window.open > * {
+    animation: icsUnfoldContent 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  #ics-chat-window.closing > * {
+    animation: icsFoldContent 0.32s ease both;
   }
   @keyframes icsPanelIn {
-    from { opacity: 0; transform: translateY(12px) scale(0.985); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    from { transform: scale(0.127, 0.074); border-radius: 200px; }
+    to { transform: scale(1, 1); border-radius: var(--ics-r-panel); }
+  }
+  @keyframes icsPanelOut {
+    from { transform: scale(1, 1); border-radius: var(--ics-r-panel); }
+    to { transform: scale(0.127, 0.074); border-radius: 200px; }
+  }
+  @keyframes icsUnfoldContent {
+    from { opacity: 0; }
+    45% { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes icsFoldContent {
+    to { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #ics-button,
+    #ics-button svg {
+      transition: none;
+    }
+    #ics-chat-window.open,
+    #ics-chat-window.closing {
+      animation: none;
+    }
+    #ics-chat-window.closing {
+      opacity: 0;
+    }
   }
 
   /* —— Header —— */
   #ics-header {
+    position: relative;
+    z-index: 4;
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -790,29 +842,24 @@
     background: rgba(255, 255, 255, 0.14);
   }
   #ics-menu-dropdown {
-    /* position:fixed — never clipped by any ancestor's overflow:hidden,
-       which matters because host pages are unpredictable. */
-    position: fixed;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
     min-width: 224px;
-    max-width: calc(100vw - 32px);
+    max-width: min(280px, calc(100vw - 24px));
     background: var(--ics-surface);
     border: 1px solid var(--ics-line);
     border-radius: var(--ics-r-md);
     box-shadow: var(--ics-shadow-pop);
     padding: 4px;
     display: none;
-    z-index: 1000000;
+    z-index: 6;
     overflow: hidden;
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
     transform-origin: top right;
-    transition: opacity 0.12s var(--ics-ease), transform 0.12s var(--ics-ease);
     pointer-events: auto;
   }
   #ics-menu-dropdown.open {
     display: block;
-    opacity: 1;
-    transform: translateY(0) scale(1);
   }
   .ics-menu-item {
     display: flex;
@@ -923,15 +970,17 @@
 
   /* —— Messages (ICS bubbles) —— */
   #ics-messages {
+    position: relative;
+    z-index: 1;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     padding: 16px 14px 12px;
-    background: var(--ics-window-bg);
+    background: var(--ics-thread-bg);
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
+    gap: 14px;
     scroll-behavior: smooth;
   }
   #ics-messages::-webkit-scrollbar,
@@ -940,23 +989,30 @@
   #ics-conversations-list::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: var(--ics-r-pill); border: 2px solid transparent; background-clip: content-box; }
   #ics-messages::-webkit-scrollbar-track,
   #ics-conversations-list::-webkit-scrollbar-track { background: transparent; }
+  /*
+   * Chat bubbles (mirrors the dashboard inbox):
+   *  - visitor on the right in the brand colour, no avatar;
+   *  - AI on the left in a soft brand tint, human agents in a white bordered bubble;
+   *  - consecutive messages group: tighter inner corners, one "name · time" line and
+   *    one avatar at the bottom of the group.
+   */
   .ics-message {
     display: flex;
-    align-items: flex-start;
+    align-items: flex-end;
     gap: 8px;
     min-width: 0;
   }
   .ics-message.user { flex-direction: row-reverse; }
-  .ics-message-compact { margin-top: -8px; }
+  .ics-message-compact { margin-top: -10px; }
   .ics-message-avatar {
     flex-shrink: 0;
-    width: 24px;
-    height: 24px;
-    margin-top: 17px;
-    border-radius: var(--ics-r-sm);
+    width: 28px;
+    height: 28px;
+    margin-bottom: 20px;
+    border-radius: var(--ics-r-pill);
     background: var(--ics-accent);
     color: #ffffff;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.01em;
     line-height: 1;
@@ -966,9 +1022,11 @@
     overflow: hidden;
     user-select: none;
   }
-  .ics-message.user .ics-message-avatar { background: var(--ics-navy); }
-  /* keeps clustered bubbles aligned without repeating the avatar */
-  .ics-message-compact .ics-message-avatar { visibility: hidden; }
+  .ics-message.agent .ics-message-avatar { background: var(--ics-navy); }
+  .ics-message.user .ics-message-avatar { display: none; }
+  /* Only the last bubble of a group shows the avatar and meta line. */
+  .ics-message-has-next .ics-message-avatar { visibility: hidden; }
+  .ics-message-has-next .ics-message-meta { display: none; }
   .ics-message-body {
     display: flex;
     flex-direction: column;
@@ -976,30 +1034,36 @@
     min-width: 0;
     max-width: 80%;
   }
-  .ics-message.user .ics-message-body { align-items: flex-end; }
+  .ics-message.user .ics-message-body { align-items: flex-end; max-width: 82%; }
   .ics-message-with-cards .ics-message-body { max-width: 100%; }
-  .ics-message-compact .ics-message-meta { visibility: hidden; height: 0; margin: 0; overflow: hidden; }
   .ics-message-meta {
     display: flex;
     align-items: baseline;
-    gap: 8px;
-    margin-bottom: 4px;
-    padding: 0 2px;
+    gap: 5px;
+    margin-top: 4px;
+    padding: 0 4px;
   }
   .ics-message-author {
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.01em;
     color: var(--ics-muted);
   }
+  .ics-message-author::after {
+    content: "·";
+    margin-left: 5px;
+    font-weight: 400;
+    color: var(--ics-faint);
+  }
+  .ics-message.user .ics-message-author { display: none; }
   .ics-message-time {
     font-size: 11px;
     color: var(--ics-faint);
+    font-variant-numeric: tabular-nums;
   }
   .ics-message-content {
     display: block;
     max-width: 100%;
-    padding: 9px 12px;
+    padding: 9px 13px;
     font-size: var(--ics-msg-size);
     line-height: 1.55;
     letter-spacing: -0.005em;
@@ -1007,15 +1071,31 @@
     overflow-wrap: break-word;
     background: var(--ics-bubble-bot-bg);
     color: var(--ics-msg-text);
-    border: none;
-    border-radius: var(--ics-r-sm);
+    border: 1px solid var(--ics-bubble-bot-line);
+    border-radius: var(--ics-r-bubble);
+    border-bottom-left-radius: var(--ics-r-bubble-tail);
+  }
+  .ics-message.agent .ics-message-content {
+    background: #FFFFFF;
+    border-color: var(--ics-line);
+    box-shadow: var(--ics-shadow-sm);
   }
   .ics-message.user .ics-message-content {
     background: var(--ics-bubble-user-bg);
     color: var(--ics-bubble-user-text);
+    border-color: transparent;
+    border-radius: var(--ics-r-bubble);
+    border-bottom-right-radius: var(--ics-r-bubble-tail);
   }
+  /* Grouped bubbles: soften the corners that face the neighbouring bubble. */
+  .ics-message-has-next .ics-message-content { border-bottom-left-radius: 6px; }
+  .ics-message-compact .ics-message-content { border-top-left-radius: 6px; }
+  .ics-message.user.ics-message-has-next .ics-message-content { border-bottom-left-radius: var(--ics-r-bubble); border-bottom-right-radius: 6px; }
+  .ics-message.user.ics-message-compact .ics-message-content { border-top-left-radius: var(--ics-r-bubble); border-top-right-radius: 6px; }
   .ics-message-content.ics-message-cards {
     background: transparent;
+    border: none;
+    box-shadow: none;
     padding: 0;
     max-width: 100%;
     color: var(--ics-msg-text);
@@ -1054,19 +1134,22 @@
   /* —— Typing —— */
   .ics-typing {
     display: flex;
-    align-items: flex-start;
+    align-items: flex-end;
     gap: 8px;
     align-self: flex-start;
   }
+  .ics-typing .ics-message-avatar { margin-bottom: 0; }
   .ics-typing .ics-message-body { max-width: none; }
   .ics-typing .ics-message-meta { display: none; }
   .ics-typing-dots {
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 11px 12px;
+    padding: 12px 14px;
     background: var(--ics-bubble-bot-bg);
-    border-radius: var(--ics-r-sm);
+    border: 1px solid var(--ics-bubble-bot-line);
+    border-radius: var(--ics-r-bubble);
+    border-bottom-left-radius: var(--ics-r-bubble-tail);
   }
   .ics-typing-dot {
     width: 5px;
@@ -1313,6 +1396,86 @@
   }
 
   /* —— Rating —— */
+  /* —— End prompt (asked when leaving a conversation the visitor took part in) —— */
+  #ics-end-prompt {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: none;
+    align-items: flex-end;
+    background: rgba(15, 23, 42, 0.38);
+    border-radius: inherit;
+    overflow: hidden;
+  }
+  #ics-end-prompt.open { display: flex; }
+  .ics-end-sheet {
+    width: 100%;
+    background: #FFFFFF;
+    border-radius: 16px 16px 0 0;
+    padding: 20px 18px 16px;
+    box-shadow: 0 -8px 24px -8px rgba(15, 23, 42, 0.2);
+    animation: icsSheetUp 0.22s var(--ics-ease);
+  }
+  @keyframes icsSheetUp {
+    from { transform: translateY(16px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  .ics-end-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--ics-ink); }
+  .ics-end-text { margin: 6px 0 16px; font-size: 13px; line-height: 1.5; color: var(--ics-muted); }
+  .ics-end-actions { display: flex; flex-direction: column; gap: 8px; }
+  .ics-end-btn {
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .ics-end-btn.primary { background: var(--ics-danger); color: #FFFFFF; }
+  .ics-end-btn.primary:hover { background: #B91C1C; }
+  .ics-end-btn.primary:disabled { opacity: 0.6; cursor: default; }
+  .ics-end-btn.secondary { background: #FFFFFF; border-color: var(--ics-line); color: var(--ics-ink); }
+  .ics-end-btn.secondary:hover { background: var(--ics-subtle); }
+  .ics-end-btn.link { height: 32px; background: transparent; color: var(--ics-muted); font-weight: 500; }
+  .ics-end-btn.link:hover { color: var(--ics-ink); }
+  .ics-end-btn:focus-visible { outline: 2px solid var(--ics-accent); outline-offset: 2px; }
+
+  /* —— Ended conversation bar —— */
+  #ics-ended-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--ics-line);
+  }
+  .ics-ended-text {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ics-ink-2);
+  }
+  .ics-ended-text svg { width: 15px; height: 15px; flex-shrink: 0; color: var(--ics-muted); }
+  #ics-continue-btn {
+    flex-shrink: 0;
+    height: 32px;
+    padding: 0 12px;
+    border: none;
+    border-radius: var(--ics-r-pill);
+    background: var(--ics-accent);
+    color: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #ics-continue-btn:hover { background: var(--ics-accent-hover); }
+  #ics-continue-btn:disabled { opacity: 0.6; cursor: default; }
+
   #ics-footer {
     display: none;
     padding: 12px 14px;
@@ -1594,23 +1757,51 @@
   .ics-ecommerce-card-item-meta { font-size: 12px; color: var(--ics-muted); }
   .ics-ecommerce-card-item-price { font-size: 13px; font-weight: 700; color: var(--ics-ink); }
 
-  @media (max-width: 480px) {
-    #ics-button { bottom: 16px; right: 16px; }
+  @media (max-width: 720px) {
     #ics-chat-window {
-      right: 0;
-      left: 0;
-      bottom: 0;
-      width: 100%;
-      max-width: 100%;
-      height: 100%;
-      max-height: 100%;
-      border-radius: 0;
-      border: none;
+      top: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      width: 100% !important;
+      height: 100dvh !important;
+      max-width: 100% !important;
+      max-height: 100dvh !important;
+      border-radius: 0 !important;
+      border: none !important;
+    }
+    #ics-header {
+      padding-top: calc(12px + env(safe-area-inset-top));
+      padding-left: calc(14px + env(safe-area-inset-left));
+      padding-right: calc(14px + env(safe-area-inset-right));
+    }
+    #ics-close, #ics-minimize, #ics-menu-btn {
+      width: 40px;
+      height: 40px;
+    }
+    #ics-messages,
+    #ics-conversations-list {
+      padding-left: calc(14px + env(safe-area-inset-left));
+      padding-right: calc(14px + env(safe-area-inset-right));
+    }
+    #ics-input-area {
+      padding-bottom: calc(12px + env(safe-area-inset-bottom));
+      padding-left: calc(12px + env(safe-area-inset-left));
+      padding-right: calc(12px + env(safe-area-inset-right));
+    }
+    #ics-input { font-size: 16px; }
+    #ics-user-form {
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
+      padding-left: calc(22px + env(safe-area-inset-left));
+      padding-right: calc(22px + env(safe-area-inset-right));
+    }
+    #ics-menu-dropdown {
+      max-width: calc(100vw - 24px);
     }
   }
       </style>
       
-      <button id="ics-button" aria-label="Open chat">
+      <button id="ics-button" type="button" aria-label="Open chat" aria-expanded="false" aria-controls="ics-chat-window">
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect x="4.5" y="4.5" width="15" height="15" rx="1.5"/>
           <path d="M8 10h8"/>
@@ -1618,7 +1809,18 @@
         </svg>
       </button>
       
-      <div id="ics-chat-window">
+      <div id="ics-chat-window" role="dialog" aria-label="Chat" aria-hidden="true">
+        <div id="ics-end-prompt" role="alertdialog" aria-modal="true" aria-labelledby="ics-end-title" aria-describedby="ics-end-text">
+          <div class="ics-end-sheet">
+            <p class="ics-end-title" id="ics-end-title">End this conversation?</p>
+            <p class="ics-end-text" id="ics-end-text">We'll mark it as ended. You can pick it up again any time from Recent.</p>
+            <div class="ics-end-actions">
+              <button type="button" class="ics-end-btn primary" id="ics-end-confirm">End conversation</button>
+              <button type="button" class="ics-end-btn secondary" id="ics-end-keep">Keep it open</button>
+              <button type="button" class="ics-end-btn link" id="ics-end-cancel">Cancel</button>
+            </div>
+          </div>
+        </div>
         <div id="ics-header">
           <div id="ics-header-content">
             <button id="ics-back-btn" aria-label="Back to conversations" title="Back to conversations">
@@ -1639,7 +1841,7 @@
             </div>
           </div>
           <div id="ics-header-actions">
-            <button id="ics-menu-btn" aria-label="Menu" title="Menu">
+            <button id="ics-menu-btn" type="button" aria-label="Menu" aria-haspopup="menu" aria-expanded="false" aria-controls="ics-menu-dropdown" title="Menu">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <circle cx="12" cy="5" r="1" fill="currentColor" stroke="none"></circle>
                 <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"></circle>
@@ -1667,31 +1869,6 @@
             </svg>
                 <span>Change Name</span>
               </button>
-              <button class="ics-menu-item" id="ics-menu-sound-toggle" type="button">
-                <svg id="ics-menu-sound-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                </svg>
-                <svg id="ics-menu-sound-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                  <line x1="23" y1="9" x2="17" y2="15"></line>
-                  <line x1="17" y1="9" x2="23" y2="15"></line>
-                </svg>
-                <span id="ics-menu-sound-text">Sound On</span>
-              </button>
-              <button class="ics-menu-item" id="ics-menu-ecommerce-toggle" type="button">
-                <svg id="ics-menu-ecommerce-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-                  <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
-                  <line x1="1" y1="10" x2="23" y2="10"></line>
-                </svg>
-                <svg id="ics-menu-ecommerce-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
-                  <line x1="1" y1="10" x2="23" y2="10"></line>
-                  <line x1="7" y1="2" x2="7" y2="6"></line>
-                  <line x1="17" y1="2" x2="17" y2="6"></line>
-                </svg>
-                <span id="ics-menu-ecommerce-text">Ecommerce: Off</span>
-              </button>
               <button class="ics-menu-item" id="ics-menu-submit-ticket" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M15 5v2"></path>
@@ -1701,14 +1878,6 @@
                 </svg>
                 <span>Submit Ticket</span>
               </button>
-              <button class="ics-menu-item danger" id="ics-menu-close-conversation" type="button">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="15" y1="9" x2="9" y2="15"></line>
-                  <line x1="9" y1="9" x2="15" y2="15"></line>
-                </svg>
-                <span>End this conversation</span>
-          </button>
             </div>
           </div>
         </div>
@@ -1769,6 +1938,13 @@
         
         <!-- Conversation Footer (Rating) - Only shown when conversation is closed -->
         <div id="ics-footer" style="display: none;">
+          <div id="ics-ended-bar">
+            <p class="ics-ended-text">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>
+              This conversation has ended.
+            </p>
+            <button type="button" id="ics-continue-btn">Continue conversation</button>
+          </div>
           <div id="ics-rating-section">
             <p class="ics-rating-label">Rate this conversation</p>
             <div id="ics-rating-stars"></div>
@@ -1854,20 +2030,8 @@
     const menuBtn = getElement('ics-menu-btn');
     const menuDropdown = getElement('ics-menu-dropdown');
     const menuChangeName = getElement('ics-menu-change-name');
-    const menuSoundToggle = getElement('ics-menu-sound-toggle');
-    const menuEcommerceToggle = getElement('ics-menu-ecommerce-toggle');
-    const menuCloseConversation = getElement('ics-menu-close-conversation');
     const startNewChatBtn = getElement('ics-start-new-chat');
     const backBtn = getElement('ics-back-btn');
-
-    // Update sound menu icon based on current setting
-    updateSoundMenuIcon();
-
-    // Load ecommerce quick replies setting from localStorage
-    loadEcommerceQuickRepliesSetting();
-
-    // Update ecommerce menu icon based on current setting
-    updateEcommerceMenuIcon();
 
     // Setup conversation list view
     if (startNewChatBtn) {
@@ -1879,8 +2043,10 @@
     // Setup back button
     if (backBtn) {
       backBtn.addEventListener('click', function () {
-        showConversationListView();
-        hideBackButton();
+        askToEndThen(function () {
+          showConversationListView();
+          hideBackButton();
+        });
       });
     }
 
@@ -1888,6 +2054,8 @@
       logErr('ICS Widget: Required elements not found');
       return;
     }
+
+    setupEndPrompt();
 
     // Load chatbot config
     loadChatbotConfig();
@@ -1900,9 +2068,6 @@
       clearTranscript(conversationId);
       fetchTranscript();
     }
-
-    // Load ecommerce quick replies setting from localStorage
-    loadEcommerceQuickRepliesSetting();
 
     // Initialize emoji picker
     initializeEmojiPicker();
@@ -1928,18 +2093,6 @@
       });
     }
 
-    if (menuSoundToggle) {
-      menuSoundToggle.addEventListener('click', function () {
-        toggleSound();
-      });
-    }
-
-    if (menuEcommerceToggle) {
-      menuEcommerceToggle.addEventListener('click', function () {
-        toggleEcommerceQuickReplies();
-      });
-    }
-
     const menuSubmitTicket = getElement('ics-menu-submit-ticket');
     if (menuSubmitTicket) {
       menuSubmitTicket.addEventListener('click', function () {
@@ -1960,36 +2113,17 @@
       });
     }
 
-    if (menuCloseConversation) {
-      menuCloseConversation.addEventListener('click', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        closeMenu();
-        // Wait for the menu's CSS transition to finish, then confirm+close
-        setTimeout(function () {
-          closeConversation();
-        }, 150);
-      });
-    }
 
-    // Close menu when clicking outside the dropdown OR the button
+    // Clicks inside the shadow root retarget to the host once they reach
+    // the page, so the menu has to be matched on the composed path.
     document.addEventListener('click', function (e) {
       if (!menuOpen) return;
+      const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
       const dropdown = getElement('ics-menu-dropdown');
       const btn = getElement('ics-menu-btn');
-      if (!dropdown || !btn) return;
-      if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
-        closeMenu();
-      }
+      if (path.indexOf(dropdown) !== -1 || path.indexOf(btn) !== -1) return;
+      closeMenu();
     });
-
-    // Keep the dropdown correctly positioned while it's open
-    window.addEventListener('resize', function () {
-      if (menuOpen) positionMenu();
-    });
-    window.addEventListener('scroll', function () {
-      if (menuOpen) positionMenu();
-    }, true);
 
     // Close the menu on Escape
     document.addEventListener('keydown', function (e) {
@@ -2061,15 +2195,9 @@
       const emojiButton = getElement('ics-emoji-btn');
 
       if (emojiPickerOpen && emojiPicker && emojiButton) {
-        if (!emojiPicker.contains(e.target) && !emojiButton.contains(e.target)) {
+        const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+        if (path.indexOf(emojiPicker) === -1 && path.indexOf(emojiButton) === -1) {
           closeEmojiPicker();
-        }
-      }
-
-      // Close menu when clicking outside
-      if (menuOpen && menuDropdown && menuBtn) {
-        if (!menuDropdown.contains(e.target) && !menuBtn.contains(e.target)) {
-          closeMenu();
         }
       }
     });
@@ -2259,11 +2387,13 @@
         button.style.left = '20px';
         chatWindow.style.right = 'auto';
         chatWindow.style.left = '20px';
+        chatWindow.style.setProperty('--ics-origin', 'bottom left');
       } else if (position === 'top-right') {
         button.style.bottom = 'auto';
         button.style.top = '20px';
         chatWindow.style.bottom = 'auto';
         chatWindow.style.top = '20px';
+        chatWindow.style.setProperty('--ics-origin', 'top right');
       } else if (position === 'top-left') {
         button.style.bottom = 'auto';
         button.style.top = '20px';
@@ -2273,50 +2403,75 @@
         chatWindow.style.top = '20px';
         chatWindow.style.right = 'auto';
         chatWindow.style.left = '20px';
+        chatWindow.style.setProperty('--ics-origin', 'top left');
       } else {
         button.style.right = '20px';
         button.style.bottom = '20px';
         chatWindow.style.right = '20px';
         chatWindow.style.bottom = '20px';
+        chatWindow.style.setProperty('--ics-origin', 'bottom right');
       }
     }
   }
 
-  // Toggle chat window
+  function panelMotionMs() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320;
+  }
+
+  function setLauncherOpen(button, open) {
+    if (!button) return;
+    button.classList.toggle('hidden', open);
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    button.setAttribute('aria-label', open ? 'Close chat' : 'Open chat');
+  }
+
+  // Toggle chat window. The panel grows out of the launcher and folds back into it.
+  // Closing the panel from a conversation the visitor took part in asks whether to end it first.
   function toggleChat() {
-    isOpen = !isOpen;
+    if (isOpen) {
+      askToEndThen(togglePanel);
+      return;
+    }
+    togglePanel();
+  }
+
+  function togglePanel() {
     const chatWindow = getElement('ics-chat-window');
     const button = getElement('ics-button');
-
     if (!chatWindow) return;
 
     if (isOpen) {
-      chatWindow.classList.add('open');
-      // Hide button when widget is open
-      if (button) {
-        button.classList.add('hidden');
-      }
-
-      // Check if user info exists
-      if (userInfo) {
-        // User has registered before, always show conversation list
-        showConversationListView();
-      } else {
-        // No user info, show registration form
-        showUserForm();
-      }
-    } else {
+      isOpen = false;
       chatWindow.classList.remove('open');
-      // Show button when widget is closed
-      if (button) {
-        button.classList.remove('hidden');
-      }
-      // Close menu when widget is closed
+      chatWindow.classList.add('closing');
+      chatWindow.setAttribute('aria-hidden', 'true');
       closeMenu();
-      // Stop heartbeat when widget is closed (user is offline)
       stopHeartbeat();
-      // Don't stop polling - we need it for sound notifications when widget is closed
-      // Polling continues in background even when widget is closed
+      if (panelCloseTimer) clearTimeout(panelCloseTimer);
+      panelCloseTimer = setTimeout(function () {
+        chatWindow.classList.remove('closing');
+        setLauncherOpen(button, false);
+        panelCloseTimer = null;
+      }, panelMotionMs());
+      return;
+    }
+
+    if (panelCloseTimer) {
+      clearTimeout(panelCloseTimer);
+      panelCloseTimer = null;
+    }
+    isOpen = true;
+    chatWindow.classList.remove('closing');
+    chatWindow.classList.remove('open');
+    void chatWindow.offsetWidth;
+    chatWindow.classList.add('open');
+    chatWindow.setAttribute('aria-hidden', 'false');
+    setLauncherOpen(button, true);
+
+    if (userInfo) {
+      showConversationListView();
+    } else {
+      showUserForm();
     }
   }
 
@@ -2502,12 +2657,6 @@
 
     if (added.length) {
       const last = messages[messages.length - 1];
-      const inbound = messages.some(function (msg) {
-        return msg.sender === 'AGENT' || msg.sender === 'BOT';
-      });
-      // Notifications belong to the live poll, not to the history a returning
-      // visitor is shown when the transcript is first painted.
-      if (pollingEnabled && !isOpen && inbound && soundEnabled) playNotificationSound();
 
       const entry = {
         id: conversationId,
@@ -2725,8 +2874,8 @@
       });
   }
 
-  // Paint the AI reply. With a server id the poll can never re-add it; without
-  // one the text fingerprint is registered so a later echo adopts this bubble.
+  // Paint the AI reply. The saved reply can also arrive through the poll before this
+  // response does, so it goes through applyMessage and is painted at most once.
   function addAiReplyRow(data, fallbackText) {
     const products = Array.isArray(data.products) ? data.products : [];
     const orders = Array.isArray(data.orders) ? data.orders : [];
@@ -2738,7 +2887,7 @@
     }
 
     const serverId = data.messageId || data.id || null;
-    const row = registerRow({
+    const row = {
       id: serverId || newLocalId(),
       local: !serverId,
       sender: 'BOT',
@@ -2746,8 +2895,29 @@
       createdAt: new Date().toISOString(),
       products: products,
       orders: orders
-    });
+    };
 
+    if (serverId) {
+      // The poll may already have painted this saved reply; only paint it if it is new.
+      // Products/orders from the response are merged onto the stored row either way.
+      const result = applyMessage(row);
+      if (result === 'added') {
+        appendRow(row, true);
+      } else if (products.length || orders.length) {
+        // The poll painted the plain saved text first; the cards only come with the
+        // AI response, so repaint that one bubble in place with them.
+        const node = messageNode(serverId);
+        if (node && node.parentNode) {
+          const fragment = document.createDocumentFragment();
+          const fresh = renderMessageRow(store.byId[serverId], fragment);
+          if (fresh) node.parentNode.replaceChild(fresh, node);
+        }
+      }
+      return store.byId[serverId];
+    }
+
+    // No server id (the save failed): register the fingerprint so a later echo is adopted.
+    registerRow(row);
     appendRow(row, true);
     return row;
   }
@@ -3034,36 +3204,9 @@
     }
   }
 
-  // Position the dropdown relative to the menu button, flipping up if
-  // there isn't enough room below the viewport so it never gets clipped.
-  function positionMenu() {
-    const dropdown = getElement('ics-menu-dropdown');
+  function setMenuExpanded(open) {
     const btn = getElement('ics-menu-btn');
-    if (!dropdown || !btn) return;
-
-    const rect = btn.getBoundingClientRect();
-    const w = dropdown.offsetWidth || 224;
-    const h = dropdown.offsetHeight || 160;
-
-    // Horizontal: right-align with the button, keep inside the viewport
-    let left = rect.right - w;
-    if (left < 12) left = 12;
-    if (left + w > window.innerWidth - 12) left = window.innerWidth - 12 - w;
-
-    // Vertical: prefer below, flip above if not enough room
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-    let top;
-    if (spaceBelow >= h + 12 || spaceBelow >= spaceAbove) {
-      top = rect.bottom + 6;
-    } else {
-      top = rect.top - h - 6;
-    }
-    if (top < 12) top = 12;
-    if (top + h > window.innerHeight - 12) top = window.innerHeight - 12 - h;
-
-    dropdown.style.left = left + 'px';
-    dropdown.style.top = top + 'px';
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 
   // Toggle menu
@@ -3072,16 +3215,11 @@
     if (!menuDropdown) return;
 
     if (!menuOpen) {
-      // Opening: position first (needs offsetWidth/Height), then show
-      menuDropdown.style.display = 'block';
-      // Force a layout pass so the browser knows the real size
-      void menuDropdown.offsetWidth;
-      positionMenu();
       menuDropdown.classList.add('open');
       menuOpen = true;
+      setMenuExpanded(true);
     } else {
-      menuDropdown.classList.remove('open');
-      menuOpen = false;
+      closeMenu();
     }
   }
 
@@ -3093,8 +3231,9 @@
       menuDropdown.style.display = '';
       menuDropdown.style.left = '';
       menuDropdown.style.top = '';
-      menuOpen = false;
     }
+    menuOpen = false;
+    setMenuExpanded(false);
   }
 
   // Show conversation list view
@@ -3160,7 +3299,7 @@
     if (isClosed) {
       if (input) {
         input.disabled = true;
-        input.placeholder = 'This conversation is closed. Start a new one.';
+        input.placeholder = 'This conversation has ended.';
       }
       if (sendBtn) sendBtn.disabled = true;
       if (fileBtn) fileBtn.disabled = true;
@@ -3220,6 +3359,7 @@
       };
 
       const lastMessage = conv.lastMessage || 'No message';
+      const ended = conv.status === 'CLOSED' || conv.status === 'RESOLVED';
       const date = conv.updatedAt ? new Date(conv.updatedAt).toLocaleDateString('en-US', {
         day: 'numeric',
         month: 'short',
@@ -3233,7 +3373,7 @@
           <div class="ics-conv-item-date">${date}</div>
         </div>
         <div class="ics-conv-item-preview">${escapeHtml(lastMessage)}</div>
-        <div class="ics-conv-item-status ${conv.status === 'CLOSED' ? 'closed' : 'active'}">${conv.status === 'CLOSED' ? 'Closed' : 'Active'}</div>
+        <div class="ics-conv-item-status ${ended ? 'closed' : 'active'}">${ended ? 'Ended · Tap to continue' : 'Active'}</div>
       `;
 
       container.appendChild(convItem);
@@ -3286,116 +3426,6 @@
 
     showChatView();
     resumeConversation();
-  }
-
-  // Load ecommerce quick replies setting from localStorage
-  function loadEcommerceQuickRepliesSetting() {
-    const stored = localStorage.getItem('ics_ecommerce_quick_replies_' + chatbotId);
-    if (stored !== null) {
-      ecommerceQuickRepliesEnabled = stored === 'true';
-    } else {
-      // Default: disabled
-      ecommerceQuickRepliesEnabled = false;
-    }
-  }
-
-  // Toggle ecommerce quick replies
-  function toggleEcommerceQuickReplies() {
-    ecommerceQuickRepliesEnabled = !ecommerceQuickRepliesEnabled;
-    localStorage.setItem('ics_ecommerce_quick_replies_' + chatbotId, ecommerceQuickRepliesEnabled.toString());
-    updateEcommerceMenuIcon();
-
-    // If enabled and we're in a conversation, show quick replies
-    if (ecommerceQuickRepliesEnabled && conversationId) {
-      const messagesContainer = getElement('ics-messages');
-      if (messagesContainer) {
-        // Check if there's already a bot message, if so add quick replies
-        const botMessages = messagesContainer.querySelectorAll('.ics-message.bot');
-        if (botMessages.length > 0) {
-          setTimeout(function () {
-            addQuickReplies();
-          }, 100);
-        }
-      }
-    } else {
-      // Remove quick replies if disabled
-      const existingQuickReplies = getElement('ics-quick-replies');
-      if (existingQuickReplies) {
-        existingQuickReplies.remove();
-      }
-    }
-  }
-
-  // Update ecommerce menu icon and text
-  function updateEcommerceMenuIcon() {
-    const iconOn = getElement('ics-menu-ecommerce-icon-on');
-    const iconOff = getElement('ics-menu-ecommerce-icon-off');
-    const ecommerceText = getElement('ics-menu-ecommerce-text');
-
-    if (iconOn && iconOff && ecommerceText) {
-      if (ecommerceQuickRepliesEnabled) {
-        iconOn.style.display = 'block';
-        iconOff.style.display = 'none';
-        ecommerceText.textContent = 'Ecommerce: On';
-      } else {
-        iconOn.style.display = 'none';
-        iconOff.style.display = 'block';
-        ecommerceText.textContent = 'Ecommerce: Off';
-      }
-    }
-  }
-
-  // Toggle sound notifications
-  function toggleSound() {
-    soundEnabled = !soundEnabled;
-    localStorage.setItem('ics_sound_' + chatbotId, soundEnabled.toString());
-    updateSoundMenuIcon();
-  }
-
-  // Update sound menu icon and text
-  function updateSoundMenuIcon() {
-    const iconOn = getElement('ics-menu-sound-icon-on');
-    const iconOff = getElement('ics-menu-sound-icon-off');
-    const soundText = getElement('ics-menu-sound-text');
-
-    if (iconOn && iconOff && soundText) {
-      if (soundEnabled) {
-        iconOn.style.display = 'block';
-        iconOff.style.display = 'none';
-        soundText.textContent = 'Sound On';
-      } else {
-        iconOn.style.display = 'none';
-        iconOff.style.display = 'block';
-        soundText.textContent = 'Sound Off';
-      }
-    }
-  }
-
-  // Play notification sound
-  function playNotificationSound() {
-    if (!soundEnabled) return;
-
-    // Use Web Audio API to create a simple beep sound
-    try {
-      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-      const oscillator = audioContext.createOscillator();
-      const gainNode = audioContext.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContext.destination);
-
-      // Create a pleasant notification sound
-      oscillator.frequency.value = 800;
-      oscillator.type = 'sine';
-
-      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
-
-      oscillator.start(audioContext.currentTime);
-      oscillator.stop(audioContext.currentTime + 0.3);
-    } catch (error) {
-      log('ICS Widget: Could not play notification sound:', error);
-    }
   }
 
   // Insert emoji into input
@@ -4342,6 +4372,8 @@
     const last = lastThreadMessage(messagesContainer);
     if (last && last.classList.contains('ics-message') && last.classList.contains(sender) && !last.classList.contains('ics-typing')) {
       messageDiv.classList.add('ics-message-compact');
+      // The previous bubble is no longer the last of its group: it hands its avatar and meta line down.
+      last.classList.add('ics-message-has-next');
     }
 
     const author = getMessageAuthor(sender);
@@ -4365,8 +4397,8 @@
 
     meta.appendChild(authorEl);
     meta.appendChild(timeEl);
-    body.appendChild(meta);
     body.appendChild(contentDiv);
+    body.appendChild(meta);
 
     messageDiv.appendChild(avatar);
     messageDiv.appendChild(body);
@@ -4863,73 +4895,183 @@
       });
   }
 
-  // Close conversation
-  function closeConversation() {
-    if (!conversationId) {
-      alert('Conversation not found. Please refresh the page.');
+  // ---------------------------------------------------------------------------
+  // Ending and continuing a conversation
+  //
+  // Visitors are asked whether to end a conversation when they leave it (back to
+  // the list, or closing the panel) — but only if they actually wrote in it.
+  // Ended conversations stay in Recent and can be continued from there.
+  // ---------------------------------------------------------------------------
+
+  let pendingExit = null;
+
+  function visitorHasWritten() {
+    return store.order.some(function (id) {
+      const row = store.byId[id];
+      return row && row.sender === 'USER';
+    });
+  }
+
+  function shouldOfferToEnd() {
+    return currentView === 'chat' &&
+      Boolean(conversationId) &&
+      store.conversationId === conversationId &&
+      !isConversationClosed() &&
+      visitorHasWritten();
+  }
+
+  function askToEndThen(action) {
+    if (!shouldOfferToEnd()) {
+      action();
       return;
     }
+    pendingExit = action;
+    closeMenu();
+    const prompt = getElement('ics-end-prompt');
+    if (prompt) prompt.classList.add('open');
+    const keep = getElement('ics-end-keep');
+    if (keep) keep.focus();
+  }
 
-    if (!confirm('Are you sure you want to end this conversation?')) {
-      return;
+  function closeEndPrompt() {
+    const prompt = getElement('ics-end-prompt');
+    if (prompt) prompt.classList.remove('open');
+    const confirmBtn = getElement('ics-end-confirm');
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = 'End conversation';
     }
+  }
 
-    const requestUrl = apiUrl + '/api/conversations/' + conversationId + '/widget';
+  function setupEndPrompt() {
+    const prompt = getElement('ics-end-prompt');
+    const confirmBtn = getElement('ics-end-confirm');
+    const keepBtn = getElement('ics-end-keep');
+    const cancelBtn = getElement('ics-end-cancel');
+    const continueBtn = getElement('ics-continue-btn');
 
-    fetch(requestUrl, {
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', function () {
+        const action = pendingExit;
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Ending…';
+        endConversation().then(function (ended) {
+          closeEndPrompt();
+          pendingExit = null;
+          if (ended && action) action();
+        });
+      });
+    }
+    if (keepBtn) {
+      keepBtn.addEventListener('click', function () {
+        const action = pendingExit;
+        pendingExit = null;
+        closeEndPrompt();
+        if (action) action();
+      });
+    }
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', function () {
+        pendingExit = null;
+        closeEndPrompt();
+      });
+    }
+    if (prompt) {
+      // Clicking the dimmed area or pressing Escape means "stay here".
+      prompt.addEventListener('click', function (e) {
+        if (e.target === prompt) {
+          pendingExit = null;
+          closeEndPrompt();
+        }
+      });
+      prompt.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          pendingExit = null;
+          closeEndPrompt();
+        }
+      });
+    }
+    if (continueBtn) continueBtn.addEventListener('click', reopenConversation);
+  }
+
+  function patchConversationStatus(status) {
+    return fetch(apiUrl + '/api/conversations/' + conversationId + '/widget', {
       method: 'PATCH',
       headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
-      body: JSON.stringify({
-        status: 'CLOSED',
-      }),
-    })
-      .then(function (response) {
-        if (!response.ok) {
-          return response.text().then(function (text) {
-            let errorMessage = 'Failed to close conversation';
-            try {
-              const data = JSON.parse(text);
-              errorMessage = data.error || errorMessage;
-            } catch (e) {
-              errorMessage = text || errorMessage;
-            }
-            throw new Error(errorMessage);
-          });
-        }
-        return response.json();
-      })
+      body: JSON.stringify({ status: status })
+    }).then(function (response) {
+      if (response.ok) return response.json();
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        const error = new Error(data.error || 'Request failed (HTTP ' + response.status + ')');
+        error.status = response.status;
+        throw error;
+      });
+    });
+  }
+
+  // Resolves true when the conversation was ended.
+  function endConversation() {
+    if (!conversationId) return Promise.resolve(false);
+    return patchConversationStatus('CLOSED')
       .then(function (data) {
         const rating = data && data.conversation ? data.conversation.rating || null : null;
         conversationState = { id: conversationId, status: 'CLOSED', rating: rating };
-        if (data.conversation) {
-          updateConversationInList({
-            id: data.conversation.id,
-            status: 'CLOSED',
-            updatedAt: data.conversation.updatedAt
-          });
-        }
+        updateConversationInList({
+          id: conversationId,
+          status: 'CLOSED',
+          updatedAt: (data && data.conversation && data.conversation.updatedAt) || new Date().toISOString()
+        });
         applyClosedConversationUi();
+        return true;
       })
       .catch(function (error) {
-        let errorMessage = 'Failed to close conversation. ';
-
-        if (error.name === 'TypeError' && error.message.includes('fetch')) {
-          errorMessage += 'Could not connect to server. Please check your internet connection.';
-        } else if (error.message) {
-          errorMessage += error.message;
-        } else {
-          errorMessage += 'An unknown error occurred.';
-        }
-
-        errorMessage += ' Please try again.';
-
-        alert(errorMessage);
+        logErr('ICS Widget: Failed to end conversation:', error);
+        showError('We could not end the conversation. Please try again.');
+        return false;
       });
   }
 
-  // Show close button (now send button) when conversation is open
+  // Continue an ended conversation: reopen it and turn the composer back on.
+  function reopenConversation() {
+    if (!conversationId) return;
+    const continueBtn = getElement('ics-continue-btn');
+    if (continueBtn) {
+      continueBtn.disabled = true;
+      continueBtn.textContent = 'Reopening…';
+    }
+    patchConversationStatus('OPEN')
+      .catch(function (error) {
+        // Already open on the server (e.g. reopened in another tab) is fine.
+        if (error && error.status === 409) return null;
+        throw error;
+      })
+      .then(function () {
+        conversationState = Object.assign({}, conversationState || {}, { id: conversationId, status: 'OPEN' });
+        updateConversationInList({ id: conversationId, status: 'OPEN', updatedAt: new Date().toISOString() });
+        hideRatingFooter();
+        const inputArea = getElement('ics-input-area');
+        if (inputArea) inputArea.style.display = 'flex';
+        updateInputState();
+        followConversation();
+        const input = getElement('ics-input');
+        if (input && isOpen) input.focus();
+        if (currentView === 'list') renderConversationsList();
+      })
+      .catch(function (error) {
+        logErr('ICS Widget: Failed to reopen conversation:', error);
+        showError('We could not reopen this conversation. Please try again.');
+      })
+      .then(function () {
+        if (continueBtn) {
+          continueBtn.disabled = false;
+          continueBtn.textContent = 'Continue conversation';
+        }
+      });
+  }
+
   function showCloseButton() {
     const sendBtn = getElement('ics-send-btn');
     const userForm = getElement('ics-user-form');
@@ -5035,6 +5177,9 @@
   let startPromise = null;
 
   function welcomeText(data) {
+    // The server stores the greeting and returns its exact text; use it verbatim so the
+    // local bubble is matched to the stored message (no duplicate after the first sync).
+    if (data && typeof data.welcomeText === 'string' && data.welcomeText) return data.welcomeText;
     const text = (data && data.welcomeMessage) ||
       (chatbotConfig && chatbotConfig.welcomeMessage) ||
       'Hello! How can I help you?';

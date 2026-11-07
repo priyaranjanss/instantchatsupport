@@ -17,6 +17,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [accountExists, setAccountExists] = useState(false);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
@@ -26,12 +27,14 @@ export default function RegisterPage() {
     e.preventDefault();
 
     setError("");
+    setAccountExists(false);
     setSuccess(false);
     setLoading(true);
 
     const { data, error: apiError } = await requestJson<{
       message?: string;
       emailSent?: boolean;
+      accountExists?: boolean;
     }>(
       "/api/auth/register",
       {
@@ -39,10 +42,11 @@ export default function RegisterPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, password }),
       },
-      "Registration failed"
+      "Could not create the account. Try again."
     );
 
     if (apiError) {
+      setAccountExists(Boolean(data?.accountExists));
       setError(apiError);
       setLoading(false);
       return;
@@ -51,7 +55,7 @@ export default function RegisterPage() {
     setSuccess(true);
     setEmailSent(data?.emailSent ?? true);
     setSuccessMessage(
-      data?.message || "Registration successful! Please check your email to verify your account."
+      data?.message || "We sent a confirmation link. It expires in 24 hours."
     );
     setLoading(false);
   };
@@ -77,13 +81,13 @@ export default function RegisterPage() {
       >
         <div className="space-y-4">
           {emailSent ? (
-            <p className="rounded-md border border-border bg-muted/40 p-4 text-sm">
-              We sent a verification link to <span className="font-medium">{email}</span>. Open it to activate your
-              account.
+            <p className="rounded-md border border-border bg-muted/40 p-4 text-sm leading-6">
+              Open the link sent to <span className="font-medium text-foreground">{email}</span>. Check spam if it is
+              not in your inbox.
             </p>
           ) : (
             <Button asChild className="w-full">
-              <Link href={`/verify-email?email=${encodeURIComponent(email)}`}>Send verification link</Link>
+              <Link href={`/verify-email?email=${encodeURIComponent(email)}`}>Request a confirmation link</Link>
             </Button>
           )}
           <Button variant="outline" className="w-full" onClick={resetForm}>
@@ -110,6 +114,18 @@ export default function RegisterPage() {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <FormError>{error}</FormError>}
+        {accountExists && (
+          <p className="text-sm text-muted-foreground">
+            <Link href="/login" className="font-medium text-primary hover:underline">
+              Sign in
+            </Link>
+            {" or "}
+            <Link href="/forgot-password" className="font-medium text-primary hover:underline">
+              reset your password
+            </Link>
+            .
+          </p>
+        )}
         <Field label="Full name" htmlFor="name">
           <Input
             id="name"

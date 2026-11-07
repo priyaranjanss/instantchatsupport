@@ -133,6 +133,11 @@ export async function POST(request: NextRequest) {
     // Always create a new conversation
     // Users can have multiple support conversations
     const visitorToken = createAccessSecret();
+    // The greeting is stored as the first bot message so it survives a refresh and shows in
+    // history and the inbox. Built exactly as the widget builds it, so the widget's local
+    // bubble is matched to this row instead of appearing twice.
+    const greeting = chatbot.welcomeMessage?.trim() || "Hello! How can I help you?";
+    const welcomeText = visitorName ? `Hello ${visitorName}! ${greeting}` : greeting;
     const conversation = await prisma.conversation.create({
       data: {
         chatbotId,
@@ -140,6 +145,7 @@ export async function POST(request: NextRequest) {
         visitorEmail,
         visitorIp,
         visitorTokenHash: hashAccessSecret(visitorToken),
+        messages: { create: { content: welcomeText, sender: "BOT" } },
       },
     });
 
@@ -201,6 +207,8 @@ export async function POST(request: NextRequest) {
         ...safeConversation,
         visitorToken,
         welcomeMessage: chatbot.welcomeMessage ?? null,
+        // Exact text of the stored greeting (already personalised).
+        welcomeText,
       }),
       request,
       chatbot

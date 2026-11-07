@@ -509,15 +509,6 @@ export default function ChatbotKnowledgePage() {
     }
   };
 
-  const handleInsertSampleFaq = () => {
-    setEntryTitle("Refund & Return Policy");
-    setEntryCategory("Policies");
-    setEntryContent(
-      `Q: What is your refund policy?\nA: We offer a 30-day money-back guarantee for all plans. Contact support within 30 days of purchase for a full refund.\n\nQ: How long does a refund take to process?\nA: Refunds process within 3-5 business days back to your original payment method.`
-    );
-    setEntrySourceType("text");
-  };
-
   if (loading) {
     return (
       <PremiumProtection>
@@ -809,12 +800,9 @@ export default function ChatbotKnowledgePage() {
             )}
 
             {addSourceMode === "text" && (
-              <div className="flex items-center justify-between rounded-md bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
+              <p className="rounded-md bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
                 Paste questions and answers, or any text.
-                <Button variant="ghost" size="sm" onClick={handleInsertSampleFaq}>
-                  Insert example
-                </Button>
-              </div>
+              </p>
             )}
 
             {isParsingFile && (
@@ -1016,7 +1004,7 @@ export default function ChatbotKnowledgePage() {
             </DialogHeader>
             <div className="flex gap-2">
               <Input
-                placeholder="What is your refund policy?"
+                placeholder="Ask a question your visitors ask"
                 value={testQuery}
                 onChange={(e) => setTestQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleRunTestSearch()}
@@ -1051,7 +1039,7 @@ export default function ChatbotKnowledgePage() {
             <DialogHeader>
               <DialogTitle>Re-index content</DialogTitle>
               <DialogDescription>
-                Rebuilds the search embeddings for every chunk. Use it after large edits or if answers seem out of date.
+                Rebuilds the search embeddings for every chunk. Use it after large edits, after changing the embedding model, or if answers seem out of date. Upload a document again to split it into the newer, smaller passages.
               </DialogDescription>
             </DialogHeader>
             {reindexStatus && (

@@ -14,8 +14,19 @@ export function fetchSession(): Promise<ClientSession | null> {
   if (typeof window === "undefined") return Promise.resolve(null);
   if (!sessionPromise) {
     sessionPromise = fetch("/api/auth/me", { credentials: "same-origin" })
-      .then((res) => (res.ok ? (res.json() as Promise<ClientSession>) : null))
-      .catch(() => null);
+      .then((res) => {
+        if (!res.ok) {
+          // A guest check must not stick. Sign-in and email confirmation set the
+          // cookie later in the same page, and the next read has to see it.
+          sessionPromise = null;
+          return null;
+        }
+        return res.json() as Promise<ClientSession>;
+      })
+      .catch(() => {
+        sessionPromise = null;
+        return null;
+      });
   }
   return sessionPromise;
 }

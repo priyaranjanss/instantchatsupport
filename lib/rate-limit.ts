@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { mongoTake } from "./rate-limit-store";
+import { waitLabel } from "./auth-messages";
 
 type Bucket = { count: number; reset: number };
 
@@ -68,7 +69,7 @@ export async function rateLimited(
   const result = await takeRateLimit(rateLimitKey(request, suffix), limit, windowMs);
   if (result.ok) return null;
   return NextResponse.json(
-    { error: "Too many requests. Please try again later.", retryAfter: result.retryAfterSec },
+    { error: `Too many attempts. Try again in ${waitLabel(result.retryAfterSec)}.`, retryAfter: result.retryAfterSec },
     { status: 429, headers: { "Retry-After": String(result.retryAfterSec) } }
   );
 }

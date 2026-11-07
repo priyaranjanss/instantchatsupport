@@ -89,7 +89,7 @@
 @layer components {
   /* Page width used by every public section. */
   .site-container {
-    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8;
   }
 
   /* Small uppercase label above a heading. */
