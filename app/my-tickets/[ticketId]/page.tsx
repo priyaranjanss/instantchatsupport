@@ -2,22 +2,12 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Link from "next/link";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import {
-    ArrowLeft,
-    Send,
-    Loader2,
-    Clock,
-    CheckCircle,
-    AlertCircle,
-    Building2,
-    User as UserIcon,
-    Headphones,
-} from "lucide-react";
+import PortalFrame from "@/components/site/portal-frame";
+import { StatusBadge, toTitle } from "@/components/console/page";
 import { formatDistanceToNow } from "date-fns";
 import { SlackMessageThread, SlackChatMessage } from "@/components/chat/slack-message-thread";
 
@@ -137,187 +127,81 @@ export default function TicketDetailPage() {
         }
     };
 
-    const getStatusIcon = (status: string) => {
-        switch (status) {
-            case "OPEN":
-                return <Clock className="h-4 w-4" />;
-            case "IN_PROGRESS":
-                return <AlertCircle className="h-4 w-4" />;
-            case "CLOSED":
-                return <CheckCircle className="h-4 w-4" />;
-            default:
-                return null;
-        }
-    };
-
-    const getStatusColor = (status: string) => {
-        switch (status) {
-            case "OPEN":
-                return "bg-blue-100 text-blue-800 border-blue-200";
-            case "IN_PROGRESS":
-                return "bg-yellow-100 text-yellow-800 border-yellow-200";
-            case "CLOSED":
-                return "bg-green-100 text-green-800 border-green-200";
-            default:
-                return "bg-gray-100 text-gray-800 border-gray-200";
-        }
-    };
-
-    const getPriorityColor = (priority: string) => {
-        switch (priority) {
-            case "URGENT":
-                return "bg-red-100 text-red-800 border-red-200";
-            case "HIGH":
-                return "bg-orange-100 text-orange-800 border-orange-200";
-            case "MEDIUM":
-                return "bg-blue-100 text-blue-800 border-blue-200";
-            case "LOW":
-                return "bg-gray-100 text-gray-800 border-gray-200";
-            default:
-                return "bg-gray-100 text-gray-800 border-gray-200";
-        }
-    };
-
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-background bg-brand-mesh">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
+            <PortalFrame width="regular">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Loading ticket…
+                </div>
+            </PortalFrame>
         );
     }
 
     if (!ticket) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-background bg-brand-mesh">
-                <Card className="max-w-md w-full">
-                    <CardContent className="pt-6 text-center">
-                        <p className="text-muted-foreground">Ticket not found</p>
-                        <Button onClick={() => router.push("/my-tickets")} className="mt-4">
-                            Back to Tickets
-                        </Button>
-                    </CardContent>
-                </Card>
-            </div>
+            <PortalFrame width="regular" title="Ticket not found" description="The link may have expired or the access code is wrong.">
+                <Button onClick={() => router.push("/my-tickets")}>Back to my tickets</Button>
+            </PortalFrame>
         );
     }
 
     return (
-        <div className="min-h-screen bg-background bg-brand-mesh">
-            {/* Header */}
-            <div className="bg-white border-b shadow-sm sticky top-0 z-10">
-                <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-                    <div className="flex items-center gap-4">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => router.push("/my-tickets")}
-                        >
-                            <ArrowLeft className="h-4 w-4 mr-2" />
-                            Back
-                        </Button>
-                        <div className="flex-1">
-                            <h1 className="text-xl font-bold text-gray-900 truncate">{ticket.subject}</h1>
-                            <p className="text-sm text-muted-foreground">{ticket.chatbot.name}</p>
-                        </div>
-                        <div className="flex gap-2">
-                            <Badge variant="outline" className={getStatusColor(ticket.status)}>
-                                {getStatusIcon(ticket.status)}
-                                <span className="ml-1">{ticket.status.replace("_", " ")}</span>
-                            </Badge>
-                            <Badge variant="outline" className={getPriorityColor(ticket.priority)}>
-                                {ticket.priority}
-                            </Badge>
-                        </div>
-                    </div>
+        <PortalFrame width="regular" context={ticket.chatbot.name}>
+            <Link href="/my-tickets" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+                <ArrowLeft className="h-4 w-4" /> My tickets
+            </Link>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+                <h1 className="text-xl font-semibold">{ticket.subject}</h1>
+                <StatusBadge status={ticket.status} />
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">
+                Opened {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })} · {toTitle(ticket.priority)} priority
+                {ticket.department ? ` · ${ticket.department}` : ""}
+            </p>
+
+            <div className="mt-6 rounded-lg border border-border bg-white p-5">
+                <p className="text-xs font-medium text-muted-foreground">Original request</p>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{ticket.description}</p>
+            </div>
+
+            <div className="mt-4 overflow-hidden rounded-lg border border-border bg-white">
+                <div className="border-b border-border px-5 py-3">
+                    <p className="text-sm font-medium">Conversation</p>
                 </div>
+                <div className="max-h-[480px] overflow-y-auto">
+                    <SlackMessageThread
+                        messages={ticket.messages.map((message): SlackChatMessage => ({
+                            id: message.id,
+                            content: message.content,
+                            createdAt: message.createdAt,
+                            role: message.isSupport ? "support" : "customer",
+                            author: message.isSupport ? "Support" : "You",
+                        }))}
+                        empty={<p className="px-5 py-10 text-center text-sm text-muted-foreground">No replies yet.</p>}
+                    />
+                    <div ref={messagesEndRef} />
+                </div>
+                {ticket.status !== "CLOSED" ? (
+                    <form onSubmit={handleSendMessage} className="flex items-end gap-2 border-t border-border p-3">
+                        <Textarea
+                            placeholder="Write a reply"
+                            value={newMessage}
+                            onChange={(e) => setNewMessage(e.target.value)}
+                            rows={2}
+                            className="min-h-[60px] resize-none"
+                            disabled={sending}
+                            aria-label="Reply"
+                        />
+                        <Button type="submit" disabled={sending || !newMessage.trim()}>
+                            {sending ? "Sending…" : "Send"}
+                        </Button>
+                    </form>
+                ) : (
+                    <p className="border-t border-border px-5 py-3 text-sm text-muted-foreground">
+                        This ticket is closed. Open a new ticket if you need more help.
+                    </p>
+                )}
             </div>
-
-            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                {/* Ticket Info */}
-                <Card className="mb-6 shadow-lg">
-                    <CardHeader>
-                        <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                                <CardTitle className="text-lg mb-2">{ticket.subject}</CardTitle>
-                                <p className="text-muted-foreground">{ticket.description}</p>
-                            </div>
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="flex flex-wrap gap-3">
-                            {ticket.department && (
-                                <div className="flex items-center gap-2 text-sm">
-                                    <Building2 className="h-4 w-4 text-muted-foreground" />
-                                    <span className="font-medium">Department:</span>
-                                    <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">
-                                        {ticket.department}
-                                    </Badge>
-                                </div>
-                            )}
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <Clock className="h-4 w-4" />
-                                Created {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* Messages */}
-                <Card className="shadow-lg">
-                    <CardHeader>
-                        <CardTitle className="text-lg">Conversation</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="mb-6 max-h-[500px] overflow-y-auto border border-border rounded-sm">
-                            <SlackMessageThread
-                                messages={ticket.messages.map((message): SlackChatMessage => ({
-                                    id: message.id,
-                                    content: message.content,
-                                    createdAt: message.createdAt,
-                                    role: message.isSupport ? "support" : "customer",
-                                    author: message.isSupport ? "Support" : "You",
-                                }))}
-                                empty={
-                                    <p className="text-center text-muted-foreground py-8 text-xs">
-                                        No messages yet. Start the conversation below.
-                                    </p>
-                                }
-                            />
-                            <div ref={messagesEndRef} />
-                        </div>
-
-                        {/* Reply Form */}
-                        {ticket.status !== "CLOSED" && (
-                            <form onSubmit={handleSendMessage} className="border-t pt-4">
-                                <div className="flex gap-2">
-                                    <Textarea
-                                        placeholder="Type your message..."
-                                        value={newMessage}
-                                        onChange={(e) => setNewMessage(e.target.value)}
-                                        rows={3}
-                                        className="resize-none"
-                                        disabled={sending}
-                                    />
-                                    <Button type="submit" disabled={sending || !newMessage.trim()} className="self-end">
-                                        {sending ? (
-                                            <Loader2 className="h-4 w-4 animate-spin" />
-                                        ) : (
-                                            <Send className="h-4 w-4" />
-                                        )}
-                                    </Button>
-                                </div>
-                            </form>
-                        )}
-                        {ticket.status === "CLOSED" && (
-                            <div className="border-t pt-4 text-center">
-                                <p className="text-sm text-muted-foreground">
-                                    This ticket is closed. Contact support to reopen it.
-                                </p>
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
-        </div>
+        </PortalFrame>
     );
 }

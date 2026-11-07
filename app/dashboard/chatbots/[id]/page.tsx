@@ -1,15 +1,15 @@
 "use client";
 
 import { alertDialog } from "@/components/ui/app-dialog";
-
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { AlertTriangle, Gauge, ShieldCheck, Sparkles } from "lucide-react";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
@@ -19,35 +19,27 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Save,
-  Globe,
-  Cpu,
-  Settings2,
-  Trash2,
-  AlertCircle,
-  Bot,
-  Ticket,
-  GraduationCap,
-  CheckCircle2,
-} from "lucide-react";
+import { Field, Panel, StatusBadge } from "@/components/console/page";
 import { PremiumProtection } from "@/components/route-protection";
-import { DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib/chatbot-defaults";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { cn } from "@/lib/utils";
 
 const RESPONSE_STYLES = [
   {
     key: "strict",
+    icon: ShieldCheck,
     title: "Strict",
     desc: "Uses ONLY the knowledge base. Says \"I don't know\" if no info is found.",
   },
   {
     key: "balanced",
+    icon: Gauge,
     title: "Balanced",
     desc: "Prioritizes knowledge base but can chat about general topics. (Recommended)",
   },
   {
     key: "creative",
+    icon: Sparkles,
     title: "Creative",
     desc: "Uses knowledge flexibly, adds commentary, and chats creatively.",
   },
@@ -145,8 +137,8 @@ export default function ChatbotSettingsPage() {
   if (loading) {
     return (
       <PremiumProtection>
-        <DashboardLayout title="Chatbot Settings" description="Loading settings...">
-          <LoadingSpinner icon={Bot} label="Loading Chatbot Settings..." />
+        <DashboardLayout title="Chatbot settings" backHref="/dashboard/chatbots">
+          <LoadingSpinner label="Loading settings…" />
         </DashboardLayout>
       </PremiumProtection>
     );
@@ -154,288 +146,205 @@ export default function ChatbotSettingsPage() {
 
   if (!chatbot && !loading) return null;
 
-  const botColor = initialChatbot?.primaryColor || DEFAULT_CHATBOT_PRIMARY_COLOR;
+  const changed = hasChanges();
 
   return (
     <PremiumProtection>
       <DashboardLayout
-        title={`Chatbot Settings: ${initialChatbot?.name || ""}`}
-        description="Configure chatbot identity, behavior, AI model parameters, and access controls"
+        title={initialChatbot?.name || "Chatbot settings"}
+        backHref="/dashboard/chatbots"
+        meta={<StatusBadge status={initialChatbot?.isActive ? "ACTIVE" : "PAUSED"} />}
+        description={initialChatbot?.websiteUrl || "Runs on any domain"}
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link href={`/dashboard/training/${chatbotId}`}>Knowledge base</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href={`/dashboard/integrations/${chatbotId}`}>Install</Link>
+            </Button>
+            <Button onClick={handleSave} disabled={!changed || saving}>
+              {saving ? "Saving…" : "Save changes"}
+            </Button>
+          </>
+        }
       >
-        <div className="space-y-4">
-          {/* Top Executive Header Card */}
-          <div className="p-5 rounded-2xl border border-border/80 bg-card shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-4 min-w-0">
-              <div
-                className="h-12 w-12 rounded-xl flex items-center justify-center text-white font-bold shrink-0 shadow-xs border border-white/10"
-                style={{ backgroundColor: botColor }}
-              >
-                <Bot className="h-6 w-6" />
-              </div>
-
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <h2 className="text-base font-extrabold text-foreground truncate">
-                    {initialChatbot?.name || "Chatbot Settings"}
-                  </h2>
-                  <Badge
-                    variant="outline"
-                    className={`font-bold text-[10px] px-2.5 py-0.5 rounded-md flex items-center gap-1 ${
-                      initialChatbot?.isActive
-                        ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
-                        : "bg-muted text-muted-foreground border-border"
-                    }`}
-                  >
-                    <span className={`h-1.5 w-1.5 rounded-full ${initialChatbot?.isActive ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground"}`} />
-                    {initialChatbot?.isActive ? "ACTIVE BOT" : "INACTIVE"}
-                  </Badge>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
-                  <span className="truncate text-muted-foreground">
-                    {initialChatbot?.websiteUrl || "Global Domain"}
+        <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+          <aside className="hidden lg:block">
+            <div className="sticky top-4 space-y-3">
+              <div className="console-panel p-4">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-sm font-semibold text-muted-foreground">
+                    {(chatbot.name || "?").trim().charAt(0).toUpperCase()}
                   </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{chatbot.name || "Untitled"}</p>
+                    <p className="truncate text-xs text-muted-foreground">{chatbot.isActive ? "Live" : "Paused"}</p>
+                  </div>
+                </div>
+                {changed ? (
+                  <p className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-xs font-medium text-foreground">
+                    <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+                    Unsaved changes
+                  </p>
+                ) : null}
+              </div>
+              <nav aria-label="Settings sections">
+                <ul className="space-y-0.5 text-sm">
+                  {[
+                    ["general", "General"],
+                    ["behavior", "AI behavior"],
+                    ["danger", "Delete chatbot"],
+                  ].map(([id, label]) => (
+                    <li key={id}>
+                      <a
+                        href={`#${id}`}
+                        className="block rounded-md px-2.5 py-1.5 text-muted-foreground hover:bg-white hover:text-foreground"
+                      >
+                        {label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </div>
+          </aside>
+
+          <div className="space-y-4">
+            <Panel title="General" description="How the chatbot introduces itself and where it can run.">
+              <div id="general" className="scroll-mt-6 space-y-5">
+                <Field label="Name" htmlFor="name">
+                  <Input
+                    id="name"
+                    value={chatbot.name}
+                    onChange={(e) => setChatbot({ ...chatbot, name: e.target.value })}
+                  />
+                </Field>
+                <Field label="Welcome message" htmlFor="welcome" hint="The first message visitors see.">
+                  <Textarea
+                    id="welcome"
+                    rows={3}
+                    value={chatbot.welcomeMessage || ""}
+                    onChange={(e) => setChatbot({ ...chatbot, welcomeMessage: e.target.value })}
+                  />
+                </Field>
+                <Field label="Website" htmlFor="websiteUrl" hint="Leave empty to allow the widget on any domain.">
+                  <Input
+                    id="websiteUrl"
+                    type="url"
+                    placeholder="https://example.com"
+                    value={chatbot.websiteUrl || ""}
+                    onChange={(e) => setChatbot({ ...chatbot, websiteUrl: e.target.value.trim() || null })}
+                  />
+                </Field>
+                <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-3">
+                  <div>
+                    <Label htmlFor="active">Chatbot is live</Label>
+                    <p className="mt-1 text-xs text-muted-foreground">Paused chatbots hide the widget on your site.</p>
+                  </div>
+                  <Switch
+                    id="active"
+                    checked={chatbot.isActive}
+                    onCheckedChange={(checked) => setChatbot({ ...chatbot, isActive: checked })}
+                  />
                 </div>
               </div>
-            </div>
+            </Panel>
 
-            <div className="flex items-center gap-2.5 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-border/60">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => router.push(`/dashboard/training/${chatbotId}`)}
-                className="h-9 px-3.5 text-xs font-bold border-border hover:bg-muted gap-1.5"
-              >
-                <GraduationCap className="h-3.5 w-3.5 text-primary" />
-                Knowledge Base
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => router.push(`/dashboard/chatbots/${chatbotId}/tickets`)}
-                className="h-9 px-3.5 text-xs font-bold border-border hover:bg-muted gap-1.5"
-              >
-                <Ticket className="h-3.5 w-3.5 text-primary" />
-                Support Tickets
-              </Button>
-            </div>
-          </div>
-
-          {/* Main 2-Column Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* CARD 1: GENERAL CONFIGURATION */}
-            <div className="rounded-sm border border-border bg-card p-5 shadow-2xs flex flex-col justify-between space-y-5">
-              <div className="space-y-4">
-                <div className="flex items-center gap-3 pb-4 border-b border-border">
-                  <div className="h-10 w-10 rounded-sm bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
-                    <Settings2 className="h-5 w-5" />
-                  </div>
+            <Panel title="AI behavior" description="Control when and how the AI answers.">
+              <div id="behavior" className="scroll-mt-6 space-y-5">
+                <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-3">
                   <div>
-                    <h3 className="font-bold text-base text-foreground">General Configuration</h3>
-                    <p className="text-xs text-muted-foreground">Bot identity, welcome message, and domain access</p>
-                  </div>
-                </div>
-
-                <div className="space-y-4 text-xs">
-                  <div>
-                    <Label htmlFor="name" className="text-xs font-bold text-foreground mb-1 block">Chatbot Name</Label>
-                    <Input
-                      id="name"
-                      value={chatbot.name}
-                      onChange={(e) => setChatbot({ ...chatbot, name: e.target.value })}
-                      className="h-9 text-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="welcome" className="text-xs font-bold text-foreground mb-1 block">Welcome Greeting Message</Label>
-                    <Input
-                      id="welcome"
-                      value={chatbot.welcomeMessage || ""}
-                      onChange={(e) => setChatbot({ ...chatbot, welcomeMessage: e.target.value })}
-                      className="h-9 text-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="websiteUrl" className="text-xs font-bold text-foreground mb-1 block">Website Domain URL</Label>
-                    <div className="relative">
-                      <Globe className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                      <Input
-                        id="websiteUrl"
-                        type="url"
-                        placeholder="https://example.com"
-                        value={chatbot.websiteUrl || ""}
-                        onChange={(e) =>
-                          setChatbot({ ...chatbot, websiteUrl: e.target.value.trim() || null })
-                        }
-                        className="h-9 pl-9 text-xs"
-                      />
-                    </div>
-                    <p className="text-[11px] text-muted-foreground mt-1">
-                      Determines which website domain is authorized to load this widget.
+                    <Label htmlFor="aiEnabled">AI replies</Label>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      When off, every conversation waits for a person in the inbox.
                     </p>
                   </div>
-
-                  <div className="flex items-center justify-between p-3.5 rounded-sm border border-border bg-muted/40">
-                    <div className="space-y-0.5">
-                      <Label htmlFor="active" className="cursor-pointer text-xs font-bold text-foreground">Active Chatbot Status</Label>
-                      <p className="text-[11px] text-muted-foreground">Enable visitors to chat with this bot on your website</p>
-                    </div>
-                    <Switch
-                      id="active"
-                      checked={chatbot.isActive}
-                      onCheckedChange={(checked) => setChatbot({ ...chatbot, isActive: checked })}
-                    />
-                  </div>
+                  <Switch
+                    id="aiEnabled"
+                    checked={chatbot.aiEnabled}
+                    onCheckedChange={(checked) => setChatbot({ ...chatbot, aiEnabled: checked })}
+                  />
                 </div>
-              </div>
 
-              <div className="pt-4 border-t border-border flex justify-end">
-                <Button
-                  onClick={handleSave}
-                  disabled={saving || !hasChanges()}
-                  className={`bg-primary text-primary-foreground text-xs font-bold h-9 px-4 shadow-2xs transition-all ${
-                    hasChanges()
-                      ? "opacity-100 hover:bg-primary/90 cursor-pointer"
-                      : "opacity-45 cursor-not-allowed pointer-events-none"
-                  }`}
+                <fieldset>
+                  <legend className="text-sm font-medium">Response style</legend>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                    {RESPONSE_STYLES.map((style) => {
+                      const active = chatbot.responseStyle === style.key;
+                      const Icon = style.icon;
+                      return (
+                        <label
+                          key={style.key}
+                          className={cn(
+                            "cursor-pointer rounded-lg border p-3 transition-colors",
+                            active ? "border-blue-500 bg-blue-50/50 ring-1 ring-blue-500" : "border-border hover:border-slate-300"
+                          )}
+                        >
+                          <input
+                            type="radio"
+                            name="responseStyle"
+                            value={style.key}
+                            checked={active}
+                            onChange={() => setChatbot({ ...chatbot, responseStyle: style.key })}
+                            className="sr-only"
+                          />
+                          <span className="flex items-center gap-2 text-sm font-medium">
+                            <Icon className={cn("h-4 w-4", active ? "text-blue-600" : "text-muted-foreground")} />
+                            {style.title}
+                          </span>
+                          <span className="mt-1 block text-xs leading-5 text-muted-foreground">{style.desc}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+
+                <Field
+                  label="Instructions"
+                  htmlFor="instructions"
+                  hint="Tone, rules and anything the AI should always or never do."
                 >
-                  <Save className="mr-1.5 h-3.5 w-3.5" />
-                  {saving ? "Saving..." : "Save General Settings"}
-                </Button>
+                  <Textarea
+                    id="instructions"
+                    rows={6}
+                    value={chatbot.aiInstructions || ""}
+                    onChange={(e) => setChatbot({ ...chatbot, aiInstructions: e.target.value })}
+                  />
+                </Field>
               </div>
-            </div>
+            </Panel>
 
-            {/* CARD 2: AI ENGINE CONFIGURATION */}
-            <div className="rounded-sm border border-border bg-card p-5 shadow-2xs flex flex-col justify-between space-y-5">
-              <div className="space-y-4">
-                <div className="flex items-center gap-3 pb-4 border-b border-border">
-                  <div className="h-10 w-10 rounded-sm bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
-                    <Cpu className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-base text-foreground">AI Engine Configuration</h3>
-                    <p className="text-xs text-muted-foreground">Instructions and reply behavior. Model and API keys are set on the server.</p>
-                  </div>
-                </div>
-
-                <div className="space-y-4 text-xs">
-                  <div className="flex items-center justify-between p-3.5 rounded-xl border border-border bg-muted/40">
-                    <div className="space-y-0.5">
-                      <Label htmlFor="aiEnabled" className="cursor-pointer text-xs font-bold text-foreground">AI Generation Enabled</Label>
-                      <p className="text-[11px] text-muted-foreground">Allow AI model to generate intelligent responses</p>
-                    </div>
-                    <Switch
-                      id="aiEnabled"
-                      checked={chatbot.aiEnabled}
-                      onCheckedChange={(checked) => setChatbot({ ...chatbot, aiEnabled: checked })}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-xs font-bold text-foreground block">Response Behavior Style</Label>
-                    <div className="grid grid-cols-1 gap-2.5">
-                      {RESPONSE_STYLES.map((style) => {
-                        const active = chatbot.responseStyle === style.key;
-                        return (
-                          <div
-                            key={style.key}
-                            className={`cursor-pointer rounded-xl border p-3 transition-all ${
-                              active
-                                ? "border-primary bg-primary/5 ring-1 ring-primary/20"
-                                : "border-border hover:border-primary/30 hover:bg-muted/30"
-                            }`}
-                            onClick={() => setChatbot({ ...chatbot, responseStyle: style.key })}
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className={`text-xs font-bold ${active ? "text-primary" : "text-foreground"}`}>
-                                {style.title}
-                              </span>
-                              {active && (
-                                <Badge variant="outline" className="text-[10px] font-bold bg-primary text-primary-foreground border-primary px-2 py-0.5">
-                                  Selected
-                                </Badge>
-                              )}
-                            </div>
-                            <p className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">{style.desc}</p>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="instructions" className="text-xs font-bold text-foreground mb-1 block">AI System Instructions</Label>
-                    <textarea
-                      id="instructions"
-                      rows={3}
-                      value={chatbot.aiInstructions || ""}
-                      onChange={(e) => setChatbot({ ...chatbot, aiInstructions: e.target.value })}
-                      className="w-full p-3 rounded-md border border-border bg-background text-xs focus:outline-none focus:ring-1 focus:ring-primary font-mono leading-relaxed"
-                      placeholder="Describe tone, guidelines, and custom system rules for your AI..."
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-border flex justify-end">
-                <Button
-                  onClick={handleSave}
-                  disabled={saving || !hasChanges()}
-                  className={`bg-primary text-primary-foreground text-xs font-bold h-9 px-4 shadow-2xs transition-all ${
-                    hasChanges()
-                      ? "opacity-100 hover:bg-primary/90 cursor-pointer"
-                      : "opacity-45 cursor-not-allowed pointer-events-none"
-                  }`}
-                >
-                  <Save className="mr-1.5 h-3.5 w-3.5" />
-                  {saving ? "Saving..." : "Save AI Settings"}
-                </Button>
-              </div>
-            </div>
-          </div>
-
-          {/* Danger Zone */}
-          <div className="p-5 rounded-2xl border border-rose-500/20 bg-rose-500/5 shadow-2xs space-y-3">
-            <div className="flex items-start gap-3">
-              <div className="h-9 w-9 rounded-xl bg-rose-500/10 text-rose-600 font-bold flex items-center justify-center shrink-0 border border-rose-500/20">
-                <Trash2 className="h-4 w-4" />
-              </div>
-              <div>
-                <h4 className="font-bold text-xs text-rose-600 uppercase tracking-wider">Permanent Danger Zone</h4>
-                <p className="text-xs text-muted-foreground leading-relaxed mt-0.5">
-                  Permanently delete this chatbot along with all its logged conversations, knowledge base entries, and tickets. This action cannot be undone.
+            <Panel title="Delete chatbot" className="border-red-200">
+              <div id="danger" className="flex scroll-mt-6 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                  Permanently removes the chatbot, its conversations, knowledge and install code.
                 </p>
+                <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="destructive-outline">Delete chatbot</Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-md">
+                    <DialogHeader>
+                      <DialogTitle>Delete {chatbot.name}?</DialogTitle>
+                      <DialogDescription>
+                        All conversations, knowledge sources and integrations for this chatbot will be erased. This
+                        cannot be undone.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
+                        {deleting ? "Deleting…" : "Delete permanently"}
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
               </div>
-            </div>
-
-            <div className="flex justify-end pt-1">
-              <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button variant="destructive" size="sm" disabled={deleting} className="text-xs font-bold h-8 bg-rose-600 hover:bg-rose-700">
-                    <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                    {deleting ? "Deleting..." : "Delete Chatbot"}
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-md">
-                  <DialogHeader>
-                    <AlertCircle className="h-6 w-6 text-rose-600 mb-2" />
-                    <DialogTitle className="text-base font-bold">Delete Chatbot</DialogTitle>
-                    <DialogDescription className="text-xs leading-relaxed">
-                      Are you sure you want to delete <strong className="text-foreground">{chatbot.name}</strong>? All associated chat history, training documents, and integrations will be erased permanently.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="mt-4 flex justify-end gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setDeleteDialogOpen(false)} className="text-xs font-semibold">
-                      Cancel
-                    </Button>
-                    <Button variant="destructive" size="sm" onClick={handleDelete} disabled={deleting} className="text-xs font-bold bg-rose-600">
-                      {deleting ? "Deleting..." : "Confirm Delete"}
-                    </Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </div>
+            </Panel>
           </div>
         </div>
       </DashboardLayout>

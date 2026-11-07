@@ -201,7 +201,6 @@ export const howItWorksPhases: WorkPhase[] = [
         badgeClass: "border-brand-purple/50 bg-brand-purple/5",
         details: [
           "Semantic RAG retrieval — answers grounded in your content",
-          "Semantic RAG retrieval — answers grounded in your content",
           "File attachments, emoji, and speech-to-text for visitors",
         ],
       },

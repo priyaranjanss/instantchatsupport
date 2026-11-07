@@ -1,22 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { FormError } from "@/components/ui/alert";
-import {
-  CheckCircle2,
-  Loader2,
-  Mail,
-  ArrowRight,
-  AlertTriangle,
-  RefreshCw,
-  Lock,
-} from "lucide-react";
+import { Alert, AlertDescription, FormError } from "@/components/ui/alert";
+import AuthShell from "@/components/auth/auth-shell";
+import { Field } from "@/components/console/page";
 import { requestJson } from "@/lib/api-errors";
 
 function VerifyEmailContent() {
@@ -128,133 +120,40 @@ function VerifyEmailContent() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-deep flex flex-col justify-between p-4 sm:p-6 md:p-10 relative overflow-hidden text-white">
-      {/* Subtle Wave SVG background graphics */}
-      <div className="absolute inset-0 pointer-events-none opacity-10" aria-hidden>
-        <svg className="w-full h-full" viewBox="0 0 800 800" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M-100 180 C 250 80, 450 380, 950 180" stroke="#FFFFFF" strokeWidth="1.5" />
-          <path d="M-100 480 C 350 380, 550 680, 950 480" stroke="#FFFFFF" strokeWidth="1.5" />
-        </svg>
-      </div>
-
-      {/* Radial Corner Glow */}
-      <div className="absolute -top-24 -left-24 w-96 h-96 bg-[#436CF4]/15 rounded-full blur-3xl pointer-events-none" aria-hidden />
-
-      {/* Top Header Bar: Site Name Centered */}
-      <div className="relative z-10 flex items-center justify-center pt-2 sm:pt-4">
-        <Link href="/" className="flex items-center gap-2.5 text-lg sm:text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity text-center">
-          <Image
-            src="/icon.svg"
-            alt="ICS"
-            width={28}
-            height={28}
-            className="h-7 w-7 object-contain rounded-md invert"
-          />
-          <span>ICS - Instant Chat Support</span>
+    <AuthShell
+      title="Verify your email"
+      description="Enter the email you registered with and we'll send a fresh verification link."
+      footer={
+        <Link href="/login" className="font-medium text-primary hover:underline">
+          Back to sign in
         </Link>
-      </div>
-
-      {/* Center Container */}
-      <div className="w-full max-w-md mx-auto my-auto relative z-10 space-y-6 py-6 sm:py-8">
-        
-        {/* Header Badge */}
-        <div className="text-center space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[6px] bg-amber-500/10 border border-amber-400/20 text-amber-300 w-fit mx-auto">
-            <AlertTriangle className="h-3.5 w-3.5" />
-            <span className="text-[11px] font-semibold uppercase tracking-wider">EMAIL VERIFICATION</span>
-          </div>
-        </div>
-
-        {/* Main Card */}
-        <div className="rounded-[6px] border border-slate-200/90 bg-white p-7 sm:p-9 shadow-2xl space-y-6 text-slate-900">
-          <div className="space-y-6">
-            <div className="text-center space-y-2">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[6px] bg-[#436CF4]/10 text-[#436CF4]">
-                <Mail className="h-6 w-6" />
-              </div>
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-                Request Verification Link
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600">
-                Enter your registered email address to receive a fresh verification link.
-              </p>
-            </div>
-
-            <form onSubmit={handleRequestLink} className="space-y-4">
-              {resendError && <FormError className="text-xs">{resendError}</FormError>}
-
-              <div className="space-y-1.5">
-                <Label htmlFor="email" className="text-xs font-semibold uppercase tracking-wider text-slate-700">
-                  Work Email Address
-                </Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="name@company.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  className="h-10 rounded-[6px] border-slate-200 bg-slate-50/50 px-3.5 text-slate-900 text-sm outline-none focus:outline-none focus-visible:bg-white focus-visible:ring-0 focus-visible:border-primary transition-all"
-                />
-              </div>
-
-              <Button
-                type="submit"
-                disabled={resending || resendCooldown > 0}
-                className="w-full h-10 text-sm font-semibold rounded-[6px] bg-primary text-white hover:bg-[#2D4FD6] shadow-sm transition-all flex items-center justify-center gap-2 group mt-2"
-              >
-                {resending ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Sending Link...
-                  </>
-                ) : resendCooldown > 0 ? (
-                  <>
-                    <RefreshCw className="h-4 w-4" />
-                    Resend in {Math.floor(resendCooldown / 60)}:{String(resendCooldown % 60).padStart(2, '0')}
-                  </>
-                ) : (
-                  <>
-                    Send Verification Link
-                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                  </>
-                )}
-              </Button>
-            </form>
-
-            {resendSuccess && (
-              <div className="rounded-[6px] border border-emerald-200 bg-emerald-50 p-4 text-left">
-                <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
-                  <div className="space-y-1 text-xs text-emerald-900">
-                    <p className="font-semibold text-emerald-900">Verification Email Sent!</p>
-                    <p className="text-emerald-800 leading-relaxed">
-                      We sent a fresh verification link to <span className="font-semibold">{email}</span>. Please check your inbox.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="pt-4 border-t border-slate-100 text-center text-sm">
-              <Link href="/login" className="font-semibold text-[#436CF4] hover:text-[#2D4FD6] hover:underline transition-colors">
-                Return to Sign In
-              </Link>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      {/* Bottom Footer */}
-      <div className="relative z-10 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/60">
-        <span>&copy; {new Date().getFullYear()} ICS. All rights reserved.</span>
-        <span className="inline-flex items-center gap-1.5 text-white/80">
-          <Lock className="h-3.5 w-3.5 text-emerald-400" />
-          256-bit Encrypted Session
-        </span>
-      </div>
-    </div>
+      }
+    >
+      <form onSubmit={handleRequestLink} className="space-y-4">
+        {resendError && <FormError>{resendError}</FormError>}
+        {resendSuccess && (
+          <Alert>
+            <AlertDescription>
+              Link sent. Check your inbox (and spam folder) for a message from us.
+            </AlertDescription>
+          </Alert>
+        )}
+        <Field label="Email" htmlFor="email">
+          <Input
+            id="email"
+            type="email"
+            placeholder="name@company.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoComplete="email"
+          />
+        </Field>
+        <Button type="submit" disabled={resending || resendCooldown > 0} className="w-full">
+          {resending ? "Sending…" : resendCooldown > 0 ? `Send again in ${resendCooldown}s` : "Send verification link"}
+        </Button>
+      </form>
+    </AuthShell>
   );
 }
 
@@ -262,8 +161,8 @@ export default function VerifyEmailPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-surface-deep flex items-center justify-center text-white">
-          <Loader2 className="h-8 w-8 animate-spin text-[#436CF4]" />
+        <div className="flex min-h-screen items-center justify-center">
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
       }
     >

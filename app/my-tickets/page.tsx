@@ -2,19 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
 import {
     Dialog,
     DialogContent,
@@ -23,24 +13,17 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
+import PortalFrame from "@/components/site/portal-frame";
 import {
-    Ticket,
-    Plus,
-    MessageSquare,
-    Clock,
-    CheckCircle,
-    XCircle,
-    AlertCircle,
-    Loader2,
-    LogOut,
-    Filter,
-    Search,
-    Mail,
-    User as UserIcon,
-    Building2,
-} from "lucide-react";
+    EmptyState,
+    Field,
+    LoadingRows,
+    SearchField,
+    Segmented,
+    StatusBadge,
+    toTitle,
+} from "@/components/console/page";
 import { formatDistanceToNow } from "date-fns";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface TicketData {
     id: string;
@@ -218,47 +201,6 @@ export default function MyTicketsPage() {
         }
     };
 
-    const getStatusIcon = (status: string) => {
-        switch (status) {
-            case "OPEN":
-                return <Clock className="h-4 w-4" />;
-            case "IN_PROGRESS":
-                return <AlertCircle className="h-4 w-4" />;
-            case "CLOSED":
-                return <CheckCircle className="h-4 w-4" />;
-            default:
-                return <Ticket className="h-4 w-4" />;
-        }
-    };
-
-    const getStatusColor = (status: string) => {
-        switch (status) {
-            case "OPEN":
-                return "bg-blue-100 text-blue-800 border-blue-200";
-            case "IN_PROGRESS":
-                return "bg-yellow-100 text-yellow-800 border-yellow-200";
-            case "CLOSED":
-                return "bg-green-100 text-green-800 border-green-200";
-            default:
-                return "bg-gray-100 text-gray-800 border-gray-200";
-        }
-    };
-
-    const getPriorityColor = (priority: string) => {
-        switch (priority) {
-            case "URGENT":
-                return "bg-red-100 text-red-800 border-red-200";
-            case "HIGH":
-                return "bg-orange-100 text-orange-800 border-orange-200";
-            case "MEDIUM":
-                return "bg-blue-100 text-blue-800 border-blue-200";
-            case "LOW":
-                return "bg-gray-100 text-gray-800 border-gray-200";
-            default:
-                return "bg-gray-100 text-gray-800 border-gray-200";
-        }
-    };
-
     const filteredTickets = tickets.filter((ticket) => {
         const matchesStatus = statusFilter === "all" || ticket.status === statusFilter;
         const matchesSearch =
@@ -268,292 +210,181 @@ export default function MyTicketsPage() {
         return matchesStatus && matchesSearch;
     });
 
-    // Login screen
     if (!session) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-background bg-brand-mesh p-4">
-                <Card className="max-w-md w-full shadow-2xl border-0">
-                    <CardHeader className="text-center space-y-4 pb-8">
-                        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary mx-auto shadow-lg">
-                            <Ticket className="h-8 w-8 text-white" />
-                        </div>
-                        <div>
-                            <CardTitle className="text-lg text-primary">
-                                My Tickets
-                            </CardTitle>
-                            <CardDescription className="text-base mt-2">
-                                Access your support tickets
-                            </CardDescription>
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        <form onSubmit={handleLogin} className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="name" className="flex items-center gap-2">
-                                    <UserIcon className="h-4 w-4 text-muted-foreground" />
-                                    Your Name
-                                </Label>
-                                <Input
-                                    id="name"
-                                    required
-                                    placeholder="John Doe"
-                                    value={loginForm.name}
-                                    onChange={(e) => setLoginForm({ ...loginForm, name: e.target.value })}
-                                    className="h-11"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="email" className="flex items-center gap-2">
-                                    <Mail className="h-4 w-4 text-muted-foreground" />
-                                    Email Address
-                                </Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    required
-                                    placeholder="john@example.com"
-                                    value={loginForm.email}
-                                    onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
-                                    className="h-11"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="accessCode">Ticket access code</Label>
-                                <Input
-                                    id="accessCode"
-                                    required
-                                    placeholder="Paste the access code from your ticket"
-                                    value={loginForm.accessCode}
-                                    onChange={(e) => setLoginForm({ ...loginForm, accessCode: e.target.value })}
-                                    className="h-11"
-                                />
-                            </div>
-                            <Button type="submit" className="w-full h-11 text-base font-semibold">
-                                Access My Tickets
-                            </Button>
-                        </form>
-                        <p className="text-xs text-muted-foreground text-center mt-6">
-                            Use the access code shown when the ticket was created. Name and email alone cannot open tickets.
-                        </p>
-                    </CardContent>
-                </Card>
-            </div>
+            <PortalFrame
+                title="Track your support tickets"
+                description="Enter your details and the access code from your ticket confirmation to see replies."
+            >
+                <form onSubmit={handleLogin} className="space-y-4 rounded-lg border border-border bg-white p-6">
+                    <Field label="Name" htmlFor="name">
+                        <Input
+                            id="name"
+                            required
+                            value={loginForm.name}
+                            onChange={(e) => setLoginForm({ ...loginForm, name: e.target.value })}
+                            autoComplete="name"
+                        />
+                    </Field>
+                    <Field label="Email" htmlFor="email">
+                        <Input
+                            id="email"
+                            type="email"
+                            required
+                            value={loginForm.email}
+                            onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
+                            autoComplete="email"
+                        />
+                    </Field>
+                    <Field label="Ticket access code" htmlFor="accessCode" hint="You received this when the ticket was created.">
+                        <Input
+                            id="accessCode"
+                            value={loginForm.accessCode}
+                            onChange={(e) => setLoginForm({ ...loginForm, accessCode: e.target.value })}
+                        />
+                    </Field>
+                    <Button type="submit" className="w-full">
+                        View my tickets
+                    </Button>
+                </form>
+            </PortalFrame>
         );
     }
 
-    // Main portal
     return (
-        <div className="min-h-screen bg-background bg-brand-mesh">
-            {/* Header */}
-            <div className="bg-white border-b shadow-sm sticky top-0 z-10">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
-                                <Ticket className="h-5 w-5 text-white" />
-                            </div>
-                            <div>
-                                <h1 className="text-lg text-gray-900">My Tickets</h1>
-                                <p className="text-sm text-muted-foreground">
-                                    {session.name} • {session.email}
-                                </p>
-                            </div>
-                        </div>
-                        <Button variant="outline" size="sm" onClick={handleLogout}>
-                            <LogOut className="h-4 w-4 mr-2" />
-                            Logout
-                        </Button>
-                    </div>
+        <PortalFrame width="regular" context={session.name ? `Signed in as ${session.name}` : "My tickets"}>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h1 className="text-xl font-semibold">My tickets</h1>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        {tickets.length} ticket{tickets.length === 1 ? "" : "s"}
+                        {session.email ? ` for ${session.email}` : ""}
+                    </p>
+                </div>
+                <div className="flex gap-2">
+                    <Button variant="outline" onClick={handleLogout}>
+                        Sign out
+                    </Button>
+                    {session.chatbotId ? (
+                        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+                            <DialogTrigger asChild>
+                                <Button>New ticket</Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-lg">
+                                <DialogHeader>
+                                    <DialogTitle>New ticket</DialogTitle>
+                                    <DialogDescription>We will reply by email and on this page.</DialogDescription>
+                                </DialogHeader>
+                                <form onSubmit={handleCreateTicket} className="space-y-4">
+                                    <Field label="Subject" htmlFor="new-subject">
+                                        <Input
+                                            id="new-subject"
+                                            required
+                                            value={newTicket.subject}
+                                            onChange={(e) => setNewTicket({ ...newTicket, subject: e.target.value })}
+                                        />
+                                    </Field>
+                                    <Field label="Details" htmlFor="new-description">
+                                        <Textarea
+                                            id="new-description"
+                                            required
+                                            rows={5}
+                                            value={newTicket.description}
+                                            onChange={(e) => setNewTicket({ ...newTicket, description: e.target.value })}
+                                        />
+                                    </Field>
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <Field label="Priority" htmlFor="new-priority">
+                                            <select
+                                                id="new-priority"
+                                                className="native-select"
+                                                value={newTicket.priority}
+                                                onChange={(e) => setNewTicket({ ...newTicket, priority: e.target.value })}
+                                            >
+                                                <option value="LOW">Low</option>
+                                                <option value="MEDIUM">Medium</option>
+                                                <option value="HIGH">High</option>
+                                                <option value="URGENT">Urgent</option>
+                                            </select>
+                                        </Field>
+                                        <Field label="Department" htmlFor="new-department" hint="Optional">
+                                            <Input
+                                                id="new-department"
+                                                value={newTicket.department}
+                                                onChange={(e) => setNewTicket({ ...newTicket, department: e.target.value })}
+                                            />
+                                        </Field>
+                                    </div>
+                                    <div className="flex justify-end gap-2">
+                                        <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>
+                                            Cancel
+                                        </Button>
+                                        <Button type="submit" disabled={creating}>
+                                            {creating ? "Creating…" : "Create ticket"}
+                                        </Button>
+                                    </div>
+                                </form>
+                            </DialogContent>
+                        </Dialog>
+                    ) : null}
                 </div>
             </div>
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                {/* Actions Bar */}
-                <div className="flex flex-col sm:flex-row gap-4 mb-6">
-                    <div className="flex-1 relative">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            placeholder="Search tickets..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="pl-10"
-                        />
-                    </div>
-                    <Select value={statusFilter} onValueChange={setStatusFilter}>
-                        <SelectTrigger className="w-full sm:w-[180px]">
-                            <Filter className="h-4 w-4 mr-2" />
-                            <SelectValue placeholder="Filter by status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Statuses</SelectItem>
-                            <SelectItem value="OPEN">Open</SelectItem>
-                            <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                            <SelectItem value="CLOSED">Closed</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-                        <DialogTrigger asChild>
-                            <Button className="shadow-lg">
-                                <Plus className="h-4 w-4 mr-2" />
-                                Create Ticket
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-2xl">
-                            <DialogHeader>
-                                <DialogTitle>Create New Ticket</DialogTitle>
-                                <DialogDescription>
-                                    Fill out the form below to submit a new support ticket
-                                </DialogDescription>
-                            </DialogHeader>
-                            <form onSubmit={handleCreateTicket} className="space-y-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="subject">Subject</Label>
-                                    <Input
-                                        id="subject"
-                                        required
-                                        placeholder="Brief summary of your issue"
-                                        value={newTicket.subject}
-                                        onChange={(e) => setNewTicket({ ...newTicket, subject: e.target.value })}
-                                    />
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="priority">Priority</Label>
-                                        <Select
-                                            value={newTicket.priority}
-                                            onValueChange={(value) => setNewTicket({ ...newTicket, priority: value })}
-                                        >
-                                            <SelectTrigger>
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="LOW">Low</SelectItem>
-                                                <SelectItem value="MEDIUM">Medium</SelectItem>
-                                                <SelectItem value="HIGH">High</SelectItem>
-                                                <SelectItem value="URGENT">Urgent</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="department">Department (Optional)</Label>
-                                        <Input
-                                            id="department"
-                                            placeholder="e.g., Sales, Technical"
-                                            value={newTicket.department}
-                                            onChange={(e) => setNewTicket({ ...newTicket, department: e.target.value })}
-                                        />
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="description">Description</Label>
-                                    <Textarea
-                                        id="description"
-                                        required
-                                        placeholder="Describe your issue in detail..."
-                                        rows={6}
-                                        value={newTicket.description}
-                                        onChange={(e) => setNewTicket({ ...newTicket, description: e.target.value })}
-                                    />
-                                </div>
-                                <div className="flex justify-end gap-2 pt-4">
-                                    <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>
-                                        Cancel
-                                    </Button>
-                                    <Button type="submit" disabled={creating}>
-                                        {creating ? (
-                                            <>
-                                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                                Creating...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Plus className="h-4 w-4 mr-2" />
-                                                Create Ticket
-                                            </>
-                                        )}
-                                    </Button>
-                                </div>
-                            </form>
-                        </DialogContent>
-                    </Dialog>
-                </div>
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+                <SearchField value={searchQuery} onChange={setSearchQuery} placeholder="Search tickets" />
+                <Segmented
+                    label="Status"
+                    value={statusFilter}
+                    onChange={setStatusFilter}
+                    options={[
+                        { value: "all", label: "All" },
+                        { value: "OPEN", label: "Open" },
+                        { value: "IN_PROGRESS", label: "In progress" },
+                        { value: "CLOSED", label: "Closed" },
+                    ]}
+                />
+            </div>
 
-                {/* Tickets List */}
+            <div className="mt-4 overflow-hidden rounded-lg border border-border bg-white">
                 {loading ? (
-                    <div className="flex items-center justify-center py-12">
-                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                    </div>
+                    <LoadingRows rows={3} />
                 ) : filteredTickets.length === 0 ? (
-                    <Card className="shadow-lg">
-                        <CardContent className="py-12 text-center">
-                            <Ticket className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                            <h3 className="text-sm font-semibold mb-2">No tickets found</h3>
-                            <p className="text-muted-foreground mb-6">
-                                {searchQuery || statusFilter !== "all"
-                                    ? "Try adjusting your filters"
-                                    : "Create your first support ticket to get started"}
-                            </p>
-                            {!searchQuery && statusFilter === "all" && (
-                                <Button onClick={() => setIsCreateOpen(true)}>
-                                    <Plus className="h-4 w-4 mr-2" />
-                                    Create Your First Ticket
-                                </Button>
-                            )}
-                        </CardContent>
-                    </Card>
+                    <EmptyState
+                        title={tickets.length === 0 ? "No tickets found" : "No tickets match"}
+                        description={
+                            tickets.length === 0
+                                ? "Check the access code from your confirmation email."
+                                : "Try another search or status."
+                        }
+                    />
                 ) : (
-                    <div className="grid gap-4">
+                    <ul className="divide-y divide-border">
                         {filteredTickets.map((ticket) => (
-                            <Card
-                                key={ticket.id}
-                                className="hover:shadow-lg transition-shadow cursor-pointer"
-                                onClick={() => router.push(`/my-tickets/${ticket.id}`)}
-                            >
-                                <CardContent className="p-6">
-                                    <div className="flex items-start justify-between gap-4">
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex items-center gap-2 mb-2">
-                                                <h3 className="text-sm font-semibold truncate">{ticket.subject}</h3>
-                                            </div>
-                                            <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
-                                                {ticket.description}
-                                            </p>
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <Badge variant="outline" className={getStatusColor(ticket.status)}>
-                                                    {getStatusIcon(ticket.status)}
-                                                    <span className="ml-1">{ticket.status.replace("_", " ")}</span>
-                                                </Badge>
-                                                <Badge variant="outline" className={getPriorityColor(ticket.priority)}>
-                                                    {ticket.priority}
-                                                </Badge>
-                                                {ticket.department && (
-                                                    <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">
-                                                        <Building2 className="h-3 w-3 mr-1" />
-                                                        {ticket.department}
-                                                    </Badge>
-                                                )}
-                                                <Badge variant="outline" className="bg-gray-100 text-gray-800">
-                                                    <MessageSquare className="h-3 w-3 mr-1" />
-                                                    {ticket._count.messages} messages
-                                                </Badge>
-                                            </div>
-                                        </div>
-                                        <div className="text-right flex-shrink-0">
-                                            <p className="text-xs text-muted-foreground mb-1">{ticket.chatbot.name}</p>
-                                            <p className="text-xs text-muted-foreground">
-                                                {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
-                                            </p>
-                                        </div>
+                            <li key={ticket.id}>
+                                <button
+                                    type="button"
+                                    onClick={() => router.push(`/my-tickets/${ticket.id}`)}
+                                    className="flex w-full items-start justify-between gap-4 px-5 py-4 text-left hover:bg-muted/40"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-medium">{ticket.subject}</p>
+                                        <p className="mt-1 truncate text-sm text-muted-foreground">{ticket.description}</p>
+                                        <p className="mt-2 text-xs text-muted-foreground">
+                                            {ticket.chatbot.name} · {ticket._count.messages} message
+                                            {ticket._count.messages === 1 ? "" : "s"} ·{" "}
+                                            {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
+                                        </p>
                                     </div>
-                                </CardContent>
-                            </Card>
+                                    <div className="flex shrink-0 flex-col items-end gap-1.5">
+                                        <StatusBadge status={ticket.status} />
+                                        <span className="text-xs text-muted-foreground">{toTitle(ticket.priority)}</span>
+                                    </div>
+                                </button>
+                            </li>
                         ))}
-                    </div>
+                    </ul>
                 )}
             </div>
-        </div>
+        </PortalFrame>
     );
 }
-
-
-

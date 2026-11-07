@@ -4,21 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Bot, MessageSquare, MessagesSquare, Sparkles, UserPlus } from "lucide-react";
+import { EmptyState, LoadingRows, Panel, StatusBadge, formatNumber, toTitle } from "@/components/console/page";
 import { PremiumProtection } from "@/components/route-protection";
-import {
-  Bot,
-  MessageCircle,
-  Brain,
-  BarChart3,
-  UserCheck,
-  Zap,
-  CheckCircle2,
-  AlertCircle,
-  AlertTriangle,
-  ArrowUpRight,
-  Calendar,
-} from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface LimitData {
   chatbot: {
@@ -97,204 +86,97 @@ export default function LimitsPage() {
     });
   };
 
-  const limitCards = limits
+  const rows = limits
     ? [
-        {
-          title: "TOTAL CHATBOTS",
-          icon: Bot,
-          current: limits.chatbot.current,
-          max: limits.chatbot.max,
-          canUse: limits.chatbot.canCreate,
-          percentage: limits.chatbot.percentage,
-          glow: "from-blue-500/25 to-indigo-500/15",
-          iconBg: "bg-blue-500/15 text-blue-600 border border-blue-500/25 dark:bg-blue-500/25 dark:text-blue-400 dark:border-blue-500/35",
-        },
-        {
-          title: "CONVERSATIONS",
-          icon: MessageCircle,
-          current: limits.conversation.current,
-          max: limits.conversation.max,
-          canUse: limits.conversation.canCreate,
-          percentage: limits.conversation.percentage,
-          resetDate: limits.conversation.resetDate,
-          glow: "from-violet-500/25 to-purple-500/15",
-          iconBg: "bg-violet-500/15 text-violet-600 border border-violet-500/25 dark:bg-violet-500/25 dark:text-violet-400 dark:border-violet-500/35",
-        },
-        {
-          title: "AI RESPONSES",
-          icon: Brain,
-          current: limits.aiResponse.current,
-          max: limits.aiResponse.max,
-          canUse: limits.aiResponse.canSend,
-          percentage: limits.aiResponse.percentage,
-          resetDate: limits.aiResponse.resetDate,
-          glow: "from-emerald-500/25 to-teal-500/15",
-          iconBg: "bg-emerald-500/15 text-emerald-600 border border-emerald-500/25 dark:bg-emerald-500/25 dark:text-emerald-400 dark:border-emerald-500/35",
-        },
-        {
-          title: "TOTAL LEADS",
-          icon: UserCheck,
-          current: limits.lead.current,
-          max: limits.lead.max,
-          canUse: limits.lead.canCreate,
-          percentage: limits.lead.percentage,
-          resetDate: limits.lead.resetDate,
-          glow: "from-amber-500/25 to-orange-500/15",
-          iconBg: "bg-amber-500/15 text-amber-600 border border-amber-500/25 dark:bg-amber-500/25 dark:text-amber-400 dark:border-amber-500/35",
-        },
-        {
-          title: "LOGGED MESSAGES",
-          icon: BarChart3,
-          current: limits.message.current,
-          max: limits.message.max,
-          canUse: true,
-          percentage: 0,
-          glow: "from-cyan-500/25 to-blue-500/15",
-          iconBg: "bg-cyan-500/15 text-cyan-600 border border-cyan-500/25 dark:bg-cyan-500/25 dark:text-cyan-400 dark:border-cyan-500/35",
-          note: "Message quotas are evaluated per conversation context window",
-        },
+        { icon: Bot, label: "Chatbots", current: limits.chatbot.current, max: limits.chatbot.max, ok: limits.chatbot.canCreate, pct: limits.chatbot.percentage, reset: null as string | null, note: "Total" },
+        { icon: MessagesSquare, label: "Conversations", current: limits.conversation.current, max: limits.conversation.max, ok: limits.conversation.canCreate, pct: limits.conversation.percentage, reset: limits.conversation.resetDate, note: "Per month" },
+        { icon: Sparkles, label: "AI responses", current: limits.aiResponse.current, max: limits.aiResponse.max, ok: limits.aiResponse.canSend, pct: limits.aiResponse.percentage, reset: limits.aiResponse.resetDate, note: "Per month" },
+        { icon: UserPlus, label: "Leads", current: limits.lead.current, max: limits.lead.max, ok: limits.lead.canCreate, pct: limits.lead.percentage, reset: limits.lead.resetDate, note: "Per month" },
+        { icon: MessageSquare, label: "Messages per conversation", current: limits.message.current, max: limits.message.max, ok: true, pct: 0, reset: null as string | null, note: "Per conversation" },
       ]
     : [];
 
   return (
     <PremiumProtection>
       <DashboardLayout
-        title="Usage & Limits"
-        description="Monitor real-time workspace resource consumption and plan quotas"
+        title="Usage"
+        description="How much of your plan you have used this period."
+        actions={
+          <Button asChild variant={limits?.plan.hasAccess ? "outline" : "default"}>
+            <Link href="/dashboard/settings">{limits?.plan.hasAccess ? "Manage plan" : "Choose a plan"}</Link>
+          </Button>
+        }
       >
-        <div className="space-y-4">
-          {loading ? (
-            <div className="space-y-4">
-              <div className="h-16 animate-pulse rounded-xl border border-border bg-card" />
-              <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
-                {[...Array(5)].map((_, i) => (
-                  <div key={i} className="h-32 animate-pulse rounded-xl border border-border bg-card" />
-                ))}
+        {loading ? (
+          <Panel flush>
+            <LoadingRows rows={5} />
+          </Panel>
+        ) : !limits ? (
+          <Panel>
+            <EmptyState title="Usage is unavailable" description="Refresh the page or try again in a moment." />
+          </Panel>
+        ) : (
+          <>
+            <div className="flex flex-col gap-1 console-panel px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2">
+                <p className="text-base font-semibold">{toTitle(limits.plan.name || "Free")} plan</p>
+                <StatusBadge status={limits.plan.hasAccess ? "ACTIVE" : "INACTIVE"} label={limits.plan.hasAccess ? "Active" : "No access"} />
               </div>
+              <p className="text-sm text-muted-foreground">Monthly quotas reset automatically on the dates below.</p>
             </div>
-          ) : limits ? (
-            <>
-              {/* Minimal Header Plan Banner */}
-              <div className="p-3.5 rounded-xl border border-border bg-card shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
-                    <Zap className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Current Plan</span>
-                      <Badge
-                        variant="outline"
-                        className={`text-[10px] font-bold px-1.5 py-0 ${
-                          limits.plan.hasAccess
-                            ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
-                            : "bg-amber-500/10 text-amber-600 border-amber-500/30"
-                        }`}
-                      >
-                        {limits.plan.hasAccess ? "ACTIVE" : "NO ACTIVE ACCESS"}
-                      </Badge>
-                    </div>
-                    <h2 className="text-sm font-bold text-foreground uppercase tracking-wide truncate">
-                      {limits.plan.name || "Standard Plan"}
-                    </h2>
-                  </div>
-                </div>
 
-                <Button asChild variant="outline" size="sm" className="h-8 px-3 text-xs font-semibold border-border hover:bg-muted shrink-0 gap-1.5">
-                  <Link href="/dashboard/pricing">
-                    View Other Plans <ArrowUpRight className="h-3.5 w-3.5 text-primary" />
-                  </Link>
-                </Button>
-              </div>
-
-              {/* Minimal Cards Grid (Exact matching alignment with reference image) */}
-              <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
-                {limitCards.map((item) => {
-                  const Icon = item.icon;
-                  const isUnlimited = item.max === -1;
-                  const isNearLimit = !isUnlimited && item.canUse && item.percentage >= 90;
-                  const isExceeded = !item.canUse;
-
-                  return (
-                    <div
-                      key={item.title}
-                      className="group relative overflow-hidden rounded-xl border border-border/80 bg-card p-4 shadow-2xs flex flex-col justify-between space-y-3.5 hover:border-border transition-colors"
-                    >
-                      {/* Upper Section (Left: Title + Count; Right: Icon + Badge) */}
-                      <div className="flex items-start justify-between gap-2 relative z-10">
-                        {/* Left Column */}
-                        <div className="space-y-2 min-w-0">
-                          <span className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase block truncate">
-                            {item.title}
-                          </span>
-                          <div className="flex items-baseline gap-1 flex-wrap">
-                            <span className="text-2xl font-extrabold text-foreground tracking-tight">
-                              {item.current.toLocaleString()}
-                            </span>
-                            <span className="text-xs font-semibold text-muted-foreground truncate">
-                              / {isUnlimited ? "Unlimited" : item.max.toLocaleString()}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Right Column */}
-                        <div className="flex flex-col items-end gap-3 shrink-0">
-                          <div className={`h-9 w-9 rounded-xl flex items-center justify-center ${item.iconBg} shadow-2xs transition-transform duration-300 group-hover:scale-110`}>
-                            <Icon className="h-4.5 w-4.5" />
-                          </div>
-
-                          <Badge
-                            variant="outline"
-                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 ${
-                              isExceeded
-                                ? "bg-rose-500/10 text-rose-600 border-rose-500/30"
-                                : isNearLimit
-                                ? "bg-amber-500/10 text-amber-600 border-amber-500/30"
-                                : "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
-                            }`}
-                          >
-                            {isExceeded ? (
-                              <>
-                                <AlertCircle className="h-3 w-3" /> Exceeded
-                              </>
-                            ) : isNearLimit ? (
-                              <>
-                                <AlertTriangle className="h-3 w-3" /> {item.percentage}% Used
-                              </>
-                            ) : (
-                              <>
-                                <CheckCircle2 className="h-3 w-3" /> Within Limit
-                              </>
-                            )}
-                          </Badge>
-                        </div>
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+              {rows.map((row) => {
+                const unlimited = row.max === -1;
+                const perConversation = row.label === "Messages per conversation";
+                const near = !unlimited && row.ok && row.pct >= 90;
+                const Icon = row.icon;
+                return (
+                  <li key={row.label} className="console-panel flex flex-col p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{row.label}</p>
+                        <p className="text-xs text-muted-foreground">{row.note}</p>
                       </div>
-
-                      {/* Lower Section (Divider & Footer Metadata) */}
-                      {(item.resetDate || item.note) && (
-                        <div className="pt-2.5 border-t border-border/50 flex items-center justify-between text-xs text-muted-foreground">
-                          {item.resetDate ? (
-                            <span className="flex items-center gap-1 font-medium">
-                              <Calendar className="h-3.5 w-3.5 text-muted-foreground/70" /> Resets on {formatDate(item.resetDate)}
-                            </span>
-                          ) : (
-                            <span className="font-medium text-muted-foreground/80 leading-tight">{item.note}</span>
-                          )}
-                        </div>
-                      )}
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+                        <Icon className="h-4 w-4" />
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
-            </>
-          ) : (
-            <div className="p-8 rounded-xl border border-border bg-card text-center space-y-2">
-              <AlertCircle className="h-6 w-6 text-rose-500 mx-auto" />
-              <h3 className="font-bold text-sm text-foreground">Unable to load usage data</h3>
-              <p className="text-xs text-muted-foreground">Please refresh the page or try again later.</p>
-            </div>
-          )}
-        </div>
+                    <p className="mt-4 text-2xl font-semibold tabular-nums tracking-tight">
+                      {perConversation ? formatNumber(row.max) : formatNumber(row.current)}
+                      {!perConversation ? (
+                        <span className="text-sm font-normal text-muted-foreground">
+                          {" "}
+                          / {unlimited ? "Unlimited" : formatNumber(row.max)}
+                        </span>
+                      ) : (
+                        <span className="text-sm font-normal text-muted-foreground"> max</span>
+                      )}
+                    </p>
+                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+                      {!unlimited && !perConversation ? (
+                        <div
+                          className={cn("h-full rounded-full", !row.ok ? "bg-red-500" : near ? "bg-amber-500" : "bg-blue-600")}
+                          style={{ width: `${Math.min(100, row.pct)}%` }}
+                        />
+                      ) : null}
+                    </div>
+                    <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+                      <span className={cn(!row.ok && "font-medium text-red-700", near && "font-medium text-amber-800")}>
+                        {!row.ok
+                          ? "Limit reached"
+                          : unlimited || perConversation
+                            ? "No monthly cap"
+                            : `${row.pct}% used`}
+                      </span>
+                      <span>{row.reset ? `Resets ${formatDate(row.reset)}` : ""}</span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
       </DashboardLayout>
     </PremiumProtection>
   );

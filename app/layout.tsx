@@ -1,6 +1,6 @@
 import "./globals.css";
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import { getSiteSettings } from "@/lib/site-settings.server";
 import Script from "next/script";
 import { SiteSettingsProvider } from "@/components/site-settings-provider";
@@ -10,12 +10,18 @@ import { PublicPathTracker } from "@/components/public-path-tracker";
 import { Toaster } from "@/components/ui/toaster";
 import { AppDialogHost } from "@/components/ui/app-dialog";
 import FetchAuthGuard from "@/components/fetch-auth-guard";
+import { REVEAL_BOOT_SCRIPT } from "@/lib/reveal-boot";
 
 export const dynamic = "force-dynamic";
 
-const plusJakarta = Plus_Jakarta_Sans({
+const geist = Geist({
   subsets: ["latin"],
   variable: "--font-sans",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -79,8 +85,12 @@ export default async function RootLayout({
   const appHome = await getServerAppHomePath();
 
   return (
-    <html lang="en" className={plusJakarta.variable}>
+    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth" className={`${geist.variable} ${geistMono.variable}`}>
       <head>
+        {/* Hides [data-reveal] content until it fades in; harmless on pages without it. */}
+        <Script id="reveal-boot" strategy="beforeInteractive">
+          {REVEAL_BOOT_SCRIPT}
+        </Script>
         {settings.googleAnalyticsId && (
           <>
             <Script
@@ -99,7 +109,7 @@ export default async function RootLayout({
         )}
       </head>
       <body
-        className={`${plusJakarta.className} bg-background bg-brand-mesh`}
+        className={`${geist.className} bg-background`}
         suppressHydrationWarning
       >
         <SiteSettingsProvider initialSettings={settings}>

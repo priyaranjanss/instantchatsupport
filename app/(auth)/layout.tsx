@@ -2,11 +2,8 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { AuthBackLink } from "@/components/auth-back-link";
 import { getClientPostLoginPath } from "@/lib/client-auth";
 import { getPublicReturnPath } from "@/lib/auth-navigation";
-
-const HIDE_BACK_PATHS = ["/plans", "/login", "/register"];
 
 /**
  * When a guest opens an auth URL directly, seed history so the browser back
@@ -35,21 +32,6 @@ function useSeedAuthReturnHistory() {
 }
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const showBack = !HIDE_BACK_PATHS.some(
-    (path) => pathname === path || pathname.startsWith(`${path}/`)
-  );
-
   useSeedAuthReturnHistory();
-
-  return (
-    <>
-      {showBack && (
-        <div className="fixed top-4 left-4 z-50 lg:left-8">
-          <AuthBackLink />
-        </div>
-      )}
-      {children}
-    </>
-  );
+  return <>{children}</>;
 }

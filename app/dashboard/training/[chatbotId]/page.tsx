@@ -1,53 +1,40 @@
 "use client";
 
 import { alertDialog, confirmDialog } from "@/components/ui/app-dialog";
-
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { FileSpreadsheet, FileText, FolderTree, Globe, Image as ImageIcon, Layers, Loader2, Type } from "lucide-react";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { resolveChatAccent } from "@/lib/chatbot-defaults";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import {
-  Save,
-  ArrowLeft,
-  FileText,
-  Plus,
-  Search,
-  Bot,
-  Brain,
-  Trash2,
-  Edit3,
-  BookOpen,
-  Settings,
-  Upload,
-  FileSpreadsheet,
-  Image as ImageIcon,
-  Globe,
-  RefreshCw,
-  Layers,
-  Table as TableIcon,
-  ChevronDown,
-  ChevronUp,
-  LayoutGrid,
-  ShieldCheck,
-  SearchCode,
-  Loader2,
-} from "lucide-react";
+  EmptyState,
+  Field,
+  Panel,
+  SearchField,
+  Segmented,
+  StatStrip,
+  Toolbar,
+  formatDate,
+  formatNumber,
+} from "@/components/console/page";
 import { PremiumProtection } from "@/components/route-protection";
-import { useRequireSubscription } from "@/components/subscription-context";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { cn } from "@/lib/utils";
+import { useRequireSubscription } from "@/components/subscription-context";
 
 type ContentTypeFilter = "all" | "pdf" | "csv" | "image" | "text" | "web";
 type ViewMode = "grouped" | "grid" | "table";
@@ -534,964 +521,552 @@ export default function ChatbotKnowledgePage() {
   if (loading) {
     return (
       <PremiumProtection>
-        <DashboardLayout>
-          <div className="flex items-center justify-center p-12 border border-border rounded-sm bg-card text-xs text-muted-foreground gap-2">
-            <Loader2 className="h-4 w-4 animate-spin text-primary" />
-            <span>Loading Knowledge Base...</span>
-          </div>
+        <DashboardLayout title="Knowledge base" backHref="/dashboard/training">
+          <LoadingSpinner label="Loading knowledge…" />
         </DashboardLayout>
       </PremiumProtection>
     );
   }
 
+  const typeLabel: Record<string, string> = { pdf: "PDF", csv: "Spreadsheet", image: "Image", web: "Web page", text: "Text" };
+  const typeIcon: Record<string, typeof FileText> = { pdf: FileText, csv: FileSpreadsheet, image: ImageIcon, web: Globe, text: Type };
+  const TypeTile = ({ type }: { type: string }) => {
+    const Icon = typeIcon[type] ?? Type;
+    return (
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+        <Icon className="h-4 w-4" />
+      </span>
+    );
+  };
+  const wordCount = (text?: string) => (text ? text.split(/\s+/).filter(Boolean).length : 0);
+  const chunkPre = "max-h-64 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-muted/50 p-3 font-mono text-xs leading-5";
+
   return (
     <PremiumProtection>
       <DashboardLayout
-        title="Knowledge Base & AI Training"
-        description="Manage FAQs, PDF documents, CSV datasets, image OCR text, and web pages for AI vector embedding."
+        title={chatbot?.name ? `${chatbot.name} knowledge` : "Knowledge base"}
+        backHref="/dashboard/training"
+        description="Everything this chatbot can draw on when it answers."
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setShowTestSearch(true)}>
+              Test search
+            </Button>
+            <Button variant="outline" onClick={() => setShowReindexModal(true)}>
+              Re-index
+            </Button>
+            <Button onClick={() => setShowAddModal(true)}>Add content</Button>
+          </>
+        }
       >
-        <div className="space-y-4">
-          {/* Header Card (Rounded-sm) */}
-          <div className="p-4 rounded-sm border border-border bg-card shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div
-                className="h-10 w-10 rounded-sm flex items-center justify-center text-white font-bold shrink-0"
-                style={{ backgroundColor: resolveChatAccent(chatbot?.primaryColor) }}
-              >
-                <Bot className="h-5 w-5" />
-              </div>
+        <StatStrip
+          items={[
+            { label: "Sources", value: formatNumber(stats.totalDocs), icon: FileText },
+            { label: "Chunks", value: formatNumber(stats.totalEntries), icon: Layers },
+            { label: "Words", value: formatNumber(stats.totalWords), icon: Type },
+            { label: "Categories", value: formatNumber(stats.categoriesCount), icon: FolderTree },
+          ]}
+        />
 
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-base font-bold text-foreground truncate">
-                    {chatbot?.name || "Knowledge Base"}
-                  </h2>
-                  <Badge
-                    variant="outline"
-                    className="font-medium text-[10px] px-2 py-0.5 bg-muted text-muted-foreground border-border rounded-sm"
-                  >
-                    {chatbot?.isActive ? "Active Bot" : "Inactive"}
-                  </Badge>
-                </div>
-                <div className="text-xs text-muted-foreground truncate">
-                  Model: {chatbot?.aiModel || "GPT-3.5"} • {chatbot?.websiteUrl || "Global Base"}
-                </div>
-              </div>
-            </div>
+        <Toolbar>
+            <SearchField value={searchQuery} onChange={setSearchQuery} placeholder="Search content" />
+            <select
+              aria-label="Type"
+              value={selectedType}
+              onChange={(e) => setSelectedType(e.target.value as ContentTypeFilter)}
+              className="native-select w-auto min-w-[130px]"
+            >
+              <option value="all">All types</option>
+              <option value="pdf">PDF ({stats.typeCounts.pdf})</option>
+              <option value="csv">Spreadsheet ({stats.typeCounts.csv})</option>
+              <option value="image">Image ({stats.typeCounts.image})</option>
+              <option value="web">Web page ({stats.typeCounts.web})</option>
+              <option value="text">Text ({stats.typeCounts.text})</option>
+            </select>
+            <select
+              aria-label="Category"
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="native-select w-auto min-w-[140px]"
+            >
+              <option value="all">All categories</option>
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+            <Segmented
+              label="View"
+              value={viewMode === "grouped" ? "grouped" : "table"}
+              onChange={(value) => setViewMode(value)}
+              options={[
+                { value: "grouped", label: "Sources" },
+                { value: "table", label: "Chunks" },
+              ]}
+            />
+        </Toolbar>
 
-            <div className="flex items-center gap-2 shrink-0 flex-wrap">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => router.push(`/dashboard/chatbots/${chatbotId}`)}
-                className="h-8 text-xs font-medium border-border rounded-sm"
-              >
-                <Settings className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
-                Settings
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowReindexModal(true)}
-                className="h-8 text-xs font-medium border-border rounded-sm"
-              >
-                <RefreshCw className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
-                Sync
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowTestSearch(true)}
-                className="h-8 text-xs font-medium border-border rounded-sm"
-              >
-                <SearchCode className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
-                Test Search
-              </Button>
-
-              <Button
-                onClick={() => setShowAddModal(true)}
-                className="h-8 px-3.5 bg-primary text-xs font-bold gap-1.5 rounded-sm"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Content
-              </Button>
-            </div>
-          </div>
-
-          {/* Stats Bar (Rounded-sm) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="rounded-sm border border-border bg-card p-3.5">
-              <div className="text-[11px] font-medium text-muted-foreground uppercase">Documents</div>
-              <div className="text-xl font-extrabold text-foreground mt-0.5">
-                {stats.totalDocs} <span className="text-xs font-normal text-muted-foreground">({stats.totalEntries} chunks)</span>
-              </div>
-            </div>
-
-            <div className="rounded-sm border border-border bg-card p-3.5">
-              <div className="text-[11px] font-medium text-muted-foreground uppercase">Total Words</div>
-              <div className="text-xl font-extrabold text-foreground mt-0.5">
-                {stats.totalWords.toLocaleString()}
-              </div>
-            </div>
-
-            <div className="rounded-sm border border-border bg-card p-3.5">
-              <div className="text-[11px] font-medium text-muted-foreground uppercase">Content Types</div>
-              <div className="flex items-center gap-1.5 mt-1 text-xs font-medium text-muted-foreground flex-wrap">
-                <span>{stats.typeCounts.pdf} PDF</span> •
-                <span>{stats.typeCounts.csv} CSV</span> •
-                <span>{stats.typeCounts.image} Image</span> •
-                <span>{stats.typeCounts.web} Web</span> •
-                <span>{stats.typeCounts.text} Text</span>
-              </div>
-            </div>
-
-            <div className="rounded-sm border border-border bg-card p-3.5">
-              <div className="text-[11px] font-medium text-muted-foreground uppercase">Embedding Vector</div>
-              <div className="text-sm font-bold text-foreground flex items-center gap-1.5 mt-1">
-                <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> 1536-dim RAG Synced
-              </div>
-            </div>
-          </div>
-
-          {/* Search, Content Type Dropdown & View Toggle Toolbar (Rounded-sm) */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-sm border border-border bg-card">
-            <div className="flex items-center gap-2 flex-1 min-w-0 flex-wrap sm:flex-nowrap">
-              <div className="relative flex-1 min-w-[200px]">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
-                  placeholder="Search knowledge entries..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-8 h-8 text-xs rounded-sm"
-                />
-              </div>
-
-              {/* CONTENT TYPE DROPDOWN */}
-              <select
-                value={selectedType}
-                onChange={(e) => setSelectedType(e.target.value as ContentTypeFilter)}
-                className="h-8 border border-border bg-background rounded-sm px-2.5 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none cursor-pointer"
-              >
-                <option value="all">All Types ({stats.totalEntries})</option>
-                <option value="pdf">PDF & Documents ({stats.typeCounts.pdf})</option>
-                <option value="csv">CSV Datasets ({stats.typeCounts.csv})</option>
-                <option value="image">Image OCR ({stats.typeCounts.image})</option>
-                <option value="web">Web Pages ({stats.typeCounts.web})</option>
-                <option value="text">Text & FAQs ({stats.typeCounts.text})</option>
-              </select>
-
-              {/* CATEGORY DROPDOWN */}
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="h-8 border border-border bg-background rounded-sm px-2.5 text-xs text-foreground focus:outline-none cursor-pointer"
-              >
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat === "all" ? "All Categories" : cat}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* View Mode Toggle with Active Label Expansion (Rounded-sm) */}
-            <div className="flex items-center gap-1 bg-muted p-1 rounded-sm border border-border shrink-0">
-              <Button
-                variant={viewMode === "grouped" ? "default" : "ghost"}
-                size={viewMode === "grouped" ? "sm" : "icon"}
-                onClick={() => setViewMode("grouped")}
-                className={`h-7 transition-all duration-200 text-xs font-bold rounded-sm gap-1.5 ${
-                  viewMode === "grouped"
-                    ? "bg-primary text-white shadow-2xs px-2.5"
-                    : "w-7 text-muted-foreground hover:text-foreground hover:bg-background/60"
-                }`}
-                title="Grouped Documents View (No Duplicate Clutter)"
-              >
-                <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
-                {viewMode === "grouped" && <span>Grouped Docs</span>}
-              </Button>
-
-              <Button
-                variant={viewMode === "grid" ? "default" : "ghost"}
-                size={viewMode === "grid" ? "sm" : "icon"}
-                onClick={() => setViewMode("grid")}
-                className={`h-7 transition-all duration-200 text-xs font-bold rounded-sm gap-1.5 ${
-                  viewMode === "grid"
-                    ? "bg-primary text-white shadow-2xs px-2.5"
-                    : "w-7 text-muted-foreground hover:text-foreground hover:bg-background/60"
-                }`}
-                title="Raw Vector Chunks Grid"
-              >
-                <Layers className="h-3.5 w-3.5 shrink-0" />
-                {viewMode === "grid" && <span>Raw Chunks</span>}
-              </Button>
-
-              <Button
-                variant={viewMode === "table" ? "default" : "ghost"}
-                size={viewMode === "table" ? "sm" : "icon"}
-                onClick={() => setViewMode("table")}
-                className={`h-7 transition-all duration-200 text-xs font-bold rounded-sm gap-1.5 ${
-                  viewMode === "table"
-                    ? "bg-primary text-white shadow-2xs px-2.5"
-                    : "w-7 text-muted-foreground hover:text-foreground hover:bg-background/60"
-                }`}
-                title="Master Table View"
-              >
-                <TableIcon className="h-3.5 w-3.5 shrink-0" />
-                {viewMode === "table" && <span>Master Table</span>}
-              </Button>
-            </div>
-          </div>
-
-          {/* MAIN KNOWLEDGE CONTENT AREA */}
-          {filteredGroupedDocs.length === 0 && viewMode === "grouped" ? (
-            <div className="flex flex-col items-center justify-center p-10 border border-border rounded-sm bg-card text-center">
-              <FileText className="h-10 w-10 text-muted-foreground/30 mb-2" />
-              <h3 className="text-sm font-bold text-foreground">
-                {knowledgeEntries.length === 0 ? "No knowledge base content yet" : "No matching entries"}
-              </h3>
-              <p className="text-xs text-muted-foreground max-w-xs mt-1 mb-3">
-                Upload files (PDF, CSV, Images), URLs, or FAQs to train your chatbot.
-              </p>
-              <Button onClick={() => setShowAddModal(true)} className="bg-primary text-xs font-bold h-8 gap-1.5 rounded-sm">
-                <Plus className="h-3.5 w-3.5" /> Add Content
-              </Button>
-            </div>
-          ) : viewMode === "grouped" ? (
-            /* GROUPED DOCUMENTS VIEW */
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {filteredGroupedDocs.map((doc) => {
-                const isExpanded = expandedDocs[doc.docId] ?? false;
-
-                const getIcon = (type: ContentTypeFilter) => {
-                  switch (type) {
-                    case "pdf":
-                      return FileText;
-                    case "csv":
-                      return FileSpreadsheet;
-                    case "image":
-                      return ImageIcon;
-                    case "web":
-                      return Globe;
-                    default:
-                      return BookOpen;
-                  }
-                };
-
-                const IconComp = getIcon(doc.sourceType);
-
-                return (
-                  <div
-                    key={doc.docId}
-                    className="rounded-sm border border-border bg-card p-4 flex flex-col justify-between space-y-3 hover:border-border/80 transition-all"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-3 mb-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="p-2 rounded-sm bg-muted text-muted-foreground shrink-0">
-                            <IconComp className="h-4 w-4" />
-                          </div>
+        <Panel flush>
+          {viewMode === "grouped" ? (
+            filteredGroupedDocs.length === 0 ? (
+              <EmptyState
+                title={knowledgeEntries.length === 0 ? "No knowledge yet" : "Nothing matches"}
+                description={
+                  knowledgeEntries.length === 0
+                    ? "Upload documents, paste FAQs or import a web page so the chatbot can answer from them."
+                    : "Try a different search, type or category."
+                }
+                action={knowledgeEntries.length === 0 ? <Button onClick={() => setShowAddModal(true)}>Add content</Button> : undefined}
+              />
+            ) : (
+              <Table>
+                <THead>
+                  <tr>
+                    <TH>Source</TH>
+                    <TH>Type</TH>
+                    <TH>Category</TH>
+                    <TH className="text-right">Chunks</TH>
+                    <TH className="text-right">Words</TH>
+                    <TH className="text-right">
+                      <span className="sr-only">Actions</span>
+                    </TH>
+                  </tr>
+                </THead>
+                <TBody>
+                  {filteredGroupedDocs.map((doc) => (
+                    <TR key={doc.docId}>
+                      <TD className="max-w-[380px]">
+                        <div className="flex items-center gap-3">
+                          <TypeTile type={doc.sourceType} />
                           <div className="min-w-0">
-                            <h4 className="font-bold text-sm text-foreground truncate">{doc.title}</h4>
-                            <div className="text-[11px] text-muted-foreground mt-0.5">
-                              {doc.sourceType.toUpperCase()} • {doc.totalWords.toLocaleString()} words
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setViewDocTab("text");
+                                setViewingDoc(doc);
+                              }}
+                              className="block max-w-full truncate text-left font-medium hover:text-blue-700"
+                            >
+                              {doc.title}
+                            </button>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {doc.sourceUrl || doc.fileName || `Added ${formatDate(doc.createdAt)}`}
+                            </p>
                           </div>
                         </div>
-
-                        <div className="flex items-center gap-1 shrink-0">
-                          {doc.category && (
-                            <Badge variant="outline" className="text-[10px] font-normal text-muted-foreground rounded-sm">
-                              {doc.category}
-                            </Badge>
-                          )}
+                      </TD>
+                      <TD className="text-muted-foreground">{typeLabel[doc.sourceType] ?? doc.sourceType}</TD>
+                      <TD className="text-muted-foreground">{doc.category || "—"}</TD>
+                      <TD className="text-right tabular-nums">{doc.chunks.length}</TD>
+                      <TD className="text-right tabular-nums">{formatNumber(doc.totalWords)}</TD>
+                      <TD>
+                        <div className="flex justify-end gap-1">
                           <Button
                             variant="ghost"
-                            size="icon"
-                            onClick={() => handleDeleteKnowledge(undefined, doc.docId)}
-                            className="h-7 w-7 text-muted-foreground hover:text-rose-500 rounded-sm"
-                            title="Delete Document"
+                            size="sm"
+                            onClick={() => {
+                              setViewDocTab("chunks");
+                              setViewingDoc(doc);
+                            }}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            View
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => setEditingKnowledge(doc.chunks[0])}>
+                            Edit
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => handleDeleteKnowledge(undefined, doc.docId)}
+                          >
+                            Delete
                           </Button>
                         </div>
-                      </div>
-
-                      <div className="bg-muted/30 p-2.5 rounded-sm border border-border/60 text-xs text-foreground/80 leading-relaxed font-mono">
-                        <pre className="whitespace-pre-wrap break-words max-h-28 overflow-hidden">
-                          {doc.chunks.map((chunk: any) => chunk.content).join("\n\n")}
-                        </pre>
-                      </div>
-
-                      <div className="mt-2 flex items-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setViewDocTab("text");
-                            setViewingDoc(doc);
-                          }}
-                          className="h-7 text-[11px] font-medium rounded-sm"
-                        >
-                          View full text
+                      </TD>
+                    </TR>
+                  ))}
+                </TBody>
+              </Table>
+            )
+          ) : filteredEntries.length === 0 ? (
+            <EmptyState title="No chunks match" description="Try a different search, type or category." />
+          ) : (
+            <Table>
+              <THead>
+                <tr>
+                  <TH>Chunk</TH>
+                  <TH>Type</TH>
+                  <TH>Category</TH>
+                  <TH className="text-right">Words</TH>
+                  <TH className="text-right">
+                    <span className="sr-only">Actions</span>
+                  </TH>
+                </tr>
+              </THead>
+              <TBody>
+                {filteredEntries.map((entry) => (
+                  <TR key={entry.id}>
+                    <TD className="max-w-[420px]">
+                      <p className="truncate font-medium">{entry.title}</p>
+                      <p className="truncate text-xs text-muted-foreground">{entry.content}</p>
+                    </TD>
+                    <TD className="text-muted-foreground">{typeLabel[getEntrySourceType(entry)] ?? "Text"}</TD>
+                    <TD className="text-muted-foreground">{entry.category || "—"}</TD>
+                    <TD className="text-right tabular-nums">{formatNumber(wordCount(entry.content))}</TD>
+                    <TD>
+                      <div className="flex justify-end gap-1">
+                        <Button variant="ghost" size="sm" onClick={() => setEditingKnowledge(entry)}>
+                          Edit
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => {
-                            setViewDocTab("chunks");
-                            setViewingDoc(doc);
-                            setExpandedDocs((prev) => ({ ...prev, [doc.docId]: true }));
-                          }}
-                          className="h-7 text-[11px] font-medium text-muted-foreground hover:text-foreground rounded-sm"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() => handleDeleteKnowledge(entry.id)}
                         >
-                          View {doc.chunks.length} chunks
+                          Delete
                         </Button>
                       </div>
-
-                      {doc.chunks.length > 1 && (
-                        <div className="mt-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() =>
-                              setExpandedDocs((prev) => ({ ...prev, [doc.docId]: !prev[doc.docId] }))
-                            }
-                            className="h-6 text-[11px] font-medium text-muted-foreground hover:text-foreground gap-1 p-0 rounded-sm"
-                          >
-                            {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                            {isExpanded ? "Hide" : "Show"} chunks on this card
-                          </Button>
-
-                          {isExpanded && (
-                            <div className="mt-2 space-y-2 border-t border-border/60 pt-2">
-                              {doc.chunks.map((chunk: any, idx: number) => (
-                                <div
-                                  key={chunk.id}
-                                  className="p-2 rounded-sm border border-border/60 bg-background/50 text-xs"
-                                >
-                                  <div className="flex items-start justify-between gap-2 mb-1">
-                                    <span className="font-medium text-foreground text-[11px]">
-                                      Chunk {idx + 1}/{doc.chunks.length}
-                                      {chunk.metadata?.heading ? ` · ${chunk.metadata.heading}` : ""}
-                                    </span>
-                                    <div className="flex items-center gap-0.5 shrink-0">
-                                      <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => setEditingKnowledge(chunk)}
-                                        className="h-6 w-6 text-muted-foreground hover:text-foreground rounded-sm"
-                                      >
-                                        <Edit3 className="h-3 w-3" />
-                                      </Button>
-                                      <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => handleDeleteKnowledge(chunk.id)}
-                                        className="h-6 w-6 text-muted-foreground hover:text-rose-500 rounded-sm"
-                                      >
-                                        <Trash2 className="h-3 w-3" />
-                                      </Button>
-                                    </div>
-                                  </div>
-                                  <pre className="whitespace-pre-wrap break-words text-[11px] font-mono text-muted-foreground">
-                                    {chunk.content}
-                                  </pre>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-between pt-2 border-t border-border/60 text-[11px] text-muted-foreground">
-                      <span>{doc.chunks.length} Chunk(s)</span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setEditingKnowledge(doc.chunks[0])}
-                        className="h-6 text-[11px] font-medium text-foreground hover:bg-muted rounded-sm"
-                      >
-                        <Edit3 className="h-3 w-3 mr-1" /> Edit
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : viewMode === "grid" ? (
-            /* ALL RAW CHUNKS GRID VIEW */
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-              {filteredEntries.map((entry) => {
-                const sourceType = getEntrySourceType(entry);
-                return (
-                  <div
-                    key={entry.id}
-                    className="rounded-sm border border-border bg-card p-3.5 flex flex-col justify-between space-y-2 hover:border-border/80 transition-all"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-2 mb-1.5">
-                        <div className="min-w-0">
-                          <h4 className="font-bold text-xs text-foreground truncate">{entry.title}</h4>
-                          <span className="text-[10px] text-muted-foreground uppercase font-medium">
-                            {sourceType} • {entry.content ? entry.content.split(/\s+/).filter(Boolean).length : 0} words
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-0.5 shrink-0">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setEditingKnowledge(entry)}
-                            className="h-6 w-6 text-muted-foreground hover:text-foreground rounded-sm"
-                          >
-                            <Edit3 className="h-3 w-3" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleDeleteKnowledge(entry.id)}
-                            className="h-6 w-6 text-muted-foreground hover:text-rose-500 rounded-sm"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </div>
-
-                      <div className="bg-muted/30 p-2 rounded-sm border border-border/60 text-xs text-muted-foreground font-mono leading-relaxed">
-                        <pre className="whitespace-pre-wrap break-words max-h-40 overflow-y-auto">{entry.content}</pre>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-2 border-t border-border/60 text-[10px] text-muted-foreground">
-                      <span>{entry.category || "General"}</span>
-                      <span className="text-emerald-600 dark:text-emerald-400 font-medium">Vector Ready</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            /* TABLE VIEW */
-            <div className="rounded-sm border border-border bg-card overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-muted/40 border-b border-border text-muted-foreground font-semibold text-[11px]">
-                  <tr>
-                    <th className="p-2.5">Title</th>
-                    <th className="p-2.5">Type</th>
-                    <th className="p-2.5">Category</th>
-                    <th className="p-2.5">Words</th>
-                    <th className="p-2.5">Vector</th>
-                    <th className="p-2.5 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {filteredEntries.map((entry) => {
-                    const sourceType = getEntrySourceType(entry);
-                    const words = entry.content ? entry.content.split(/\s+/).filter(Boolean).length : 0;
-                    return (
-                      <tr key={entry.id} className="hover:bg-muted/20">
-                        <td className="p-2.5 max-w-xs">
-                          <div className="font-bold text-foreground truncate">{entry.title}</div>
-                        </td>
-                        <td className="p-2.5 uppercase text-[10px] font-medium text-muted-foreground">{sourceType}</td>
-                        <td className="p-2.5 text-muted-foreground">{entry.category || "General"}</td>
-                        <td className="p-2.5 font-mono">{words}</td>
-                        <td className="p-2.5 text-emerald-600 dark:text-emerald-400 font-medium">Synced</td>
-                        <td className="p-2.5 text-right space-x-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setEditingKnowledge(entry)}
-                            className="h-6 w-6 text-muted-foreground hover:text-foreground rounded-sm"
-                          >
-                            <Edit3 className="h-3 w-3" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleDeleteKnowledge(entry.id)}
-                            className="h-6 w-6 text-muted-foreground hover:text-rose-500 rounded-sm"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
           )}
+        </Panel>
 
-          {/* ADD KNOWLEDGE MODAL DIALOG (Rounded-sm) */}
-          <Dialog open={showAddModal} onOpenChange={setShowAddModal}>
-            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto p-5 rounded-sm">
-              <DialogHeader>
-                <DialogTitle className="text-base font-bold">
-                  Add Knowledge Content
-                </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground">
-                  Train {chatbot?.name || "your chatbot"} with files, FAQs, image OCR text, or URLs.
-                </DialogDescription>
-              </DialogHeader>
+        {/* Add content */}
+        <Dialog open={showAddModal} onOpenChange={setShowAddModal}>
+          <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Add content</DialogTitle>
+              <DialogDescription>
+                Teach {chatbot?.name || "your chatbot"} from a file, an image, a web page or text you paste.
+              </DialogDescription>
+            </DialogHeader>
 
-              <div className="space-y-3">
-                {/* CONTENT SOURCE MODE DROPDOWN */}
-                <div>
-                  <Label className="text-xs font-semibold mb-1 block">Entry Source Format</Label>
-                  <select
-                    value={addSourceMode}
-                    onChange={(e) => setAddSourceMode(e.target.value as any)}
-                    className="w-full h-8 border border-border bg-background rounded-sm px-2.5 text-xs font-medium text-foreground focus:ring-1 focus:ring-primary focus:outline-none cursor-pointer"
-                  >
-                    <option value="file">Upload Document File (PDF, DOCX, CSV, TSV, TXT, MD, JSON)</option>
-                    <option value="text">Manual Text / FAQ Pair Entry</option>
-                    <option value="image">Image Vision OCR (PNG, JPG, WEBP)</option>
-                    <option value="web">Scrape Web Page URL</option>
-                  </select>
-                </div>
+            <Tabs value={addSourceMode} onValueChange={(value) => setAddSourceMode(value as typeof addSourceMode)}>
+              <TabsList>
+                <TabsTrigger value="file">File</TabsTrigger>
+                <TabsTrigger value="web">Web page</TabsTrigger>
+                <TabsTrigger value="text">Text / FAQ</TabsTrigger>
+                <TabsTrigger value="image">Image</TabsTrigger>
+              </TabsList>
+            </Tabs>
 
-                {/* DYNAMIC CONTENT AREA BASED ON DROPDOWN SELECTION */}
-                {addSourceMode === "file" && (
-                  <div
-                    onClick={() => fileInputRef.current?.click()}
-                    className="border border-dashed border-border hover:border-primary/60 bg-muted/20 p-6 rounded-sm text-center cursor-pointer flex flex-col items-center justify-center space-y-1"
-                  >
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".pdf,.docx,.csv,.tsv,.txt,.md,.json"
-                      onChange={(e) => handleFileUpload(e)}
-                      className="hidden"
-                    />
-                    <Upload className="h-6 w-6 text-muted-foreground" />
-                    <span className="font-medium text-xs text-foreground">Click to upload file</span>
-                    <span className="text-[11px] text-muted-foreground">PDF, DOCX, CSV, TSV, TXT, MD, JSON (Max 10MB)</span>
-                  </div>
-                )}
+            {addSourceMode === "file" && (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="flex w-full flex-col items-center rounded-md border border-dashed border-input px-4 py-8 text-center hover:bg-muted/40"
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.docx,.csv,.tsv,.txt,.md,.json"
+                  onChange={(e) => handleFileUpload(e)}
+                  className="hidden"
+                />
+                <span className="text-sm font-medium">{uploadedFileName || "Choose a file"}</span>
+                <span className="mt-1 text-xs text-muted-foreground">PDF, DOCX, CSV, TSV, TXT, MD or JSON · up to 10 MB</span>
+              </button>
+            )}
 
-                {addSourceMode === "image" && (
-                  <div
-                    onClick={() => imageInputRef.current?.click()}
-                    className="border border-dashed border-border hover:border-primary/60 bg-muted/20 p-6 rounded-sm text-center cursor-pointer flex flex-col items-center justify-center space-y-1"
-                  >
-                    <input
-                      ref={imageInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => handleFileUpload(e, "image")}
-                      className="hidden"
-                    />
-                    <ImageIcon className="h-6 w-6 text-muted-foreground" />
-                    <span className="font-medium text-xs text-foreground">Click to upload image</span>
-                    <span className="text-[11px] text-muted-foreground">PNG, JPG, WEBP (Vision OCR text extraction)</span>
-                  </div>
-                )}
+            {addSourceMode === "image" && (
+              <button
+                type="button"
+                onClick={() => imageInputRef.current?.click()}
+                className="flex w-full flex-col items-center rounded-md border border-dashed border-input px-4 py-8 text-center hover:bg-muted/40"
+              >
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleFileUpload(e, "image")}
+                  className="hidden"
+                />
+                <span className="text-sm font-medium">{uploadedFileName || "Choose an image"}</span>
+                <span className="mt-1 text-xs text-muted-foreground">PNG, JPG or WEBP · text is extracted automatically</span>
+              </button>
+            )}
 
-                {addSourceMode === "web" && (
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">Website URL</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        placeholder="https://example.com/page"
-                        value={webUrlInput}
-                        onChange={(e) => setWebUrlInput(e.target.value)}
-                        className="text-xs h-8 rounded-sm"
-                      />
-                      <Button
-                        onClick={handleScrapeWebUrl}
-                        disabled={isScrapingWeb || !webUrlInput}
-                        className="h-8 text-xs font-bold shrink-0 rounded-sm"
-                      >
-                        {isScrapingWeb ? (
-                          <>
-                            <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
-                            Scraping...
-                          </>
-                        ) : (
-                          "Scrape"
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                {addSourceMode === "text" && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground">Enter Q&A pairs or descriptive text</span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleInsertSampleFaq}
-                      className="h-6 text-[11px] font-medium rounded-sm"
-                    >
-                      Insert Sample FAQ
-                    </Button>
-                  </div>
-                )}
-
-                {isParsingFile && (
-                  <div className="p-2.5 bg-muted rounded-sm text-xs text-foreground font-medium flex items-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin text-primary shrink-0" />
-                    <span>Extracting document text...</span>
-                  </div>
-                )}
-
-                {/* COMMON FORM FIELDS */}
-                <div className="space-y-2.5 pt-2 border-t border-border">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <Label className="text-xs font-medium mb-1 block">Title *</Label>
-                      <Input
-                        placeholder="e.g. Return Policy, Pricing Sheet"
-                        value={entryTitle}
-                        onChange={(e) => setEntryTitle(e.target.value)}
-                        className="text-xs h-8 rounded-sm"
-                      />
-                    </div>
-
-                    <div>
-                      <Label className="text-xs font-medium mb-1 block">Category</Label>
-                      <Input
-                        placeholder="e.g. FAQ, Policies, Products"
-                        value={entryCategory}
-                        onChange={(e) => setEntryCategory(e.target.value)}
-                        className="text-xs h-8 rounded-sm"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1 gap-2">
-                      <Label className="text-xs font-medium">Content *</Label>
-                      {parsedStats && (
-                        <span className="text-[10px] font-mono text-muted-foreground">
-                          {parsedStats.words} words • ~{parsedStats.tokens} tokens
-                          {previewChunks.length > 0 ? ` • ${previewChunks.length} chunks` : ""}
-                        </span>
-                      )}
-                      {pdfWarning && (
-                        <span className="text-[10px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-0.5">
-                          ⚠ {pdfWarning}
-                        </span>
-                      )}
-                    </div>
-                    {previewChunks.length > 0 && (
-                      <div className="flex gap-1 mb-2">
-                        <Button
-                          type="button"
-                          variant={previewTab === "text" ? "secondary" : "ghost"}
-                          size="sm"
-                          onClick={() => setPreviewTab("text")}
-                          className="h-7 text-[11px] rounded-sm"
-                        >
-                          Full extracted text
-                        </Button>
-                        <Button
-                          type="button"
-                          variant={previewTab === "chunks" ? "secondary" : "ghost"}
-                          size="sm"
-                          onClick={() => setPreviewTab("chunks")}
-                          className="h-7 text-[11px] rounded-sm"
-                        >
-                          Chunks ({previewChunks.length})
-                        </Button>
-                      </div>
-                    )}
-                    {previewTab === "chunks" && previewChunks.length > 0 ? (
-                      <div className="max-h-[420px] overflow-y-auto space-y-2 border border-border rounded-sm p-2 bg-muted/20">
-                        {previewChunks.map((chunk) => (
-                          <div key={chunk.index} className="rounded-sm border border-border bg-background p-2.5">
-                            <div className="flex items-center justify-between gap-2 mb-1.5">
-                              <span className="text-[11px] font-semibold text-foreground">
-                                Chunk {chunk.index + 1}/{previewChunks.length}
-                                {chunk.heading ? ` · ${chunk.heading}` : ""}
-                              </span>
-                              <span className="text-[10px] font-mono text-muted-foreground">{chunk.tokens} tokens</span>
-                            </div>
-                            <pre className="whitespace-pre-wrap break-words text-xs font-mono text-foreground leading-relaxed">
-                              {chunk.content}
-                            </pre>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <Textarea
-                        rows={16}
-                        placeholder="Extracted content text..."
-                        value={entryContent}
-                        onChange={(e) => {
-                          setEntryContent(e.target.value);
-                          const w = e.target.value.split(/\s+/).filter(Boolean).length;
-                          setParsedStats({ words: w, tokens: Math.round(w * 1.3) });
-                        }}
-                        className="text-xs font-mono rounded-sm min-h-[280px]"
-                      />
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <DialogFooter className="pt-3 border-t border-border flex justify-end gap-2">
-                <Button variant="outline" size="sm" onClick={resetAddForm} className="text-xs h-8 rounded-sm">
-                  Cancel
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={handleAddKnowledgeSubmit}
-                  disabled={isSubmitting || !entryTitle || !entryContent}
-                  className="bg-primary text-xs font-bold h-8 gap-1 rounded-sm"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
-                      Saving...
-                    </>
-                  ) : (
-                    "Save Entry"
-                  )}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-
-          {/* EDIT KNOWLEDGE MODAL DIALOG (Rounded-sm) */}
-          {editingKnowledge && (
-            <Dialog open={!!editingKnowledge} onOpenChange={() => setEditingKnowledge(null)}>
-              <DialogContent className="max-w-lg p-5 rounded-sm">
-                <DialogHeader>
-                  <DialogTitle className="text-sm font-bold flex items-center gap-2">
-                    <Edit3 className="h-4 w-4" /> Edit Knowledge Entry
-                  </DialogTitle>
-                </DialogHeader>
-
-                <div className="space-y-2.5">
-                  <div>
-                    <Label className="text-xs font-medium mb-1 block">Title</Label>
-                    <Input
-                      value={editingKnowledge.title}
-                      onChange={(e) => setEditingKnowledge({ ...editingKnowledge, title: e.target.value })}
-                      className="text-xs h-8 rounded-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <Label className="text-xs font-medium mb-1 block">Category</Label>
-                    <Input
-                      value={editingKnowledge.category || ""}
-                      onChange={(e) => setEditingKnowledge({ ...editingKnowledge, category: e.target.value })}
-                      className="text-xs h-8 rounded-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <Label className="text-xs font-medium mb-1 block">Content</Label>
-                    <Textarea
-                      rows={16}
-                      value={editingKnowledge.content}
-                      onChange={(e) => setEditingKnowledge({ ...editingKnowledge, content: e.target.value })}
-                      className="text-xs font-mono rounded-sm min-h-[240px]"
-                    />
-                  </div>
-                </div>
-
-                <DialogFooter className="pt-3 border-t border-border flex justify-between w-full">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleDeleteKnowledge(editingKnowledge.id)}
-                    className="text-rose-500 hover:bg-rose-500/10 text-xs font-medium h-8 rounded-sm"
-                  >
-                    Delete
-                  </Button>
-
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setEditingKnowledge(null)} className="text-xs h-8 rounded-sm">
-                      Cancel
-                    </Button>
-                    <Button size="sm" onClick={handleUpdateKnowledge} className="bg-primary text-xs font-bold h-8 rounded-sm">
-                      Save
-                    </Button>
-                  </div>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          )}
-
-          {viewingDoc && (
-            <Dialog open={!!viewingDoc} onOpenChange={() => setViewingDoc(null)}>
-              <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden p-5 rounded-sm flex flex-col">
-                <DialogHeader>
-                  <DialogTitle className="text-sm font-bold">{viewingDoc.title}</DialogTitle>
-                  <DialogDescription className="text-xs text-muted-foreground">
-                    {viewingDoc.chunks.length} chunks • {viewingDoc.totalWords.toLocaleString()} words
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="flex gap-1 mb-2">
-                  <Button
-                    type="button"
-                    variant={viewDocTab === "text" ? "secondary" : "ghost"}
-                    size="sm"
-                    onClick={() => setViewDocTab("text")}
-                    className="h-7 text-[11px] rounded-sm"
-                  >
-                    Full extracted text
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={viewDocTab === "chunks" ? "secondary" : "ghost"}
-                    size="sm"
-                    onClick={() => setViewDocTab("chunks")}
-                    className="h-7 text-[11px] rounded-sm"
-                  >
-                    Chunks ({viewingDoc.chunks.length})
-                  </Button>
-                </div>
-                <div className="min-h-0 flex-1 overflow-y-auto max-h-[65vh] border border-border rounded-sm p-3 bg-muted/20">
-                  {viewDocTab === "text" ? (
-                    <pre className="whitespace-pre-wrap break-words text-xs font-mono text-foreground leading-relaxed">
-                      {viewingDoc.chunks.map((chunk: any) => chunk.content).join("\n\n")}
-                    </pre>
-                  ) : (
-                    <div className="space-y-3">
-                      {viewingDoc.chunks.map((chunk: any, idx: number) => (
-                        <div key={chunk.id || idx} className="rounded-sm border border-border bg-background p-3">
-                          <div className="flex items-center justify-between gap-2 mb-2">
-                            <span className="text-[11px] font-semibold">
-                              Chunk {idx + 1}/{viewingDoc.chunks.length}
-                              {chunk.metadata?.heading ? ` · ${chunk.metadata.heading}` : ""}
-                            </span>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                setViewingDoc(null);
-                                setEditingKnowledge(chunk);
-                              }}
-                              className="h-6 text-[11px] rounded-sm"
-                            >
-                              Edit
-                            </Button>
-                          </div>
-                          <pre className="whitespace-pre-wrap break-words text-xs font-mono text-foreground leading-relaxed">
-                            {chunk.content}
-                          </pre>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </DialogContent>
-            </Dialog>
-          )}
-
-          {/* AI SEARCH TESTER MODAL (Rounded-sm) */}
-          <Dialog open={showTestSearch} onOpenChange={setShowTestSearch}>
-            <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto p-5 rounded-sm">
-              <DialogHeader>
-                <DialogTitle className="text-sm font-bold flex items-center gap-2">
-                  <SearchCode className="h-4 w-4" /> Test AI Vector Search
-                </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground">
-                  Test semantic retrieval for customer questions.
-                </DialogDescription>
-              </DialogHeader>
-
-              <div className="space-y-3">
+            {addSourceMode === "web" && (
+              <Field label="Page URL" htmlFor="kb-url">
                 <div className="flex gap-2">
                   <Input
-                    placeholder="Type a query (e.g. refund policy)..."
-                    value={testQuery}
-                    onChange={(e) => setTestQuery(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && handleRunTestSearch()}
-                    className="text-xs h-8 rounded-sm"
+                    id="kb-url"
+                    placeholder="https://example.com/help/returns"
+                    value={webUrlInput}
+                    onChange={(e) => setWebUrlInput(e.target.value)}
                   />
-                  <Button
-                    onClick={handleRunTestSearch}
-                    disabled={isSearching || !testQuery}
-                    className="text-xs font-bold h-8 shrink-0 rounded-sm"
-                  >
-                    {isSearching ? (
-                      <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
-                        Searching...
-                      </>
-                    ) : (
-                      "Search"
-                    )}
+                  <Button variant="outline" onClick={handleScrapeWebUrl} disabled={isScrapingWeb || !webUrlInput}>
+                    {isScrapingWeb ? "Importing…" : "Import"}
                   </Button>
                 </div>
+              </Field>
+            )}
 
-                {testResults && (
-                  <div className="space-y-2 pt-2 border-t border-border">
-                    <div className="text-xs font-medium text-muted-foreground">
-                      Results: {testResults.results?.length || 0} match(es)
-                    </div>
-
-                    <div className="space-y-2">
-                      {testResults.results?.map((r: any, idx: number) => (
-                        <div key={r.id || idx} className="p-2.5 rounded-sm border border-border bg-card text-xs space-y-1">
-                          <div className="flex items-center justify-between font-bold text-foreground">
-                            <span>{r.title}</span>
-                            <span className="text-[10px] text-muted-foreground font-mono">{r.similarityPercentage}% Match</span>
-                          </div>
-                          <pre className="text-muted-foreground font-mono text-[11px] whitespace-pre-wrap break-words">
-                            {r.content}
-                          </pre>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+            {addSourceMode === "text" && (
+              <div className="flex items-center justify-between rounded-md bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
+                Paste questions and answers, or any text.
+                <Button variant="ghost" size="sm" onClick={handleInsertSampleFaq}>
+                  Insert example
+                </Button>
               </div>
-            </DialogContent>
-          </Dialog>
+            )}
 
-          {/* RE-INDEX MODAL (Rounded-sm) */}
-          <Dialog open={showReindexModal} onOpenChange={setShowReindexModal}>
-            <DialogContent className="max-w-md p-5 rounded-sm">
+            {isParsingFile && (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" /> Extracting text…
+              </p>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Title" htmlFor="kb-title">
+                <Input
+                  id="kb-title"
+                  placeholder="Return policy"
+                  value={entryTitle}
+                  onChange={(e) => setEntryTitle(e.target.value)}
+                />
+              </Field>
+              <Field label="Category" htmlFor="kb-category" hint="Optional">
+                <Input
+                  id="kb-category"
+                  placeholder="Policies"
+                  value={entryCategory}
+                  onChange={(e) => setEntryCategory(e.target.value)}
+                />
+              </Field>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="kb-content">Content</Label>
+                {parsedStats ? (
+                  <span className="text-xs text-muted-foreground">
+                    {formatNumber(parsedStats.words)} words · ~{formatNumber(parsedStats.tokens)} tokens
+                    {previewChunks.length > 0 ? ` · ${previewChunks.length} chunks` : ""}
+                  </span>
+                ) : null}
+              </div>
+              {pdfWarning ? <p className="text-xs text-amber-700">{pdfWarning}</p> : null}
+              {previewChunks.length > 0 ? (
+                <Segmented
+                  label="Preview"
+                  value={previewTab}
+                  onChange={setPreviewTab}
+                  options={[
+                    { value: "text", label: "Text" },
+                    { value: "chunks", label: "Chunks", count: previewChunks.length },
+                  ]}
+                />
+              ) : null}
+              {previewTab === "chunks" && previewChunks.length > 0 ? (
+                <div className="max-h-80 space-y-2 overflow-y-auto">
+                  {previewChunks.map((chunk) => (
+                    <div key={chunk.index} className="rounded-md border border-border p-3">
+                      <p className="mb-2 flex justify-between text-xs text-muted-foreground">
+                        <span>
+                          Chunk {chunk.index + 1} of {previewChunks.length}
+                          {chunk.heading ? ` · ${chunk.heading}` : ""}
+                        </span>
+                        <span>{chunk.tokens} tokens</span>
+                      </p>
+                      <pre className={chunkPre}>{chunk.content}</pre>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <Textarea
+                  id="kb-content"
+                  rows={12}
+                  placeholder="Extracted or pasted text"
+                  value={entryContent}
+                  onChange={(e) => {
+                    setEntryContent(e.target.value);
+                    const w = e.target.value.split(/\s+/).filter(Boolean).length;
+                    setParsedStats({ words: w, tokens: Math.round(w * 1.3) });
+                  }}
+                />
+              )}
+            </div>
+
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={resetAddForm}>
+                Cancel
+              </Button>
+              <Button onClick={handleAddKnowledgeSubmit} disabled={isSubmitting || !entryTitle || !entryContent}>
+                {isSubmitting ? "Saving…" : "Save content"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Edit chunk */}
+        {editingKnowledge && (
+          <Dialog open={!!editingKnowledge} onOpenChange={() => setEditingKnowledge(null)}>
+            <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
               <DialogHeader>
-                <DialogTitle className="text-sm font-bold flex items-center gap-2">
-                  <RefreshCw className="h-4 w-4" /> Re-index Vector Embeddings
-                </DialogTitle>
+                <DialogTitle>Edit content</DialogTitle>
               </DialogHeader>
-
-              <div className="space-y-2 text-xs text-muted-foreground">
-                <p>Generates vector embeddings for entries missing vectors.</p>
-                {reindexStatus && (
-                  <div className="p-2 bg-muted rounded-sm text-foreground font-mono">
-                    Re-indexed: {reindexStatus.reindexed} entries
-                  </div>
-                )}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Title" htmlFor="edit-title">
+                  <Input
+                    id="edit-title"
+                    value={editingKnowledge.title}
+                    onChange={(e) => setEditingKnowledge({ ...editingKnowledge, title: e.target.value })}
+                  />
+                </Field>
+                <Field label="Category" htmlFor="edit-category">
+                  <Input
+                    id="edit-category"
+                    value={editingKnowledge.category || ""}
+                    onChange={(e) => setEditingKnowledge({ ...editingKnowledge, category: e.target.value })}
+                  />
+                </Field>
               </div>
-
-              <DialogFooter className="pt-3 border-t border-border flex justify-end gap-2">
-                <Button variant="outline" size="sm" onClick={() => setShowReindexModal(false)} className="text-xs h-8 rounded-sm">
-                  Close
-                </Button>
+              <Field label="Content" htmlFor="edit-content">
+                <Textarea
+                  id="edit-content"
+                  rows={14}
+                  value={editingKnowledge.content}
+                  onChange={(e) => setEditingKnowledge({ ...editingKnowledge, content: e.target.value })}
+                />
+              </Field>
+              <DialogFooter className="items-center gap-2 sm:justify-between">
                 <Button
-                  size="sm"
-                  onClick={() => handleTriggerReindex(true)}
-                  disabled={isReindexing}
-                  className="bg-primary text-xs font-bold h-8 rounded-sm"
+                  variant="ghost"
+                  className="text-destructive hover:text-destructive"
+                  onClick={() => handleDeleteKnowledge(editingKnowledge.id)}
                 >
-                  {isReindexing ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
-                      Indexing...
-                    </>
-                  ) : (
-                    "Re-index All"
-                  )}
+                  Delete
                 </Button>
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={() => setEditingKnowledge(null)}>
+                    Cancel
+                  </Button>
+                  <Button onClick={handleUpdateKnowledge}>Save</Button>
+                </div>
               </DialogFooter>
             </DialogContent>
           </Dialog>
-        </div>
+        )}
+
+        {/* View source */}
+        {viewingDoc && (
+          <Dialog open={!!viewingDoc} onOpenChange={() => setViewingDoc(null)}>
+            <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>{viewingDoc.title}</DialogTitle>
+                <DialogDescription>
+                  {viewingDoc.chunks.length} chunks · {formatNumber(viewingDoc.totalWords)} words
+                </DialogDescription>
+              </DialogHeader>
+              <Segmented
+                label="View"
+                value={viewDocTab}
+                onChange={setViewDocTab}
+                options={[
+                  { value: "text", label: "Full text" },
+                  { value: "chunks", label: "Chunks", count: viewingDoc.chunks.length },
+                ]}
+              />
+              {viewDocTab === "text" ? (
+                <pre className={cn(chunkPre, "max-h-[60vh]")}>
+                  {viewingDoc.chunks.map((chunk: any) => chunk.content).join("\n\n")}
+                </pre>
+              ) : (
+                <div className="space-y-2">
+                  {viewingDoc.chunks.map((chunk: any, idx: number) => (
+                    <div key={chunk.id || idx} className="rounded-md border border-border p-3">
+                      <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+                        <span>
+                          Chunk {idx + 1} of {viewingDoc.chunks.length}
+                          {chunk.metadata?.heading ? ` · ${chunk.metadata.heading}` : ""}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setViewingDoc(null);
+                            setEditingKnowledge(chunk);
+                          }}
+                        >
+                          Edit
+                        </Button>
+                      </div>
+                      <pre className={chunkPre}>{chunk.content}</pre>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </DialogContent>
+          </Dialog>
+        )}
+
+        {/* Test search */}
+        <Dialog open={showTestSearch} onOpenChange={setShowTestSearch}>
+          <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Test search</DialogTitle>
+              <DialogDescription>See which content the chatbot would use to answer a question.</DialogDescription>
+            </DialogHeader>
+            <div className="flex gap-2">
+              <Input
+                placeholder="What is your refund policy?"
+                value={testQuery}
+                onChange={(e) => setTestQuery(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleRunTestSearch()}
+                aria-label="Question"
+              />
+              <Button onClick={handleRunTestSearch} disabled={isSearching || !testQuery}>
+                {isSearching ? "Searching…" : "Search"}
+              </Button>
+            </div>
+            {testResults && (
+              <div className="space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  {testResults.results?.length || 0} match{testResults.results?.length === 1 ? "" : "es"}
+                </p>
+                {testResults.results?.map((r: any, idx: number) => (
+                  <div key={r.id || idx} className="rounded-md border border-border p-3">
+                    <div className="mb-2 flex items-center justify-between gap-2 text-sm">
+                      <span className="truncate font-medium">{r.title}</span>
+                      <Badge variant="primary">{r.similarityPercentage}% match</Badge>
+                    </div>
+                    <pre className={chunkPre}>{r.content}</pre>
+                  </div>
+                ))}
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Re-index */}
+        <Dialog open={showReindexModal} onOpenChange={setShowReindexModal}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Re-index content</DialogTitle>
+              <DialogDescription>
+                Rebuilds the search embeddings for every chunk. Use it after large edits or if answers seem out of date.
+              </DialogDescription>
+            </DialogHeader>
+            {reindexStatus && (
+              <p className="rounded-md bg-muted/50 px-3 py-2 text-sm">Re-indexed {reindexStatus.reindexed} chunks.</p>
+            )}
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={() => setShowReindexModal(false)}>
+                Close
+              </Button>
+              <Button onClick={() => handleTriggerReindex(true)} disabled={isReindexing}>
+                {isReindexing ? "Re-indexing…" : "Re-index all"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </DashboardLayout>
     </PremiumProtection>
   );

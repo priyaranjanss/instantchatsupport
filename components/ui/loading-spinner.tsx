@@ -16,9 +16,9 @@ export function LoadingSpinner({
 }: LoadingSpinnerProps) {
   const SpinnerIcon = Icon || Loader2;
   return (
-    <div className={`flex flex-col items-center justify-center py-16 px-4 bg-card border border-border rounded-sm shadow-2xs ${className}`}>
-      <SpinnerIcon className="h-8 w-8 animate-spin text-primary mb-3" />
-      {label && <p className="text-xs font-semibold text-muted-foreground tracking-widest uppercase">{label}</p>}
+    <div className={`flex flex-col items-center justify-center gap-3 px-4 py-16 ${className}`}>
+      <SpinnerIcon className="h-5 w-5 animate-spin text-muted-foreground" />
+      {label && <p className="text-sm text-muted-foreground">{label}</p>}
     </div>
   );
 }

@@ -1,44 +1,50 @@
-"use client";
+import { PageIntro, SiteFrame } from "@/components/site/blocks";
+import { getPublicSite } from "@/lib/public-data.server";
 
-import { siteConfig } from "@/lib/site-settings";
-import PublicHeader from "@/components/public-header";
-import Footer from "@/components/footer";
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Terms of service · Instant Chat Support" };
 
-export default function TermsOfServicePage() {
-
+export default async function TermsOfServicePage() {
+  const site = await getPublicSite();
 
   return (
-    <div className="min-h-screen bg-background">
-      <PublicHeader />
+    <SiteFrame>
+      <PageIntro eyebrow="Legal" title="Terms of service" description="The agreement between you and Instant Chat Support for using the service." />
+      <div className="site-container grid gap-12 py-16 lg:grid-cols-[220px_1fr]">
+        <nav aria-label="Sections" className="hidden lg:block">
+          <ul className="sticky top-24 space-y-0.5">
+              <li><a href="#1-acceptance-of-terms" className="block py-1 text-sm text-muted-foreground hover:text-foreground">1. Acceptance of Terms</a></li>
+              <li><a href="#2-description-of-service" className="block py-1 text-sm text-muted-foreground hover:text-foreground">2. Description of Service</a></li>
+              <li><a href="#3-user-accounts" className="block py-1 text-sm text-muted-foreground hover:text-foreground">3. User Accounts</a></li>
+              <li><a href="#4-subscription-and-payments" className="block py-1 text-sm text-muted-foreground hover:text-foreground">4. Subscription and Payments</a></li>
+              <li><a href="#5-acceptable-use-policy" className="block py-1 text-sm text-muted-foreground hover:text-foreground">5. Acceptable Use Policy</a></li>
+              <li><a href="#6-intellectual-property" className="block py-1 text-sm text-muted-foreground hover:text-foreground">6. Intellectual Property</a></li>
+              <li><a href="#7-limitation-of-liability" className="block py-1 text-sm text-muted-foreground hover:text-foreground">7. Limitation of Liability</a></li>
+              <li><a href="#8-disclaimer" className="block py-1 text-sm text-muted-foreground hover:text-foreground">8. Disclaimer</a></li>
+              <li><a href="#9-termination" className="block py-1 text-sm text-muted-foreground hover:text-foreground">9. Termination</a></li>
+              <li><a href="#10-governing-law" className="block py-1 text-sm text-muted-foreground hover:text-foreground">10. Governing Law</a></li>
+              <li><a href="#11-contact-information" className="block py-1 text-sm text-muted-foreground hover:text-foreground">11. Contact Information</a></li>
+          </ul>
+        </nav>
+        <article className="legal-prose max-w-3xl">
 
-      {/* Content */}
-      <div className="container mx-auto px-4 py-8 sm:py-12 md:py-16 lg:py-20 max-w-4xl">
-        <div className="mb-6 sm:mb-8">
-          <h1 className="landing-h1 mb-3 sm:mb-4">Terms of Service</h1>
-          <p className="text-muted-foreground">
-            Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
-          </p>
-        </div>
-
-        <div className="prose prose-slate dark:prose-invert max-w-none">
-          <>
-              <section className="mb-8">
-                <h2 className="text-xl mb-4">1. Acceptance of Terms</h2>
-                <p className="text-muted-foreground leading-relaxed mb-4">
+              <section id="1-acceptance-of-terms" className="scroll-mt-24">
+                <h2>1. Acceptance of Terms</h2>
+                <p>
                   By accessing or using ICS ("the Service"), you agree to be bound by these Terms of Service ("Terms"). These Terms constitute a legally binding agreement between you and ICS. If you do not agree to these Terms, you may not access or use the Service.
                 </p>
               </section>
 
-              <section className="mb-8">
-                <h2 className="text-xl mb-4">2. Description of Service</h2>
-                <p className="text-muted-foreground leading-relaxed mb-4">
+              <section id="2-description-of-service" className="scroll-mt-24">
+                <h2>2. Description of Service</h2>
+                <p>
                   ICS provides an AI-powered customer support chatbot platform that allows businesses to automate customer interactions. We reserve the right to modify, suspend, or discontinue the Service at any time, with or without notice.
                 </p>
               </section>
 
-              <section className="mb-8">
-                <h2 className="text-xl mb-4">3. User Accounts</h2>
-                <ul className="list-disc pl-6 text-muted-foreground space-y-2">
+              <section id="3-user-accounts" className="scroll-mt-24">
+                <h2>3. User Accounts</h2>
+                <ul>
                   <li><strong>Registration:</strong> You must provide accurate and complete information when creating an account.</li>
                   <li><strong>Security:</strong> You are responsible for maintaining the confidentiality of your password and account. You are fully responsible for all activities that occur under your account.</li>
                   <li><strong>Age Requirement:</strong> You must be at least 18 years old to use the Service.</li>
@@ -46,28 +52,28 @@ export default function TermsOfServicePage() {
                 </ul>
               </section>
 
-              <section className="mb-8">
-                <h2 className="text-xl mb-4">4. Subscription and Payments</h2>
-                <h3 className="text-base font-semibold mb-3">4.1 Fees</h3>
-                <p className="text-muted-foreground leading-relaxed mb-4">
+              <section id="4-subscription-and-payments" className="scroll-mt-24">
+                <h2>4. Subscription and Payments</h2>
+                <h3>4.1 Fees</h3>
+                <p>
                   Some parts of the Service are billed on a subscription basis ("Subscription(s)"). You will be billed in advance on a recurring and periodic basis (such as monthly or annually).
                 </p>
-                <h3 className="text-base font-semibold mb-3">4.2 Free Trial</h3>
-                <p className="text-muted-foreground leading-relaxed mb-4">
+                <h3>4.2 Free Trial</h3>
+                <p>
                   We may offer a free trial period. You will not be charged until the trial period expires. If you do not cancel before the trial ends, you will be automatically charged the applicable subscription fee.
                 </p>
-                <h3 className="text-base font-semibold mb-3">4.3 Cancellation</h3>
-                <p className="text-muted-foreground leading-relaxed mb-4">
+                <h3>4.3 Cancellation</h3>
+                <p>
                   You may cancel your subscription at any time. Your cancellation will take effect at the end of the current billing period. There are no refunds for partial months or unused services.
                 </p>
               </section>
 
-              <section className="mb-8">
-                <h2 className="text-xl mb-4">5. Acceptable Use Policy</h2>
-                <p className="text-muted-foreground leading-relaxed mb-4">
+              <section id="5-acceptable-use-policy" className="scroll-mt-24">
+                <h2>5. Acceptable Use Policy</h2>
+                <p>
                   You agree NOT to use the Service to:
                 </p>
-                <ul className="list-disc pl-6 text-muted-foreground space-y-2">
+                <ul>
                   <li>Upload or transmit content that is illegal, harmful, threatening, abusive, or defamatory.</li>
                   <li>Violate any applicable laws or regulations.</li>
                   <li>Infringe upon the intellectual property rights of others.</li>
@@ -76,79 +82,70 @@ export default function TermsOfServicePage() {
                 </ul>
               </section>
 
-              <section className="mb-8">
-                <h2 className="text-xl mb-4">6. Intellectual Property</h2>
-                <p className="text-muted-foreground leading-relaxed mb-4">
+              <section id="6-intellectual-property" className="scroll-mt-24">
+                <h2>6. Intellectual Property</h2>
+                <p>
                   The Service and its original content (excluding content provided by users), features, and functionality are and will remain the exclusive property of ICS.
                 </p>
-                <p className="text-muted-foreground leading-relaxed">
+                <p>
                   Your Content: You retain ownership of any data, text, or files you upload to the Service ("User Content"). By uploading content, you grant us a license to use it strictly for providing and improving the Service.
                 </p>
               </section>
 
-              <section className="mb-8">
-                <h2 className="text-xl mb-4">7. Limitation of Liability</h2>
-                <p className="text-muted-foreground leading-relaxed mb-4">
+              <section id="7-limitation-of-liability" className="scroll-mt-24">
+                <h2>7. Limitation of Liability</h2>
+                <p>
                   To the maximum extent permitted by law, ICS shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including loss of profits, data, or goodwill, arising out of your use or inability to use the Service.
                 </p>
               </section>
 
-              <section className="mb-8">
-                <h2 className="text-xl mb-4">8. Disclaimer</h2>
-                <p className="text-muted-foreground leading-relaxed mb-4">
+              <section id="8-disclaimer" className="scroll-mt-24">
+                <h2>8. Disclaimer</h2>
+                <p>
                   The Service is provided on an "AS IS" and "AS AVAILABLE" basis. We make no warranties, expressed or implied, regarding the reliability, accuracy, or availability of the Service.
                 </p>
               </section>
 
-              <section className="mb-8">
-                <h2 className="text-xl mb-4">9. Termination</h2>
-                <p className="text-muted-foreground leading-relaxed mb-4">
+              <section id="9-termination" className="scroll-mt-24">
+                <h2>9. Termination</h2>
+                <p>
                   We may terminate or suspend your account immediately, without prior notice or liability, for any reason whatsoever, including without limitation if you breach the Terms.
                 </p>
               </section>
 
-              <section className="mb-8">
-                <h2 className="text-xl mb-4">10. Governing Law</h2>
-                <p className="text-muted-foreground leading-relaxed mb-4">
+              <section id="10-governing-law" className="scroll-mt-24">
+                <h2>10. Governing Law</h2>
+                <p>
                   These Terms shall be governed by and construed in accordance with the laws of the jurisdiction where ICS is established, without regard to its conflict of law provisions.
                 </p>
               </section>
 
-              <section className="mb-8">
-                <h2 className="text-xl mb-4">11. Contact Information</h2>
-                <p className="text-muted-foreground leading-relaxed mb-4">
+              <section id="11-contact-information" className="scroll-mt-24">
+                <h2>11. Contact Information</h2>
+                <p>
                   If you have any questions about these Terms, please contact us:
                 </p>
-                <div className="bg-muted/50 p-6 rounded-xl border">
-                  {siteConfig.contactEmail && (
-                    <p className="text-muted-foreground mb-2">
-                      <strong>Email:</strong> <a href={`mailto:${siteConfig.contactEmail}`} className="text-primary hover:underline">{siteConfig.contactEmail}</a>
+                <div>
+                  {site.contactEmail && (
+                    <p>
+                      <strong>Email:</strong> <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
                     </p>
                   )}
-                  {siteConfig.contactPhone && (
-                    <p className="text-muted-foreground mb-2">
-                      <strong>Phone:</strong> <a href={`tel:${siteConfig.contactPhone}`} className="text-primary hover:underline">{siteConfig.contactPhone}</a>
+                  {site.contactPhone && (
+                    <p>
+                      <strong>Phone:</strong> <a href={`tel:${site.contactPhone}`}>{site.contactPhone}</a>
                     </p>
                   )}
-                  {siteConfig.contactAddress && (
-                    <p className="text-muted-foreground">
-                      <strong>Address:</strong> <span className="whitespace-pre-line">{siteConfig.contactAddress}</span>
+                  {site.contactAddress && (
+                    <p>
+                      <strong>Address:</strong> <span>{site.contactAddress}</span>
                     </p>
                   )}
                 </div>
               </section>
-            </>
-        </div>
+            
+        </article>
       </div>
-
-      <Footer />
-    </div>
+    </SiteFrame>
   );
 }
-
-
-
-
-
-
-

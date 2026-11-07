@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Sparkles, X } from "lucide-react";
+import Link from "next/link";
+import { X } from "lucide-react";
 
 const SESSION_KEY = "subscription_disclaimer_dismissed";
 
@@ -14,19 +13,12 @@ type SubscriptionDisclaimerCardProps = {
   message?: string;
 };
 
-export function SubscriptionDisclaimerCard({
-  visible,
-  message,
-}: SubscriptionDisclaimerCardProps) {
+/** Slim notice shown while the workspace has no active plan. */
+export function SubscriptionDisclaimerCard({ visible, message }: SubscriptionDisclaimerCardProps) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if (!visible) {
-      setShow(false);
-      return;
-    }
-    const dismissed = sessionStorage.getItem(SESSION_KEY) === "true";
-    setShow(!dismissed);
+    setShow(visible && sessionStorage.getItem(SESSION_KEY) !== "true");
   }, [visible]);
 
   if (!show) return null;
@@ -37,43 +29,23 @@ export function SubscriptionDisclaimerCard({
   };
 
   return (
-    <Card className="mb-4 border-brand-orange/25 bg-brand-orange/5 shadow-brand">
-      <CardContent className="p-5 sm:p-6">
-        <div className="flex gap-4">
-          <div className="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-orange/15 text-brand-orange">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="font-semibold text-base sm:text-lg mb-1">
-                  Browse freely — upgrade to unlock actions
-                </h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  {message ||
-                    "You can explore the dashboard and preview features. Creating chatbots, saving changes, and sending messages requires an active plan."}
-                </p>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
-                onClick={dismiss}
-                aria-label="Dismiss"
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="mt-3">
-              <Button size="sm" variant="outline" onClick={dismiss}>
-                Got it
-              </Button>
-            </div>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="flex items-start gap-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:items-center">
+      <p className="min-w-0 flex-1">
+        <span className="font-medium">You are browsing in preview mode.</span>{" "}
+        {message ||
+          "Creating chatbots, saving changes and replying to visitors need an active plan."}
+      </p>
+      <Link href="/dashboard/settings" className="shrink-0 font-medium underline underline-offset-4">
+        See plans
+      </Link>
+      <button
+        type="button"
+        onClick={dismiss}
+        aria-label="Dismiss"
+        className="grid h-6 w-6 shrink-0 place-items-center rounded text-amber-700 hover:bg-amber-100"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </div>
   );
 }
-
-

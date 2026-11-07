@@ -10,39 +10,43 @@ const ACTIVE_ADMIN_SUBSCRIPTION = {
   user: { role: ROLES.ADMIN },
 } as const;
 
-// Plan pricing for revenue calculation.
-const PLAN_PRICES: Record<string, number> = {
-  FREE: 0,
-  STARTER: 29,
-  PROFESSIONAL: 79,
-  ENTERPRISE: 199,
-};
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export async function GET(request: NextRequest) {
   try {
     await requireSuperAdmin(request);
 
+    const since30 = new Date(Date.now() - 30 * DAY_MS);
+
     const [
       totalAccounts,
       totalChatbots,
       totalConversations,
+      totalMessages,
       totalAdmins,
       superAdmins,
-      subscriptions,
+      activeSubscriptions,
+      revenueAllTime,
+      revenue30,
+      newCustomers30,
       recentUsers,
-      recentTransactions,
+      recentPayments,
     ] = await Promise.all([
       prisma.user.count(),
       prisma.chatbot.count(),
       prisma.conversation.count(),
+      prisma.message.count(),
       prisma.user.count({ where: { role: ROLES.ADMIN } }),
       prisma.user.count({ where: { role: ROLES.SUPER_ADMIN } }),
-      prisma.subscription.findMany({ where: ACTIVE_ADMIN_SUBSCRIPTION }),
-      // Recent Admin customers (last 5)
+      prisma.subscription.count({ where: ACTIVE_ADMIN_SUBSCRIPTION }),
+      // Real money received, from captured Razorpay payments.
+      prisma.payment.aggregate({ _sum: { amountPaise: true } }),
+      prisma.payment.aggregate({ _sum: { amountPaise: true }, where: { createdAt: { gte: since30 } } }),
+      prisma.user.count({ where: { role: ROLES.ADMIN, createdAt: { gte: since30 } } }),
       prisma.user.findMany({
         where: { role: ROLES.ADMIN },
-        take: 5,
-        orderBy: { createdAt: 'desc' },
+        take: 6,
+        orderBy: { createdAt: "desc" },
         select: {
           id: true,
           email: true,
@@ -51,16 +55,14 @@ export async function GET(request: NextRequest) {
           subscription: { select: { plan: true, status: true } },
         },
       }),
-      // Recent Admin subscription activity (last 5)
-      prisma.subscription.findMany({
-        take: 5,
-        where: ACTIVE_ADMIN_SUBSCRIPTION,
-        orderBy: { createdAt: 'desc' },
-        include: {
-          user: { select: { id: true, email: true, name: true } },
-        },
-      }),
+      prisma.payment.findMany({ take: 6, orderBy: { createdAt: "desc" } }),
     ]);
+
+    const payerIds = Array.from(new Set(recentPayments.map((p) => p.userId).filter(Boolean))) as string[];
+    const payers = payerIds.length
+      ? await prisma.user.findMany({ where: { id: { in: payerIds } }, select: { id: true, email: true, name: true } })
+      : [];
+    const payerById = new Map(payers.map((u) => [u.id, u]));
 
     return NextResponse.json({
       totalAccounts,
@@ -68,26 +70,33 @@ export async function GET(request: NextRequest) {
       superAdmins,
       totalChatbots,
       totalConversations,
-      revenue: subscriptions.length * 79, // Mock calculation
-
-      activeSubscriptions: subscriptions.length,
-      recentUsers: recentUsers.map(user => ({
+      totalMessages,
+      activeSubscriptions,
+      newCustomers30,
+      revenue: (revenueAllTime._sum.amountPaise ?? 0) / 100,
+      revenueLast30Days: (revenue30._sum.amountPaise ?? 0) / 100,
+      currency: "INR",
+      recentUsers: recentUsers.map((user) => ({
         id: user.id,
         email: user.email,
-        name: user.name || user.email.split('@')[0],
-        plan: user.subscription?.plan || 'FREE',
+        name: user.name || user.email.split("@")[0],
+        plan: user.subscription?.plan || "FREE",
+        status: user.subscription?.status || null,
         createdAt: user.createdAt,
       })),
-      recentTransactions: recentTransactions.map(sub => ({
-        id: sub.id,
-        userId: sub.userId,
-        userEmail: sub.user.email,
-        userName: sub.user.name || sub.user.email.split('@')[0],
-        plan: sub.plan,
-        price: PLAN_PRICES[sub.plan] || 0,
-        status: sub.status,
-        createdAt: sub.createdAt,
-      })),
+      recentTransactions: recentPayments.map((payment) => {
+        const payer = payment.userId ? payerById.get(payment.userId) : undefined;
+        return {
+          id: payment.id,
+          userId: payment.userId,
+          userEmail: payer?.email ?? "Deleted account",
+          userName: payer?.name || payer?.email?.split("@")[0] || "Deleted account",
+          plan: payment.plan,
+          price: payment.amountPaise / 100,
+          currency: payment.currency,
+          createdAt: payment.createdAt,
+        };
+      }),
     });
   } catch (error) {
     return routeError("Error fetching admin stats:", error);

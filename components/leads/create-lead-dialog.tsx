@@ -65,18 +65,18 @@ export function CreateLeadDialog({
   };
 
   return createPortal(
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[100] p-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-4">
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-lead-title"
-          className="bg-card border border-border rounded-sm max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
+          className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-border bg-white shadow-xl"
         >
           {/* Dialog Header */}
-          <div className="p-5 border-b border-border flex items-center justify-between bg-muted/30">
+          <div className="flex items-center justify-between border-b border-border px-5 py-4">
             <div>
-              <h2 id="create-lead-title" className="text-lg font-bold text-foreground">Create New Lead</h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <h2 id="create-lead-title" className="text-base font-semibold">New lead</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">
                 Manually add a potential customer or deal into your CRM pipeline.
               </p>
             </div>
@@ -95,8 +95,8 @@ export function CreateLeadDialog({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Name */}
               <div>
-                <Label className="text-xs font-bold text-foreground mb-1 block">
-                  Lead Name <span className="text-rose-500">*</span>
+                <Label className="mb-1.5 block">
+                  Lead Name <span className="text-destructive">*</span>
                 </Label>
                 <div className="relative">
                   <Input
@@ -104,23 +104,22 @@ export function CreateLeadDialog({
                     placeholder="e.g. Sarah Connor"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="pl-9 text-xs"
+                   
                   />
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 </div>
               </div>
 
               {/* Chatbot Source */}
               <div>
-                <Label className="text-xs font-bold text-foreground mb-1 block">
-                  Assigned Chatbot <span className="text-rose-500">*</span>
+                <Label className="mb-1.5 block">
+                  Assigned Chatbot <span className="text-destructive">*</span>
                 </Label>
                 <div className="relative">
                   <select
                     required
                     value={formData.chatbotId}
                     onChange={(e) => setFormData({ ...formData, chatbotId: e.target.value })}
-                    className="w-full border border-border bg-background rounded-md pl-9 pr-3 py-2 text-xs font-medium text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+                    className="native-select"
                   >
                     <option value="">Select Chatbot</option>
                     {chatbots.map((bot) => (
@@ -129,89 +128,83 @@ export function CreateLeadDialog({
                       </option>
                     ))}
                   </select>
-                  <Bot className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 </div>
               </div>
 
               {/* Email */}
               <div>
-                <Label className="text-xs font-bold text-foreground mb-1 block">Email Address</Label>
+                <Label className="mb-1.5 block">Email Address</Label>
                 <div className="relative">
                   <Input
                     type="email"
                     placeholder="sarah@example.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="pl-9 text-xs"
+                   
                   />
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 </div>
               </div>
 
               {/* Phone */}
               <div>
-                <Label className="text-xs font-bold text-foreground mb-1 block">Phone Number</Label>
+                <Label className="mb-1.5 block">Phone Number</Label>
                 <div className="relative">
                   <Input
                     placeholder="+1 (555) 000-0000"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="pl-9 text-xs"
+                   
                   />
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 </div>
               </div>
 
               {/* Company */}
               <div>
-                <Label className="text-xs font-bold text-foreground mb-1 block">Company</Label>
+                <Label className="mb-1.5 block">Company</Label>
                 <div className="relative">
                   <Input
                     placeholder="Cyberdyne Systems"
                     value={formData.company}
                     onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                    className="pl-9 text-xs"
+                   
                   />
-                  <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 </div>
               </div>
 
               {/* Position */}
               <div>
-                <Label className="text-xs font-bold text-foreground mb-1 block">Job Position</Label>
+                <Label className="mb-1.5 block">Job Position</Label>
                 <div className="relative">
                   <Input
                     placeholder="Head of Operations"
                     value={formData.position}
                     onChange={(e) => setFormData({ ...formData, position: e.target.value })}
-                    className="pl-9 text-xs"
+                   
                   />
-                  <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 </div>
               </div>
 
               {/* Est. Value */}
               <div>
-                <Label className="text-xs font-bold text-foreground mb-1 block">Est. Deal Value ($)</Label>
+                <Label className="mb-1.5 block">Est. Deal Value ($)</Label>
                 <div className="relative">
                   <Input
                     type="number"
                     placeholder="5000"
                     value={formData.value}
                     onChange={(e) => setFormData({ ...formData, value: e.target.value })}
-                    className="pl-9 text-xs"
+                   
                   />
-                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 </div>
               </div>
 
               {/* Initial Status */}
               <div>
-                <Label className="text-xs font-bold text-foreground mb-1 block">Initial Status</Label>
+                <Label className="mb-1.5 block">Initial Status</Label>
                 <select
                   value={formData.status}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                  className="w-full border border-border bg-background rounded-md px-3 py-2 text-xs font-medium text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+                  className="native-select"
                 >
                   <option value="NEW">New</option>
                   <option value="CONTACTED">Contacted</option>
@@ -225,13 +218,13 @@ export function CreateLeadDialog({
 
             {/* Notes */}
             <div>
-              <Label className="text-xs font-bold text-foreground mb-1 block">Initial Notes</Label>
+              <Label className="mb-1.5 block">Initial Notes</Label>
               <Textarea
                 rows={3}
                 placeholder="Key context or requirements..."
                 value={formData.notes}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                className="text-xs"
+                className=""
               />
             </div>
 
@@ -241,14 +234,14 @@ export function CreateLeadDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
-                className="text-xs"
+                className=""
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting || !formData.name || !formData.chatbotId}
-                className="bg-primary hover:bg-primary/90 text-xs font-bold"
+                className=""
               >
                 {isSubmitting ? "Creating..." : "Create Lead"}
               </Button>

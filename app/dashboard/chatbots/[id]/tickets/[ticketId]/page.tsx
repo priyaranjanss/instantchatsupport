@@ -4,15 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import { Ticket, User, MessageSquare, Send, ArrowLeft, Clock, ShieldCheck, Mail, Globe, CheckCircle2, AlertCircle, Building2 } from "lucide-react";
+import { Avatar, DetailList, EmptyState, Field, Panel, StatusBadge } from "@/components/console/page";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { formatDistanceToNow, format } from "date-fns";
 import ReactMarkdown from 'react-markdown';
@@ -135,30 +127,17 @@ export default function TicketDetailPage() {
         }
     };
 
-    const getStatusColor = (status: string) => {
-        switch (status) {
-            case "OPEN": return "bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 font-bold";
-            case "IN_PROGRESS": return "bg-amber-500/10 text-amber-600 border border-amber-500/30 font-bold";
-            case "CLOSED": return "bg-muted text-muted-foreground border border-border font-bold";
-            default: return "bg-muted text-foreground border border-border font-bold";
-        }
-    };
-
-    const getPriorityColor = (priority: string) => {
-        switch (priority) {
-            case "URGENT": return "bg-rose-500/10 text-rose-600 border border-rose-500/30 font-bold";
-            case "HIGH": return "bg-orange-500/10 text-orange-600 border border-orange-500/30 font-bold";
-            case "MEDIUM": return "bg-blue-500/10 text-blue-600 border border-blue-500/30 font-bold";
-            case "LOW": return "bg-muted text-muted-foreground border border-border font-bold";
-            default: return "bg-muted text-foreground border border-border font-bold";
-        }
-    };
+    const renderMarkdown = (text: string) => (
+        <div className="prose prose-sm max-w-none text-foreground prose-p:my-1 prose-a:text-primary">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
+        </div>
+    );
 
     if (loading) {
         return (
             <PremiumProtection>
-                <DashboardLayout title="Ticket" description="Support ticket details">
-                    <LoadingSpinner icon={Ticket} label="Loading ticket details..." />
+                <DashboardLayout title="Ticket" backHref={`/dashboard/chatbots/${chatbotId}/tickets`}>
+                    <LoadingSpinner label="Loading ticket…" />
                 </DashboardLayout>
             </PremiumProtection>
         );
@@ -167,17 +146,14 @@ export default function TicketDetailPage() {
     if (!ticket) {
         return (
             <PremiumProtection>
-                <DashboardLayout title="Ticket" description="Support ticket details">
-                    <div className="flex h-full items-center justify-center p-8">
-                        <section className="w-full max-w-md space-y-4 text-center">
-                            <AlertCircle className="mx-auto h-12 w-12 text-red-500" />
-                            <h3 className="text-lg font-semibold">Ticket Not Found</h3>
-                            <p className="text-sm text-muted-foreground">
-                                You don&apos;t have permission to view this ticket or it doesn&apos;t exist.
-                            </p>
-                            <Button onClick={() => router.back()}>Go Back</Button>
-                        </section>
-                    </div>
+                <DashboardLayout title="Ticket not found" backHref={`/dashboard/chatbots/${chatbotId}/tickets`}>
+                    <Panel>
+                        <EmptyState
+                            title="This ticket doesn't exist"
+                            description="It may have been deleted."
+                            action={<Button onClick={() => router.push(`/dashboard/chatbots/${chatbotId}/tickets`)}>Back to tickets</Button>}
+                        />
+                    </Panel>
                 </DashboardLayout>
             </PremiumProtection>
         );
@@ -185,185 +161,106 @@ export default function TicketDetailPage() {
 
     return (
         <PremiumProtection>
-            <DashboardLayout title="Ticket" description="Support ticket details">
-        <div className="flex min-h-0 flex-1 flex-col">
-            {/* Header */}
-            <div className="border-b sticky top-0 z-10 px-6 py-4">
-                <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                        <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-8 w-8 hover:bg-muted rounded-sm">
-                            <ArrowLeft className="h-4 w-4" />
-                        </Button>
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <h1 className="text-xl font-bold text-foreground line-clamp-1">
-                                    #{ticket.id.slice(-6).toUpperCase()} - {ticket.subject}
-                                </h1>
-                            </div>
-                            <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
-                                <span className="flex items-center gap-1">
-                                    <Clock className="w-3 h-3" />
-                                    Opened {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })}
-                                </span>
-                                <span>•</span>
-                                <span className="flex items-center gap-1">
-                                    <Mail className="w-3 h-3" />
-                                    {ticket.email}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Select value={ticket.priority} onValueChange={handlePriorityChange}>
-                            <SelectTrigger className={`w-[130px] h-9 border-0 ${getPriorityColor(ticket.priority)}`}>
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="LOW">Low</SelectItem>
-                                <SelectItem value="MEDIUM">Medium</SelectItem>
-                                <SelectItem value="HIGH">High</SelectItem>
-                                <SelectItem value="URGENT">Urgent</SelectItem>
-                            </SelectContent>
-                        </Select>
-
-                        <Select value={ticket.status} onValueChange={handleStatusChange}>
-                            <SelectTrigger className={`w-[140px] h-9 border-0 ${getStatusColor(ticket.status)}`}>
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="OPEN">Open</SelectItem>
-                                <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                                <SelectItem value="CLOSED">Closed</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </div>
-            </div>
-
-            <div className="flex-1 overflow-hidden grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4">
-                {/* Main Content: Messages */}
-                <div className="md:col-span-2 lg:col-span-3 flex flex-col h-full border-r border-border">
-                    <div className="flex-1 overflow-y-auto bg-card">
-                        <SlackMessageThread
-                            messages={[
-                                {
-                                    id: "opener",
-                                    role: "customer" as const,
-                                    author: ticket.name,
-                                    createdAt: ticket.createdAt,
-                                    content: (
-                                        <div className="prose prose-sm max-w-none prose-p:my-1 prose-a:text-primary">
-                                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                                {ticket.description}
-                                            </ReactMarkdown>
-                                        </div>
-                                    ),
-                                },
-                                ...ticket.messages.map((msg: any): SlackChatMessage => ({
-                                    id: msg.id,
-                                    role: msg.isSupport ? "support" : "customer",
-                                    author: msg.isSupport ? "Support Agent" : ticket.name,
-                                    createdAt: msg.createdAt,
-                                    content: (
-                                        <div className="prose prose-sm max-w-none prose-p:my-1 prose-a:text-primary">
-                                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                                {msg.content}
-                                            </ReactMarkdown>
-                                        </div>
-                                    ),
-                                })),
-                            ]}
-                        />
-                        <div ref={messagesEndRef} />
-                    </div>
-
-                    {/* Reply Composer */}
-                    <div className="border-t border-border p-4">
-                        <div className="space-y-3">
-                            <div className="flex justify-between items-center mb-2">
-                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Public Reply</span>
-                            </div>
-                            <Textarea
-                                placeholder="Type your reply here..."
-                                value={reply}
-                                onChange={(e) => setReply(e.target.value)}
-                                className="min-h-[100px] resize-none text-base placeholder:text-muted-foreground"
+            <DashboardLayout
+                fullHeight
+                title={ticket.subject}
+                backHref={`/dashboard/chatbots/${chatbotId}/tickets`}
+                meta={<StatusBadge status={ticket.status} />}
+                description={`Opened ${formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true })} by ${ticket.name}`}
+            >
+                <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+                    <section className="flex min-h-0 flex-col overflow-hidden console-panel">
+                        <div className="min-h-0 flex-1 overflow-y-auto">
+                            <SlackMessageThread
+                                messages={[
+                                    {
+                                        id: "opener",
+                                        role: "customer" as const,
+                                        author: ticket.name,
+                                        createdAt: ticket.createdAt,
+                                        content: renderMarkdown(ticket.description),
+                                    },
+                                    ...ticket.messages.map((msg: any): SlackChatMessage => ({
+                                        id: msg.id,
+                                        role: msg.isSupport ? "support" : "customer",
+                                        author: msg.isSupport ? "You" : ticket.name,
+                                        createdAt: msg.createdAt,
+                                        content: renderMarkdown(msg.content),
+                                    })),
+                                ]}
                             />
-                            <div className="flex justify-between items-center pt-2 border-t border-border mt-2">
-                                <div className="text-xs text-muted-foreground">
-                                    Use **bold** and *italic* for formatting
-                                </div>
-                                <Button
-                                    onClick={sendReply}
-                                    disabled={!reply.trim() || sending}
-                                    className="px-6"
-                                >
-                                    {sending ? "Sending..." : "Send Reply"}
-                                    {!sending && <Send className="ml-2 w-4 h-4" />}
-                                </Button>
-                            </div>
+                            <div ref={messagesEndRef} />
                         </div>
-                    </div>
-                </div>
-
-                {/* Sidebar */}
-                <div className="hidden md:flex flex-col h-full p-4 space-y-4 overflow-y-auto">
-                    {/* Customer Info */}
-                    <section className="space-y-4 border-b border-border pb-6">
-                        <h2 className="text-sm font-semibold flex items-center gap-2">
-                            <User className="w-4 h-4" />
-                            Customer Info
-                        </h2>
-                        <div className="flex items-center gap-3">
-                            <Avatar className="h-12 w-12">
-                                <AvatarFallback className="bg-primary/10 text-primary font-semibold text-lg">{ticket.name[0]?.toUpperCase()}</AvatarFallback>
-                            </Avatar>
-                            <div>
-                                <p className="font-semibold text-foreground">{ticket.name}</p>
-                                <p className="text-xs text-muted-foreground">Customer</p>
-                            </div>
-                        </div>
-                        <div className="space-y-3">
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <Mail className="w-4 h-4 text-muted-foreground" />
-                                <span>{ticket.email}</span>
-                            </div>
-                            {ticket.department && (
-                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                    <Building2 className="w-4 h-4 text-muted-foreground" />
-                                    <span>{ticket.department}</span>
+                        <div className="border-t border-border p-3">
+                            <div className="rounded-xl border border-border bg-white focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500">
+                                <Textarea
+                                    placeholder={`Reply to ${ticket.name}. Markdown is supported.`}
+                                    value={reply}
+                                    onChange={(e) => setReply(e.target.value)}
+                                    rows={3}
+                                    className="resize-none border-0 shadow-none focus-visible:ring-0"
+                                    aria-label="Reply"
+                                />
+                                <div className="flex items-center justify-between gap-3 border-t border-border px-3 py-2">
+                                    <p className="text-xs text-muted-foreground">The visitor is notified by email.</p>
+                                    <Button size="sm" onClick={sendReply} disabled={!reply.trim() || sending}>
+                                        {sending ? "Sending…" : "Send reply"}
+                                    </Button>
                                 </div>
-                            )}
+                            </div>
                         </div>
                     </section>
 
-                    {/* Ticket Metadata */}
-                    <section className="space-y-4 border-b border-border pb-6">
-                        <h2 className="text-sm font-semibold flex items-center gap-2">
-                            <Ticket className="w-4 h-4" />
-                            Ticket Metadata
-                        </h2>
-                        <div className="flex flex-col gap-1">
-                            <label className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1"><Ticket className="w-3 h-3" /> Ticket ID</label>
-                            <p className="text-sm font-mono font-medium text-foreground">{ticket.id.slice(-6).toUpperCase()}</p>
-                        </div>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label className="text-xs font-semibold text-muted-foreground uppercase">Created</label>
-                                <p className="text-sm mt-1 text-foreground font-medium">{format(new Date(ticket.createdAt), 'MMM d, yyyy')}</p>
+                    <aside className="overflow-y-auto">
+                        <Panel title="Ticket details">
+                            <div className="flex items-center gap-3 pb-4">
+                                <Avatar name={ticket.name} className="h-10 w-10" />
+                                <div className="min-w-0">
+                                    <p className="truncate text-sm font-semibold">{ticket.name}</p>
+                                    <a href={`mailto:${ticket.email}`} className="block truncate text-xs text-blue-700 hover:underline">
+                                        {ticket.email}
+                                    </a>
+                                </div>
                             </div>
-                            <div>
-                                <label className="text-xs font-semibold text-muted-foreground uppercase">Updated</label>
-                                <p className="text-sm mt-1 text-foreground font-medium flex items-center gap-1">
-                                    <Clock className="w-3 h-3" />
-                                    {formatDistanceToNow(new Date(ticket.updatedAt), { addSuffix: true })}
-                                </p>
+                            <div className="grid grid-cols-2 gap-3 border-t border-border pt-4">
+                                <Field label="Status" htmlFor="ticket-status">
+                                    <select
+                                        id="ticket-status"
+                                        className="native-select"
+                                        value={ticket.status}
+                                        onChange={(e) => handleStatusChange(e.target.value)}
+                                    >
+                                        <option value="OPEN">Open</option>
+                                        <option value="IN_PROGRESS">In progress</option>
+                                        <option value="CLOSED">Closed</option>
+                                    </select>
+                                </Field>
+                                <Field label="Priority" htmlFor="ticket-priority">
+                                    <select
+                                        id="ticket-priority"
+                                        className="native-select"
+                                        value={ticket.priority}
+                                        onChange={(e) => handlePriorityChange(e.target.value)}
+                                    >
+                                        <option value="LOW">Low</option>
+                                        <option value="MEDIUM">Medium</option>
+                                        <option value="HIGH">High</option>
+                                        <option value="URGENT">Urgent</option>
+                                    </select>
+                                </Field>
                             </div>
-                        </div>
-                    </section>
+                            <div className="mt-4 border-t border-border pt-4">
+                            <DetailList
+                                items={[
+                                    ...(ticket.department ? [{ label: "Department", value: ticket.department }] : []),
+                                    { label: "Created", value: format(new Date(ticket.createdAt), "MMM d, yyyy") },
+                                    { label: "Messages", value: String(ticket.messages?.length ?? 0) },
+                                ]}
+                            />
+                            </div>
+                        </Panel>
+                    </aside>
                 </div>
-            </div>
-        </div>
             </DashboardLayout>
         </PremiumProtection>
     );
