@@ -4,15 +4,13 @@ This document lists the standout features of the ICS platform that provide a com
 
 ## Top 10 Features
 
-### 1. Multi AI Model Support (Gemini + OpenAI)
+### 1. Multi-Provider AI
 **Difference from other scripts:**
-- **Google Gemini integration** (best price/performance ratio)
-- **OpenAI GPT-3.5, GPT-4, GPT-4o, GPT-5** support
-- Users can choose their preferred AI model
-- Model-based automatic feature selection (vision, function calling)
-- AI model switching flexibility
+- **Groq, OpenAI and OpenRouter** for chat; **Groq, OpenAI, OpenRouter, Gemini or a local Sentence-Transformers server** for embeddings
+- Provider and model are set once by the platform operator through environment variables (tenants do not manage keys)
+- OpenAI-compatible client, so switching provider is a configuration change
 
-**Competitive advantage:** Most chatbot scripts only use OpenAI. Gemini integration provides cost advantage.
+**Competitive advantage:** No lock-in to a single AI vendor.
 
 ---
 
@@ -29,15 +27,12 @@ This document lists the standout features of the ICS platform that provide a com
 
 ---
 
-### 3. Image Recognition
+### 3. Document and URL Ingestion
 **Difference from other scripts:**
-- Image analysis with **Vision-capable AI models**
-- Users can send photos
-- AI can analyze the image and respond
-- Product recognition, issue detection, visual support
-- Automatic model selection (vision-capable models)
+- Upload PDFs or text, or import a web page URL, straight into the knowledge base
+- Content is chunked and embedded automatically
 
-**Competitive advantage:** Most chatbot scripts don't offer image analysis. This feature is critical especially for e-commerce and technical support.
+**Competitive advantage:** Training a bot takes minutes, not a manual FAQ rewrite.
 
 ---
 
@@ -48,7 +43,8 @@ This document lists the standout features of the ICS platform that provide a com
 - **Active/Inactive** status control
 - AI automatically uses the knowledge base
 - **Context-aware** information usage
-- **PDF and text file** support (via upload)
+- **PDF, text and URL** import, chunked and embedded automatically
+- **Hybrid retrieval** (keyword BM25 + semantic) with a reindex action and a test-search tool
 
 **Competitive advantage:** Most chatbot scripts offer a simple FAQ system. A structured knowledge base system is more powerful and flexible.
 
@@ -99,32 +95,29 @@ This document lists the standout features of the ICS platform that provide a com
 
 ---
 
-### 8. 90+ Language Support
+### 8. Multilingual Replies
 **Difference from other scripts:**
-- **90+ language options** - Chatbot language setting
-- **Regional variants** - en-US, en-GB, pt-BR, pt-PT etc.
-- **AI multilingual response** - Automatic response in selected language
-- **Multilingual widget** - Widget interface language support
-- **Easy language addition** - New languages can be added easily
+- The AI replies in the language the customer writes in
+- The dashboard and marketing site are English only
 
-**Competitive advantage:** Most chatbot scripts support 5-10 languages. 90+ language support enables global market reach.
+**Competitive advantage:** Serve international customers without per-language setup.
 
 ---
 
-### 9. Stripe Subscription System
+### 9. Razorpay Subscription System
 **Difference from other scripts:**
-- **Full Stripe integration** - Checkout, webhook, subscription
-- **4 subscription plans:**
+- **Razorpay integration** - Orders, payment verification and webhooks, billed in INR
+- **4 subscription plans** (defaults, editable from the super-admin panel):
   - Free: 1 chatbot, 50 conversations/month
-  - Starter: 3 chatbots, 500 conversations/month, $29/month
-  - Professional: 10 chatbots, 2000 conversations/month, $79/month
-  - Enterprise: Unlimited, custom pricing
+  - Starter: 3 chatbots, 500 conversations/month, ₹599/month
+  - Professional: 10 chatbots, 2000 conversations/month, ₹2,999/month
+  - Enterprise: Unlimited, ₹6,999/month
+- **GST invoices** - Invoice generation with company GSTIN details
 - **Automatic limit control** - Restriction based on plan limits
 - **Subscription management** - Upgrade/downgrade, cancel
-- **Webhook integration** - Automatic subscription updates
-- **Price ID management** - Stripe price IDs from admin panel
+- **Trial handling** - Configurable free trial with expiry reminders
 
-**Competitive advantage:** Most chatbot scripts offer one-time payment or manual subscription management. Automatic Stripe integration is critical for a professional SaaS.
+**Competitive advantage:** Most chatbot scripts offer one-time payment or manual subscription management. Built-in Razorpay billing with GST invoices suits Indian SaaS businesses.
 
 ---
 
@@ -156,18 +149,16 @@ This document lists the standout features of the ICS platform that provide a com
 ### 12. Security Features
 - **CORS protection** - Domain-based access control
 - **JWT authentication** - Secure token-based authentication
-- **Role-based access control** - Admin/User roles
+- **Role-based access control** - Super admin / admin roles
 - **Encrypted passwords** - bcrypt hash
-- **Rate limiting** - DDoS protection (addable)
+- **Rate limiting and login lockout** - Built in
 - **Widget security** - Secure widget integration
 
-### 13. Real-Time Live Chat
-- **Socket.io** integration
-- Instant messaging
-- Typing indicator
-- Online status tracking
-- Multi-agent support
-- Conversation transfer
+### 13. Live Chat and Shared Inbox
+- Human takeover from the shared inbox
+- Typing indicators and message history
+- Conversation status and priority management
+- Updates are delivered by polling (there is no WebSocket server)
 
 ### 14. WordPress Plugin
 - Ready WordPress plugin
@@ -187,24 +178,21 @@ This document lists the standout features of the ICS platform that provide a com
 - Password reset email
 - Notification email (infrastructure available)
 
-### 17. SEO Optimization
-- SEO management from site settings
-- Meta tags management
-- Keywords management
-- Open Graph support
+### 17. Site Settings
+- Site name, description, keywords and logo editable by the super admin
+- Google Analytics ID support
 
 ### 18. Modern Technology Stack
-- **Next.js 16** - Latest React framework
+- **Next.js 16** - React framework (App Router)
 - **TypeScript** - Type-safe code
 - **Prisma ORM** - Modern database management
 - **Radix UI** - Accessible component library
 - **Tailwind CSS** - Modern styling
-- **Socket.io** - Real-time communication
+- **MongoDB** - Database via Prisma
 
 ### 19. Standalone Deployment
 - Standalone build support
-- Docker ready
-- Vercel/Railway/DigitalOcean compatible
+- Runs on Vercel or any Node host
 - Easy deployment
 
 ### 20. Comprehensive Documentation
@@ -212,7 +200,6 @@ This document lists the standout features of the ICS platform that provide a com
 - API keys guide
 - Admin setup guide
 - Deployment guide
-- Build guide
 - Feature documentation
 - HTML documentation
 
@@ -224,18 +211,17 @@ This document lists the standout features of the ICS platform that provide a com
 
 | Feature | ICS | Other Scripts |
 |---------|----------|-----------------|
-| **AI Models** | Gemini + OpenAI | Usually only OpenAI |
+| **AI Providers** | Groq, OpenAI, OpenRouter | Usually only OpenAI |
 | **E-Commerce** | WooCommerce | Usually none or single platform |
-| **Image Analysis** | Yes | Most don't have |
 | **Knowledge Base** | Advanced | Simple FAQ |
 | **Lead Capture** | AI-powered automatic | Manual |
 | **Ticket System** | Integrated | Most don't have |
 | **Notifications** | Advanced | Basic |
-| **Language Support** | 90+ languages | 5-10 languages |
-| **Subscription** | Stripe automatic | Manual or none |
+| **Language Support** | Replies in the customer's language | Varies |
+| **Subscription** | Razorpay automatic | Manual or none |
 | **Widget Customization** | Advanced | Limited |
 | **WordPress Plugin** | Ready | Most don't have |
-| **Real-Time Chat** | Socket.io | Some don't have |
+| **Live Chat** | Shared inbox with polling | Some don't have |
 | **Analytics** | Advanced | Basic |
 | **Documentation** | Comprehensive | Limited |
 
@@ -273,8 +259,6 @@ This document lists the standout features of the ICS platform that provide a com
 
 - [ ] WhatsApp integration
 - [ ] Facebook Messenger integration
-- [ ] Email notifications
-- [ ] Custom chatbot training
 - [ ] A/B testing
 - [ ] Advanced analytics (chart visualization)
 - [ ] API access (external integrations)

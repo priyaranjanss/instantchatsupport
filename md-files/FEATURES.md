@@ -9,7 +9,8 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 ### 1. User Management and Authentication
 
 - **JWT-Based Authentication**: Secure token-based login system
-- **Role-Based Access Control**: ADMIN and USER roles
+- **Role-Based Access Control**: SUPER_ADMIN (platform operator) and ADMIN (customer) roles
+- **Email Verification**: Required at sign-up; password reset by email
 - **Account Management**: Profile editing, password changes
 - **Multi-tenant Architecture**: Isolated environment for each user
 
@@ -23,7 +24,7 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 - Domain-based access control
 
 #### AI Configuration
-- **AI Model Selection**: GPT-3.5 Turbo, GPT-4, GPT-4 Turbo
+- **AI Provider Selection**: Groq, OpenAI, OpenRouter or Gemini, configured through environment variables (`CHAT_PROVIDER`, `CHAT_MODEL`)
 - **Custom Instructions**: Customize AI behavior
 - **AI Enable/Disable**: Flexibility
 - **Conversation History Integration**: Context-aware responses
@@ -45,19 +46,18 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 
 ### 4. AI Chatbot Integration
 
-- **OpenAI GPT Integration**: Most advanced AI models
+- **Multi-provider AI**: Groq, OpenAI, OpenRouter and Gemini
 - **Context-Aware Responses**: Understands conversation history
-- **Multi-language Support**: Turkish and other languages
+- **Multi-language Support**: Replies in the language the customer writes in
 - **Smart Response Generation**: Natural and helpful responses
 - **Error Handling**: Graceful fallback mechanism
 
 ### 5. Live Chat System
 
-#### Real-Time Communication with Socket.io
-- Instant message delivery
-- Online status tracking
-- Typing indicator
-- Live support team assignment
+#### Shared Inbox
+- Human takeover of AI conversations
+- Typing indicator and message history
+- Updates delivered by polling (no WebSocket server)
 - Multi-user support
 
 #### Agent Features
@@ -111,17 +111,17 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 
 ### 9. Subscription and Payment System
 
-#### Stripe Integration
+#### Razorpay Integration
 - Secure payment processing
 - Automatic subscription management
 - Webhook integration
-- Invoice generation
+- GST invoice generation
 
 #### Subscription Plans
 - **Free Plan**: 1 Chatbot, 50 Conversations/month
-- **Starter Plan**: 3 Chatbots, 500 Conversations/month, $29/month
-- **Professional Plan**: 10 Chatbots, 2000 Conversations/month, $79/month
-- **Enterprise Plan**: Unlimited, Custom pricing
+- **Starter Plan**: 3 Chatbots, 500 Conversations/month, ₹599/month
+- **Professional Plan**: 10 Chatbots, 2000 Conversations/month, ₹2,999/month
+- **Enterprise Plan**: Unlimited, ₹6,999/month
 
 ### 10. Dashboard and Interface
 
@@ -143,7 +143,7 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 - **Encrypted Passwords**: bcrypt hashing
 - **Role-Based Access Control**: Permission management
 - **CORS Protection**: Secure API access
-- **Rate Limiting**: DDoS protection (can be added)
+- **Rate Limiting and Login Lockout**: Built in
 - **HTTPS Support**: Encrypted communication
 
 ## Database and API
@@ -158,12 +158,7 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 - `/api/chatbots/*` - Chatbot management
 - `/api/conversations/*` - Conversation management
 - `/api/ai/*` - AI integration
-- `/api/stripe/*` - Payment operations
-
-### WebSocket API
-- Real-time messaging
-- Event-based communication
-- Room management
+- `/api/razorpay/*` - Payment operations
 
 ## Customization Options
 
@@ -187,7 +182,7 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 
 ## Performance and Scalability
 
-- **Next.js 14**: Fastest React framework
+- **Next.js 16**: Fastest React framework
 - **Edge-Ready**: CDN-supported distribution
 - **Database Pooling**: Efficient connection management
 - **Lazy Loading**: Fast page loading
@@ -196,8 +191,7 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 ## Multi-language Support
 
 - English (Default)
-- Turkish
-- Other languages (can be added with i18n infrastructure)
+- The AI replies in the customer's language; the dashboard UI is English only
 
 ## Developer Tools
 
@@ -210,8 +204,6 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 
 - [ ] WhatsApp integration
 - [ ] Facebook Messenger integration
-- [ ] Email notifications
-- [ ] Chatbot training (custom training)
 - [ ] A/B testing
 - [ ] Advanced analytics (Graph visualization)
 - [ ] API access (External integrations)
@@ -224,7 +216,6 @@ ICS is a fully-featured SaaS customer support chatbot platform for modern websit
 - Web (All modern browsers)
 - Mobile responsive
 - Tablet compatible
-- Desktop application (can be added with Electron)
 
 ## Use Cases
 

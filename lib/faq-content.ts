@@ -5,7 +5,6 @@ export type FaqItem = {
 
 export const faqContent = {
   title: "Frequently asked questions",
-  email: "support@example.com",
   items: [
     {
       question: "How quickly do you respond to support requests?",

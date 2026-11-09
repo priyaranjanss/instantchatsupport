@@ -32,7 +32,7 @@ Chatbot: Shows only products in the electronics category
 
 ##### c) Price Range Filtering
 ```
-User: "laptop between 500-1000 TL"
+User: "laptop between 500-1000 INR"
 Chatbot: Shows products within the specified price range
 ```
 
@@ -59,7 +59,7 @@ AI displays products in this format:
 ```
 [PRODUCT_START]
 NAME: Product Name
-PRICE: 299.99 TL
+PRICE: 299.99 INR
 STOCK: In Stock
 DESCRIPTION: Product description
 LINK: https://store.com/product/product
@@ -124,12 +124,12 @@ Chatbot: Searches by both order number and email
 ORDER_NUMBER: #12345
 STATUS: Processing
 DATE: 2024-12-05
-TOTAL: 299.99 TL
+TOTAL: 299.99 INR
 TRACKING: TR123456789
 DELIVERY: 2024-12-10
 ITEMS:
-- Product Name x1 (299.99 TL)
-- Another Product x2 (199.99 TL)
+- Product Name x1 (299.99 INR)
+- Another Product x2 (199.99 INR)
 [ORDER_END]
 ```
 
@@ -235,7 +235,7 @@ AI detects the intent of user messages:
 User: "do you have laptops?"
 Chatbot: Shows laptop products
 
-User: "phone between 500-1000 TL"
+User: "phone between 500-1000 INR"
 Chatbot: Shows phones within the specified price range
 
 User: "discounted products in electronics category"

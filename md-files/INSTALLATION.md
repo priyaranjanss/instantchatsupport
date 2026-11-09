@@ -7,8 +7,9 @@ This guide provides step-by-step instructions to run the ICS SaaS customer suppo
 - Node.js 18 or higher
 - MongoDB database (Atlas or local)
 - npm or yarn package manager
-- OpenAI API key (for AI features)
-- Stripe account (optional, for payment features)
+- An API key for a chat provider (Groq, OpenAI or OpenRouter)
+- An SMTP account (sign-up requires email verification)
+- Razorpay account (optional, for payment features)
 
 ## Step 1: Install Dependencies
 
@@ -21,7 +22,7 @@ npm install
 Copy `.env.example` to `.env` and fill in the values:
 
 ```bash
-cp.env.example.env
+cp .env.example .env
 ```
 
 Edit the `.env` file:
@@ -29,9 +30,19 @@ Edit the `.env` file:
 ```env
 DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/ICS?retryWrites=true&w=majority"
 JWT_SECRET="your-secret-key-minimum-32-characters-long"
-OPENAI_API_KEY="sk-your-openai-api-key"
-STRIPE_SECRET_KEY="sk_test_your-stripe-secret-key"
-STRIPE_WEBHOOK_SECRET="whsec_your-webhook-secret"
+SMTP_HOST="smtp.example.com"
+SMTP_PORT=587
+SMTP_USER="you@example.com"
+SMTP_PASS="your-smtp-password"
+EMAIL_FROM="ICS <noreply@example.com>"
+CHAT_PROVIDER="groq"
+CHAT_API_KEY="your-chat-api-key"
+CHAT_MODEL="openai/gpt-oss-120b"
+EMBEDDING_PROVIDER="groq"
+EMBEDDING_MODEL="nomic-embed-text-v1_5"
+RAZORPAY_KEY_ID="rzp_test_your-key-id"
+RAZORPAY_KEY_SECRET="your-razorpay-key-secret"
+RAZORPAY_WEBHOOK_SECRET="your-webhook-secret"
 CRON_SECRET="your-random-cron-secret"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 ```
@@ -40,9 +51,10 @@ NEXT_PUBLIC_APP_URL="http://localhost:3000"
 
 - **DATABASE_URL**: MongoDB connection URL
 - **JWT_SECRET**: Secret key for JWT token encryption (minimum 32 characters)
-- **OPENAI_API_KEY**: OpenAI API key (get from https://platform.openai.com/api-keys)
-- **STRIPE_SECRET_KEY**: Stripe secret key (get from https://dashboard.stripe.com/apikeys)
-- **STRIPE_WEBHOOK_SECRET**: Stripe webhook secret
+- **SMTP_* / EMAIL_FROM**: Outbound mail for verification and password reset (without SMTP the verification link is printed to the dev console)
+- **CHAT_PROVIDER / CHAT_API_KEY / CHAT_MODEL** and **EMBEDDING_***: AI configuration, see [ENV_CONFIGURATION.md](./ENV_CONFIGURATION.md)
+- **RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET**: Razorpay API keys (https://dashboard.razorpay.com/app/keys)
+- **RAZORPAY_WEBHOOK_SECRET**: Secret for `/api/razorpay/webhook`
 - **CRON_SECRET**: Shared secret for cron job endpoints
 - **NEXT_PUBLIC_APP_URL**: Your application URL
 
@@ -96,55 +108,17 @@ npm run build
 npm start
 ```
 
-## Step 6: Create First Admin Account
-
-### Method 1: Using Script (Recommended)
-
-Run the admin creation script:
+## Step 6: Create First Super Admin
 
 ```bash
-npm run create-admin
+npm run seed:super-admin -- you@example.com your-strong-password "Your Name"
 ```
 
-This creates a super-admin user with default credentials:
-- **Email:** admin@example.com
-- **Password:** admin123
-- **Name:** Admin User
+Then log in at http://localhost:3000/login; super admins are redirected to `/super-admin`. Regular customers sign up at `/register` (email verification required). See [ADMIN_SETUP.md](./ADMIN_SETUP.md).
 
-### Custom Admin Credentials
+## Razorpay Webhook Setup (Optional)
 
-```bash
-npm run create-admin <email> <password> <name>
-```
-
-**Example:**
-```bash
-npm run create-admin admin@ICS.com MySecurePassword123 "Admin User"
-```
-
-### Method 2: Manual Database Update
-
-If you already have a user account, you can promote them to super-admin in MongoDB (role field = `SUPER_ADMIN`).
-
-After creating the admin account:
-1. Log in at http://localhost:3000/login
-2. You'll be redirected to `/super-admin` if you're a super-admin
-3. **Important:** Change your password after first login!
-
-For more details, see [ADMIN_SETUP.md](./ADMIN_SETUP.md).
-
-## Stripe Webhook Setup (Optional)
-
-To test Stripe webhooks locally:
-
-1. Install Stripe CLI: https://stripe.com/docs/stripe-cli
-2. Login: `stripe login`
-3. Start webhook forwarding:
-```bash
-stripe listen --forward-to localhost:3000/api/stripe/webhook
-```
-
-4. Copy the webhook secret and add it to your `.env` file as `STRIPE_WEBHOOK_SECRET`
+In the Razorpay dashboard add a webhook pointing to `https://<your-domain>/api/razorpay/webhook` (use a tunnel such as ngrok locally) and set the same secret as `RAZORPAY_WEBHOOK_SECRET` in `.env`.
 
 ## Test Chatbot Creation
 
@@ -168,12 +142,12 @@ Test HTML file example:
     
     <!-- ICS Widget -->
     <script>
-      (function {
+      (function () {
         var script = document.createElement('script');
         script.src = 'http://localhost:3000/widget.js';
         script.setAttribute('data-chatbot-id', 'YOUR-CHATBOT-ID');
         document.body.appendChild(script);
-      });
+      })();
     </script>
 </body>
 </html>
@@ -211,10 +185,10 @@ Indian tax records must be retained (~8 years). When an account is deleted, its 
 - Verify DATABASE_URL is a valid MongoDB connection string
 - Check database credentials
 
-### OpenAI API Error
-- Verify OPENAI_API_KEY is correct
-- Check that you have API credits
-- Ensure billing is set up on your OpenAI account
+### AI Provider Error
+- Verify CHAT_API_KEY matches CHAT_PROVIDER
+- Check that CHAT_MODEL is a valid model id for that provider
+- Check the provider account has credits / quota
 
 ### Widget Not Loading
 - Check browser console for errors
@@ -246,7 +220,7 @@ Indian tax records must be retained (~8 years). When an account is deleted, its 
  **Advanced Features:**
 - Admin panel (`/super-admin`)
 - Analytics and reporting
-- Stripe payment integration
+- Razorpay payment integration
 - Multi-tenant SaaS structure
 
 ## Next Steps
@@ -255,7 +229,7 @@ After installation:
 1. Read [FEATURES.md](./FEATURES.md) to learn about all features
 2. Check [API-KEYS-GUIDE.md](./API-KEYS-GUIDE.md) for API setup
 3. Review [DEPLOYMENT.md](./DEPLOYMENT.md) for production deployment
-4. See [TRAINING_GUIDE.md](./TRAINING_GUIDE.md) to train your chatbot
+4. See [KNOWLEDGE_BASE.md](./KNOWLEDGE_BASE.md) to train your chatbot
 
 ## Support
 
@@ -267,4 +241,4 @@ If you encounter issues or have questions:
 
 ## License
 
-This project is for educational purposes.
+MIT - see [LICENSE](../LICENSE).

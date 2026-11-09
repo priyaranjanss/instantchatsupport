@@ -1,3 +1,6 @@
+import fs from "fs";
+import path from "path";
+import { pathToFileURL } from "url";
 import { cleanExtractedText } from "@/lib/knowledge-text";
 
 export type ParsedPdf = {
@@ -24,6 +27,16 @@ async function extractWithPdfJs(buffer: Buffer): Promise<ParsedPdf> {
   }
 
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  // Bundled server code cannot resolve the default relative worker path, which makes
+  // pdf.js fail with "Setting up fake worker failed". Point it at the real file.
+  try {
+    const workerPath = path.join(process.cwd(), "node_modules", "pdfjs-dist", "legacy", "build", "pdf.worker.mjs");
+    if (!pdfjs.GlobalWorkerOptions.workerSrc && fs.existsSync(workerPath)) {
+      pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(workerPath).href;
+    }
+  } catch {
+    // fall through to pdf.js defaults
+  }
   const loadingTask = pdfjs.getDocument({
     data: toUint8Array(buffer),
     disableAutoFetch: true,
@@ -127,6 +140,11 @@ function reconstructPdfPage(items: unknown[]): string {
   return output.join("\n");
 }
 
+/**
+ * Last resort for PDFs whose text is stored uncompressed as `(text) Tj`. Compressed or
+ * ASCII85-encoded streams (e.g. ReportLab output) cannot be read this way, and raw byte
+ * scanning would return the encoded stream data as "text", so we return nothing instead.
+ */
 function salvagePdfText(buffer: Buffer): string {
   const raw = buffer.toString("latin1");
   const chunks: string[] = [];
@@ -144,22 +162,8 @@ function salvagePdfText(buffer: Buffer): string {
     if (/[A-Za-z]{3,}/.test(decoded)) chunks.push(decoded);
   }
 
-  if (chunks.join(" ").length > 80) {
-    return chunks.join(" ");
-  }
-
-  const ascii = raw.match(/[\x20-\x7E]{8,}/g) || [];
-  const junk =
-    /^(?:%PDF|xref|trailer|startxref|\/[A-Za-z]|obj|endobj|stream|endstream|null|true|false)/;
-  return ascii
-    .filter(
-      (value) =>
-        /[a-zA-Z]{4,}/.test(value) &&
-        !junk.test(value) &&
-        !value.includes("<<") &&
-        !value.startsWith("/")
-    )
-    .join(" ");
+  const text = chunks.join(" ");
+  return text.length > 80 ? text : "";
 }
 
 export async function parsePdfBuffer(buffer: Buffer): Promise<ParsedPdf> {

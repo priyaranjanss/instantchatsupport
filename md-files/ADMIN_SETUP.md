@@ -1,113 +1,43 @@
-# Admin Panel Access Guide
+# Admin Setup
 
-This guide explains how to access the admin panel.
+ICS has two roles:
 
-## Step 1: Create Admin User
+- **SUPER_ADMIN** - platform operator. Lands on `/super-admin`. Has no subscription.
+- **ADMIN** - a customer who signs up at `/register`, verifies their email and manages their own chatbots at `/dashboard`.
 
-### Method 1: Automatic Creation with Script (Recommended)
+## Create a super admin
 
-Run the following command in your terminal:
-
-```bash
-npm run create-admin
-```
-
-This command creates an admin user with the following default credentials:
-- **Email:** admin@example.com
-- **Password:** admin123
-- **Name:** Admin User
-
-### Create Admin with Custom Credentials
+There is no public super-admin sign-up and no default credentials. Run the seeder (safe to run repeatedly, once per account):
 
 ```bash
-npm run create-admin <email> <password> <name>
+npm run seed:super-admin -- you@example.com your-strong-password "Your Name"
 ```
 
-**Example:**
-```bash
-npm run create-admin admin@ICS.com MySecurePassword123 "Admin User"
-```
+It loads `.env`, prints the target database name (it must match the app's `DATABASE_URL`), and removes any leftover super-admin subscription rows. Run `npm run db:push` first so the schema exists.
 
-### Method 2: Make Existing User Admin
+## Log in
 
-If you already have a user account and want to make them admin:
+1. Open `http://localhost:3000/login`.
+2. Sign in with the account you seeded. Super admins are redirected to `/super-admin`; regular admins to `/dashboard`.
 
-```bash
-npm run create-admin your-email@example.com your-password "Your Name"
-```
+## Super-admin pages
 
-The script will find the existing user and upgrade them to ADMIN role.
+- `/super-admin` - platform statistics
+- `/super-admin/admins` - customer accounts and subscriptions
+- `/super-admin/owners` - super-admin accounts
+- `/super-admin/settings` - site settings, content, plans, trial settings
+- `/super-admin/notifications` - notification templates and broadcasts
+- `/super-admin/tickets` - support tickets from customers
 
-## Step 2: Run Database Migration
+Old `/admin/*` URLs redirect to `/super-admin/*`.
 
-If you haven't created the `SiteSettings` table yet:
+## Security notes
 
-```bash
-npx prisma db push
-npx prisma generate
-```
-
-Or simply run:
-
-```bash
-npm run db:push
-```
-
-## Step 3: Access Admin Panel
-
-1. Open the application in your browser: `http://localhost:3000`
-2. Go to the login page: `http://localhost:3000/login`
-3. Log in with the admin credentials you created:
-   - Email: (the email you created)
-   - Password: (the password you created)
-
-4. After logging in, you will be automatically redirected to the `/admin` page.
-
-## Admin Panel Pages
-
-- **Admin Dashboard:** `/admin` - General statistics and quick access
-- **Admin Settings:** `/admin/settings` - Site settings, content, design, subscriptions, APIs
-- **Admin Users:** `/admin/users` - User management
-- **Admin Subscriptions:** `/admin/subscriptions` - Subscription management
-- **Admin Payment Failures:** `/admin/payment-failures` - Payment failure tracking
-
-## Security Notes
-
-1. **Change your password after first login!**
-2. Keep admin user credentials secure
-3. Use strong passwords in production environment
-4. Limit admin access
-
-## Manual SQL Admin Creation
-
-If the script doesn't work, you can update the user role directly via Prisma:
-
-```bash
-npx tsx -e "
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient;
-prisma.user.update({
-  where: { email: 'your-email@example.com' },
-  data: { role: 'ADMIN' }
-}).then(u => console.log('Updated:', u.email)).finally( => prisma.\$disconnect);
-```
+- Use a strong, unique password; the seeder takes it from the command line, so clear your shell history if needed.
+- Keep `JWT_SECRET` secret and random.
 
 ## Troubleshooting
 
-### "Cannot access admin panel"
-- Ensure the user's role is ADMIN
-- Clear the token: `localStorage.removeItem('token')` (in browser console)
-- Log in again
-
-### "Script not working"
-- Ensure Node.js is installed
-- Ensure Prisma client is generated: `npm run db:generate`
-- Verify DATABASE_URL is correct in.env file
-- Check that the database is running and accessible
-
-### "Permission denied error"
-- Check database connection
-- Ensure MongoDB cluster is accessible
-- Verify IP whitelist includes your current IP
-- Check database user credentials
-
+- **Seeder cannot connect:** check `DATABASE_URL` in `.env` and that your IP is allowed in Atlas.
+- **Cannot access `/super-admin`:** the user's `role` must be `SUPER_ADMIN`; re-run the seeder with that email.
+- **Prisma errors:** run `npm run db:generate`.

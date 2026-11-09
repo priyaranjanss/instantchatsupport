@@ -28,61 +28,37 @@ You need to update these API keys in your.env file:
 
 ---
 
-## 2. OPENAI_API_KEY
+## 2. Chat and embedding keys
 
-### Step by Step:
+Tenants do not bring their own keys; the platform uses one app-wide configuration (see [ENV_CONFIGURATION.md](./ENV_CONFIGURATION.md)):
 
-1. **Create OpenAI Account:**
-   - https://platform.openai.com/signup
+```env
+CHAT_PROVIDER=groq            # groq | openai | openrouter
+CHAT_API_KEY=...
+CHAT_MODEL=openai/gpt-oss-120b
+EMBEDDING_PROVIDER=groq       # groq | openai | openrouter | gemini | sentence-transformers
+EMBEDDING_API_KEY=            # optional, falls back to CHAT_API_KEY
+EMBEDDING_MODEL=nomic-embed-text-v1_5
+```
 
-2. **Get API Key:**
-   - https://platform.openai.com/api-keys
-   - Click "Create new secret key"
-   - Copy the key (shown ONLY ONCE!)
-
-3. **Add Credits:**
-   - https://platform.openai.com/account/billing
-   - Add at least $5 credit (for first use)
-
-4. **Paste into.env file:**
-   ```env
-   OPENAI_API_KEY="sk-proj-abc123XYZ..."
-   ```
-
-### Important:
-- API key should start with `sk-` or `sk-proj-`
-- Never share your key
-- Set usage limits (e.g., max $10/month)
+Get a key from your provider: https://console.groq.com/keys, https://platform.openai.com/api-keys or https://openrouter.ai/keys. Never share the key and set a usage limit.
 
 ---
 
-## 3. STRIPE_SECRET_KEY (Optional)
+## 3. Razorpay keys (Optional)
 
-Stripe is required for payment system. You can skip this for now.
+Razorpay handles subscription payments (INR). You can skip this for now.
 
-### How to Get:
-
-1. **Stripe Account:**
-   - https://dashboard.stripe.com/register
-
-2. **API Keys:**
-   - https://dashboard.stripe.com/test/apikeys
-   - Copy **Secret key** (sk_test_...)
-   - Copy **Publishable key** (pk_test_...)
-
-3. **Update.env file:**
+1. Create an account at https://dashboard.razorpay.com/signup
+2. Settings -> API Keys -> generate **test** keys
+3. Add to `.env`:
    ```env
-   STRIPE_SECRET_KEY="sk_test_..."
-   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..."
+   RAZORPAY_KEY_ID="rzp_test_..."
+   RAZORPAY_KEY_SECRET="..."
+   NEXT_PUBLIC_RAZORPAY_KEY_ID="rzp_test_..."
+   RAZORPAY_WEBHOOK_SECRET="..."
    ```
-
-### Webhook Secret:
-Using Stripe CLI:
-```bash
-stripe listen --forward-to localhost:3000/api/stripe/webhook
-```
-
-Copy the webhook secret and add it to.env as `STRIPE_WEBHOOK_SECRET`
+4. Webhook: add `https://<your-domain>/api/razorpay/webhook` in Razorpay Settings -> Webhooks and use the secret you choose as `RAZORPAY_WEBHOOK_SECRET`.
 
 ---
 
@@ -113,11 +89,13 @@ To test chatbot features only:
 ```env
 DATABASE_URL="mongodb+srv://username:password@cluster.mongodb.net/ICS?retryWrites=true&w=majority"
 JWT_SECRET="test-secret-key-minimum-32-characters-long"
-OPENAI_API_KEY="sk-your-openai-key-here"
+CHAT_PROVIDER="groq"
+CHAT_API_KEY="your-chat-api-key"
+CHAT_MODEL="openai/gpt-oss-120b"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 ```
 
-You can add Stripe later.
+You can add Razorpay later.
 
 ---
 
@@ -150,10 +128,9 @@ You can add Stripe later.
 - Is the filename exactly `.env`?
 - Check for typos in variable names
 
-### "OpenAI API error: Invalid API key"
-- Was the key copied correctly?
-- Does the key start with `sk-`?
-- Is billing active?
+### "Invalid API key" from the AI provider
+- Was `CHAT_API_KEY` copied correctly, and does it match `CHAT_PROVIDER`?
+- Is billing/quota active?
 - Check for extra spaces or quotes
 
 ### "Cannot connect to database"
@@ -218,6 +195,6 @@ Go to http://localhost:3000 and test!
 
 ## Additional Resources
 
-- **OpenAI Documentation**: https://platform.openai.com/docs
-- **Stripe Documentation**: https://stripe.com/docs
+- **Groq Documentation**: https://console.groq.com/docs
+- **Razorpay Documentation**: https://razorpay.com/docs
 - **MongoDB Documentation**: https://www.mongodb.com/docs/

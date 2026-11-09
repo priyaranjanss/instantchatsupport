@@ -14,10 +14,6 @@ Login verifies DB credentials → reads `role` → `SUPER_ADMIN` → `/super-adm
 
 No env credentials and no public super-admin signup.
 
-## Demo
-
-Public demo is **admin dashboard only** (`admin@demo.com` / `admin123`).
-
 ## WooCommerce integration
 
 WooCommerce is connected **per chatbot** by each Admin (store URL + credentials in chatbot settings).
