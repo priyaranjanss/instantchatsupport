@@ -117,7 +117,7 @@ export default async function RootLayout({
             <Script
               src="https://instantchatsupport.vercel.app/widget.js"
               strategy="afterInteractive"
-              data-chatbot-id="cmvibd55r000dihjwhmh22xwh"
+              data-chatbot-id="cmw9co3bt0001l907w16x5df4"
               // data-chatbot-id="cmuv3haur0009ih4o02ces9l7"
             />
           </AuthBootstrapProvider>
