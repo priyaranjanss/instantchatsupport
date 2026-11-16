@@ -17,8 +17,8 @@ export const SITE_CONTACT = {
 
   /** Full profile URLs, e.g. "https://www.linkedin.com/company/your-company". */
   social: {
-    linkedin: "https://instagram.com/priyaranjans_",
-    x: "https://instagram.com/priyaranjans_",
+    linkedin: "https://www.linkedin.com/in/priyaranjan-sunani-6b6768380/",
+    x: "https://x.com/priyaranjans_",
     instagram: "",
     facebook: "",
     youtube: "",
