@@ -162,7 +162,7 @@ export default function ChatbotsPage() {
     <PremiumProtection>
       <DashboardLayout
         title="Chatbots"
-        description="Each chatbot has its own knowledge, appearance and install code."
+        description="Each chatbot has its own knowledge, welcome message, and install code."
         actions={<Button onClick={() => setOpen(true)}>New chatbot</Button>}
       >
         <Dialog open={open} onOpenChange={setOpen}>
