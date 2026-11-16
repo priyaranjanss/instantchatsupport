@@ -267,8 +267,8 @@ export default function ChatbotsPage() {
                 <tr>
                   <TH>Chatbot</TH>
                   <TH>Status</TH>
-                  <TH className="text-right">Conversations</TH>
-                  <TH>Created</TH>
+                  <TH className="hidden text-right lg:table-cell">Conversations</TH>
+                  <TH className="hidden xl:table-cell">Created</TH>
                   <TH className="text-right">
                     <span className="sr-only">Actions</span>
                   </TH>
@@ -293,12 +293,12 @@ export default function ChatbotsPage() {
                     <TD>
                       <StatusBadge status={chatbot.isActive ? "ACTIVE" : "PAUSED"} />
                     </TD>
-                    <TD className="text-right tabular-nums">
+                    <TD className="hidden text-right tabular-nums lg:table-cell">
                       {formatNumber(chatbot._count?.conversations ?? 0)}
                     </TD>
-                    <TD className="whitespace-nowrap text-muted-foreground">{formatDate(chatbot.createdAt)}</TD>
+                    <TD className="hidden whitespace-nowrap text-muted-foreground xl:table-cell">{formatDate(chatbot.createdAt)}</TD>
                     <TD>
-                      <div className="flex justify-end gap-1">
+                      <div className="flex flex-wrap justify-end gap-1">
                         <Button variant="ghost" size="sm" onClick={() => handlePreview(chatbot)} className="text-muted-foreground">
                           Preview
                         </Button>
