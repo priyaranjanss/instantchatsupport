@@ -61,7 +61,36 @@ export default function SiteHeader() {
     if (!open) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    const root = document.getElementById("mobile-nav");
+    const toggle = document.getElementById("mobile-nav-toggle");
+    const focusable = () => {
+      const nodes = root
+        ? Array.from(root.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"))
+        : [];
+      return toggle ? [toggle, ...nodes] : nodes;
+    };
+    focusable()[toggle ? 1 : 0]?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        toggle?.focus();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const nodes = focusable();
+      if (!nodes.length) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      const active = document.activeElement;
+      const inside = nodes.includes(active as HTMLElement);
+      if (event.shiftKey && (active === first || !inside)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !inside)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previous;
@@ -110,6 +139,7 @@ export default function SiteHeader() {
         </div>
 
         <button
+          id="mobile-nav-toggle"
           type="button"
           className="ml-auto grid h-9 w-9 place-items-center rounded-md hover:bg-muted lg:hidden"
           aria-expanded={open}
@@ -122,7 +152,7 @@ export default function SiteHeader() {
       </div>
 
       {open && (
-        <div id="mobile-nav" className="fixed inset-x-0 bottom-0 top-16 z-40 bg-white lg:hidden">
+        <div id="mobile-nav" role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-x-0 bottom-0 top-16 z-40 bg-white lg:hidden">
           <nav aria-label="Mobile" className="site-container flex h-full flex-col py-4">
             {SITE_NAV.map((item) => (
               <Link
