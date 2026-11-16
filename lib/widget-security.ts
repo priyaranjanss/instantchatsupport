@@ -107,7 +107,12 @@ export async function validateWidgetRequestWithResponse(
       { error: validation.error },
       { status: validation.statusCode || 403 }
     );
-    return { response: handleCors(response), chatbot: null };
+    handleCors(response);
+    // The widget runs on other sites and must be able to read not-found and
+    // inactive errors. The body is only an error string.
+    const origin = request.headers.get("origin");
+    response.headers.set("Access-Control-Allow-Origin", origin || "*");
+    return { response, chatbot: null };
   }
 
   return { response: null, chatbot: validation.chatbot };
