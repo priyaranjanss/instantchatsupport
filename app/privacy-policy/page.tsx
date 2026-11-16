@@ -2,7 +2,10 @@ import { PageIntro, SiteFrame } from "@/components/site/blocks";
 import { siteContact } from "@/lib/site-contact";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Privacy policy · Instant Chat Support" };
+export const metadata = {
+  title: "Privacy policy · Instant Chat Support",
+  description: "How Instant Chat Support collects, uses, and protects information when you use the product.",
+};
 
 export default async function PrivacyPolicyPage() {
 

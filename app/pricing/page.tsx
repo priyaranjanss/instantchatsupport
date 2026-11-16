@@ -4,7 +4,10 @@ import { formatLimit, formatPrice } from "@/lib/pricing-utils";
 import { siteContact } from "@/lib/site-contact";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Pricing · Instant Chat Support" };
+export const metadata = {
+  title: "Pricing · Instant Chat Support",
+  description: "Free, Starter, Professional, and Enterprise plans for AI customer support. Paid plans are billed monthly in INR.",
+};
 
 const LIMIT_ROWS = [
   { key: "maxChatbots", label: "Chatbots" },

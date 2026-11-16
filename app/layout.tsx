@@ -10,6 +10,25 @@ import { PublicPathTracker } from "@/components/public-path-tracker";
 import { Toaster } from "@/components/ui/toaster";
 import { AppDialogHost } from "@/components/ui/app-dialog";
 import FetchAuthGuard from "@/components/fetch-auth-guard";
+import { getAppUrl } from "@/lib/app-url";
+
+function metadataOrigin() {
+  let raw = "https://instantchatsupport.vercel.app";
+  try {
+    raw = getAppUrl();
+  } catch {
+    // Metadata still needs an absolute origin when the env var is missing at build time.
+  }
+  try {
+    const url = new URL(raw);
+    const host = url.hostname;
+    const local = host === "localhost" || host === "127.0.0.1" || host === "::1" || host.endsWith(".local");
+    if (!local && url.protocol === "http:") url.protocol = "https:";
+    return url.origin;
+  } catch {
+    return "https://instantchatsupport.vercel.app";
+  }
+}
 
 export const dynamic = "force-dynamic";
 
@@ -33,9 +52,22 @@ export async function generateMetadata(): Promise<Metadata> {
 
   const customFavicon = settings?.faviconUrl;
 
+  const origin = metadataOrigin();
+
   return {
-    title: "ICS - Instant Chat Support",
-    description: "AI-powered customer support chatbot platform",
+    metadataBase: new URL(origin),
+    title: {
+      default: "Instant Chat Support",
+      template: "%s",
+    },
+    description: "AI chatbots, a shared inbox, and lead capture for customer support teams.",
+    alternates: { canonical: "./" },
+    openGraph: {
+      type: "website",
+      siteName: "Instant Chat Support",
+      locale: "en_US",
+    },
+    twitter: { card: "summary" },
     icons: customFavicon
       ? { icon: customFavicon }
       : {

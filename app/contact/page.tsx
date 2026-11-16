@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/button";
 import { siteContact, siteSocial, type SocialNetwork } from "@/lib/site-contact";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Contact · Instant Chat Support" };
+export const metadata = {
+  title: "Contact · Instant Chat Support",
+  description: "Email, phone, and a contact form for questions about Instant Chat Support plans, setup, or your account.",
+};
 
 const SOCIAL_ICONS: Partial<Record<SocialNetwork, typeof Mail>> = {
   linkedin: Linkedin,
