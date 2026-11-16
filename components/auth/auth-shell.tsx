@@ -158,7 +158,7 @@ export default function AuthShell({
           )}
         </div>
 
-        <p className={cn("text-xs text-muted-foreground", !wide && "lg:text-center")}>
+        <p className={cn("text-xs text-muted-foreground max-lg:pb-24", !wide && "lg:text-center")}>
           By continuing you agree to our{" "}
           <Link href="/terms-of-service" className="underline underline-offset-4 hover:text-foreground">
             terms

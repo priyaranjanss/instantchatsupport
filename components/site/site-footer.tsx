@@ -92,7 +92,7 @@ export default function SiteFooter({ site }: { site: PublicSite }) {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="site-container flex flex-col gap-3 py-5 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between">
+        <div className="site-container flex flex-col gap-3 py-5 text-xs text-white/50 max-lg:pb-24 sm:flex-row sm:items-center sm:justify-between">
           <p>{site.copyright || `© ${year} Instant Chat Support. All rights reserved.`}</p>
           {siteSocial.length > 0 ? (
             <ul className="flex flex-wrap gap-x-5 gap-y-2">
