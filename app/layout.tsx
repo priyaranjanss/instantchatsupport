@@ -10,6 +10,7 @@ import { PublicPathTracker } from "@/components/public-path-tracker";
 import { Toaster } from "@/components/ui/toaster";
 import { AppDialogHost } from "@/components/ui/app-dialog";
 import FetchAuthGuard from "@/components/fetch-auth-guard";
+import MarketingWidget from "@/components/marketing-widget";
 
 export const dynamic = "force-dynamic";
 
@@ -114,12 +115,7 @@ export default async function RootLayout({
             {children}
             <Toaster />
             <AppDialogHost />
-            <Script
-              src="https://instantchatsupport.vercel.app/widget.js"
-              strategy="afterInteractive"
-              data-chatbot-id="cmw9co3bt0001l907w16x5df4"
-              // data-chatbot-id="cmuv3haur0009ih4o02ces9l7"
-            />
+            <MarketingWidget />
           </AuthBootstrapProvider>
         </SiteSettingsProvider>
       </body>
