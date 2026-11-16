@@ -2171,11 +2171,23 @@
       closeMenu();
     });
 
-    // Close the menu on Escape
+    // Escape dismisses the topmost layer: the end prompt, the menu, then the chat panel.
+    // Closing the panel here does not ask to end the conversation; that prompt is for the close button.
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && menuOpen) {
+      if (e.key !== 'Escape') return;
+      const prompt = getElement('ics-end-prompt');
+      if (prompt && prompt.classList.contains('open')) return;
+      if (menuOpen) {
         closeMenu();
-        // Also collapse the chat panel if the user just wants to dismiss
+        return;
+      }
+      if (emojiPickerOpen) {
+        closeEmojiPicker();
+        return;
+      }
+      if (isOpen) {
+        e.preventDefault();
+        togglePanel();
       }
     });
 
