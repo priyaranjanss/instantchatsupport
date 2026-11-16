@@ -1,17 +1,13 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { getSiteSettings } from "@/lib/site-settings.server";
+import { getCachedSiteSettings } from "@/lib/site-settings.server";
 import Script from "next/script";
 import { SiteSettingsProvider } from "@/components/site-settings-provider";
-import { AuthBootstrapProvider } from "@/components/auth-bootstrap-provider";
-import { getServerAppHomePath } from "@/lib/auth-session.server";
 import { PublicPathTracker } from "@/components/public-path-tracker";
 import { Toaster } from "@/components/ui/toaster";
 import { AppDialogHost } from "@/components/ui/app-dialog";
 import FetchAuthGuard from "@/components/fetch-auth-guard";
-
-export const dynamic = "force-dynamic";
 
 const geist = Geist({
   subsets: ["latin"],
@@ -26,7 +22,7 @@ const geistMono = Geist_Mono({
 export async function generateMetadata(): Promise<Metadata> {
   let settings;
   try {
-    settings = await getSiteSettings();
+    settings = await getCachedSiteSettings();
   } catch {
     // Fallback if settings fetch fails
   }
@@ -63,7 +59,7 @@ export default async function RootLayout({
 }) {
   let settings;
   try {
-    settings = await getSiteSettings();
+    settings = await getCachedSiteSettings();
   } catch {
     settings = {
       siteName: "ICS",
@@ -80,8 +76,6 @@ export default async function RootLayout({
       socialMedia: null,
     };
   }
-
-  const appHome = await getServerAppHomePath();
 
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth" className={`${geist.variable} ${geistMono.variable}`}>
@@ -108,19 +102,16 @@ export default async function RootLayout({
         suppressHydrationWarning
       >
         <SiteSettingsProvider initialSettings={settings}>
-          <AuthBootstrapProvider initialAppHome={appHome}>
-            <FetchAuthGuard />
-            <PublicPathTracker />
-            {children}
-            <Toaster />
-            <AppDialogHost />
-            <Script
-              src="https://instantchatsupport.vercel.app/widget.js"
-              strategy="afterInteractive"
-              data-chatbot-id="cmw9co3bt0001l907w16x5df4"
-              // data-chatbot-id="cmuv3haur0009ih4o02ces9l7"
-            />
-          </AuthBootstrapProvider>
+          <FetchAuthGuard />
+          <PublicPathTracker />
+          {children}
+          <Toaster />
+          <AppDialogHost />
+          <Script
+            src="https://instantchatsupport.vercel.app/widget.js"
+            strategy="afterInteractive"
+            data-chatbot-id="cmw9co3bt0001l907w16x5df4"
+          />
         </SiteSettingsProvider>
       </body>
     </html>

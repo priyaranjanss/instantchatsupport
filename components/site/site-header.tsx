@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useAuthBootstrap } from "@/components/auth-bootstrap-provider";
 import { getClientPostLoginPath } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 
@@ -37,19 +36,15 @@ export function SiteLogo({ inverted = false }: { inverted?: boolean }) {
 
 export default function SiteHeader() {
   const pathname = usePathname();
-  const { appHome: serverAppHome } = useAuthBootstrap();
-  const [appHome, setAppHome] = useState<string | null>(serverAppHome);
+  const [appHome, setAppHome] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const first = useRef(true);
 
-  // The server render already knows the session; re-check on client navigations only.
+  // The marketing HTML is shared, so the signed-in state is read in the browser.
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
     let cancelled = false;
-    getClientPostLoginPath().then((path) => !cancelled && setAppHome(path));
+    getClientPostLoginPath().then((path) => {
+      if (!cancelled) setAppHome(path);
+    });
     return () => {
       cancelled = true;
     };

@@ -5,7 +5,7 @@ import ContactForm from "@/components/site/contact-form";
 import { Button } from "@/components/ui/button";
 import { siteContact, siteSocial, type SocialNetwork } from "@/lib/site-contact";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 export const metadata = { title: "Contact · Instant Chat Support" };
 
 const SOCIAL_ICONS: Partial<Record<SocialNetwork, typeof Mail>> = {

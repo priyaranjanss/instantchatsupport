@@ -1,16 +1,11 @@
-"use client";
-
+import { unstable_noStore as noStore } from "next/cache";
 import { DashboardSubscriptionProvider } from "@/components/subscription-context";
 
-/**
- * Keep subscription state above every dashboard page. This prevents the
- * header, Settings, limits, and page-level action guards from using different
- * snapshots of the same account.
- */
-export default function DashboardRouteLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+/** Signed-in workspace. Rendered per request and never stored. */
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  noStore();
   return <DashboardSubscriptionProvider>{children}</DashboardSubscriptionProvider>;
 }
