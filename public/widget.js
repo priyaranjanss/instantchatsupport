@@ -2143,7 +2143,7 @@
     if (menuSubmitTicket) {
       menuSubmitTicket.addEventListener('click', function () {
         closeMenu();
-        let ticketUrl = `${apiUrl.split('/api')[0] || window.location.origin}/my-tickets?chatbot=${chatbotId}`;
+        let ticketUrl = `${apiUrl.split('/api')[0] || window.location.origin}/submit-ticket?chatbot=${chatbotId}`;
 
         // Add user info if available
         if (userInfo) {
