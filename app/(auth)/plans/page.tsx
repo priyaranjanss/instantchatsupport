@@ -21,7 +21,7 @@ import { fetchSession } from "@/lib/client-auth";
 function PlansContent() {
   const router = useRouter();
   const [trial, setTrial] = useState({ enabled: true, days: 14 });
-  const [selectedPlan, setSelectedPlan] = useState<string>("STARTER");
+  const [selectedPlan, setSelectedPlan] = useState<string>("FREE");
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [planCatalog, setPlanCatalog] = useState<SubscriptionPlansConfig>(
