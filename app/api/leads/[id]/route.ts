@@ -60,8 +60,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     if (!body) return jsonError(INVALID_BODY_MESSAGE, 400);
 
     const parsed = parseLeadInput(body, true);
-    if (parsed.error) return jsonError(parsed.error, 400);
-    const data = parsed.data;
+    if (parsed.error !== undefined) return jsonError(parsed.error, 400);
+    const data = parsed.data as Record<string, any>;
 
     const lead = await prisma.lead.update({
       where: { id },

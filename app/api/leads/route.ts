@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     }
 
     const parsed = parseLeadInput(body, false);
-    if (parsed.error) return jsonError(parsed.error, 400);
+    if (parsed.error !== undefined) return jsonError(parsed.error, 400);
 
     // Verify chatbot belongs to user
     const chatbot = await prisma.chatbot.findFirst({
