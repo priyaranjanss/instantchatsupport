@@ -20,7 +20,14 @@ export async function GET(request: NextRequest) {
       select: { id: true },
     });
 
-    const chatbotIds = chatbots.map((cb) => cb.id);
+    let chatbotIds = chatbots.map((cb) => cb.id);
+    const requestedChatbotId = searchParams.get("chatbotId");
+    if (requestedChatbotId) {
+      if (!chatbotIds.includes(requestedChatbotId)) {
+        return jsonError("Chatbot not found", 404);
+      }
+      chatbotIds = [requestedChatbotId];
+    }
 
     if (chatbotIds.length === 0) {
       return NextResponse.json({
