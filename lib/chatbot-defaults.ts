@@ -2,6 +2,18 @@ import { brand } from "@/tailwind.config";
 
 export const DEFAULT_CHATBOT_PRIMARY_COLOR = brand.blue;
 
+export const CHATBOT_NAME_MAX_LENGTH = 80;
+
+/** Trimmed chatbot name, or an error message when it is empty or too long. */
+export function normalizeChatbotName(value: unknown): { name: string } | { error: string } {
+  if (typeof value !== "string" || !value.trim()) return { error: "Name is required" };
+  const name = value.trim();
+  if (name.length > CHATBOT_NAME_MAX_LENGTH) {
+    return { error: `Name must be ${CHATBOT_NAME_MAX_LENGTH} characters or fewer` };
+  }
+  return { name };
+}
+
 // Widget palettes shipped before the ICS rebrand; a chatbot still storing one
 // renders with the current brand color instead.
 export const LEGACY_CHAT_COLORS = ["#173d4d", "#0f2b37", "#122f3c", "#0e2a35"];

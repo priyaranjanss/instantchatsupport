@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
-import { routeError } from "@/lib/api-route";
+import { jsonError, routeError } from "@/lib/api-route";
 import { checkChatbotLimit } from "@/lib/subscription";
 import { domainsForWebsite } from "@/lib/widget-origin";
-import { DEFAULT_CHATBOT_APPEARANCE, DEFAULT_CHATBOT_PRIMARY_COLOR } from "@/lib/chatbot-defaults";
+import { DEFAULT_CHATBOT_APPEARANCE, DEFAULT_CHATBOT_PRIMARY_COLOR, normalizeChatbotName } from "@/lib/chatbot-defaults";
 import { getChatModel } from "@/lib/ai-config";
 
 // Get all chatbots for user
@@ -51,11 +51,13 @@ export async function POST(request: NextRequest) {
     }
 
     const websiteUrl = typeof data.websiteUrl === "string" && data.websiteUrl.trim() ? data.websiteUrl.trim() : null;
+    const normalizedName = normalizeChatbotName(data.name);
+    if ("error" in normalizedName) return jsonError(normalizedName.error, 400);
 
     const chatbot = await prisma.chatbot.create({
       data: {
         userId: user.userId,
-        name: data.name,
+        name: normalizedName.name,
         websiteUrl,
         welcomeMessage: data.welcomeMessage || "Hello! How can I help you?",
         // Appearance is defined in code only — always store the code defaults

@@ -3,6 +3,7 @@ const isDev = process.env.NODE_ENV !== 'production'
 
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   output: 'standalone', // required by `npm run package` (.next/standalone bundle)
   // Performance optimizations
   experimental: {
