@@ -78,17 +78,16 @@ export default function SiteHeader() {
       if (event.key !== "Tab") return;
       const nodes = focusable();
       if (!nodes.length) return;
-      const first = nodes[0];
-      const last = nodes[nodes.length - 1];
-      const active = document.activeElement;
-      const inside = nodes.includes(active as HTMLElement);
-      if (event.shiftKey && (active === first || !inside)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (active === last || !inside)) {
-        event.preventDefault();
-        first.focus();
-      }
+      // The toggle sits in the header and the menu is portalled to the end of <body>, so the
+      // browser's own Tab order would jump from the toggle into the page behind. Move focus
+      // by hand on every Tab so it can only travel through the toggle and the menu.
+      event.preventDefault();
+      const index = nodes.indexOf(document.activeElement as HTMLElement);
+      const last = nodes.length - 1;
+      const next = event.shiftKey
+        ? index <= 0 ? last : index - 1
+        : index === -1 || index === last ? 0 : index + 1;
+      nodes[next].focus();
     };
     window.addEventListener("keydown", onKey);
     return () => {
