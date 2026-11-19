@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     if (!body) return jsonError(INVALID_BODY_MESSAGE, 400);
     const { token, password } = body;
 
-    if (typeof token !== "string" || !token || !password) {
+    if (typeof token !== "string" || !token || typeof password !== "string" || !password) {
       return jsonError(authMessages.reset.missingPassword, 400);
     }
 
