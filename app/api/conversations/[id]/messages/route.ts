@@ -171,6 +171,7 @@ export async function GET(
         id: conversation.id,
         status: conversation.status,
         rating: conversation.rating,
+        aiEnabled: conversation.aiEnabled,
       },
       ...(cursorMode
         ? {

@@ -814,10 +814,13 @@ export async function POST(request: NextRequest) {
       }
 
       if (!sentimentAnalysis && conversation.aiEnabled === false) {
-        const response = NextResponse.json(
-          { error: "AI is disabled for this conversation. Admin is handling manually." },
-          { status: 400 }
-        );
+        const response = NextResponse.json({
+          aiPaused: true,
+          response: "",
+          cleanText: "",
+          products: [],
+          orders: [],
+        });
         return handleCorsWithChatbot(response, request, chatbotId);
       }
 

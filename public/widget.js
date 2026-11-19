@@ -3030,6 +3030,10 @@
           log('Discarding stale AI reply');
           return data;
         }
+        if (data && data.aiPaused) {
+          if (conversationState) conversationState.aiEnabled = false;
+          return data;
+        }
         addAiReplyRow(data, fallbackText);
         applyAiReplyFlags(data);
         return data;
@@ -3119,6 +3123,7 @@
 
     saveMessageRow({ content: message, sender: 'USER' }, localId)
       .then(function () {
+        if (conversationState && conversationState.aiEnabled === false) return null;
         return requestAiReply({ message: message });
       })
       .catch(function (err) {
@@ -3182,6 +3187,7 @@
         if (conversation !== conversationId) return;
 
         const fileUrl = apiUrl + (data.signedUrl || data.url);
+        if (conversationState && conversationState.aiEnabled === false) return;
         if (data.type && data.type.indexOf('image/') === 0) {
           sendImageToAI(message || 'Can you analyze this image?', fileUrl);
         } else if (data.type === 'application/pdf') {
