@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
+import { readJsonObject, INVALID_BODY_MESSAGE } from "@/lib/request-body";
+import { validateChatbotSettings } from "@/lib/chatbot-input";
 import { checkChatbotLimit } from "@/lib/subscription";
 import { domainsForWebsite } from "@/lib/widget-origin";
 import { DEFAULT_CHATBOT_APPEARANCE, DEFAULT_CHATBOT_PRIMARY_COLOR, normalizeChatbotName } from "@/lib/chatbot-defaults";
@@ -33,7 +35,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const user = await requireAuth(request);
-    const data = await request.json();
+    const data = await readJsonObject(request);
+    if (!data) return jsonError(INVALID_BODY_MESSAGE, 400);
+    const settingsError = validateChatbotSettings(data);
+    if (settingsError) return jsonError(settingsError, 400);
 
     const limitCheck = await checkChatbotLimit(user.userId);
     if (!limitCheck.canCreate) {

@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { getTokenFromRequest } from "@/lib/auth-cookie";
 import { jsonError, routeError } from "@/lib/api-route";
+import { readJsonObject, INVALID_BODY_MESSAGE } from "@/lib/request-body";
+import { validateChatbotSettings } from "@/lib/chatbot-input";
 import { handleOptionsWithChatbot, handleCorsWithChatbot } from "@/lib/cors";
 import { domainsForWebsite } from "@/lib/widget-origin";
 import { DEFAULT_CHATBOT_APPEARANCE, normalizeChatbotName, resolveChatAccent } from "@/lib/chatbot-defaults";
@@ -74,7 +76,7 @@ export async function GET(
         });
 
         if (!chatbot) {
-          return jsonError("Chatbot not found or you don't have access to it", 403);
+          return jsonError("Chatbot not found", 404);
         }
 
         const { toStoreConnector } = await import("@/lib/store-connector");
@@ -129,10 +131,14 @@ export async function PUT(
   try {
     const { id } = await params;
     const user = await requireAuth(request);
-    const data = await request.json();
+    const data = await readJsonObject(request);
+    if (!data) return jsonError(INVALID_BODY_MESSAGE, 400);
 
     const chatbot = await findOwnedChatbot(id, user.userId);
     if (!chatbot) return jsonError("Chatbot not found", 404);
+
+    const settingsError = validateChatbotSettings(data);
+    if (settingsError) return jsonError(settingsError, 400);
 
     // The Website field is the single source for allowed sites; `domains` is rebuilt from it so a
     // changed or cleared website takes effect immediately (no stale domains left behind).
