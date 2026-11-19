@@ -126,7 +126,8 @@ export default function AuthShell({
   return (
     <div className={cn("grid min-h-[100dvh] bg-white", !wide && "lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]")}>
       {/* Form */}
-      <main className={cn("flex flex-col px-5 py-6 sm:px-10", !wide && "bg-canvas")}>
+      {/* Extra bottom space on phones keeps the chat launcher from covering the terms and privacy line. */}
+      <main className={cn("flex flex-col px-5 pb-24 pt-6 sm:px-10 sm:pb-6", !wide && "bg-canvas")}>
         <div className={cn("flex items-center justify-between", !wide && "lg:justify-end")}>
           <span className={cn(!wide && "lg:hidden")}>
             <SiteLogo />
