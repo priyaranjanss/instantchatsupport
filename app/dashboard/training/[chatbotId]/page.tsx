@@ -38,6 +38,9 @@ import { useRequireSubscription } from "@/components/subscription-context";
 
 type ContentTypeFilter = "all" | "pdf" | "csv" | "image" | "text" | "web";
 type ViewMode = "grouped" | "grid" | "table";
+
+/** Vercel rejects request bodies over 4.5 MB before the route runs; stay a little under it. */
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 type PreviewChunk = { index: number; heading: string | null; content: string; tokens: number };
 
 export default function ChatbotKnowledgePage() {
@@ -277,6 +280,18 @@ export default function ChatbotKnowledgePage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    // The server accepts request bodies up to 4.5 MB; a bigger file is refused by the platform
+    // with a plain-text page, so say it clearly before uploading.
+    if (file.size > MAX_UPLOAD_BYTES) {
+      e.target.value = "";
+      void alertDialog({
+        title: "File is too large",
+        description: `${file.name} is ${(file.size / 1024 / 1024).toFixed(1)} MB. Upload a file under 4 MB, or split it into smaller files.`,
+        tone: "error",
+      });
+      return;
+    }
+
     setIsParsingFile(true);
     setUploadedFileName(file.name);
 
@@ -289,7 +304,7 @@ export default function ChatbotKnowledgePage() {
         body: formData,
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({ error: res.status === 413 ? "This file is too large. Upload a file under 4 MB." : "Failed to parse document" }));
       if (!res.ok) {
         throw new Error(data.error || "Failed to parse document");
       }

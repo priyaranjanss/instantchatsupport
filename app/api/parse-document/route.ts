@@ -150,8 +150,13 @@ export async function POST(req: NextRequest) {
       fileType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
       fileName.endsWith(".docx")
     ) {
-      const result = await mammoth.extractRawText({ buffer });
-      text = cleanExtractedText(result.value, "plain");
+      try {
+        const result = await mammoth.extractRawText({ buffer });
+        text = cleanExtractedText(result.value, "plain");
+      } catch (error) {
+        console.warn("[Parse Document] DOCX could not be read:", error);
+        return jsonError("This DOCX file is damaged or is not a Word document. Open it in Word, save it again, or upload it as PDF or TXT.", 400);
+      }
     } else if (
       fileType === "text/csv" ||
       fileType === "application/csv" ||
