@@ -15,6 +15,10 @@ const nextConfig = {
     },
   },
   serverExternalPackages: ['pdf-parse', 'pdfjs-dist'],
+  // The plugin download reads these files at request time, so they must ship with the function.
+  outputFileTracingIncludes: {
+    '/api/chatbots/[id]/wordpress-plugin': ['./wordpress-plugin/ics-widget/**/*'],
+  },
   // Disable static optimization for API routes to prevent Server Action hash errors
   onDemandEntries: {
     maxInactiveAge: 25 * 1000,

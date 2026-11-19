@@ -236,7 +236,7 @@ class ICS_Widget {
                 $api_url = get_option('ICS_api_url', 'https://your-app.com');
                 if ($chatbot_id) {
                     echo '<p><strong>' . __('Widget Code:', 'ICS-widget') . '</strong></p>';
-                    echo '<pre style="background: #f5f5f5; padding: 15px; border-radius: 4px; overflow-x: auto;"><code>&lt;script src="' . esc_html($api_url) . '/widget.js?id=' . esc_html($chatbot_id) . '"&gt;&lt;/script&gt;</code></pre>';
+                    echo '<pre style="background: #f5f5f5; padding: 15px; border-radius: 4px; overflow-x: auto;"><code>&lt;script src="' . esc_html($api_url) . '/widget.js" data-chatbot-id="' . esc_html($chatbot_id) . '" async&gt;&lt;/script&gt;</code></pre>';
                     
                     // Download Bot Settings Button
                     echo '<p style="margin-top: 15px;">';

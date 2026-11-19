@@ -3,9 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
 import { getAppUrl } from "@/lib/app-url";
-import { readFileSync, existsSync, mkdirSync } from "fs";
+import { readFileSync, existsSync } from "fs";
 import { join } from "path";
-import { createWriteStream } from "fs";
 import yazl from "yazl";
 
 // Get WordPress plugin ZIP
@@ -38,22 +37,14 @@ export async function GET(
 
     if (!existsSync(pluginDir)) return jsonError("Plugin files not found", 404);
 
-    // Create a temporary ZIP file
-    const tempZipPath = join(process.cwd(), "tmp", `ics-widget-${id}.zip`);
-    const tempDir = join(process.cwd(), "tmp");
-
-    // Ensure tmp directory exists
-    try {
-      mkdirSync(tempDir, { recursive: true });
-    } catch (error) {
-      // Directory might already exist
-    }
-
-    // Create ZIP file
-    const output = createWriteStream(tempZipPath);
+    // Build the ZIP in memory: the serverless disk is read-only, so no temp file can be written.
     const zipfile = new yazl.ZipFile();
-
-    zipfile.outputStream.pipe(output);
+    const zipChunks: Buffer[] = [];
+    const zipDone = new Promise<Buffer>((resolve, reject) => {
+      zipfile.outputStream.on("data", (chunk: Buffer) => zipChunks.push(chunk));
+      zipfile.outputStream.on("error", reject);
+      zipfile.outputStream.on("end", () => resolve(Buffer.concat(zipChunks)));
+    });
 
     // Read plugin files and add to ZIP
     const pluginFiles = [
@@ -93,17 +84,7 @@ export async function GET(
 
     zipfile.end();
 
-    // Wait for file to be written
-    await new Promise<void>((resolve) => {
-      output.on("close", () => resolve());
-    });
-
-    // Read ZIP file
-    const zipBuffer = readFileSync(tempZipPath);
-
-    // Clean up temp file
-    const { unlink } = await import("fs/promises");
-    await unlink(tempZipPath).catch(() => { });
+    const zipBuffer = await zipDone;
 
     // Return ZIP file
     return new NextResponse(zipBuffer, {
