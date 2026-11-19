@@ -54,8 +54,8 @@ export async function GET(request: NextRequest) {
       lead.status,
       lead.source,
       lead.chatbot.name,
-      lead.value || "",
-      lead.probability || "",
+      lead.value ?? "",
+      lead.probability ?? "",
       (lead.keyInformation || "").replace(/[\n\r]/g, " "),
       (lead.notes || "").replace(/[\n\r]/g, " "),
       new Date(lead.createdAt).toISOString(),
@@ -65,18 +65,21 @@ export async function GET(request: NextRequest) {
     // Leading = + - @ tab/CR make spreadsheets evaluate visitor-supplied text as a formula.
     const csvCell = (cell: unknown) => {
       const text = String(cell);
-      const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+      // A plain phone number such as +91 98765 43210 is not a formula, so it is left untouched.
+      const isPhone = /^\+[\d\s().-]{5,}$/.test(text);
+      const safe = /^[=+\-@\t\r]/.test(text) && !isPhone ? `'${text}` : text;
       return `"${safe.replace(/"/g, '""')}"`;
     };
 
-    const csvContent = [
+    // The byte-order mark and charset make Excel read names such as "Zoë" or Hindi text as UTF-8.
+    const csvContent = "﻿" + [
       headers.join(","),
       ...rows.map((row) => row.map(csvCell).join(",")),
     ].join("\n");
 
     return new NextResponse(csvContent, {
       headers: {
-        "Content-Type": "text/csv",
+        "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="leads-${new Date().toISOString().split("T")[0]}.csv"`,
       },
     });
