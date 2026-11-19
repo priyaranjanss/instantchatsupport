@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { brand } from "@/tailwind.config";
 import {
   defaultSiteSettings,
@@ -31,20 +32,42 @@ function mapDbSettings(settings: SiteSettingsRecord): SiteSettings {
   };
 }
 
+function publicSettingsFallback(): SiteSettings {
+  return {
+    ...defaultSiteSettings,
+    contactEmail: siteContact.email,
+    contactPhone: siteContact.phone,
+    contactAddress: siteContact.address,
+  };
+}
+
 export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   try {
     const settings = await getOrCreateSiteSettings();
     return mapDbSettings(settings);
   } catch (error) {
     console.error("Error fetching site settings:", error);
-    return {
-      ...defaultSiteSettings,
-      contactEmail: siteContact.email,
-      contactPhone: siteContact.phone,
-      contactAddress: siteContact.address,
-    };
+    return publicSettingsFallback();
   }
 });
+
+/**
+ * Read-only settings for marketing pages. Cached so the public layout does not
+ * read cookies or write on each request. Admin screens keep getSiteSettings().
+ */
+export const getCachedSiteSettings = unstable_cache(
+  async (): Promise<SiteSettings> => {
+    try {
+      const settings = await prisma.siteSettings.findFirst({ orderBy: { createdAt: "asc" } });
+      return settings ? mapDbSettings(settings) : publicSettingsFallback();
+    } catch (error) {
+      console.error("Error fetching cached site settings:", error);
+      return publicSettingsFallback();
+    }
+  },
+  ["public-site-settings"],
+  { revalidate: 300 }
+);
 
 const defaultCreateData = {
   siteName: "ICS",

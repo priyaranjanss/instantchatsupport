@@ -4,7 +4,7 @@ import { CtaBand, PageIntro, SiteFrame } from "@/components/site/blocks";
 import { featureCategories } from "@/lib/features-page-content";
 import { getPublicSite } from "@/lib/public-data.server";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 export const metadata = {
   title: "Features · Instant Chat Support",
   description: "Knowledge base, shared inbox, human handoff, leads, and an embeddable chat widget for support teams.",
