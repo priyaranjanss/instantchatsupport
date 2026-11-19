@@ -2322,7 +2322,9 @@
       .then(function (response) {
         log('ICS Widget: Config response status:', response.status);
         if (!response.ok) {
-          throw new Error('HTTP error! status: ' + response.status);
+          var httpError = new Error('HTTP error! status: ' + response.status);
+          httpError.status = response.status;
+          throw httpError;
         }
         return response.json();
       })
@@ -2336,6 +2338,14 @@
       })
       .catch(function (error) {
         logErr('ICS Widget: Failed to load config:', error);
+        // The server refused this chatbot ID (unknown, deleted, inactive or not allowed on this site):
+        // fail quietly by removing the widget instead of showing a chat that cannot work.
+        if (error && (error.status === 400 || error.status === 403 || error.status === 404 || error.status === 410)) {
+          var staleHost = window['document'].getElementById('ics-widget-host');
+          if (staleHost && staleHost.parentNode) staleHost.parentNode.removeChild(staleHost);
+          shadowRoot = null;
+          return;
+        }
         // Use default config
         chatbotConfig = {
           name: 'Support',
