@@ -29,6 +29,7 @@ import {
 } from "@/components/console/page";
 import { PremiumProtection } from "@/components/route-protection";
 import {
+  CHATBOT_NAME_MAX_LENGTH,
   DEFAULT_CHATBOT_APPEARANCE,
   DEFAULT_CHATBOT_PRIMARY_COLOR,
 } from "@/lib/chatbot-defaults";
@@ -179,6 +180,7 @@ export default function ChatbotsPage() {
                   value={newChatbotName}
                   onChange={(e) => setNewChatbotName(e.target.value)}
                   required
+                  maxLength={CHATBOT_NAME_MAX_LENGTH}
                 />
               </Field>
               <Field label="Website" htmlFor="website" hint="Optional. The domain where the widget will run.">
@@ -282,7 +284,7 @@ export default function ChatbotsPage() {
                         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-sm font-semibold text-muted-foreground">
                           {chatbot.name.trim().charAt(0).toUpperCase()}
                         </span>
-                        <span className="min-w-0">
+                        <span className="min-w-0 max-w-[14rem] sm:max-w-xs">
                           <span className="block truncate font-medium group-hover:text-blue-700">{chatbot.name}</span>
                           <span className="block truncate text-xs text-muted-foreground">
                             {websiteHost(chatbot.websiteUrl)}
