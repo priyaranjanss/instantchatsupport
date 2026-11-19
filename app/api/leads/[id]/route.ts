@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { bearerAuth, jsonError, routeError } from "@/lib/api-route";
+import { readJsonObject, INVALID_BODY_MESSAGE } from "@/lib/request-body";
+import { parseLeadInput } from "@/lib/lead-input";
 
 type RouteParams = { params: Promise<{ id: string }> };
 
@@ -11,23 +13,6 @@ const CHATBOT_SUMMARY = {
 const CONVERSATION_SUMMARY = {
   select: { id: true, status: true, createdAt: true },
 } as const;
-
-/** Fields copied straight through when present on the request body. */
-const PATCHABLE_FIELDS = [
-  "name",
-  "email",
-  "phone",
-  "company",
-  "position",
-  "status",
-  "source",
-  "value",
-  "probability",
-  "notes",
-  "keyInformation",
-  "interests",
-  "tags",
-] as const;
 
 // Get a specific lead
 export async function GET(request: NextRequest, { params }: RouteParams) {
@@ -71,17 +56,12 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return jsonError("Lead not found or unauthorized", 404);
     }
 
-    const body = await request.json();
-    const data: any = {};
+    const body = await readJsonObject(request);
+    if (!body) return jsonError(INVALID_BODY_MESSAGE, 400);
 
-    for (const key of PATCHABLE_FIELDS) {
-      if (body[key] !== undefined) data[key] = body[key];
-    }
-    for (const key of ["lastContactedAt", "expectedCloseDate"] as const) {
-      if (body[key] !== undefined) {
-        data[key] = body[key] ? new Date(body[key]) : null;
-      }
-    }
+    const parsed = parseLeadInput(body, true);
+    if (parsed.error) return jsonError(parsed.error, 400);
+    const data = parsed.data;
 
     const lead = await prisma.lead.update({
       where: { id },
