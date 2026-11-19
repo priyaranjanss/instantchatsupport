@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
-import { routeError } from "@/lib/api-route";
+import { jsonError, routeError } from "@/lib/api-route";
 
 export async function GET(request: NextRequest) {
   try {
