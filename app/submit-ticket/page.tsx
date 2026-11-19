@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
 import PortalFrame from "@/components/site/portal-frame";
+import ContactForm from "@/components/site/contact-form";
+import { siteContact } from "@/lib/site-contact";
 import { Field } from "@/components/console/page";
 import { FormError } from "@/components/ui/alert";
 import { requestJson } from "@/lib/api-errors";
@@ -36,7 +38,6 @@ export default function SubmitTicketPage() {
             verifyChatbot();
         } else {
             setLoading(false);
-            setError("No chatbot ID provided. Please use the link provided by the support team.");
         }
     }, [chatbotId]);
 
@@ -80,6 +81,18 @@ export default function SubmitTicketPage() {
         }
         setSubmitting(false);
     };
+
+    if (!chatbotId) {
+        return (
+            <PortalFrame
+                width="regular"
+                title="Submit a support ticket"
+                description="Tell us what you need and the Instant Chat Support team will reply by email."
+            >
+                <ContactForm email={siteContact.email} canSend={Boolean(siteContact.email)} />
+            </PortalFrame>
+        );
+    }
 
     if (loading) {
         return (

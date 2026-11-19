@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -11,8 +12,11 @@ import { Field } from "@/components/console/page";
 import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
 import { requestJson } from "@/lib/api-errors";
 
-export default function RegisterPage() {
+function RegisterPageContent() {
   useRedirectIfAuthenticated();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const sent = searchParams.get("sent") === "1";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -53,6 +57,7 @@ export default function RegisterPage() {
     }
 
     setSuccess(true);
+    router.replace("/register?sent=1");
     setEmailSent(data?.emailSent ?? true);
     setSuccessMessage(
       data?.message || "We sent a confirmation link. It expires in 24 hours."
@@ -65,14 +70,19 @@ export default function RegisterPage() {
     setName("");
     setEmail("");
     setPassword("");
+    router.replace("/register");
   };
 
-  if (success) {
+  useEffect(() => {
+    if (success && !sent) router.replace("/register?sent=1");
+  }, [success, sent, router]);
+
+  if (success || sent) {
     return (
       <AuthShell
         aside={<RegisterAside />}
         title={emailSent ? "Check your email" : "Account created"}
-        description={successMessage}
+        description={successMessage || "We sent a confirmation link. It expires in 24 hours."}
         footer={
           <Link href="/login" className="font-medium text-primary hover:underline">
             Back to sign in
@@ -82,7 +92,7 @@ export default function RegisterPage() {
         <div className="space-y-4">
           {emailSent ? (
             <p className="rounded-md border border-border bg-muted/40 p-4 text-sm leading-6">
-              Open the link sent to <span className="font-medium text-foreground">{email}</span>. Check spam if it is
+              Open the link we sent{email ? <> to <span className="font-medium text-foreground">{email}</span></> : ""}. Check spam if it is
               not in your inbox.
             </p>
           ) : (
@@ -162,5 +172,13 @@ export default function RegisterPage() {
         </Button>
       </form>
     </AuthShell>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={null}>
+      <RegisterPageContent />
+    </Suspense>
   );
 }

@@ -29,6 +29,7 @@ import {
 } from "@/components/console/page";
 import { PremiumProtection } from "@/components/route-protection";
 import {
+  CHATBOT_NAME_MAX_LENGTH,
   DEFAULT_CHATBOT_APPEARANCE,
   DEFAULT_CHATBOT_PRIMARY_COLOR,
 } from "@/lib/chatbot-defaults";
@@ -179,6 +180,7 @@ export default function ChatbotsPage() {
                   value={newChatbotName}
                   onChange={(e) => setNewChatbotName(e.target.value)}
                   required
+                  maxLength={CHATBOT_NAME_MAX_LENGTH}
                 />
               </Field>
               <Field label="Website" htmlFor="website" hint="Optional. The domain where the widget will run.">
@@ -267,8 +269,8 @@ export default function ChatbotsPage() {
                 <tr>
                   <TH>Chatbot</TH>
                   <TH>Status</TH>
-                  <TH className="text-right">Conversations</TH>
-                  <TH>Created</TH>
+                  <TH className="hidden text-right lg:table-cell">Conversations</TH>
+                  <TH className="hidden xl:table-cell">Created</TH>
                   <TH className="text-right">
                     <span className="sr-only">Actions</span>
                   </TH>
@@ -282,7 +284,7 @@ export default function ChatbotsPage() {
                         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-sm font-semibold text-muted-foreground">
                           {chatbot.name.trim().charAt(0).toUpperCase()}
                         </span>
-                        <span className="min-w-0">
+                        <span className="min-w-0 max-w-[14rem] sm:max-w-xs">
                           <span className="block truncate font-medium group-hover:text-blue-700">{chatbot.name}</span>
                           <span className="block truncate text-xs text-muted-foreground">
                             {websiteHost(chatbot.websiteUrl)}
@@ -293,12 +295,12 @@ export default function ChatbotsPage() {
                     <TD>
                       <StatusBadge status={chatbot.isActive ? "ACTIVE" : "PAUSED"} />
                     </TD>
-                    <TD className="text-right tabular-nums">
+                    <TD className="hidden text-right tabular-nums lg:table-cell">
                       {formatNumber(chatbot._count?.conversations ?? 0)}
                     </TD>
-                    <TD className="whitespace-nowrap text-muted-foreground">{formatDate(chatbot.createdAt)}</TD>
+                    <TD className="hidden whitespace-nowrap text-muted-foreground xl:table-cell">{formatDate(chatbot.createdAt)}</TD>
                     <TD>
-                      <div className="flex justify-end gap-1">
+                      <div className="flex flex-wrap justify-end gap-1">
                         <Button variant="ghost" size="sm" onClick={() => handlePreview(chatbot)} className="text-muted-foreground">
                           Preview
                         </Button>
