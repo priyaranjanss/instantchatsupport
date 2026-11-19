@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 export async function SiteFrame({ children }: { children: ReactNode }) {
   const site = await getPublicSite();
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="flex min-h-screen flex-col bg-white max-lg:pb-28">
       <RevealRoot />
       <SiteHeader />
       <main className="flex-1">{children}</main>
