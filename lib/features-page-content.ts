@@ -132,30 +132,22 @@ export const featureCategories: FeatureCategory[] = [
       },
       {
         title: "Live widget preview",
-        description: "Preview appearance and behavior in real time before publishing to your live site.",
+        description: "Try a conversation in the dashboard before you install the widget on your site.",
       },
     ],
   },
   {
     id: "customization",
-    title: "Widget Customization",
-    description: "Match the chat experience to your brand without writing custom CSS.",
+    title: "Widget on your site",
+    description: "Install a ready-made chat window, write the greeting visitors see, and publish it with a script tag or WordPress.",
     icon: Palette,
     accent: "text-brand-purple",
     iconColor: "text-brand-purple",
     badgeClass: "border-brand-purple/50 bg-brand-purple/5",
     features: [
       {
-        title: "Full appearance editor",
-        description: "Customize colors, fonts, bubble styles, input area, corner radius, shadows, and launcher position.",
-      },
-      {
-        title: "Four corner positions",
-        description: "Place the chat button in any corner of the screen to fit your layout and UX preferences.",
-      },
-      {
         title: "Custom welcome message",
-        description: "Set a personalized greeting and bot name that displays when visitors first open the chat widget.",
+        description: "Write the first message visitors see when they open the chat.",
       },
       {
         title: "Off-hours messaging",

@@ -122,17 +122,17 @@ export const howItWorksPhases: WorkPhase[] = [
       },
       {
         number: "05",
-        title: "Configure appearance & behavior",
+        title: "Set the greeting and how it answers",
         description:
-          "Customize colors, fonts, launcher position, welcome message, and off-hours replies. Preview changes live before publishing to your website.",
+          "Write the welcome message and choose how the assistant replies. Preview a conversation before you add the widget to your site.",
         icon: Settings2,
         accent: "text-brand-blue",
         iconColor: "text-brand-blue",
         badgeClass: "border-brand-blue/50 bg-brand-blue/5",
         details: [
-          "Full visual editor — no CSS required",
-          "Set business hours with automatic off-hours messaging",
-          "Live preview reflects changes in real time",
+          "The welcome message is the first thing visitors read",
+          "Response style and instructions set the assistant's tone",
+          "Preview a conversation before you install the widget",
         ],
       },
     ],
