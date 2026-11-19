@@ -41,36 +41,18 @@ export function buildPlanFeatures(
 
   if (plan.limits) {
     const { limits } = plan;
+    // Only a count of exactly 1 is singular; "Unlimited" and every other count take the plural.
+    const noun = (text: string, singular: string) => `${text} ${singular}${text === "1" ? "" : "s"}`;
     const chatbotText = formatLimit(limits.maxChatbots);
-    if (chatbotText) {
-      allFeatures.push(
-        `${chatbotText} Chatbot${chatbotText === "1" || chatbotText === "Unlimited" ? "" : "s"}`
-      );
-    }
+    if (chatbotText) allFeatures.push(noun(chatbotText, "Chatbot"));
     const convText = formatLimit(limits.maxConversationsPerMonth);
-    if (convText) {
-      allFeatures.push(
-        `${convText} Conversation${convText === "1" || convText === "Unlimited" ? "" : "s"}/month`
-      );
-    }
+    if (convText) allFeatures.push(`${noun(convText, "Conversation")}/month`);
     const msgText = formatLimit(limits.maxMessagesPerConversation);
-    if (msgText) {
-      allFeatures.push(
-        `${msgText} Message${msgText === "1" || msgText === "Unlimited" ? "" : "s"}/conversation`
-      );
-    }
+    if (msgText) allFeatures.push(`${noun(msgText, "Message")}/conversation`);
     const aiText = formatLimit(limits.maxAiResponsesPerMonth);
-    if (aiText) {
-      allFeatures.push(
-        `${aiText} AI Response${aiText === "1" || aiText === "Unlimited" ? "" : "s"}/month`
-      );
-    }
+    if (aiText) allFeatures.push(`${noun(aiText, "AI Response")}/month`);
     const leadText = formatLimit(limits.maxLeadsPerMonth);
-    if (leadText) {
-      allFeatures.push(
-        `${leadText} Lead${leadText === "1" || leadText === "Unlimited" ? "" : "s"}/month`
-      );
-    }
+    if (leadText) allFeatures.push(`${noun(leadText, "Lead")}/month`);
   }
 
   const limitPatterns = [/chatbot/i, /conversation/i, /message/i, /ai response/i, /lead/i];
