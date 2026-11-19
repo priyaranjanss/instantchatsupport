@@ -356,7 +356,9 @@ export default function InboxPage() {
       <DashboardLayout title="Inbox" description="Every visitor conversation, live and past." fullHeight>
         <div
           className={cn(
-            "console-panel relative grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-hidden",
+            // The single phone column must be minmax(0,1fr): an implicit auto column grows to the widest
+            // message or filename and pushes the thread and composer past the right edge at 375px.
+            "console-panel relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden",
             "md:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[208px_340px_minmax(0,1fr)] 2xl:grid-cols-[216px_360px_minmax(0,1fr)]"
           )}
         >
@@ -398,7 +400,7 @@ export default function InboxPage() {
           </div>
 
           {/* Thread */}
-          <div className={cn("min-h-0 flex-col", selected ? "flex" : "hidden md:flex")}>
+          <div className={cn("min-h-0 min-w-0 flex-col", selected ? "flex" : "hidden md:flex")}>
             {selected && detailsOpen ? (
               <InboxDetails
                 conversation={selected}

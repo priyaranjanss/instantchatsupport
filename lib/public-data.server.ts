@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { getSiteSettings } from "@/lib/site-settings.server";
+import { getCachedSiteSettings } from "@/lib/site-settings.server";
 import { getServerPlanCatalog } from "@/lib/plan-pricing";
 import { DEFAULT_SUBSCRIPTION_PLANS, type PlanKey } from "@/lib/subscription-plan-defaults";
 import type { PricingPlanConfig } from "@/lib/pricing-utils";
@@ -43,10 +43,16 @@ export const getPublicStats = unstable_cache(
 
 const PLAN_ORDER: PlanKey[] = ["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"];
 
+const getCachedPlanCatalog = unstable_cache(
+  async () => getServerPlanCatalog(),
+  ["public-plan-catalog"],
+  { revalidate: 300 }
+);
+
 export async function getPublicPlans(): Promise<PricingPlanConfig[]> {
   let catalog = DEFAULT_SUBSCRIPTION_PLANS;
   try {
-    catalog = await getServerPlanCatalog();
+    catalog = await getCachedPlanCatalog();
   } catch (error) {
     console.error("Plan catalog unavailable:", error);
   }
@@ -71,7 +77,7 @@ export async function getPublicPlans(): Promise<PricingPlanConfig[]> {
 }
 
 export async function getPublicSite() {
-  const settings = await getSiteSettings();
+  const settings = await getCachedSiteSettings();
   return {
     contactEmail: settings.contactEmail,
     contactPhone: settings.contactPhone,

@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useAuthBootstrap } from "@/components/auth-bootstrap-provider";
 import { getClientPostLoginPath } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 
@@ -38,28 +37,38 @@ export function SiteLogo({ inverted = false }: { inverted?: boolean }) {
 
 export default function SiteHeader() {
   const pathname = usePathname();
-  const { appHome: serverAppHome } = useAuthBootstrap();
-  const [appHome, setAppHome] = useState<string | null>(serverAppHome);
+  // undefined = session not checked yet, null = guest, string = signed in (where "Open dashboard" goes).
+  const [appHome, setAppHome] = useState<string | null | undefined>(undefined);
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const first = useRef(true);
 
   useEffect(() => setMounted(true), []);
 
-  // The server render already knows the session; re-check on client navigations only.
+  // The marketing HTML is shared, so the signed-in state is read in the browser.
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
     let cancelled = false;
-    getClientPostLoginPath().then((path) => !cancelled && setAppHome(path));
+    getClientPostLoginPath().then((path) => {
+      if (!cancelled) setAppHome(path);
+    });
     return () => {
       cancelled = true;
     };
   }, [pathname]);
 
   useEffect(() => setOpen(false), [pathname]);
+
+  // The chat launcher lives in a fixed host above everything (z-index 999999), so it would sit on top
+  // of the menu's bottom actions. Hide it while the phone menu is open and give it back on close.
+  useEffect(() => {
+    if (!open) return;
+    const host = document.getElementById("ics-widget-host");
+    if (!host) return;
+    const previous = host.style.display;
+    host.style.display = "none";
+    return () => {
+      host.style.display = previous;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -83,17 +92,16 @@ export default function SiteHeader() {
       if (event.key !== "Tab") return;
       const nodes = focusable();
       if (!nodes.length) return;
-      const first = nodes[0];
-      const last = nodes[nodes.length - 1];
-      const active = document.activeElement;
-      const inside = nodes.includes(active as HTMLElement);
-      if (event.shiftKey && (active === first || !inside)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (active === last || !inside)) {
-        event.preventDefault();
-        first.focus();
-      }
+      // The toggle sits in the header and the menu is portalled to the end of <body>, so the
+      // browser's own Tab order would jump from the toggle into the page behind. Move focus
+      // by hand on every Tab so it can only travel through the toggle and the menu.
+      event.preventDefault();
+      const index = nodes.indexOf(document.activeElement as HTMLElement);
+      const last = nodes.length - 1;
+      const next = event.shiftKey
+        ? index <= 0 ? last : index - 1
+        : index === -1 || index === last ? 0 : index + 1;
+      nodes[next].focus();
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -126,7 +134,10 @@ export default function SiteHeader() {
         </nav>
 
         <div className="ml-auto hidden items-center gap-2 lg:flex">
-          {appHome ? (
+          {appHome === undefined ? (
+            // Reserve the space until we know who is signed in, so signed-in readers never see the guest buttons flash.
+            <div aria-hidden className="h-10 w-36" />
+          ) : appHome ? (
             <Button asChild>
               <Link href={appHome}>Open dashboard</Link>
             </Button>
@@ -178,7 +189,7 @@ export default function SiteHeader() {
                   </Link>
                 ))}
                 <div className="mt-auto grid gap-2 bg-white pb-6 pt-6">
-                  {appHome ? (
+                  {appHome === undefined ? null : appHome ? (
                     <Button asChild size="lg">
                       <Link href={appHome}>Open dashboard</Link>
                     </Button>
