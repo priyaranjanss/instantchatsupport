@@ -37,7 +37,8 @@ export function SiteLogo({ inverted = false }: { inverted?: boolean }) {
 
 export default function SiteHeader() {
   const pathname = usePathname();
-  const [appHome, setAppHome] = useState<string | null>(null);
+  // undefined = session not checked yet, null = guest, string = signed in (where "Open dashboard" goes).
+  const [appHome, setAppHome] = useState<string | null | undefined>(undefined);
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -121,7 +122,10 @@ export default function SiteHeader() {
         </nav>
 
         <div className="ml-auto hidden items-center gap-2 lg:flex">
-          {appHome ? (
+          {appHome === undefined ? (
+            // Reserve the space until we know who is signed in, so signed-in readers never see the guest buttons flash.
+            <div aria-hidden className="h-10 w-36" />
+          ) : appHome ? (
             <Button asChild>
               <Link href={appHome}>Open dashboard</Link>
             </Button>
@@ -173,7 +177,7 @@ export default function SiteHeader() {
                   </Link>
                 ))}
                 <div className="mt-auto grid gap-2 bg-white pb-6 pt-6">
-                  {appHome ? (
+                  {appHome === undefined ? null : appHome ? (
                     <Button asChild size="lg">
                       <Link href={appHome}>Open dashboard</Link>
                     </Button>
