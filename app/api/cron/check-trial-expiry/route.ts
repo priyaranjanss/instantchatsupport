@@ -26,6 +26,15 @@ export async function GET(request: NextRequest) {
     const updatedUsers = [];
 
     for (const sub of expiredTrials) {
+      // Free is not a trial. Older rows were stored as TRIALING and would lose access here.
+      if (sub.plan === "FREE") {
+        await prisma.subscription.update({
+          where: { id: sub.id },
+          data: { status: "ACTIVE", currentPeriodEnd: null },
+        });
+        continue;
+      }
+
       // Plan stays FREE but the user has no access until they upgrade
       await prisma.subscription.update({
         where: { id: sub.id },

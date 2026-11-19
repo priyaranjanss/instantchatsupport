@@ -416,8 +416,18 @@ function SettingsContent() {
                   </dd>
                 </div>
                 <div className="border-t border-white/10 px-5 py-3.5 sm:border-l sm:border-t-0">
-                  <dt className="text-xs text-white/55">{subscription.hasAccess ? "Access until" : "Access ended"}</dt>
-                  <dd className="mt-1 text-sm font-medium">{accessUntil ?? (subscription.hasAccess ? "End of billing cycle" : "—")}</dd>
+                  <dt className="text-xs text-white/55">
+                    {!hasPaidBillingPlan && !subscription.isTrial
+                      ? "Billing period"
+                      : subscription.hasAccess
+                        ? "Access until"
+                        : "Access ended"}
+                  </dt>
+                  <dd className="mt-1 text-sm font-medium">
+                    {!hasPaidBillingPlan && !subscription.isTrial
+                      ? "Free, no expiry"
+                      : accessUntil ?? (subscription.hasAccess ? "End of billing cycle" : "—")}
+                  </dd>
                 </div>
               </dl>
               {hasPaidBillingPlan ? (
