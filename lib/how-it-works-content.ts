@@ -66,7 +66,7 @@ export const howItWorksPhases: WorkPhase[] = [
         number: "02",
         title: "Choose your subscription plan",
         description:
-          "Select from Starter, Professional, or Enterprise — each with clearly defined chatbot, conversation, and AI response limits. Pay via Razorpay.",
+          "Start on Free, or select Starter, Professional, or Enterprise — each with clearly defined chatbot, conversation, and AI response limits. Pay via Razorpay.",
         icon: Sparkles,
         accent: "text-brand-violet",
         iconColor: "text-brand-violet",
@@ -102,7 +102,6 @@ export const howItWorksPhases: WorkPhase[] = [
         details: [
           "Multiple bots per account for different sites or departments",
           "Response style and custom system prompt for brand voice and policy rules",
-          "Custom system prompt for brand voice and policy rules",
         ],
       },
       {
