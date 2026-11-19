@@ -33,6 +33,7 @@ export default async function PricingPage() {
       />
 
       <div className="site-container py-16">
+        <h2 className="sr-only">Plans</h2>
         <PricingGrid site={site} />
       </div>
 
