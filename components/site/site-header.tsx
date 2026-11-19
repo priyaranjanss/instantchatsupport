@@ -56,6 +56,19 @@ export default function SiteHeader() {
 
   useEffect(() => setOpen(false), [pathname]);
 
+  // The chat launcher lives in a fixed host above everything (z-index 999999), so it would sit on top
+  // of the menu's bottom actions. Hide it while the phone menu is open and give it back on close.
+  useEffect(() => {
+    if (!open) return;
+    const host = document.getElementById("ics-widget-host");
+    if (!host) return;
+    const previous = host.style.display;
+    host.style.display = "none";
+    return () => {
+      host.style.display = previous;
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
