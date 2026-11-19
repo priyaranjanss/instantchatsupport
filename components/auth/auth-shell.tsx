@@ -111,6 +111,7 @@ export default function AuthShell({
   children,
   footer,
   aside,
+  asideNote = "Secure sign-in · Data encrypted in transit",
   wide = false,
 }: {
   title: ReactNode;
@@ -118,6 +119,8 @@ export default function AuthShell({
   children: ReactNode;
   footer?: ReactNode;
   aside?: ReactNode;
+  /** Small line at the bottom of the content panel. Defaults to the sign-in wording. */
+  asideNote?: ReactNode;
   wide?: boolean;
 }) {
   return (
@@ -180,7 +183,7 @@ export default function AuthShell({
       >
         <SiteLogo inverted />
         <div className="py-12">{aside ?? <DefaultAside />}</div>
-        <p className="text-xs text-white/45">Secure sign-in · Data encrypted in transit</p>
+        <p className="text-xs text-white/45">{asideNote}</p>
       </aside>
     </div>
   );
