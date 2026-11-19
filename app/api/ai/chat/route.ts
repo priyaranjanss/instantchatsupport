@@ -1601,7 +1601,7 @@ Return ONLY the JSON object, nothing else.`;
           if (conversation) {
             await prisma.conversation.update({
               where: { id: conversationId },
-              data: { status: 'IN_PROGRESS' },
+              data: { status: 'IN_PROGRESS', aiEnabled: false },
             });
 
             console.log(`Human agent requested for conversation: ${conversationId}`);

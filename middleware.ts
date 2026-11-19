@@ -61,6 +61,14 @@ export default async function middleware(request: NextRequest) {
   const session = await getSession(request);
   const intendedPath = `${pathname}${request.nextUrl.search}`;
 
+  // Client navigation treats /onboarding as an app path. The live step is /plans.
+  if (pathname === "/onboarding" || pathname.startsWith("/onboarding/")) {
+    if (!session) {
+      return NextResponse.redirect(new URL(buildLoginUrl(intendedPath), request.url));
+    }
+    return NextResponse.redirect(new URL("/plans", request.url));
+  }
+
   if (pathname.startsWith("/dashboard")) {
     if (!session) {
       return NextResponse.redirect(new URL(buildLoginUrl(intendedPath), request.url));
@@ -85,6 +93,8 @@ export default async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/api/:path*",
+    "/onboarding",
+    "/onboarding/:path*",
     "/dashboard",
     "/dashboard/:path*",
     "/super-admin",
