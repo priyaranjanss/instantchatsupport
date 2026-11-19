@@ -5,7 +5,10 @@ import { featureCategories } from "@/lib/features-page-content";
 import { getPublicSite } from "@/lib/public-data.server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Features · Instant Chat Support" };
+export const metadata = {
+  title: "Features · Instant Chat Support",
+  description: "Knowledge base, shared inbox, human handoff, leads, and an embeddable chat widget for support teams.",
+};
 
 export default async function FeaturesPage() {
   const site = await getPublicSite();

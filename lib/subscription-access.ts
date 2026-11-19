@@ -88,7 +88,7 @@ export function getSubscriptionState(
   const isExpired = !!currentPeriodEnd && Date.now() > currentPeriodEnd.getTime();
   const hasAccess = isSubscriptionUsable(subscription);
   const effectivePlan = hasAccess ? effectivePlanFromSubscription(subscription) : "FREE";
-  const isTrial = hasAccess && subscription?.status === "TRIALING";
+  const isTrial = hasAccess && subscription?.plan !== "FREE" && subscription?.status === "TRIALING";
 
   return {
     billingPlan,
@@ -119,14 +119,13 @@ export async function ensureFreeSubscription(userId: string) {
   const existing = await prisma.subscription.findUnique({ where: { userId } });
   if (existing) return existing;
 
-  const currentPeriodEnd = await trialPeriodEnd();
   return prisma.subscription.create({
     data: {
       userId,
       plan: "FREE",
-      status: currentPeriodEnd ? "TRIALING" : "ACTIVE",
+      status: "ACTIVE",
       currentPeriodStart: new Date(),
-      currentPeriodEnd,
+      currentPeriodEnd: null,
     },
   });
 }

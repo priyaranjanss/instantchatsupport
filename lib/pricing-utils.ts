@@ -33,7 +33,7 @@ export function formatLimit(value: number | undefined | null): string | null {
 }
 
 export function buildPlanFeatures(
-  plan: Pick<PricingPlanConfig, "limits" | "features">,
+  plan: Pick<PricingPlanConfig, "limits" | "features" | "price">,
   trialEnabled: boolean,
   trialDays: number
 ): string[] {
@@ -79,7 +79,9 @@ export function buildPlanFeatures(
     if (!isLimitFeature) allFeatures.push(feature);
   });
 
-  allFeatures.push(trialEnabled ? `${trialDays}-day free trial` : "Instant access");
+  if (plan.price > 0) {
+    allFeatures.push(trialEnabled ? `${trialDays}-day free trial` : "Instant access");
+  }
 
   return allFeatures;
 }
