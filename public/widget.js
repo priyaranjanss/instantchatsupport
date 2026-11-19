@@ -2982,7 +2982,12 @@
   function applyAiReplyFlags(data) {
     if (data.humanAgentRequested) {
       updateConversationInList({ id: conversationId, status: 'IN_PROGRESS' });
-      addLocalMessage('✅ A human agent has been notified and will assist you shortly. Please wait...', 'BOT');
+      // The model reply is already painted. A second local acknowledgement
+      // stacked on top of it and the two bubbles overlapped.
+      var ack = ((data.cleanText || data.response || '') + '').trim();
+      if (!ack) {
+        addLocalMessage('A human agent has been notified and will assist you shortly. Please wait.', 'BOT');
+      }
     }
 
     if (data.conversationEnded) {
