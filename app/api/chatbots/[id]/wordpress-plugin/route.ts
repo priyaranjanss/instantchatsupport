@@ -87,7 +87,7 @@ export async function GET(
     const zipBuffer = await zipDone;
 
     // Return ZIP file
-    return new NextResponse(zipBuffer, {
+    return new NextResponse(new Uint8Array(zipBuffer), {
       headers: {
         "Content-Type": "application/zip",
         "Content-Disposition": `attachment; filename="ics-widget-${id}.zip"`,
