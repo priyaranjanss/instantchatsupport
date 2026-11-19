@@ -29,6 +29,7 @@ export default function AnalyticsPage() {
       transferred: 0,
       unresolved: 0,
     },
+    performanceCounts: { total: 0, successful: 0, transferred: 0, unresolved: 0 },
     previousPeriod: {
       totalMessages: 0,
       avgResponseTime: 0,
@@ -52,7 +53,7 @@ export default function AnalyticsPage() {
 
   const fetchAnalytics = async () => {
     try {
-      const res = await fetch(`/api/analytics?days=${timeRange}`);
+      const res = await fetch(`/api/analytics?days=${timeRange}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`);
 
       if (res.ok) {
         const data = await res.json();
@@ -121,11 +122,11 @@ export default function AnalyticsPage() {
   };
 
   const outcomes = [
-    { key: "resolved", label: "Resolved by AI", value: stats.performance.successful, tone: "emerald" as const },
-    { key: "handoff", label: "Handed to an agent", value: stats.performance.transferred, tone: "amber" as const },
-    { key: "unresolved", label: "Unresolved", value: stats.performance.unresolved, tone: "red" as const },
+    { key: "resolved", label: "Resolved by AI", value: stats.performanceCounts.successful, tone: "emerald" as const },
+    { key: "handoff", label: "Handed to an agent", value: stats.performanceCounts.transferred, tone: "amber" as const },
+    { key: "unresolved", label: "Unresolved", value: stats.performanceCounts.unresolved, tone: "red" as const },
   ];
-  const outcomeTotal = outcomes.reduce((sum, item) => sum + item.value, 0);
+  const outcomeTotal = stats.performanceCounts.total;
   const STAGES = [
     { key: "NEW", label: "New" },
     { key: "CONTACTED", label: "Contacted" },

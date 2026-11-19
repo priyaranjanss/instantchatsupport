@@ -3,11 +3,32 @@ import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
 import { jsonError, routeError } from "@/lib/api-route";
 
+const DEFAULT_TIME_ZONE = "Asia/Kolkata";
+
+/** The IANA zone sent by the browser, or India time when it is missing or not a real zone. */
+function validTimeZone(value: string | null): string {
+  if (!value) return DEFAULT_TIME_ZONE;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: value });
+    return value;
+  } catch {
+    return DEFAULT_TIME_ZONE;
+  }
+}
+
+function hourInZone(date: Date, timeZone: string): number {
+  const hour = new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" })
+    .formatToParts(date)
+    .find((part) => part.type === "hour")?.value;
+  return Number(hour) % 24;
+}
+
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth(request);
     const { searchParams } = new URL(request.url);
     const days = parseInt(searchParams.get("days") || "30");
+    const timeZone = validTimeZone(searchParams.get("tz"));
 
     // Calculate date range
     const endDate = new Date();
@@ -37,6 +58,7 @@ export async function GET(request: NextRequest) {
         activeChats: 0,
         peakHours: [],
         topQuestions: [],
+        performanceCounts: { total: 0, successful: 0, transferred: 0, unresolved: 0 },
         performance: {
           successful: 0,
           transferred: 0,
@@ -195,10 +217,10 @@ export async function GET(request: NextRequest) {
 
     const previousSatisfactionRate = (previousAvgRating / 5) * 100;
 
-    // Peak Hours (hourly message distribution)
+    // Peak Hours (hourly message distribution) in the viewer's time zone, not the server's (UTC).
     const hourlyStats: { [key: number]: number } = {};
     messages.forEach((msg) => {
-      const hour = msg.createdAt.getHours();
+      const hour = hourInZone(msg.createdAt, timeZone);
       hourlyStats[hour] = (hourlyStats[hour] || 0) + 1;
     });
 
@@ -274,6 +296,13 @@ export async function GET(request: NextRequest) {
       activeChats,
       peakHours,
       topQuestions,
+      // Exact counts, so the page can show real numbers next to the shares.
+      performanceCounts: {
+        total: totalConversations,
+        successful: resolvedConversations,
+        transferred: transferredConversations,
+        unresolved: Math.max(0, totalConversations - resolvedConversations - transferredConversations),
+      },
       performance: {
         successful: Math.round(successfulPercent),
         transferred: Math.round(transferredPercent),
