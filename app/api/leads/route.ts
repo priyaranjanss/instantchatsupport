@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { checkLeadLimit } from "@/lib/subscription";
 import { bearerAuth, jsonError, routeError } from "@/lib/api-route";
+import { readJsonObject, INVALID_BODY_MESSAGE } from "@/lib/request-body";
+import { parseLeadInput } from "@/lib/lead-input";
 
 const CHATBOT_SUMMARY = {
   select: { id: true, name: true, websiteUrl: true },
@@ -55,12 +57,16 @@ export async function POST(request: NextRequest) {
     const user = await bearerAuth(request);
     if (user instanceof NextResponse) return user;
 
-    const body = await request.json();
-    const { chatbotId, name } = body;
+    const body = await readJsonObject(request);
+    if (!body) return jsonError(INVALID_BODY_MESSAGE, 400);
+    const { chatbotId } = body;
 
-    if (!chatbotId || !name) {
+    if (typeof chatbotId !== "string" || !chatbotId) {
       return jsonError("Chatbot ID and name are required", 400);
     }
+
+    const parsed = parseLeadInput(body, false);
+    if (parsed.error) return jsonError(parsed.error, 400);
 
     // Verify chatbot belongs to user
     const chatbot = await prisma.chatbot.findFirst({
@@ -108,25 +114,13 @@ export async function POST(request: NextRequest) {
         userId: user.userId,
         chatbotId,
         conversationId,
-        name,
-        email: body.email,
-        phone: body.phone,
-        company: body.company,
-        position: body.position,
-        status: body.status || "NEW",
-        source: body.source || "CHATBOT",
-        value: body.value,
-        probability: body.probability,
-        notes: body.notes,
-        keyInformation: body.keyInformation,
-        interests: body.interests || [],
-        tags: body.tags || [],
-        lastContactedAt: body.lastContactedAt
-          ? new Date(body.lastContactedAt)
-          : null,
-        expectedCloseDate: body.expectedCloseDate
-          ? new Date(body.expectedCloseDate)
-          : null,
+        ...(parsed.data as { name: string }),
+        status: (parsed.data.status as "NEW") ?? "NEW",
+        source: (parsed.data.source as "CHATBOT") ?? "CHATBOT",
+        interests: (parsed.data.interests as string[]) ?? [],
+        tags: (parsed.data.tags as string[]) ?? [],
+        lastContactedAt: (parsed.data.lastContactedAt as Date) ?? null,
+        expectedCloseDate: (parsed.data.expectedCloseDate as Date) ?? null,
       },
       include: { chatbot: CHATBOT_SUMMARY },
     });
