@@ -40,7 +40,7 @@ export function LeadTableView({ leads, selectedLeadId, onSelectLead, onUpdateSta
         {leads.map((lead) => (
           // Only the name and the View button open details; clicking elsewhere in the row does nothing.
           <TR key={lead.id} className={cn(selectedLeadId === lead.id && "bg-blue-50/60 hover:bg-blue-50/60")}>
-            <TD>
+            <TD className="max-w-[18rem]">
               <div className="flex items-center gap-3">
                 <Avatar name={lead.name} />
                 <div className="min-w-0">
@@ -55,7 +55,7 @@ export function LeadTableView({ leads, selectedLeadId, onSelectLead, onUpdateSta
                 </div>
               </div>
             </TD>
-            <TD className="text-muted-foreground">{lead.company || "—"}</TD>
+            <TD className="max-w-[14rem] truncate text-muted-foreground" title={lead.company || undefined}>{lead.company || "—"}</TD>
             <TD>
               <StageSelect
                 label={`Stage for ${lead.name}`}
@@ -65,7 +65,7 @@ export function LeadTableView({ leads, selectedLeadId, onSelectLead, onUpdateSta
               />
             </TD>
             <TD className="text-right tabular-nums">{lead.value ? formatLeadValue(lead.value) : "—"}</TD>
-            <TD className="text-muted-foreground">{lead.chatbot?.name || "—"}</TD>
+            <TD className="max-w-[12rem] truncate text-muted-foreground">{lead.chatbot?.name || "—"}</TD>
             <TD className="whitespace-nowrap text-right text-muted-foreground">{formatRelative(lead.createdAt)}</TD>
             <TD className="text-right">
               <Button variant="outline" size="sm" onClick={() => onSelectLead(lead)} aria-label={`View ${lead.name}`}>
