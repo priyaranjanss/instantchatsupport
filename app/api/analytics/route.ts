@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
-import { jsonError } from "@/lib/api-route";
+import { routeError } from "@/lib/api-route";
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,7 +20,14 @@ export async function GET(request: NextRequest) {
       select: { id: true },
     });
 
-    const chatbotIds = chatbots.map((cb) => cb.id);
+    let chatbotIds = chatbots.map((cb) => cb.id);
+    const requestedChatbotId = searchParams.get("chatbotId");
+    if (requestedChatbotId) {
+      if (!chatbotIds.includes(requestedChatbotId)) {
+        return jsonError("Chatbot not found", 404);
+      }
+      chatbotIds = [requestedChatbotId];
+    }
 
     if (chatbotIds.length === 0) {
       return NextResponse.json({
@@ -278,8 +285,7 @@ export async function GET(request: NextRequest) {
         satisfactionRate: previousSatisfactionRate,
       },
     });
-  } catch (error: any) {
-    console.error("Analytics error:", error);
-    return jsonError(error.message || "Failed to fetch analytics data", 500);
+  } catch (error) {
+    return routeError("Analytics error:", error, "Failed to fetch analytics data");
   }
 }

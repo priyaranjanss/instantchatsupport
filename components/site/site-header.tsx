@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -40,7 +41,10 @@ export default function SiteHeader() {
   const { appHome: serverAppHome } = useAuthBootstrap();
   const [appHome, setAppHome] = useState<string | null>(serverAppHome);
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const first = useRef(true);
+
+  useEffect(() => setMounted(true), []);
 
   // The server render already knows the session; re-check on client navigations only.
   useEffect(() => {
@@ -151,40 +155,49 @@ export default function SiteHeader() {
         </button>
       </div>
 
-      {open && (
-        <div id="mobile-nav" role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-x-0 bottom-0 top-16 z-40 bg-white lg:hidden">
-          <nav aria-label="Mobile" className="site-container flex h-full flex-col py-4">
-            {SITE_NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "border-b border-border py-3.5 text-base",
-                  isCurrent(pathname, item.href) ? "font-medium text-foreground" : "text-muted-foreground"
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
-            <div className="mt-auto grid gap-2 pb-6">
-              {appHome ? (
-                <Button asChild size="lg">
-                  <Link href={appHome}>Open dashboard</Link>
-                </Button>
-              ) : (
-                <>
-                  <Button asChild size="lg">
-                    <Link href="/register">Start free</Link>
-                  </Button>
-                  <Button asChild size="lg" variant="outline">
-                    <Link href="/login">Sign in</Link>
-                  </Button>
-                </>
-              )}
-            </div>
-          </nav>
-        </div>
-      )}
+      {mounted && open
+        ? createPortal(
+            <div
+              id="mobile-nav"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu"
+              className="fixed inset-x-0 bottom-0 top-16 z-[60] bg-white lg:hidden"
+            >
+              <nav aria-label="Mobile" className="site-container flex h-full flex-col overflow-y-auto bg-white py-4">
+                {SITE_NAV.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      "border-b border-border bg-white py-3.5 text-base",
+                      isCurrent(pathname, item.href) ? "font-medium text-foreground" : "text-muted-foreground"
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+                <div className="mt-auto grid gap-2 bg-white pb-6 pt-6">
+                  {appHome ? (
+                    <Button asChild size="lg">
+                      <Link href={appHome}>Open dashboard</Link>
+                    </Button>
+                  ) : (
+                    <>
+                      <Button asChild size="lg">
+                        <Link href="/register">Start free</Link>
+                      </Button>
+                      <Button asChild size="lg" variant="outline">
+                        <Link href="/login">Sign in</Link>
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </nav>
+            </div>,
+            document.body
+          )
+        : null}
     </header>
   );
 }

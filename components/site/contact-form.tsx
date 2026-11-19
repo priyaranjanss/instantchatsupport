@@ -144,10 +144,18 @@ export default function ContactForm({ email, canSend }: { email: string | null; 
         />
       </Field>
 
-      {/* Honeypot for bots; hidden from people and assistive tech. */}
-      <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+      {/* Honeypot for bots. hidden removes it from the accessibility tree. */}
+      <div hidden>
         <label htmlFor="contact-website">Website</label>
-        <input id="contact-website" tabIndex={-1} autoComplete="off" value={form.website} onChange={update("website")} />
+        <input
+          id="contact-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={form.website}
+          onChange={update("website")}
+        />
       </div>
 
       {error ? (

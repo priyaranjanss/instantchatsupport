@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { bearerAuth, jsonError, routeError } from "@/lib/api-route";
-import { getVisitorToken, secretsMatch } from "@/lib/access-secret";
+import { getVisitorToken, hasConversationCredential, secretsMatch } from "@/lib/access-secret";
 import { getTokenFromRequest } from "@/lib/auth-cookie";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { handleCorsWithChatbot } from "@/lib/cors";
@@ -33,6 +33,8 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    if (!hasConversationCredential(request)) return jsonError("Unauthorized", 401);
+
     const conversation = await prisma.conversation.findUnique({
       where: { id },
       include: {
