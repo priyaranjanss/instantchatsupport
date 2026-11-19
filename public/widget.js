@@ -524,7 +524,6 @@
     widgetContainer.id = 'ics-widget';
     widgetContainer.innerHTML = `
       <style>
-  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
   :host {
     all: initial;
     display: block;
@@ -572,7 +571,7 @@
     --ics-shadow-pop: 0 8px 24px -6px rgba(15, 23, 42, 0.16), 0 3px 8px -2px rgba(15, 23, 42, 0.08);
     --ics-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
     --ics-ease: cubic-bezier(0.16, 1, 0.3, 1);
-    --ics-font: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --ics-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --ics-msg-size: 13.5px;
 
     /* Config-driven: chatbot.primaryColor feeds --ics-accent, which feeds all of these */
@@ -2143,7 +2142,7 @@
     if (menuSubmitTicket) {
       menuSubmitTicket.addEventListener('click', function () {
         closeMenu();
-        let ticketUrl = `${apiUrl.split('/api')[0] || window.location.origin}/my-tickets?chatbot=${chatbotId}`;
+        let ticketUrl = `${apiUrl.split('/api')[0] || window.location.origin}/submit-ticket?chatbot=${chatbotId}`;
 
         // Add user info if available
         if (userInfo) {
@@ -2171,11 +2170,23 @@
       closeMenu();
     });
 
-    // Close the menu on Escape
+    // Escape dismisses the topmost layer: the end prompt, the menu, then the chat panel.
+    // Closing the panel here does not ask to end the conversation; that prompt is for the close button.
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && menuOpen) {
+      if (e.key !== 'Escape') return;
+      const prompt = getElement('ics-end-prompt');
+      if (prompt && prompt.classList.contains('open')) return;
+      if (menuOpen) {
         closeMenu();
-        // Also collapse the chat panel if the user just wants to dismiss
+        return;
+      }
+      if (emojiPickerOpen) {
+        closeEmojiPicker();
+        return;
+      }
+      if (isOpen) {
+        e.preventDefault();
+        togglePanel();
       }
     });
 
@@ -2340,7 +2351,7 @@
   const BRAND_ACCENT = '#436CF4';
   // Old hard-coded widget palettes; a bot still storing one gets the current brand color
   const LEGACY_CHAT_COLORS = ['#173d4d', '#0f2b37', '#122f3c', '#0e2a35'];
-  const FALLBACK_FONT_STACK = '"Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  const FALLBACK_FONT_STACK = '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
   function normalizeHex(color) {
     const c = String(color || '').trim().toLowerCase();
@@ -2971,7 +2982,12 @@
   function applyAiReplyFlags(data) {
     if (data.humanAgentRequested) {
       updateConversationInList({ id: conversationId, status: 'IN_PROGRESS' });
-      addLocalMessage('✅ A human agent has been notified and will assist you shortly. Please wait...', 'BOT');
+      // The model reply is already painted. A second local acknowledgement
+      // stacked on top of it and the two bubbles overlapped.
+      var ack = ((data.cleanText || data.response || '') + '').trim();
+      if (!ack) {
+        addLocalMessage('A human agent has been notified and will assist you shortly. Please wait.', 'BOT');
+      }
     }
 
     if (data.conversationEnded) {
@@ -3017,6 +3033,10 @@
       .then(function (data) {
         if (generation !== store.generation || conversation !== conversationId) {
           log('Discarding stale AI reply');
+          return data;
+        }
+        if (data && data.aiPaused) {
+          if (conversationState) conversationState.aiEnabled = false;
           return data;
         }
         addAiReplyRow(data, fallbackText);
@@ -3108,6 +3128,7 @@
 
     saveMessageRow({ content: message, sender: 'USER' }, localId)
       .then(function () {
+        if (conversationState && conversationState.aiEnabled === false) return null;
         return requestAiReply({ message: message });
       })
       .catch(function (err) {
@@ -3171,6 +3192,7 @@
         if (conversation !== conversationId) return;
 
         const fileUrl = apiUrl + (data.signedUrl || data.url);
+        if (conversationState && conversationState.aiEnabled === false) return;
         if (data.type && data.type.indexOf('image/') === 0) {
           sendImageToAI(message || 'Can you analyze this image?', fileUrl);
         } else if (data.type === 'application/pdf') {

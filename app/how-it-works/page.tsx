@@ -4,8 +4,11 @@ import { CtaBand, PageIntro, SiteFrame } from "@/components/site/blocks";
 import { howItWorksPhases } from "@/lib/how-it-works-content";
 import { getPublicSite } from "@/lib/public-data.server";
 
-export const dynamic = "force-dynamic";
-export const metadata = { title: "How it works · Instant Chat Support" };
+export const revalidate = 300;
+export const metadata = {
+  title: "How it works · Instant Chat Support",
+  description: "Create a chatbot, add your content, and install one script tag. Hand off to a person whenever a visitor asks.",
+};
 
 export default async function HowItWorksPage() {
   const site = await getPublicSite();

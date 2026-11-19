@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { handleOptions, handleCors, handleCorsWithChatbot, handleCorsWithKnownChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { bearerAuth, jsonError } from "@/lib/api-route";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
-import { getVisitorToken, secretsMatch } from "@/lib/access-secret";
+import { getVisitorToken, hasConversationCredential, secretsMatch } from "@/lib/access-secret";
 import { getTokenFromRequest } from "@/lib/auth-cookie";
 import { checkMessageLimit } from "@/lib/subscription";
 import { rateLimited } from "@/lib/rate-limit";
@@ -64,6 +64,10 @@ export async function GET(
 ) {
   const { id } = await params;
   try {
+    if (!hasConversationCredential(request)) {
+      return jsonError("Unauthorized", 401);
+    }
+
     // Check if conversation exists
     const conversation = await prisma.conversation.findUnique({
       where: { id: id },
@@ -167,6 +171,7 @@ export async function GET(
         id: conversation.id,
         status: conversation.status,
         rating: conversation.rating,
+        aiEnabled: conversation.aiEnabled,
       },
       ...(cursorMode
         ? {

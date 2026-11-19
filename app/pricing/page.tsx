@@ -3,8 +3,11 @@ import { getPublicPlans, getPublicSite } from "@/lib/public-data.server";
 import { formatLimit, formatPrice } from "@/lib/pricing-utils";
 import { siteContact } from "@/lib/site-contact";
 
-export const dynamic = "force-dynamic";
-export const metadata = { title: "Pricing · Instant Chat Support" };
+export const revalidate = 300;
+export const metadata = {
+  title: "Pricing · Instant Chat Support",
+  description: "Free, Starter, Professional, and Enterprise plans for AI customer support. Paid plans are billed monthly in INR.",
+};
 
 const LIMIT_ROWS = [
   { key: "maxChatbots", label: "Chatbots" },
@@ -30,6 +33,7 @@ export default async function PricingPage() {
       />
 
       <div className="site-container py-16">
+        <h2 className="sr-only">Plans</h2>
         <PricingGrid site={site} />
       </div>
 
@@ -38,7 +42,9 @@ export default async function PricingPage() {
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead>
               <tr className="border-b border-border">
-                <th className="px-5 py-4 font-medium text-muted-foreground">Limit</th>
+                <th className="sticky left-0 z-10 bg-white px-5 py-4 font-medium text-muted-foreground shadow-[4px_0_8px_-6px_rgba(15,23,42,0.35)]">
+                  Limit
+                </th>
                 {plans.map((plan) => (
                   <th key={plan.id} className="px-5 py-4">
                     <p className="font-semibold">{plan.name}</p>
@@ -52,7 +58,9 @@ export default async function PricingPage() {
             <tbody className="divide-y divide-border">
               {LIMIT_ROWS.map((row) => (
                 <tr key={row.key}>
-                  <td className="px-5 py-3.5 text-muted-foreground">{row.label}</td>
+                  <td className="sticky left-0 z-10 bg-white px-5 py-3.5 text-muted-foreground shadow-[4px_0_8px_-6px_rgba(15,23,42,0.35)]">
+                    {row.label}
+                  </td>
                   {plans.map((plan) => (
                     <td key={plan.id} className="px-5 py-3.5 font-medium tabular-nums">
                       {formatLimit(plan.limits?.[row.key]) ?? "—"}
@@ -61,7 +69,9 @@ export default async function PricingPage() {
                 </tr>
               ))}
               <tr>
-                <td className="px-5 py-3.5 text-muted-foreground">Included</td>
+                <td className="sticky left-0 z-10 bg-white px-5 py-3.5 text-muted-foreground shadow-[4px_0_8px_-6px_rgba(15,23,42,0.35)]">
+                  Included
+                </td>
                 {plans.map((plan) => (
                   <td key={plan.id} className="px-5 py-3.5 align-top text-sm">
                     {plan.features.length ? plan.features.join(", ") : "—"}

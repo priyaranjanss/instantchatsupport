@@ -1,8 +1,11 @@
 import { PageIntro, SiteFrame } from "@/components/site/blocks";
 import { siteContact } from "@/lib/site-contact";
 
-export const dynamic = "force-dynamic";
-export const metadata = { title: "Terms of service · Instant Chat Support" };
+export const revalidate = 300;
+export const metadata = {
+  title: "Terms of service · Instant Chat Support",
+  description: "The terms that apply when you use Instant Chat Support, including accounts, billing, and acceptable use.",
+};
 
 export default async function TermsOfServicePage() {
 

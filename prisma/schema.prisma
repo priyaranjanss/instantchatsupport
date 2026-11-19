@@ -105,6 +105,7 @@ model Chatbot {
   leads                        Lead[]
   workflows                    Workflow[]
 
+  @@index([userId])
   @@map("chatbots")
 }
 
@@ -237,6 +238,7 @@ model Lead {
   user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([userId, createdAt])
   @@index([chatbotId])
   @@index([status])
   @@index([createdAt])

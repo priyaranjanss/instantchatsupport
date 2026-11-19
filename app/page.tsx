@@ -11,7 +11,12 @@ import { formatPrice } from "@/lib/pricing-utils";
 import { stripHtml } from "@/lib/safe-html";
 import { siteContact } from "@/lib/site-contact";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
+export const metadata = {
+  title: "Instant Chat Support",
+  description:
+    "AI chatbots, a shared inbox, and lead capture for customer support teams. Start free, with no credit card.",
+};
 
 const CHANNELS = [
   {

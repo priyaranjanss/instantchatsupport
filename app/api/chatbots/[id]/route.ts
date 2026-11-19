@@ -5,7 +5,7 @@ import { getTokenFromRequest } from "@/lib/auth-cookie";
 import { jsonError, routeError } from "@/lib/api-route";
 import { handleOptionsWithChatbot, handleCorsWithChatbot } from "@/lib/cors";
 import { domainsForWebsite } from "@/lib/widget-origin";
-import { DEFAULT_CHATBOT_APPEARANCE, resolveChatAccent } from "@/lib/chatbot-defaults";
+import { DEFAULT_CHATBOT_APPEARANCE, normalizeChatbotName, resolveChatAccent } from "@/lib/chatbot-defaults";
 
 const DASHBOARD_FIELDS = [
   "id", "name", "websiteUrl", "welcomeMessage", "aiEnabled",
@@ -146,8 +146,15 @@ export async function PUT(
     const { storeConnectorToPrisma, toStoreConnector } = await import("@/lib/store-connector");
     const storeData = storeConnectorToPrisma(data);
 
+    let nameUpdate: { name: string } | Record<string, never> = {};
+    if (data.name !== undefined) {
+      const normalizedName = normalizeChatbotName(data.name);
+      if ("error" in normalizedName) return jsonError(normalizedName.error, 400);
+      nameUpdate = { name: normalizedName.name };
+    }
+
     const updateData = {
-      ...(data.name !== undefined && { name: data.name }),
+      ...nameUpdate,
       ...(data.websiteUrl !== undefined && { websiteUrl }),
       ...(data.welcomeMessage !== undefined && { welcomeMessage: data.welcomeMessage }),
       ...(data.aiEnabled !== undefined && { aiEnabled: data.aiEnabled }),

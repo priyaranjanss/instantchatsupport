@@ -4,8 +4,11 @@ import { CtaBand, PageIntro, SiteFrame } from "@/components/site/blocks";
 import { useCases } from "@/lib/use-cases-content";
 import { getPublicSite } from "@/lib/public-data.server";
 
-export const dynamic = "force-dynamic";
-export const metadata = { title: "Use cases · Instant Chat Support" };
+export const revalidate = 300;
+export const metadata = {
+  title: "Use cases · Instant Chat Support",
+  description: "How support, success, and operations teams use Instant Chat Support to answer customers and capture leads.",
+};
 
 export default async function UseCasesPage() {
   const site = await getPublicSite();

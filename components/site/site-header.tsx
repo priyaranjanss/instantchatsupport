@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useAuthBootstrap } from "@/components/auth-bootstrap-provider";
 import { getClientPostLoginPath } from "@/lib/client-auth";
 import { cn } from "@/lib/utils";
 
@@ -37,19 +37,19 @@ export function SiteLogo({ inverted = false }: { inverted?: boolean }) {
 
 export default function SiteHeader() {
   const pathname = usePathname();
-  const { appHome: serverAppHome } = useAuthBootstrap();
-  const [appHome, setAppHome] = useState<string | null>(serverAppHome);
+  // undefined = session not checked yet, null = guest, string = signed in (where "Open dashboard" goes).
+  const [appHome, setAppHome] = useState<string | null | undefined>(undefined);
   const [open, setOpen] = useState(false);
-  const first = useRef(true);
+  const [mounted, setMounted] = useState(false);
 
-  // The server render already knows the session; re-check on client navigations only.
+  useEffect(() => setMounted(true), []);
+
+  // The marketing HTML is shared, so the signed-in state is read in the browser.
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
     let cancelled = false;
-    getClientPostLoginPath().then((path) => !cancelled && setAppHome(path));
+    getClientPostLoginPath().then((path) => {
+      if (!cancelled) setAppHome(path);
+    });
     return () => {
       cancelled = true;
     };
@@ -57,11 +57,52 @@ export default function SiteHeader() {
 
   useEffect(() => setOpen(false), [pathname]);
 
+  // The chat launcher lives in a fixed host above everything (z-index 999999), so it would sit on top
+  // of the menu's bottom actions. Hide it while the phone menu is open and give it back on close.
+  useEffect(() => {
+    if (!open) return;
+    const host = document.getElementById("ics-widget-host");
+    if (!host) return;
+    const previous = host.style.display;
+    host.style.display = "none";
+    return () => {
+      host.style.display = previous;
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    const root = document.getElementById("mobile-nav");
+    const toggle = document.getElementById("mobile-nav-toggle");
+    const focusable = () => {
+      const nodes = root
+        ? Array.from(root.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"))
+        : [];
+      return toggle ? [toggle, ...nodes] : nodes;
+    };
+    focusable()[toggle ? 1 : 0]?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        toggle?.focus();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const nodes = focusable();
+      if (!nodes.length) return;
+      // The toggle sits in the header and the menu is portalled to the end of <body>, so the
+      // browser's own Tab order would jump from the toggle into the page behind. Move focus
+      // by hand on every Tab so it can only travel through the toggle and the menu.
+      event.preventDefault();
+      const index = nodes.indexOf(document.activeElement as HTMLElement);
+      const last = nodes.length - 1;
+      const next = event.shiftKey
+        ? index <= 0 ? last : index - 1
+        : index === -1 || index === last ? 0 : index + 1;
+      nodes[next].focus();
+    };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previous;
@@ -93,7 +134,10 @@ export default function SiteHeader() {
         </nav>
 
         <div className="ml-auto hidden items-center gap-2 lg:flex">
-          {appHome ? (
+          {appHome === undefined ? (
+            // Reserve the space until we know who is signed in, so signed-in readers never see the guest buttons flash.
+            <div aria-hidden className="h-10 w-36" />
+          ) : appHome ? (
             <Button asChild>
               <Link href={appHome}>Open dashboard</Link>
             </Button>
@@ -110,6 +154,7 @@ export default function SiteHeader() {
         </div>
 
         <button
+          id="mobile-nav-toggle"
           type="button"
           className="ml-auto grid h-9 w-9 place-items-center rounded-md hover:bg-muted lg:hidden"
           aria-expanded={open}
@@ -121,40 +166,49 @@ export default function SiteHeader() {
         </button>
       </div>
 
-      {open && (
-        <div id="mobile-nav" className="fixed inset-x-0 bottom-0 top-16 z-40 bg-white lg:hidden">
-          <nav aria-label="Mobile" className="site-container flex h-full flex-col py-4">
-            {SITE_NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "border-b border-border py-3.5 text-base",
-                  isCurrent(pathname, item.href) ? "font-medium text-foreground" : "text-muted-foreground"
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
-            <div className="mt-auto grid gap-2 pb-6">
-              {appHome ? (
-                <Button asChild size="lg">
-                  <Link href={appHome}>Open dashboard</Link>
-                </Button>
-              ) : (
-                <>
-                  <Button asChild size="lg">
-                    <Link href="/register">Start free</Link>
-                  </Button>
-                  <Button asChild size="lg" variant="outline">
-                    <Link href="/login">Sign in</Link>
-                  </Button>
-                </>
-              )}
-            </div>
-          </nav>
-        </div>
-      )}
+      {mounted && open
+        ? createPortal(
+            <div
+              id="mobile-nav"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu"
+              className="fixed inset-x-0 bottom-0 top-16 z-[60] bg-white lg:hidden"
+            >
+              <nav aria-label="Mobile" className="site-container flex h-full flex-col overflow-y-auto bg-white py-4">
+                {SITE_NAV.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      "border-b border-border bg-white py-3.5 text-base",
+                      isCurrent(pathname, item.href) ? "font-medium text-foreground" : "text-muted-foreground"
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+                <div className="mt-auto grid gap-2 bg-white pb-6 pt-6">
+                  {appHome === undefined ? null : appHome ? (
+                    <Button asChild size="lg">
+                      <Link href={appHome}>Open dashboard</Link>
+                    </Button>
+                  ) : (
+                    <>
+                      <Button asChild size="lg">
+                        <Link href="/register">Start free</Link>
+                      </Button>
+                      <Button asChild size="lg" variant="outline">
+                        <Link href="/login">Sign in</Link>
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </nav>
+            </div>,
+            document.body
+          )
+        : null}
     </header>
   );
 }

@@ -23,6 +23,7 @@ import { Field, Panel, StatusBadge } from "@/components/console/page";
 import { PremiumProtection } from "@/components/route-protection";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { cn } from "@/lib/utils";
+import { CHATBOT_NAME_MAX_LENGTH } from "@/lib/chatbot-defaults";
 
 const RESPONSE_STYLES = [
   {
@@ -217,6 +218,7 @@ export default function ChatbotSettingsPage() {
                   <Input
                     id="name"
                     value={chatbot.name}
+                    maxLength={CHATBOT_NAME_MAX_LENGTH}
                     onChange={(e) => setChatbot({ ...chatbot, name: e.target.value })}
                   />
                 </Field>
