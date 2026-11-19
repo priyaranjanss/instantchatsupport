@@ -8,6 +8,7 @@ import { jsonWithAuthCookie } from "@/lib/auth-cookie";
 import { ensureFreeSubscription } from "@/lib/subscription-access";
 import { rateLimited } from "@/lib/rate-limit";
 import { authMessages } from "@/lib/auth-messages";
+import { readJsonObject } from "@/lib/request-body";
 
 async function completeVerification(token: string) {
   const user = await findUserByEmailVerificationToken(token);
@@ -70,8 +71,8 @@ export async function POST(request: NextRequest) {
     const limited = await rateLimited(request, "auth:verify", 20, 15 * 60_000);
     if (limited) return limited;
 
-    const body = await request.json().catch(() => ({}));
-    const token = body?.token ?? request.nextUrl.searchParams.get("token");
+    const body = (await readJsonObject(request)) ?? {};
+    const token = body.token ?? request.nextUrl.searchParams.get("token");
 
     if (typeof token !== "string" || !token) {
       return jsonError(authMessages.verify.missing, 400);

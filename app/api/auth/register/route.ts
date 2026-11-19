@@ -10,19 +10,24 @@ import { ensureFreeSubscription } from "@/lib/subscription-access";
 import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
 import { rateLimited } from "@/lib/rate-limit";
 import { authMessages } from "@/lib/auth-messages";
+import { readJsonObject, INVALID_BODY_MESSAGE, EMAIL_MAX_LENGTH } from "@/lib/request-body";
 
 export async function POST(request: NextRequest) {
   try {
     const limited = await rateLimited(request, "auth:register", 5, 15 * 60_000);
     if (limited) return limited;
 
-    const body = await request.json().catch(() => ({}));
+    const body = await readJsonObject(request);
+    if (!body) return jsonError(INVALID_BODY_MESSAGE, 400);
     const normalizedEmail = normalizeEmail(typeof body.email === "string" ? body.email : "");
     const password: unknown = body.password;
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) || null : null;
 
     if (!normalizedEmail || !password) {
       return jsonError(authMessages.register.missing, 400);
+    }
+    if (normalizedEmail.length > EMAIL_MAX_LENGTH) {
+      return jsonError("Enter a valid email address.", 400);
     }
 
     const passwordError = validatePassword(password);

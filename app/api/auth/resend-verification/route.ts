@@ -8,6 +8,7 @@ import { normalizeEmail } from "@/lib/roles";
 import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
 import { rateLimited } from "@/lib/rate-limit";
 import { authMessages } from "@/lib/auth-messages";
+import { readJsonObject, INVALID_BODY_MESSAGE, EMAIL_MAX_LENGTH } from "@/lib/request-body";
 
 /** Same reply whether or not the account exists, so it can't be used to enumerate emails. */
 const RESEND_OK = {
@@ -17,10 +18,15 @@ const RESEND_OK = {
 
 export async function POST(request: NextRequest) {
   try {
-    const { email } = await request.json().catch(() => ({}));
+    const body = await readJsonObject(request);
+    if (!body) return jsonError(INVALID_BODY_MESSAGE, 400);
+    const { email } = body;
     const normalizedEmail = normalizeEmail(typeof email === "string" ? email : "");
     if (!normalizedEmail) {
       return jsonError(authMessages.verify.resendMissing, 400);
+    }
+    if (normalizedEmail.length > EMAIL_MAX_LENGTH) {
+      return jsonError("Enter a valid email address.", 400);
     }
 
     const limited = await rateLimited(request, `auth:resend:${normalizedEmail}`, 1, 60_000);
