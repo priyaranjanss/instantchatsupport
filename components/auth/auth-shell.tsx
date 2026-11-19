@@ -123,7 +123,7 @@ export default function AuthShell({
   return (
     <div className={cn("grid min-h-[100dvh] bg-white", !wide && "lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]")}>
       {/* Form */}
-      <div className={cn("flex flex-col px-5 py-6 sm:px-10", !wide && "bg-canvas")}>
+      <main className={cn("flex flex-col px-5 py-6 sm:px-10", !wide && "bg-canvas")}>
         <div className={cn("flex items-center justify-between", !wide && "lg:justify-end")}>
           <span className={cn(!wide && "lg:hidden")}>
             <SiteLogo />
@@ -169,7 +169,7 @@ export default function AuthShell({
           </Link>
           .
         </p>
-      </div>
+      </main>
 
       {/* Content panel (left on large screens) */}
       <aside
