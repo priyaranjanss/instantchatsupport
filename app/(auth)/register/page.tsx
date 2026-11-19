@@ -81,6 +81,7 @@ function RegisterPageContent() {
     return (
       <AuthShell
         aside={<RegisterAside />}
+        asideNote="Secure sign-up · Data encrypted in transit"
         title={emailSent ? "Check your email" : "Account created"}
         description={successMessage || "We sent a confirmation link. It expires in 24 hours."}
         footer={
@@ -112,6 +113,7 @@ function RegisterPageContent() {
     <AuthShell
       title="Create your account"
       aside={<RegisterAside />}
+      asideNote="Secure sign-up · Data encrypted in transit"
       description="Set up your workspace in a minute. No credit card required."
       footer={
         <>
