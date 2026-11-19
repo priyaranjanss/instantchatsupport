@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -12,9 +12,17 @@ import { Field } from "@/components/console/page";
 import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
 import { requestJson } from "@/lib/api-errors";
 
+/**
+ * Put ?sent=1 in the address bar right away. router.replace is a soft navigation that only updates the
+ * URL after a server round trip, so the check-your-email screen was showing while the bar still said
+ * /register. Next keeps useSearchParams in step with history.replaceState, so the screen follows too.
+ */
+function showSentUrl() {
+  window.history.replaceState(null, "", "/register?sent=1");
+}
+
 function RegisterPageContent() {
   useRedirectIfAuthenticated();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const sent = searchParams.get("sent") === "1";
   const [name, setName] = useState("");
@@ -57,7 +65,7 @@ function RegisterPageContent() {
     }
 
     setSuccess(true);
-    router.replace("/register?sent=1");
+    showSentUrl();
     setEmailSent(data?.emailSent ?? true);
     setSuccessMessage(
       data?.message || "We sent a confirmation link. It expires in 24 hours."
@@ -70,12 +78,12 @@ function RegisterPageContent() {
     setName("");
     setEmail("");
     setPassword("");
-    router.replace("/register");
+    window.history.replaceState(null, "", "/register");
   };
 
   useEffect(() => {
-    if (success && !sent) router.replace("/register?sent=1");
-  }, [success, sent, router]);
+    if (success && !sent) showSentUrl();
+  }, [success, sent]);
 
   if (success || sent) {
     return (
