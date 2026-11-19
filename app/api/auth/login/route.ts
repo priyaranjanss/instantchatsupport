@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { comparePassword, generateToken } from "@/lib/auth";
+import { comparePassword, generateToken, PASSWORD_MAX_BYTES } from "@/lib/auth";
 import { apiErrorResponse } from "@/lib/api-errors";
 import { jsonError } from "@/lib/api-route";
 import { isSuperAdmin, normalizeEmail, normalizeRole } from "@/lib/roles";
@@ -13,6 +13,7 @@ import {
   recordLoginSuccess,
 } from "@/lib/login-lockout";
 import { authMessages } from "@/lib/auth-messages";
+import { readJsonObject, INVALID_BODY_MESSAGE, EMAIL_MAX_LENGTH } from "@/lib/request-body";
 
 // Compared against when the email is unknown so response timing doesn't reveal accounts.
 const DUMMY_HASH = "$2a$12$uFtv65fT6uGvkDYpaLXjpeptwag.rWYaNvRdaXzBraaUnEH.eYDki";
@@ -22,11 +23,18 @@ export async function POST(request: NextRequest) {
     const limited = await rateLimited(request, "auth:login", 20, 60_000);
     if (limited) return limited;
 
-    const { email, password } = await request.json();
+    const body = await readJsonObject(request);
+    if (!body) return jsonError(INVALID_BODY_MESSAGE, 400);
+    const { email, password } = body;
     const normalizedEmail = normalizeEmail(typeof email === "string" ? email : "");
 
     if (!normalizedEmail || typeof password !== "string" || !password) {
       return jsonError(authMessages.login.missing, 400);
+    }
+
+    // Oversized values can never match an account; refuse them before any lookup or hashing.
+    if (normalizedEmail.length > EMAIL_MAX_LENGTH || Buffer.byteLength(password, "utf8") > PASSWORD_MAX_BYTES) {
+      return jsonError(authMessages.login.rejected, 400);
     }
 
     const lock = await getLoginLock(normalizedEmail, request);

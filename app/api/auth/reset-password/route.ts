@@ -6,6 +6,7 @@ import { jsonError } from "@/lib/api-route";
 import { findUserByPasswordResetToken } from "@/lib/user-lookup";
 import { rateLimited } from "@/lib/rate-limit";
 import { authMessages } from "@/lib/auth-messages";
+import { readJsonObject, INVALID_BODY_MESSAGE } from "@/lib/request-body";
 
 export async function GET(request: NextRequest) {
   try {
@@ -42,7 +43,9 @@ export async function POST(request: NextRequest) {
     const limited = await rateLimited(request, "auth:reset", 10, 15 * 60_000);
     if (limited) return limited;
 
-    const { token, password } = await request.json().catch(() => ({}));
+    const body = await readJsonObject(request);
+    if (!body) return jsonError(INVALID_BODY_MESSAGE, 400);
+    const { token, password } = body;
 
     if (typeof token !== "string" || !token || !password) {
       return jsonError(authMessages.reset.missingPassword, 400);
