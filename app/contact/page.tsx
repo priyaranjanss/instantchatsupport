@@ -117,11 +117,11 @@ export default async function ContactPage() {
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-primary-yellow">Already a customer?</p>
               <p className="mt-2 text-base font-semibold">Open a ticket for the fastest reply</p>
               <p className="mt-1.5 text-sm leading-6 text-white/70">
-                Tickets from Help &amp; support go straight to our team with your account details attached.
+                Sign in first. Tickets from Help &amp; support go straight to our team with your account details attached.
               </p>
               <Button asChild variant="yellow" className="mt-4">
-                <Link href="/dashboard/tickets">
-                  Go to Help &amp; support
+                <Link href="/login?next=%2Fdashboard%2Ftickets">
+                  Sign in to Help &amp; support
                   <ArrowRight />
                 </Link>
               </Button>
