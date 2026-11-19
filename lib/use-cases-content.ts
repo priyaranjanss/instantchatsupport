@@ -191,7 +191,7 @@ export const useCases: UseCase[] = [
     id: "agency",
     title: "Agencies & Freelancers",
     description:
-      "White-label chatbots for your clients. Deliver branded AI support as part of your web design, marketing, or development packages.",
+      "Chatbots you can hand to clients as part of a web design, marketing, or development package.",
     icon: Rocket,
     accent: "text-brand-purple",
     iconColor: "text-brand-purple",
@@ -199,15 +199,15 @@ export const useCases: UseCase[] = [
     items: [
       {
         title: "Client chatbot management",
-        description: "Manage multiple client chatbots from one account — each with separate branding, knowledge bases, and inboxes.",
+        description: "Manage multiple client chatbots from one account — each with its own knowledge base and inbox.",
       },
       {
         title: "One-click WordPress deployment",
         description: "Export a per-client WordPress plugin ZIP directly from the dashboard and hand it over with zero additional setup.",
       },
       {
-        title: "Branded widget per client",
-        description: "Customise colours, fonts, launcher position, and welcome message to match each client's brand exactly.",
+        title: "A chatbot for each client",
+        description: "Give each client their own assistant, welcome message, and knowledge base. Every widget uses the same product design.",
       },
       {
         title: "Lead capture for client campaigns",

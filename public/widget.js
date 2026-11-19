@@ -2982,7 +2982,12 @@
   function applyAiReplyFlags(data) {
     if (data.humanAgentRequested) {
       updateConversationInList({ id: conversationId, status: 'IN_PROGRESS' });
-      addLocalMessage('✅ A human agent has been notified and will assist you shortly. Please wait...', 'BOT');
+      // The model reply is already painted. A second local acknowledgement
+      // stacked on top of it and the two bubbles overlapped.
+      var ack = ((data.cleanText || data.response || '') + '').trim();
+      if (!ack) {
+        addLocalMessage('A human agent has been notified and will assist you shortly. Please wait.', 'BOT');
+      }
     }
 
     if (data.conversationEnded) {
@@ -3028,6 +3033,10 @@
       .then(function (data) {
         if (generation !== store.generation || conversation !== conversationId) {
           log('Discarding stale AI reply');
+          return data;
+        }
+        if (data && data.aiPaused) {
+          if (conversationState) conversationState.aiEnabled = false;
           return data;
         }
         addAiReplyRow(data, fallbackText);
@@ -3119,6 +3128,7 @@
 
     saveMessageRow({ content: message, sender: 'USER' }, localId)
       .then(function () {
+        if (conversationState && conversationState.aiEnabled === false) return null;
         return requestAiReply({ message: message });
       })
       .catch(function (err) {
@@ -3182,6 +3192,7 @@
         if (conversation !== conversationId) return;
 
         const fileUrl = apiUrl + (data.signedUrl || data.url);
+        if (conversationState && conversationState.aiEnabled === false) return;
         if (data.type && data.type.indexOf('image/') === 0) {
           sendImageToAI(message || 'Can you analyze this image?', fileUrl);
         } else if (data.type === 'application/pdf') {
