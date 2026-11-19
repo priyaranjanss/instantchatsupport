@@ -101,11 +101,12 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
     },
     popular: false,
     badge: null,
-    isCustom: true,
-    primaryCta: "Contact us",
-    primaryHref: "/contact",
-    secondaryCta: "Learn more",
-    secondaryHref: "/features",
+    // Enterprise is a fixed monthly price like the other paid plans (decision 15 Nov 2026), not a sales-only plan.
+    isCustom: false,
+    primaryCta: "Get Started",
+    primaryHref: "/register",
+    secondaryCta: "Try it free",
+    secondaryHref: "/register",
   },
 };
 
