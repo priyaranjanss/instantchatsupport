@@ -2716,7 +2716,15 @@
       if (applyMessage(msg) === 'added') added.push(msg);
     });
 
-    if (store.rendered === 0 && store.order.length) {
+    const sorted = store.order.slice().sort(function (a, b) {
+      const left = new Date((store.byId[a] && store.byId[a].createdAt) || 0).getTime();
+      const right = new Date((store.byId[b] && store.byId[b].createdAt) || 0).getTime();
+      return left - right;
+    });
+    const reordered = sorted.some(function (id, index) { return store.order[index] !== id; });
+    if (reordered) store.order = sorted;
+
+    if ((store.rendered === 0 && store.order.length) || reordered) {
       renderTranscript(store.order.map(function (id) { return store.byId[id]; }));
     } else if (added.length) {
       added.forEach(function (msg) { appendRow(msg); });
@@ -2794,7 +2802,7 @@
   // requests fail instead of hammering a broken endpoint every 2 seconds.
   const POLL_OPEN_MS = 2000;
   const POLL_CLOSED_MS = 10000;
-  const POLL_HIDDEN_MS = 15000;
+  const POLL_HIDDEN_MS = 4000;
   const POLL_MAX_MS = 30000;
 
   let pollTimer = null;
