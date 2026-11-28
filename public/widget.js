@@ -3050,7 +3050,9 @@
           continue;
         }
         if (generation !== store.generation || conversation !== conversationId) continue;
-        if (evt.type === 'delta' && evt.text) {
+        if (evt.type === 'ready') {
+          continue;
+        } else if (evt.type === 'delta' && evt.text) {
           state.text = (state.text || '') + evt.text;
           paintStreamBubble(state, state.text);
         } else if (evt.type === 'done') {
@@ -3091,7 +3093,7 @@
     return pump();
   }
 
-  function requestAiReply(body, fallbackText) {
+  function requestAiReply(body, fallbackText, signal) {
     if (!conversationId) {
       logErr('No conversation ID, cannot request a reply');
       return Promise.resolve(null);
@@ -3113,7 +3115,8 @@
       headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: signal
     })
       .then(function (response) {
         if (!response.ok) {
@@ -3151,6 +3154,7 @@
       })
       .catch(function (err) {
         hideTyping();
+        if (err && err.name === 'AbortError') return null;
         logErr('AI request failed:', err);
         if (generation === store.generation && conversation === conversationId) {
           addLocalMessage('I couldn\'t finish an answer for that. Please ask again, or say you\'d like to talk to a person.', 'BOT');
@@ -3232,22 +3236,24 @@
       if (input && isOpen) input.focus();
     }, 300);
 
-    // The typing indicator covers the save as well as the model, so the first reply
-    // does not look frozen while the message is still being stored.
-    showTyping();
-    saveMessageRow({ content: message, sender: 'USER' }, localId)
-      .then(function () {
-        if (conversationState && conversationState.aiEnabled === false) {
-          hideTyping();
-          return null;
-        }
-        return requestAiReply({ message: message });
-      })
-      .catch(function (err) {
-        hideTyping();
+    // Save and the model request run together. The reply uses the text in this
+    // request, so it does not wait for the message row to be stored first.
+    const aiAbort = typeof AbortController === 'function' ? new AbortController() : null;
+    if (conversationState && conversationState.aiEnabled === false) {
+      saveMessageRow({ content: message, sender: 'USER' }, localId).catch(function (err) {
         logErr('Failed to save user message:', err);
         showSendFailure(message, localId);
       });
+      return;
+    }
+    const aiPromise = requestAiReply({ message: message }, undefined, aiAbort ? aiAbort.signal : undefined);
+    saveMessageRow({ content: message, sender: 'USER' }, localId).catch(function (err) {
+      if (aiAbort) aiAbort.abort();
+      hideTyping();
+      logErr('Failed to save user message:', err);
+      showSendFailure(message, localId);
+    });
+    return aiPromise;
   }
 
   // Upload a file, save it as a message, then ask the AI about it
