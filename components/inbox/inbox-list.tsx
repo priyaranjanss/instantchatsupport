@@ -1,5 +1,6 @@
 "use client";
 
+import { markdownToPreview } from "@/lib/markdown-preview";
 import { forwardRef, useEffect, useRef } from "react";
 import { Bot, Hand, Loader2, Paperclip, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { Avatar, formatNumber, formatRelative, toTitle } from "@/components/console/page";
@@ -284,7 +285,7 @@ function InboxRow({
 }) {
   const last = conversation.messages?.[0];
   const unread = isUnread(conversation);
-  const preview = last?.content || (last?.fileName ? "Sent a file" : "No messages yet");
+  const preview = (last?.content ? markdownToPreview(last.content) : "") || (last?.fileName ? "Sent a file" : "No messages yet");
   const online = isOnline(conversation);
   const urgent = conversation.priority === "URGENT" || conversation.priority === "HIGH";
   const leadTone = conversation.lead ? statusTone(conversation.lead.status) : null;
