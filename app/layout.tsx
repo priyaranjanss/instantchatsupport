@@ -8,7 +8,6 @@ import { PublicPathTracker } from "@/components/public-path-tracker";
 import { Toaster } from "@/components/ui/toaster";
 import { AppDialogHost } from "@/components/ui/app-dialog";
 import FetchAuthGuard from "@/components/fetch-auth-guard";
-import MarketingWidget from "@/components/marketing-widget";
 import { getAppUrl } from "@/lib/app-url";
 
 function metadataOrigin() {
@@ -140,7 +139,6 @@ export default async function RootLayout({
           {children}
           <Toaster />
           <AppDialogHost />
-          <MarketingWidget />
         </SiteSettingsProvider>
       </body>
     </html>
