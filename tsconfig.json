@@ -37,6 +37,7 @@
   ],
   "exclude": [
     "node_modules",
-    "check_*.ts"
+    "check_*.ts",
+    "scripts"
   ]
 }
