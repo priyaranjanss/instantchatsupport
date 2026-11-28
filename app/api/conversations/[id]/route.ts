@@ -114,6 +114,9 @@ export async function PATCH(
         rating: body.rating !== undefined ? body.rating : conversation.rating,
         feedback: body.feedback !== undefined ? body.feedback : conversation.feedback,
         tags: body.tags !== undefined ? body.tags : conversation.tags,
+        ...(typeof body.agentReadAt === "string" && !Number.isNaN(Date.parse(body.agentReadAt))
+          ? { agentReadAt: new Date(body.agentReadAt) }
+          : {}),
       },
       include: {
         chatbot: true,
