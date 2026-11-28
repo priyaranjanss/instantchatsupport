@@ -636,6 +636,8 @@ export async function POST(request: NextRequest) {
   // Kept outside try/catch so the error handler can still access ids after
   // the request body has been consumed
   let requestContext: { chatbotId?: string; conversationId?: string; sentimentAnalysis?: boolean } = {};
+  const chatStarted = Date.now();
+  const stages: Record<string, number> = {};
   try {
     let body: unknown;
     try {
@@ -698,6 +700,25 @@ export async function POST(request: NextRequest) {
       );
       return handleCorsWithChatbot(response, request, chatbotId);
     }
+
+    stages.securityMs = Date.now() - chatStarted;
+    // Retrieval overlaps the quota and conversation checks. A tiny knowledge base
+    // is still an embedding call, so it should not wait behind those reads.
+    const retrievalStarted = Date.now();
+    const earlyRag: Promise<{ pack: any; buildKnowledgeContext: (...args: any[]) => string } | null> =
+      !sentimentAnalysis && message
+        ? import("@/lib/rag").then(async ({ retrieveForAnswer, buildKnowledgeContext }) => {
+            const pack = await retrieveForAnswer(chatbotId, message, {
+              topK: 6,
+              expandNeighbors: true,
+              history: [],
+            });
+            return { pack, buildKnowledgeContext };
+          }).catch((ragError: unknown) => {
+            console.error("[RAG] Error during retrieval:", ragError);
+            return null;
+          })
+        : Promise.resolve(null);
 
     if (isPreview) {
       let ownerId: string;
@@ -868,20 +889,8 @@ export async function POST(request: NextRequest) {
         }).then(msgs => msgs.reverse())
         : Promise.resolve([]);
 
-      // Embeddings do not need the transcript row, so they run beside that read.
-      const ragPromise = import("@/lib/rag").then(async ({ retrieveForAnswer, buildKnowledgeContext }) => {
-        const pack = await retrieveForAnswer(chatbotId, message, {
-          topK: 6,
-          expandNeighbors: true,
-          history: previewHistory || [],
-        });
-        return { pack, buildKnowledgeContext };
-      }).catch((ragError: unknown) => {
-        console.error("[RAG] Error during retrieval:", ragError);
-        return null;
-      });
-
-      const [messages, rag] = await Promise.all([historyPromise, ragPromise]);
+      const [messages, rag] = await Promise.all([historyPromise, earlyRag]);
+      stages.retrievalMs = Date.now() - retrievalStarted;
 
       // Remove file metadata from messages to reduce token usage
       const optimizedMessages = previewHistory || messages.map(msg => ({
@@ -935,9 +944,9 @@ export async function POST(request: NextRequest) {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                entryIds: pack.results.map((result) => result.id),
+                entryIds: pack.results.map((result: { id: string }) => result.id),
                 query: message,
-                similarityScores: pack.results.map((result) => result.similarity),
+                similarityScores: pack.results.map((result: { similarity: number }) => result.similarity),
               }),
             }).catch((err) => console.error("[RAG] Failed to track usage:", err));
           }
@@ -1467,6 +1476,261 @@ Return ONLY the JSON object, nothing else.`;
           });
         }
 
+        const wantStream = raw.stream === true && !sentimentAnalysis;
+        if (wantStream) {
+          const encoder = new TextEncoder();
+          let streamController!: ReadableStreamDefaultController<Uint8Array>;
+          const readable = new ReadableStream<Uint8Array>({
+            start(controller) {
+              streamController = controller;
+            },
+          });
+          const send = (obj: unknown) => {
+            streamController.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
+          };
+          const llmStarted = Date.now();
+          void (async () => {
+            try {
+              type StreamPart = {
+                choices?: Array<{
+                  delta?: {
+                    content?: string | null;
+                    tool_calls?: Array<{ index?: number; id?: string; function?: { name?: string; arguments?: string } }>;
+                  };
+                }>;
+              };
+              const readStream = async (streamed: AsyncIterable<StreamPart>, emitText: boolean) => {
+                let text = "";
+                let ttftMs: number | null = null;
+                const toolCalls = new Map<number, { id: string; name: string; arguments: string }>();
+                for await (const part of streamed) {
+                  const delta = part.choices?.[0]?.delta;
+                  if (delta?.tool_calls?.length) {
+                    for (const call of delta.tool_calls) {
+                      const index = call.index ?? 0;
+                      const current = toolCalls.get(index) || { id: "", name: "", arguments: "" };
+                      if (call.id) current.id = call.id;
+                      if (call.function?.name) current.name += call.function.name;
+                      if (call.function?.arguments) current.arguments += call.function.arguments;
+                      toolCalls.set(index, current);
+                    }
+                    continue;
+                  }
+                  const piece = delta?.content || "";
+                  if (!piece || toolCalls.size > 0) continue;
+                  if (ttftMs === null) ttftMs = Date.now() - llmStarted;
+                  text += piece;
+                  if (emitText) send({ type: "delta", text: piece });
+                }
+                return { text, ttftMs, toolCalls: Array.from(toolCalls.values()) };
+              };
+
+              const first = await readStream(await chatClient.chat.completions.create({
+                model: getChatModel(),
+                messages: groqMessages,
+                temperature: generation.temperature,
+                max_tokens: maxTokens,
+                stream: true,
+                ...(tools.length > 0 ? { tools, tool_choice: "auto" as const } : {}),
+              }) as AsyncIterable<StreamPart>, true);
+
+              let text = first.text;
+              let ttftMs = first.ttftMs;
+              if (first.toolCalls.length > 0) {
+                for (const toolCall of first.toolCalls) {
+                  if (toolCall.name !== "create_return_ticket") continue;
+                  try {
+                    const args = JSON.parse(toolCall.arguments || "{}");
+                    const customerName = args.customerName || conversationCustomerName || "Unknown Customer";
+                    const customerEmail = args.customerEmail || conversationCustomerEmail || "unknown@example.com";
+                    const { productName, returnReason } = args;
+                    const ticketAccessToken = createAccessSecret();
+                    const ticket = await prisma.chatbotTicket.create({
+                      data: {
+                        chatbotId: chatbotId as string,
+                        name: customerName,
+                        email: customerEmail,
+                        subject: `Product Return: ${productName}`,
+                        description: `Return Request for ${productName}.\nReason: ${returnReason}`,
+                        status: "OPEN",
+                        priority: "HIGH",
+                        accessTokenHash: hashAccessSecret(ticketAccessToken),
+                      },
+                    });
+                    const { sendReturnTicketEmail } = await import("@/lib/email");
+                    try {
+                      await sendReturnTicketEmail(customerEmail, customerName, ticket.id, productName, returnReason, ticketAccessToken);
+                    } catch (e) {
+                      console.error("Email send failed", e);
+                    }
+                    const appUrl = getAppUrl();
+                    const queryParams = new URLSearchParams({
+                      chatbot: chatbotId as string,
+                      email: customerEmail,
+                      name: customerName,
+                    }).toString();
+                    groqMessages.push({
+                      role: "tool",
+                      tool_call_id: toolCall.id,
+                      name: toolCall.name,
+                      content: JSON.stringify({
+                        success: true,
+                        ticketId: ticket.id,
+                        message: `Return ticket created successfully. The customer will receive an email confirmation. Provide this ticket link to the customer: ${appUrl}/my-tickets?${queryParams}`,
+                      }),
+                    });
+                  } catch (error: any) {
+                    groqMessages.push({
+                      role: "tool",
+                      tool_call_id: toolCall.id,
+                      name: toolCall.name,
+                      content: JSON.stringify({ error: error?.message || "Failed to create return ticket" }),
+                    });
+                  }
+                }
+                const follow = await readStream(await chatClient.chat.completions.create({
+                  model: getChatModel(),
+                  messages: groqMessages,
+                  temperature: generation.temperature,
+                  max_tokens: maxTokens,
+                  stream: true,
+                }) as AsyncIterable<StreamPart>, true);
+                text = follow.text || "Your return request has been submitted successfully.";
+                ttftMs = ttftMs ?? follow.ttftMs;
+              }
+              stages.llmTtftMs = ttftMs ?? Date.now() - llmStarted;
+              stages.llmTotalMs = Date.now() - llmStarted;
+
+              let humanAgentRequested = false;
+              let conversationEnded = false;
+              let leadCaptured = false;
+              let clean = text;
+              if (/\[\s*lead_captured\s*\]/i.test(clean)) {
+                leadCaptured = true;
+                clean = clean.replace(/\[\s*lead_captured\s*\]/gi, "").trim();
+                if (conversationId) {
+                  analyzeConversationForLead(conversationId).catch((err) => {
+                    console.error("Background lead analysis failed:", err);
+                  });
+                }
+              } else {
+                clean = clean.trim();
+              }
+              if (/\[\s*human_agent_requested\s*\]/i.test(clean) || (typeof message === "string" && /\b(talk|speak|chat|connect)\b[\s\S]{0,40}\b(human|person|agent|someone|representative)\b|\b(human agent|real person|live agent)\b/i.test(message))) {
+                humanAgentRequested = true;
+                clean = clean.replace(/\[\s*human_agent_requested\s*\]/gi, "").trim();
+                if (conversationId) {
+                  const owned = await prisma.conversation.findUnique({
+                    where: { id: conversationId },
+                    include: { chatbot: true },
+                  });
+                  if (owned) {
+                    await prisma.conversation.update({
+                      where: { id: conversationId },
+                      data: { status: "IN_PROGRESS", aiEnabled: false },
+                    });
+                    await prisma.notification.create({
+                      data: {
+                        userId: owned.chatbot.userId,
+                        type: "NEW_MESSAGE",
+                        title: "Human Agent Requested",
+                        message: `Customer "${owned.visitorName || "Guest"}" requested to speak with a human agent in ${owned.chatbot.name}`,
+                        conversationId: owned.id,
+                      },
+                    }).catch(() => {});
+                  }
+                }
+              }
+              if (/\[\s*conversation_ended\s*\]/i.test(text)) {
+                clean = clean.replace(/\[\s*conversation_ended\s*\]/gi, "").trim();
+                if (conversationId) {
+                  const messageCount = await prisma.message.count({ where: { conversationId } }).catch(() => 0);
+                  if (messageCount >= 4) {
+                    conversationEnded = true;
+                    await prisma.conversation.update({
+                      where: { id: conversationId },
+                      data: { status: "RESOLVED", isResolved: true },
+                    }).catch(() => {});
+                    analyzeConversationForLead(conversationId).catch((err) => {
+                      console.error("Background lead analysis failed:", err);
+                    });
+                  }
+                }
+              }
+              let products: any[] = directProductsFromAI || [];
+              let orders: any[] = directOrdersFromWooCommerce || [];
+              if (products.length === 0 && orders.length === 0) {
+                try {
+                  const parsedProducts = parseProductsFromResponse(clean);
+                  const parsedOrders = parseOrdersFromResponse(clean);
+                  products = parsedProducts.products || [];
+                  orders = parsedOrders.orders || [];
+                  if (parsedOrders.cleanText && parsedOrders.cleanText.trim()) clean = parsedOrders.cleanText.trim();
+                } catch (parseError) {
+                  console.error("[Backend Parse] Error parsing streamed products/orders:", parseError);
+                }
+              }
+              if (!clean) {
+                clean = humanAgentRequested
+                  ? "I've asked a person on the team to take this chat."
+                  : "I couldn't finish an answer for that. Please ask again, or say you'd like to talk to a person.";
+              }
+              let messageId: string | null = null;
+              if (conversationId) {
+                const botMsg = await prisma.message.create({
+                  data: { conversationId, content: clean, sender: "BOT" },
+                });
+                messageId = botMsg.id;
+                await prisma.conversation.update({
+                  where: { id: conversationId },
+                  data: { updatedAt: new Date() },
+                });
+              }
+              stages.totalMs = Date.now() - chatStarted;
+              console.log(JSON.stringify({
+                event: "ai_chat_timing",
+                model: getChatModel(),
+                streamed: true,
+                stages,
+              }));
+              send({
+                type: "done",
+                response: clean,
+                cleanText: clean,
+                conversationEnded,
+                humanAgentRequested,
+                leadCaptured,
+                products,
+                orders,
+                messageId,
+              });
+            } catch (error) {
+              console.error("AI chat stream error:", error);
+              try {
+                send({ type: "error", error: "AI response could not be retrieved. Please try again later." });
+              } catch {
+                // The client may already have gone away.
+              }
+            } finally {
+              try {
+                streamController.close();
+              } catch {
+                // Already closed.
+              }
+            }
+          })();
+
+          const response = new NextResponse(readable, {
+            headers: {
+              "Content-Type": "text/event-stream; charset=utf-8",
+              "Cache-Control": "no-cache, no-transform",
+              "X-Accel-Buffering": "no",
+            },
+          });
+          return handleCorsWithChatbot(response, request, chatbotId);
+        }
+
+        const llmClock = Date.now();
         const completion = await chatClient.chat.completions.create({
           model: getChatModel(),
           messages: groqMessages,
@@ -1474,6 +1738,8 @@ Return ONLY the JSON object, nothing else.`;
           max_tokens: maxTokens,
           ...(tools.length > 0 && !sentimentAnalysis ? { tools, tool_choice: "auto" } : {})
         });
+        stages.llmTtftMs = Date.now() - llmClock;
+        stages.llmTotalMs = stages.llmTtftMs;
 
         // Check if AI wants to call a tool
         const responseMessage = completion.choices[0]?.message;
@@ -1808,6 +2074,14 @@ Return ONLY the JSON object, nothing else.`;
       console.log('[Backend Response] Sending order:', JSON.stringify(parsedOrders.orders[0]));
     }
     console.log('[Backend Response] ========== RESPONSE DEBUG END ==========');
+
+    stages.totalMs = Date.now() - chatStarted;
+    console.log(JSON.stringify({
+      event: "ai_chat_timing",
+      model: getChatModel(),
+      streamed: false,
+      stages,
+    }));
 
     const response = NextResponse.json({
       response: finalResponseText,
