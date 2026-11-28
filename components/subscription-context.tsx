@@ -23,6 +23,7 @@ export type SubscriptionState = {
   isExpired?: boolean;
   hasRealPayment?: boolean;
   isTrial?: boolean;
+  trialUsed?: boolean;
   currentPeriodEnd?: string | Date | null;
   message?: string;
 };

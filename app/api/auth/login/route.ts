@@ -5,7 +5,7 @@ import { jsonError } from "@/lib/api-route";
 import { isSuperAdmin, normalizeEmail, normalizeRole } from "@/lib/roles";
 import { findUserByEmail } from "@/lib/user-lookup";
 import { jsonWithAuthCookie } from "@/lib/auth-cookie";
-import { ensureFreeSubscription } from "@/lib/subscription-access";
+import { ensureFreeSubscription, settleExpiredTrial } from "@/lib/subscription-access";
 import { rateLimited } from "@/lib/rate-limit";
 import {
   getLoginLock,
@@ -86,6 +86,7 @@ export async function POST(request: NextRequest) {
 
     await recordLoginSuccess(normalizedEmail, request, user.id);
     await ensureFreeSubscription(user.id);
+    await settleExpiredTrial(user.id);
 
     const role = normalizeRole(user.role);
     const token = generateToken({

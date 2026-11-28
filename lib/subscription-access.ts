@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/site-settings.server";
+import { sendTrialExpiredEmail } from "@/lib/email";
 
 export const VALID_SUBSCRIPTION_PLANS = [
   "FREE",
@@ -113,6 +114,66 @@ export async function trialPeriodEnd(from = new Date()) {
   const days = settings.trialDays ?? 14;
   if (days <= 0) return null;
   return new Date(from.getTime() + days * 24 * 60 * 60 * 1000);
+}
+
+/**
+ * The daily cron only runs when CRON_SECRET is configured, and this project
+ * has no Vercel cron. Dashboard loads and sign-in call this so an ended
+ * no-card trial is locked the same way the cron locks it: status CANCELED,
+ * which drops entitlements to Free. The paid plan name stays for billing history.
+ */
+export async function settleExpiredTrial(userId: string) {
+  const now = new Date();
+  const existing = await prisma.subscription.findUnique({
+    where: { userId },
+    include: { user: { select: { email: true, name: true } } },
+  });
+  if (
+    !existing ||
+    existing.status !== "TRIALING" ||
+    existing.plan === "FREE" ||
+    !existing.currentPeriodEnd ||
+    existing.currentPeriodEnd.getTime() > now.getTime()
+  ) {
+    return existing;
+  }
+
+  const settled = await prisma.subscription.updateMany({
+    where: {
+      id: existing.id,
+      status: "TRIALING",
+      currentPeriodEnd: { lte: now },
+    },
+    data: { status: "CANCELED" },
+  });
+
+  if (settled.count > 0) {
+    try {
+      await sendTrialExpiredEmail(existing.user.email, existing.user.name);
+    } catch (error) {
+      console.error(`Failed to send trial expiry email for user ${userId}:`, error);
+    }
+    return prisma.subscription.findUnique({ where: { userId } });
+  }
+
+  return existing;
+}
+
+export async function readAccountSubscription(userId: string) {
+  await ensureFreeSubscription(userId);
+  const subscription = await settleExpiredTrial(userId);
+  const account = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { trialUsedAt: true },
+  });
+  const row = subscription ?? (await prisma.subscription.findUnique({ where: { userId } }));
+  return {
+    ...getSubscriptionState(row),
+    trialUsed: Boolean(account?.trialUsedAt),
+    id: row?.id,
+    createdAt: row?.createdAt,
+    updatedAt: row?.updatedAt,
+  };
 }
 
 export async function ensureFreeSubscription(userId: string) {

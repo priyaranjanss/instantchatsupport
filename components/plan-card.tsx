@@ -26,6 +26,8 @@ type PlanCardProps = {
   isPaymentLoading?: boolean;
   paymentActionLabel?: string;
   onPaymentAction?: () => void;
+  onStartTrial?: () => void;
+  isTrialLoading?: boolean;
   children?: React.ReactNode;
   className?: string;
 };
@@ -57,6 +59,8 @@ export default function PlanCard({
   isPaymentLoading,
   paymentActionLabel,
   onPaymentAction,
+  onStartTrial,
+  isTrialLoading,
   children,
   className,
 }: PlanCardProps) {
@@ -122,6 +126,28 @@ export default function PlanCard({
                 : paymentActionLabel || (isActionDisabled ? "Unavailable" : `Upgrade to ${plan.name}`)}
           </Button>
         )}
+        {trialSettings?.enabled && trialSettings.days > 0 && plan.price > 0 && !plan.isCustom ? (
+          mode === "link" ? (
+            <Button asChild variant="outline" className="mt-2 w-full">
+              <Link href={`/plans?startTrial=${encodeURIComponent(plan.id)}`}>
+                Start {trialSettings.days}-day free trial
+              </Link>
+            </Button>
+          ) : onStartTrial ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-2 w-full"
+              disabled={isTrialLoading}
+              onClick={(event) => {
+                event.stopPropagation();
+                onStartTrial();
+              }}
+            >
+              {isTrialLoading ? "Starting trial…" : `Start ${trialSettings.days}-day free trial`}
+            </Button>
+          ) : null
+        ) : null}
         {children}
       </div>
 
