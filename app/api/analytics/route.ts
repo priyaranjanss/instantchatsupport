@@ -249,6 +249,7 @@ export async function GET(request: NextRequest) {
 
     // Conversations that had a message in this window. A longer window is then
     // a superset of a shorter one, including replies in threads opened earlier.
+    // Resolved still follows inbox status, not only the isResolved flag.
     const conversationIds = [...new Set(messages.map((message) => message.conversationId))];
     const totalConversations = conversationIds.length;
     const [resolvedConversations, transferredConversations] = conversationIds.length

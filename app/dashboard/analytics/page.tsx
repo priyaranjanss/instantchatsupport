@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Activity, MessageSquare, Smile, Timer } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import DashboardLayout from "@/components/dashboard-layout";
 import { PremiumProtection } from "@/components/route-protection";
 import {
@@ -141,12 +142,21 @@ export default function AnalyticsPage() {
   const maxQuestion = Math.max(1, ...stats.topQuestions.map((item) => item.count));
   const hours = Array.from({ length: 24 }, (_, hour) => stats.peakHours.find((h) => h.hour === hour)?.count ?? 0);
 
+  const downloadReport = (path: string, format: "csv" | "pdf") => {
+    window.location.assign(`${path}?days=${timeRange}&format=${format}`);
+  };
+
   return (
     <PremiumProtection>
       <DashboardLayout
         title="Analytics"
         description="How your chatbots are performing and what visitors ask about."
         actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => downloadReport("/api/analytics/export", "csv")}>Usage CSV</Button>
+            <Button variant="outline" size="sm" onClick={() => downloadReport("/api/analytics/export", "pdf")}>Usage PDF</Button>
+            <Button variant="outline" size="sm" onClick={() => downloadReport("/api/conversations/export", "csv")}>Conversations CSV</Button>
+            <Button variant="outline" size="sm" onClick={() => downloadReport("/api/conversations/export", "pdf")}>Conversations PDF</Button>
           <Segmented
             label="Period"
             value={timeRange}
@@ -158,6 +168,7 @@ export default function AnalyticsPage() {
               { value: "365", label: "1 year" },
             ]}
           />
+          </div>
         }
       >
         <StatStrip

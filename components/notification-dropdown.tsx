@@ -134,11 +134,11 @@ export default function NotificationDropdown({
 
     // Navigate based on notification type
     if (notification.ticketId) {
-      router.push(`/dashboard/tickets`);
+      router.push(`/dashboard/tickets?id=${notification.ticketId}`);
     } else if (notification.leadId) {
-      router.push("/dashboard/leads");
+      router.push(`/dashboard/leads?id=${notification.leadId}`);
     } else if (notification.conversationId) {
-      router.push("/dashboard/conversations");
+      router.push(`/dashboard/conversations?id=${notification.conversationId}`);
     }
 
     setIsOpen(false);
