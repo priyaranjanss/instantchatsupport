@@ -62,7 +62,7 @@ export default async function TermsOfServicePage() {
                 </p>
                 <h3>4.2 Free Trial</h3>
                 <p>
-                  We may offer a free trial period. You will not be charged until the trial period expires. If you do not cancel before the trial ends, you will be automatically charged the applicable subscription fee.
+                  We may offer a free trial period. No credit card is required to start a trial, and we will not charge you when it ends. To keep using paid features you choose a paid plan and pay for it yourself; otherwise your account stays on the free plan or is paused.
                 </p>
                 <h3>4.3 Cancellation</h3>
                 <p>
