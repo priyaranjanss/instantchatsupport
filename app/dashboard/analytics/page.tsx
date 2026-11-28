@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Activity, MessageSquare, Smile, Timer } from "lucide-react";
 import DashboardLayout from "@/components/dashboard-layout";
 import { PremiumProtection } from "@/components/route-protection";
@@ -45,6 +45,7 @@ export default function AnalyticsPage() {
     statusBreakdown: {} as Record<string, number>,
   });
   const [loading, setLoading] = useState(true);
+  const analyticsRequest = useRef(0);
 
   useEffect(() => {
     fetchAnalytics();
@@ -52,17 +53,16 @@ export default function AnalyticsPage() {
   }, [timeRange]);
 
   const fetchAnalytics = async () => {
+    const requestId = ++analyticsRequest.current;
+    setLoading(true);
     try {
-      const res = await fetch(`/api/analytics?days=${timeRange}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`);
-
-      if (res.ok) {
-        const data = await res.json();
-        setStats(data);
-      }
+      const res = await fetch(`/api/analytics?days=${timeRange}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`, { cache: "no-store" });
+      if (requestId !== analyticsRequest.current) return;
+      if (res.ok) setStats(await res.json());
     } catch (error) {
       console.error("Analytics fetch error:", error);
     } finally {
-      setLoading(false);
+      if (requestId === analyticsRequest.current) setLoading(false);
     }
   };
 
