@@ -1,5 +1,6 @@
 "use client";
 
+import { markdownToPreview } from "@/lib/markdown-preview";
 import { forwardRef, useEffect, useRef } from "react";
 import { Bot, Hand, Loader2, Paperclip, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { Avatar, formatNumber, formatRelative, toTitle } from "@/components/console/page";
@@ -20,6 +21,7 @@ import {
   QUEUES,
   SORT_OPTIONS,
   isOnline,
+  isUnread,
   visitorName,
   type InboxConversation,
   type InboxFilters,
@@ -282,7 +284,8 @@ function InboxRow({
   onSelect: () => void;
 }) {
   const last = conversation.messages?.[0];
-  const preview = last?.content || (last?.fileName ? "Sent a file" : "No messages yet");
+  const unread = isUnread(conversation);
+  const preview = (last?.content ? markdownToPreview(last.content) : "") || (last?.fileName ? "Sent a file" : "No messages yet");
   const online = isOnline(conversation);
   const urgent = conversation.priority === "URGENT" || conversation.priority === "HIGH";
   const leadTone = conversation.lead ? statusTone(conversation.lead.status) : null;
@@ -307,7 +310,11 @@ function InboxRow({
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-sm font-semibold">{visitorName(conversation)}</span>
+            <span className={cn("flex min-w-0 items-center gap-1.5 truncate text-sm", unread ? "font-bold" : "font-semibold")}>
+              {unread ? <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-blue-600" /> : null}
+              <span className="truncate">{visitorName(conversation)}</span>
+              {unread ? <span className="sr-only">Unread</span> : null}
+            </span>
             <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{formatRelative(conversation.updatedAt)}</span>
           </span>
           <span className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">

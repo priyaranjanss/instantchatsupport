@@ -117,9 +117,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Validate file size (10MB max — consistent with /api/parse-document)
-    if (file.size > 10 * 1024 * 1024) {
-      const response = jsonError("File size must be less than 10MB", 400);
+    // Vercel's request body limit is about 4.5 MB. Stay under it and say so,
+    // instead of letting the platform return a bare 413.
+    if (file.size > 4 * 1024 * 1024) {
+      const response = jsonError("File must be 4 MB or smaller", 413);
       if (chatbotId) {
         return handleCorsWithChatbot(response, request, chatbotId);
       }
@@ -207,10 +208,21 @@ export async function POST(request: NextRequest) {
     // Logo/favicon files are referenced by public marketing pages, so they stay
     // under public/uploads/branding; chat attachments go to the private store.
     const isLogoUpload = uploadType === "logo";
+    const useBlob = !isLogoUpload && Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+    // Serverless hosts have a read-only disk. Without Blob storage a chat attachment cannot be saved,
+    // so say so instead of failing with a bare 500 on mkdir.
+    if (!isLogoUpload && !useBlob && (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME)) {
+      console.error("[Upload] BLOB_READ_WRITE_TOKEN is not set; file storage is not configured");
+      const response = jsonError("File storage is not configured. Please try again later.", 503);
+      if (chatbotId) {
+        return handleCorsWithChatbot(response, request, chatbotId);
+      }
+      return handleCors(response);
+    }
     const uploadsDir = isLogoUpload
       ? path.join(process.cwd(), "public", "uploads", "branding")
       : getUploadDir();
-    if (!existsSync(/* turbopackIgnore: true */ uploadsDir)) {
+    if (!useBlob && !existsSync(/* turbopackIgnore: true */ uploadsDir)) {
       await mkdir(/* turbopackIgnore: true */ uploadsDir, { recursive: true });
     }
 
@@ -275,12 +287,29 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    await writeFile(/* turbopackIgnore: true */ filepath, buffer);
+    let url = isLogoUpload ? `/uploads/branding/${filename}` : `/uploads/${filename}`;
+    let signedUrl: string | undefined = isLogoUpload ? undefined : signUploadUrl(filename) || undefined;
+
+    if (useBlob) {
+      const { put } = await import("@vercel/blob");
+      const blob = await put(`chat/${filename}`, buffer, {
+        access: "public",
+        token: process.env.BLOB_READ_WRITE_TOKEN,
+        contentType: file.type || "application/octet-stream",
+      });
+      url = blob.url;
+      signedUrl = blob.url;
+    } else if (!isLogoUpload && process.env.VERCEL) {
+      const response = jsonError("File storage is not configured", 503);
+      return chatbotId ? handleCorsWithChatbot(response, request, chatbotId) : handleCors(response);
+    } else {
+      await writeFile(/* turbopackIgnore: true */ filepath, buffer);
+    }
 
     const response = NextResponse.json({
       success: true,
-      url: isLogoUpload ? `/uploads/branding/${filename}` : `/uploads/${filename}`,
-      ...(isLogoUpload ? {} : { signedUrl: signUploadUrl(filename) }),
+      url,
+      ...(signedUrl ? { signedUrl } : {}),
       filename: file.name,
       size: file.size,
       type: file.type,
@@ -292,7 +321,11 @@ export async function POST(request: NextRequest) {
     return handleCors(response);
   } catch (error) {
     console.error("Upload error:", error);
-    const response = jsonError("Failed to upload file", 500);
+    const code = (error as NodeJS.ErrnoException)?.code;
+    const response = jsonError(
+      code === "EROFS" || code === "EPERM" || code === "EACCES" ? "File storage is not configured" : "Failed to upload file",
+      code === "EROFS" || code === "EPERM" || code === "EACCES" ? 503 : 500
+    );
     // chatbotId not in scope, using handleCors
     return handleCors(response);
   }

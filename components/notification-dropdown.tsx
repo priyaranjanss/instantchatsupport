@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { VISITOR_TICKET_TITLE } from "@/lib/notification-titles";
 
 interface Notification {
   id: string;
@@ -133,7 +134,9 @@ export default function NotificationDropdown({
     markAsRead(notification.id);
 
     // Navigate based on notification type
-    if (notification.ticketId) {
+    if (notification.ticketId && notification.title === VISITOR_TICKET_TITLE) {
+      router.push("/dashboard/chatbot-tickets");
+    } else if (notification.ticketId) {
       router.push(`/dashboard/tickets?id=${notification.ticketId}`);
     } else if (notification.leadId) {
       router.push(`/dashboard/leads?id=${notification.leadId}`);

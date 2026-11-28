@@ -52,6 +52,7 @@ export default function ChatbotKnowledgePage() {
   const [loading, setLoading] = useState(true);
   const [knowledgeEntries, setKnowledgeEntries] = useState<any[]>([]);
   const knowledgeRequest = useRef(0);
+  const addInFlight = useRef(false);
   const { guardAction } = useRequireSubscription();
 
   // Filters & Layout State
@@ -381,6 +382,10 @@ export default function ChatbotKnowledgePage() {
   };
 
   const handleAddKnowledgeSubmit = async () => {
+    // A double click or Enter+click must not index the same source twice.
+    if (addInFlight.current) return;
+    addInFlight.current = true;
+    try {
     await guardAction(async () => {
       if (!entryTitle || !entryContent) {
         void alertDialog({ title: "Check your input", description: "Please fill in title and content", tone: "error" });
@@ -434,6 +439,9 @@ export default function ChatbotKnowledgePage() {
         setIsSubmitting(false);
       }
     });
+    } finally {
+      addInFlight.current = false;
+    }
   };
 
   const handleUpdateKnowledge = async () => {

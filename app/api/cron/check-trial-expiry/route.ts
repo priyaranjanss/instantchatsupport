@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertCronAuthorized } from "@/lib/cron-auth";
 import { sendTrialExpiredEmail, sendSubscriptionExpiringEmail } from "@/lib/email";
+import { deleteUserAccount } from "@/lib/account-deletion";
 import { isPaidPlan } from "@/lib/plan-pricing";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -17,6 +18,14 @@ export async function GET(request: NextRequest) {
     if (authError) return authError;
 
     const now = new Date();
+
+    const dueDeletions = await prisma.user.findMany({
+      where: { deletionScheduledAt: { lte: now } },
+      select: { id: true },
+    });
+    for (const row of dueDeletions) {
+      await deleteUserAccount(row.id);
+    }
 
     const expiredTrials = await prisma.subscription.findMany({
       where: { status: "TRIALING", currentPeriodEnd: { lte: now } },

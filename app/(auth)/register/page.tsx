@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -12,35 +12,21 @@ import { Field } from "@/components/console/page";
 import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
 import { requestJson } from "@/lib/api-errors";
 
-/**
- * Put ?sent=1 in the address bar right away. router.replace is a soft navigation that only updates the
- * URL after a server round trip, so the check-your-email screen was showing while the bar still said
- * /register. Next keeps useSearchParams in step with history.replaceState, so the screen follows too.
- */
-function showSentUrl() {
-  window.history.replaceState(null, "", "/register?sent=1");
-}
-
 function RegisterPageContent() {
   useRedirectIfAuthenticated();
-  const searchParams = useSearchParams();
-  const sent = searchParams.get("sent") === "1";
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [accountExists, setAccountExists] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("");
-  const [emailSent, setEmailSent] = useState(true);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     setError("");
     setAccountExists(false);
-    setSuccess(false);
     setLoading(true);
 
     const { data, error: apiError } = await requestJson<{
@@ -64,58 +50,11 @@ function RegisterPageContent() {
       return;
     }
 
-    setSuccess(true);
-    showSentUrl();
-    setEmailSent(data?.emailSent ?? true);
-    setSuccessMessage(
-      data?.message || "We sent a confirmation link. It expires in 24 hours."
+    // A real route change: the URL and the screen move together, and refresh keeps the state.
+    router.push(
+      `/register/check-email?email=${encodeURIComponent(email)}&sent=${data?.emailSent === false ? "0" : "1"}`
     );
-    setLoading(false);
   };
-
-  const resetForm = () => {
-    setSuccess(false);
-    setName("");
-    setEmail("");
-    setPassword("");
-    window.history.replaceState(null, "", "/register");
-  };
-
-  useEffect(() => {
-    if (success && !sent) showSentUrl();
-  }, [success, sent]);
-
-  if (success || sent) {
-    return (
-      <AuthShell
-        aside={<RegisterAside />}
-        asideNote="Secure sign-up · Data encrypted in transit"
-        title={emailSent ? "Check your email" : "Account created"}
-        description={successMessage || "We sent a confirmation link. It expires in 24 hours."}
-        footer={
-          <Link href="/login" className="font-medium text-primary hover:underline">
-            Back to sign in
-          </Link>
-        }
-      >
-        <div className="space-y-4">
-          {emailSent ? (
-            <p className="rounded-md border border-border bg-muted/40 p-4 text-sm leading-6">
-              Open the link we sent{email ? <> to <span className="font-medium text-foreground">{email}</span></> : ""}. Check spam if it is
-              not in your inbox.
-            </p>
-          ) : (
-            <Button asChild className="w-full">
-              <Link href={`/verify-email?email=${encodeURIComponent(email)}`}>Request a confirmation link</Link>
-            </Button>
-          )}
-          <Button variant="outline" className="w-full" onClick={resetForm}>
-            Use a different email
-          </Button>
-        </div>
-      </AuthShell>
-    );
-  }
 
   return (
     <AuthShell
