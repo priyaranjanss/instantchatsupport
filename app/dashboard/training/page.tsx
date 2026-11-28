@@ -65,9 +65,16 @@ export default function TrainingPage() {
       if (res.ok) {
         const data = await res.json();
         const entries = Array.isArray(data) ? data : [];
-        setKnowledgeCounts((prev) => ({ ...prev, [chatbotId]: entries.length }));
+        // A source is one document, which may be stored as several chunks. Count documents, like the bot page.
+        const sourceIds = new Set(
+          entries.map((entry: any) =>
+            entry.metadata?.docId ||
+            `doc_${String(entry.title || "").replace(/\s*\(Part\s*\d+\/\d+\)/i, "").trim().toLowerCase()}`
+          )
+        );
+        setKnowledgeCounts((prev) => ({ ...prev, [chatbotId]: sourceIds.size }));
         const totalWords = entries.reduce(
-          (sum: number, entry: any) => sum + (entry.content ? entry.content.split(/\s+/).length : 0),
+          (sum: number, entry: any) => sum + (entry.content ? entry.content.split(/\s+/).filter(Boolean).length : 0),
           0
         );
         setKnowledgeWordCounts((prev) => ({ ...prev, [chatbotId]: totalWords }));
