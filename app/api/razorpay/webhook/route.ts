@@ -5,14 +5,21 @@ import { applyVerifiedPayment, hmacMatches, PaymentError } from "@/lib/payments"
 const HANDLED_EVENTS = new Set(["payment.authorized", "payment.captured", "order.paid"]);
 
 export async function POST(request: NextRequest) {
+  // Reject unsigned requests first, so a forged call never learns whether the secret is configured.
+  const signature = request.headers.get("x-razorpay-signature");
+  if (!signature) {
+    return jsonError("Invalid signature", 400);
+  }
+
   const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
   if (!secret) {
-    console.error("[Razorpay webhook] RAZORPAY_WEBHOOK_SECRET is not set");
-    return jsonError("Webhook not configured", 503);
+    // Nothing can be verified without the secret, so no payload is trusted.
+    console.error("[Razorpay webhook] RAZORPAY_WEBHOOK_SECRET is not set; rejecting signed request");
+    return jsonError("Invalid signature", 401);
   }
 
   const raw = await request.text();
-  if (!hmacMatches(raw, request.headers.get("x-razorpay-signature"), secret)) {
+  if (!hmacMatches(raw, signature, secret)) {
     return jsonError("Invalid signature", 400);
   }
 
