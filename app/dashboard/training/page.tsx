@@ -29,6 +29,15 @@ export default function TrainingPage() {
 
   useEffect(() => {
     fetchChatbots();
+    const refresh = () => {
+      if (document.visibilityState === "visible") fetchChatbots();
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
 
   const fetchChatbots = async () => {
@@ -51,7 +60,7 @@ export default function TrainingPage() {
 
   const fetchKnowledgeDetails = async (chatbotId: string) => {
     try {
-      const res = await fetch(`/api/chatbots/${chatbotId}/knowledge`);
+      const res = await fetch(`/api/chatbots/${chatbotId}/knowledge`, { cache: "no-store" });
 
       if (res.ok) {
         const data = await res.json();
