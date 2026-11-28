@@ -261,8 +261,8 @@ export async function GET(request: NextRequest) {
     const resolvedConversations = await prisma.conversation.count({
       where: {
         chatbotId: { in: chatbotIds },
-        isResolved: true,
         createdAt: { gte: startDate, lte: endDate },
+        OR: [{ isResolved: true }, { status: { in: ["RESOLVED", "CLOSED"] } }],
       },
     });
 
