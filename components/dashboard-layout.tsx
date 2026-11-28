@@ -151,6 +151,7 @@ export default function DashboardLayout({
         { href: "/dashboard/settings", label: "Settings & billing", icon: Settings },
         { href: "/dashboard/invoices", label: "Invoices", icon: Receipt },
         { href: "/dashboard/tickets", label: "Help & support", icon: LifeBuoy },
+        { href: "/help", label: "Help center", icon: BookOpen },
       ],
     },
   ].map((section) => ({
@@ -174,6 +175,7 @@ export default function DashboardLayout({
         { label: "Settings & billing", onSelect: () => router.push("/dashboard/settings") },
         { label: "Invoices", onSelect: () => router.push("/dashboard/invoices") },
         { label: "Help & support", onSelect: () => router.push("/dashboard/tickets") },
+        { label: "Help center", onSelect: () => router.push("/help") },
       ]}
       onSignOut={handleLogout}
       fullHeight={fullHeight}
