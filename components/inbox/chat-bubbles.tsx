@@ -1,6 +1,8 @@
 "use client";
 
 import { Bot, Paperclip } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { cn, safeHref } from "@/lib/utils";
 
 export type ChatSide = "visitor" | "ai" | "agent";
@@ -38,6 +40,34 @@ function dayLabel(value?: string) {
 const timeLabel = (value?: string) =>
   value ? new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
 
+function MessageBody({ content, invert }: { content: string; invert: boolean }) {
+  return (
+    <div
+      className={cn(
+        "break-words [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:m-0 [&_p+p]:mt-2 [&_strong]:font-semibold [&_ul]:my-1 [&_ul]:list-disc [&_ul]:pl-4",
+        invert && "[&_a]:underline"
+      )}
+    >
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          a: ({ href, children }) => {
+            const safe = safeHref(href);
+            if (!safe) return <span>{children}</span>;
+            return (
+              <a href={safe} target="_blank" rel="noopener noreferrer">
+                {children}
+              </a>
+            );
+          },
+        }}
+      >
+        {content.replace(/\n/g, "  \n")}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
 const initials = (name: string) => {
   const parts = (name || "?").trim().split(/[\s._@-]+/).filter(Boolean);
   return (parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] || "?").slice(0, 1)).toUpperCase();
@@ -68,7 +98,7 @@ export function ChatBubbles({ messages }: { messages: ChatBubbleMessage[] }) {
         return (
           <li key={message.id} className="flex flex-col">
             {newDay ? (
-              <div className="my-4 flex items-center gap-3 first:mt-0" role="separator">
+              <div className="my-4 flex items-center gap-3 first:mt-0">
                 <span className="h-px flex-1 bg-border" />
                 <span className="text-[11px] font-medium text-muted-foreground">{dayLabel(message.createdAt)}</span>
                 <span className="h-px flex-1 bg-border" />
@@ -98,7 +128,13 @@ export function ChatBubbles({ messages }: { messages: ChatBubbleMessage[] }) {
                     ours ? sameAsPrev && "rounded-tr-md" : sameAsPrev && "rounded-tl-md"
                   )}
                 >
-                  {message.content ? <p className="whitespace-pre-wrap break-words">{message.content}</p> : null}
+                  {message.content ? (
+                    message.side === "visitor" ? (
+                      <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                    ) : (
+                      <MessageBody content={message.content} invert={message.side === "agent"} />
+                    )
+                  ) : null}
                   {href ? (
                     <a
                       href={href}
