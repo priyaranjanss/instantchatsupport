@@ -1,7 +1,7 @@
 "use client";
 
 import { alertDialog } from "@/components/ui/app-dialog";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,6 +86,16 @@ export default function TicketsPage() {
   useEffect(() => {
     fetchTickets();
   }, []);
+
+  const openedFromUrl = useRef(false);
+  useEffect(() => {
+    if (loading || openedFromUrl.current) return;
+    const id = new URLSearchParams(window.location.search).get("id");
+    if (!id) return;
+    openedFromUrl.current = true;
+    setIsDetailOpen(true);
+    void fetchTicketDetails(id);
+  }, [loading]);
 
   const fetchTickets = async () => {
     try {
