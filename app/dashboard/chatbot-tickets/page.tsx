@@ -32,11 +32,21 @@ export default function GlobalChatbotTicketsPage() {
 
   const requestedTicketId = searchParams.get("id");
   useEffect(() => {
-    if (!requestedTicketId || loading) return;
-    const ticket = tickets.find((item) => item.id === requestedTicketId);
-    if (!ticket?.chatbotId) return;
-    router.replace(`/dashboard/chatbots/${ticket.chatbotId}/tickets/${ticket.id}`);
-  }, [requestedTicketId, tickets, loading, router]);
+    if (!requestedTicketId) return;
+    let cancelled = false;
+    // One ticket lookup, not the full list. The list used to block the redirect.
+    fetch(`/api/chatbot-tickets?id=${encodeURIComponent(requestedTicketId)}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((ticket) => {
+        if (!cancelled && ticket?.chatbotId && ticket?.id) {
+          router.replace(`/dashboard/chatbots/${ticket.chatbotId}/tickets/${ticket.id}`);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [requestedTicketId, router]);
 
   const fetchTickets = async () => {
     try {

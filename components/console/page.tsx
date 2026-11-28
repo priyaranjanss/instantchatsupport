@@ -7,6 +7,7 @@ import {
   useId,
   useLayoutEffect,
   useMemo,
+  useEffect,
   useState,
   type ComponentType,
   type ReactNode,
@@ -455,6 +456,15 @@ export function Avatar({ name, className }: { name?: string | null; className?: 
       {letters}
     </span>
   );
+}
+
+/** Re-render relative labels such as "Just now" once a minute. */
+export function useRelativeClock() {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setTick((tick) => tick + 1), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 }
 
 export function formatRelative(date?: string | Date | null) {
