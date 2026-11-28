@@ -7,7 +7,7 @@ export const metadata = pageMetadata({
   absoluteTitle: true,
   title: "Customer Support Software for Small Business in India",
   description:
-    "AI chatbot, live chat, shared inbox, ticketing, and lead capture in one tool for small teams. Free plan, paid plans in INR with GST invoices, and no per-seat pricing.",
+    "AI chatbot, live chat, inbox, ticketing, and lead capture in one tool for small businesses. Free plan, and flat monthly plans in INR with GST invoices.",
 });
 
 const content: LandingContent = {
@@ -20,23 +20,23 @@ const content: LandingContent = {
     </>
   ),
   description:
-    "Small businesses don't need five separate tools for chat, a help desk, an FAQ bot, and a lead list. Instant Chat Support puts them in one workspace, answers routine questions with AI, and charges a flat monthly price in rupees.",
+    "Small businesses don't need separate tools for chat, a help desk, an FAQ bot, and a lead list. Instant Chat Support puts them in one workspace, answers routine questions with AI, and charges a flat monthly price in rupees.",
   answer: {
     title: "What is the best customer support software for a small business?",
     paragraphs: [
       "The best tool is the one your team will actually keep up with. For most small businesses that means three things. Customers get a fast answer on the channel they already use, your website. The few people answering have one inbox, not several. And the cost is predictable.",
       "Big help desks like Zendesk, Freshdesk, and Intercom are built for large support teams and usually charge per agent, per month, in US dollars. Free live chat tools are cheap but leave every question for a person to answer. An AI-first tool sits in between: the assistant answers routine questions from your own content, and your team handles the rest.",
-      "Instant Chat Support is built for that middle ground. It has a free plan, flat monthly plans in INR with GST invoices, and no per-seat charges.",
+      "Instant Chat Support is built for that middle ground. It has a free plan and flat monthly plans in INR with GST invoices.",
     ],
   },
   cards: {
     eyebrow: "In one workspace",
     title: "Everything a small support team needs",
     items: [
-      { title: "AI chatbot", body: "Answers from your PDFs, web pages, and FAQs, in the customer's language, at any hour." },
+      { title: "AI chatbot", body: "Answers from your PDFs, web pages, and FAQs, at any hour." },
       { title: "Live chat with handoff", body: "Customers can ask for a person, and agents reply in the same chat window." },
-      { title: "Shared inbox", body: "Every conversation in one place, with assignment, filters, tags, ratings, and quick replies." },
-      { title: "Ticketing", body: "Turn chats and complaints into tickets with status and priority, tracked by the customer." },
+      { title: "One inbox", body: "Every conversation in one place, with filters, search, visitor ratings, and quick replies." },
+      { title: "Ticketing", body: "Customers open tickets from the widget, with status and priority, and track them with an access code." },
       { title: "Lead capture", body: "Contact details from chats are saved as leads with a status pipeline and CSV export." },
       { title: "Analytics", body: "See conversation volume, resolution breakdown, and lead conversion, and export reports." },
     ],
@@ -65,7 +65,7 @@ const content: LandingContent = {
       {
         question: "How can a small business provide 24/7 customer support?",
         answer:
-          "Let an AI assistant answer common questions at any hour from your own content, show an off-hours message that sets expectations, and turn anything it can't solve into a ticket your team picks up in the morning.",
+          "Let an AI assistant answer common questions at any hour from your own content, and let customers open a ticket for anything it can't solve, so your team picks it up in the morning.",
       },
       {
         question: "How do I automate customer support with AI?",
@@ -75,7 +75,7 @@ const content: LandingContent = {
       {
         question: "Is there customer support software priced in rupees?",
         answer:
-          "Yes. Every Instant Chat Support plan is priced and billed in INR through Razorpay, with GST included and a GST invoice available.",
+          "Yes. Every Instant Chat Support plan is priced and billed in INR through Razorpay, and invoices show GST when you add your GSTIN.",
       },
     ],
   },

@@ -11,6 +11,7 @@ export interface InboxConversation {
   status: string;
   priority: string;
   aiEnabled: boolean;
+  assignedAgentId?: string | null;
   isResolved?: boolean;
   notes?: string | null;
   tags?: string[];
@@ -18,6 +19,7 @@ export interface InboxConversation {
   createdAt: string;
   updatedAt: string;
   lastSeenAt?: string | null;
+  agentReadAt?: string | null;
   chatbot?: { id: string; name: string; websiteUrl?: string | null } | null;
   lead?: { id: string; status: string } | null;
   messages?: Array<{ content?: string; sender?: string; createdAt?: string; fileName?: string | null }>;
@@ -36,7 +38,7 @@ export const DEFAULT_FILTERS: InboxFilters = { queue: "open", chatbotId: "", pri
 
 export const QUEUES: Array<{ id: InboxQueue; label: string; hint: string; icon: typeof Inbox }> = [
   { id: "open", label: "Open", hint: "Active chats", icon: Inbox },
-  { id: "human", label: "Needs a person", hint: "AI switched off", icon: Hand },
+  { id: "human", label: "Needs a person", hint: "Asked for a person", icon: Hand },
   { id: "waiting", label: "Waiting on visitor", hint: "Awaiting a reply", icon: Clock3 },
   { id: "resolved", label: "Resolved", hint: "Answered", icon: CheckCircle2 },
   { id: "closed", label: "Closed", hint: "Archived", icon: Archive },
@@ -46,6 +48,7 @@ export const QUEUES: Array<{ id: InboxQueue; label: string; hint: string; icon: 
 export const STATUS_OPTIONS = [
   { value: "OPEN", label: "Open" },
   { value: "IN_PROGRESS", label: "In progress" },
+  { value: "WAITING_FOR_HUMAN", label: "Needs a person" },
   { value: "WAITING_CUSTOMER", label: "Waiting on visitor" },
   { value: "RESOLVED", label: "Resolved" },
   { value: "CLOSED", label: "Closed" },
@@ -75,3 +78,11 @@ export const isOnline = (c: Pick<InboxConversation, "lastSeenAt" | "updatedAt">)
 };
 
 export const isClosedStatus = (status?: string) => status === "RESOLVED" || status === "CLOSED";
+
+/** A visitor reply the agent has not opened since it arrived. */
+export const isUnread = (conversation: InboxConversation) => {
+  const last = conversation.messages?.[0];
+  if (!last || last.sender !== "USER" || !last.createdAt) return false;
+  if (!conversation.agentReadAt) return true;
+  return new Date(last.createdAt).getTime() > new Date(conversation.agentReadAt).getTime();
+};

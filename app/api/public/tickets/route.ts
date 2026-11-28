@@ -4,6 +4,8 @@ import { jsonError, routeError } from "@/lib/api-route";
 import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
 import { rateLimited } from "@/lib/rate-limit";
 import { parsePublicTicket } from "@/lib/public-ticket";
+import { VISITOR_TICKET_TITLE } from "@/lib/notification-titles";
+import { sendVisitorTicketEmail } from "@/lib/email";
 
 export async function POST(req: Request) {
   try {
@@ -18,7 +20,7 @@ export async function POST(req: Request) {
 
     const chatbot = await prisma.chatbot.findUnique({
       where: { id: chatbotId },
-      select: { id: true, isActive: true },
+      select: { id: true, isActive: true, name: true, userId: true },
     });
 
     if (!chatbot || !chatbot.isActive) {
@@ -38,6 +40,25 @@ export async function POST(req: Request) {
         accessTokenHash: hashAccessSecret(accessToken),
       },
     });
+
+    // Bell notification for the chatbot owner (best effort, never blocks the visitor).
+    await prisma.notification
+      .create({
+        data: {
+          userId: chatbot.userId,
+          type: "NEW_TICKET",
+          title: VISITOR_TICKET_TITLE,
+          message: `${name} opened a ticket on ${chatbot.name}: ${subject}`,
+          ticketId: ticket.id,
+        },
+      })
+      .catch((err) => console.error("Failed to create visitor ticket notification:", err));
+
+    try {
+      await sendVisitorTicketEmail(email, name, ticket.id, subject, chatbot.name, accessToken);
+    } catch (emailError) {
+      console.error(`Failed to send visitor ticket email for ticket ${ticket.id}:`, emailError);
+    }
 
     return NextResponse.json({
       id: ticket.id,

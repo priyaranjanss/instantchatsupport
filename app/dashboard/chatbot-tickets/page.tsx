@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +16,8 @@ import { TicketTable } from "@/components/console/ticket-table";
 import { PremiumProtection } from "@/components/route-protection";
 
 export default function GlobalChatbotTicketsPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [tickets, setTickets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -26,6 +29,24 @@ export default function GlobalChatbotTicketsPage() {
     fetchTickets();
     fetchChatbots();
   }, []);
+
+  const requestedTicketId = searchParams.get("id");
+  useEffect(() => {
+    if (!requestedTicketId) return;
+    let cancelled = false;
+    // One ticket lookup, not the full list. The list used to block the redirect.
+    fetch(`/api/chatbot-tickets?id=${encodeURIComponent(requestedTicketId)}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((ticket) => {
+        if (!cancelled && ticket?.chatbotId && ticket?.id) {
+          router.replace(`/dashboard/chatbots/${ticket.chatbotId}/tickets/${ticket.id}`);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [requestedTicketId, router]);
 
   const fetchTickets = async () => {
     try {

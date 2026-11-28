@@ -1,0 +1,9 @@
+{
+  "regions": ["bom1"],
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "*": false
+    }
+  }
+}

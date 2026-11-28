@@ -53,7 +53,7 @@ const COMPARISON = [
   {
     label: "When the bot can't help",
     byok: "Varies; often a contact form",
-    ours: "Shared inbox with human takeover, tickets, and lead capture",
+    ours: "Inbox with human takeover, tickets, and lead capture",
   },
   {
     label: "Billing",
@@ -169,11 +169,11 @@ export default async function WordPressIntegrationPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
             ["Answers from your content", "Replies are grounded in your knowledge base, found with keyword and semantic search together."],
-            ["Human takeover", "Conversations arrive in a shared inbox. Reply yourself, assign the chat, or switch the AI off for that visitor."],
+            ["Human takeover", "Conversations arrive in your inbox. Reply yourself and switch the AI off for that visitor."],
             ["Lead capture", "Names, emails, phone numbers, and companies mentioned in chat are saved as leads you can filter and export to CSV."],
-            ["Tickets", "Turn a chat into a ticket. Visitors can track it later with an access code."],
-            ["Replies in the visitor's language", "The assistant answers in the language the visitor writes in."],
-            ["Off-hours messages", "Set what visitors see outside your working hours."],
+            ["Tickets", "Visitors open a ticket from the widget and track it later with an access code."],
+            ["Visitor ratings", "Visitors rate each chat, and the score shows on the conversation in your inbox."],
+            ["Help center", "Publish help articles at /help that visitors can search on their own."],
           ].map(([title, body]) => (
             <div key={title} className="rounded-lg border border-border bg-white p-6">
               <h3 className="text-base font-semibold">{title}</h3>

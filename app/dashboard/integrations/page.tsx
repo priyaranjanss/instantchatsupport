@@ -54,13 +54,13 @@ export default function IntegrationsPage() {
     <PremiumProtection>
       <DashboardLayout
         title="Install & integrations"
-        description="Get the embed code, WordPress plugin or store connection for each chatbot."
+        description="Get the embed code or WordPress plugin for each chatbot."
       >
         <section className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
           {[
             { icon: Code2, title: "Website embed", body: "One script tag before </body>. Works on any site or framework." },
             { icon: Plug, title: "WordPress plugin", body: "Download a plugin pre-configured for the chatbot and activate it." },
-            { icon: ShoppingBag, title: "WooCommerce", body: "Let the assistant look up products and orders from your store." },
+            { icon: ShoppingBag, title: "Store lookup", body: "Live product and order lookup is not available in this version." },
           ].map((item) => (
             <div key={item.title} className="flex gap-3 bg-white px-4 py-3.5">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">

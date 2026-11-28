@@ -46,7 +46,7 @@ export function InboxThread({
   onFile: (file: File | null) => void;
   sending: boolean;
   onSend: () => void;
-  onUpdate: (patch: Partial<InboxConversation>) => void;
+  onUpdate: (patch: Partial<InboxConversation> & { takeOver?: boolean }) => void;
   onBack: () => void;
   detailsOpen: boolean;
   onToggleDetails: () => void;
@@ -57,6 +57,7 @@ export function InboxThread({
   const name = visitorName(conversation);
   const closed = isClosedStatus(conversation.status);
   const online = isOnline(conversation);
+  const takenOver = Boolean(conversation.assignedAgentId) && conversation.aiEnabled === false;
 
   // Stick to the newest message.
   useEffect(() => {
@@ -105,6 +106,7 @@ export function InboxThread({
           <p className="truncate text-xs text-muted-foreground">
             {online ? <span className="font-medium text-emerald-700">Online now</span> : `Active ${formatRelative(conversation.updatedAt)}`}
             {conversation.chatbot?.name ? ` · ${conversation.chatbot.name}` : ""}
+            {typeof conversation.rating === "number" ? ` · Rated ${conversation.rating}/5` : " · No rating yet"}
           </p>
         </div>
 
@@ -129,15 +131,23 @@ export function InboxThread({
             type="button"
             role="switch"
             aria-checked={conversation.aiEnabled}
-            aria-label={conversation.aiEnabled ? "AI is replying. Take over." : "You are replying. Hand back to AI."}
-            onClick={() => onUpdate({ aiEnabled: !conversation.aiEnabled })}
+            aria-label={takenOver ? "You are replying. Hand back to AI." : "AI is replying. Take over."}
+            onClick={() =>
+              takenOver
+                ? onUpdate({
+                    aiEnabled: true,
+                    assignedAgentId: null,
+                    status: conversation.status === "IN_PROGRESS" ? "OPEN" : conversation.status,
+                  })
+                : onUpdate({ takeOver: true, aiEnabled: false, status: "IN_PROGRESS", assignedAgentId: conversation.assignedAgentId || "self" })
+            }
             className={cn(
               "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors",
-              conversation.aiEnabled ? "border-border text-foreground hover:bg-muted" : "border-foreground bg-foreground text-white hover:bg-foreground/90"
+              takenOver ? "border-foreground bg-foreground text-white hover:bg-foreground/90" : "border-border text-foreground hover:bg-muted"
             )}
           >
-            {conversation.aiEnabled ? <Bot className="h-3.5 w-3.5" /> : <Hand className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">{conversation.aiEnabled ? "AI on" : "You"}</span>
+            {takenOver ? <Hand className="h-3.5 w-3.5" /> : <Bot className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">{takenOver ? "You" : conversation.status === "WAITING_FOR_HUMAN" ? "Take over" : "AI on"}</span>
           </button>
 
           {closed ? (
@@ -181,7 +191,7 @@ export function InboxThread({
       </div>
 
       {/* State notice */}
-      {!conversation.aiEnabled && !closed ? (
+      {takenOver && !closed ? (
         <p className="flex shrink-0 items-center justify-center gap-2 border-t border-border bg-slate-50 px-4 py-1.5 text-xs text-slate-700">
           <Hand className="h-3.5 w-3.5" />
           You&apos;ve taken over. The AI stays quiet until you hand the chat back.
@@ -235,9 +245,10 @@ export function InboxThread({
                   type="button"
                   aria-label="Quick replies"
                   title="Quick replies"
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <MessageSquareText className="h-4 w-4" />
+                  <span className="hidden md:inline">Quick replies</span>
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" side="top" className="w-72">
@@ -273,7 +284,7 @@ export function InboxThread({
               rows={1}
               placeholder={`Message ${name}`}
               aria-label="Reply"
-              className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-1 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground"
+              className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-1 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-blue-500"
             />
             <Button type="submit" size="icon" disabled={!canSend} aria-label={sending ? "Sending" : "Send"} className="h-9 w-9 shrink-0 rounded-xl">
               <SendHorizontal />

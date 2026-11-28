@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Field, Panel, toTitle } from "@/components/console/page";
+import { INDIAN_STATES, countryNames, validateBillingAddress } from "@/lib/billing-address";
 import { cn } from "@/lib/utils";
 import { PremiumProtection } from "@/components/route-protection";
 import { useSiteSettings } from "@/components/site-settings-provider";
@@ -66,6 +67,7 @@ function SettingsContent() {
   });
 
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [trialPlan, setTrialPlan] = useState<string | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<string>("STARTER");
   const [savingProfile, setSavingProfile] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
@@ -117,6 +119,12 @@ function SettingsContent() {
   }, []);
 
   const saveBillingDetails = async () => {
+    const place = validateBillingAddress(billingForm);
+    if ("error" in place) {
+      setBillingError(place.error || "Check the billing address");
+      setBillingSaved(false);
+      return;
+    }
     setSavingBilling(true);
     setBillingError(null);
     setBillingSaved(false);
@@ -207,6 +215,36 @@ function SettingsContent() {
     }
   };
 
+  const startTrial = async (planName: string) => {
+    setTrialPlan(planName);
+    try {
+      const res = await fetch("/api/user/subscription/start-trial", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: planName }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Could not start the free trial");
+      }
+      await refreshSubscription();
+      void alertDialog({
+        title: "Trial started",
+        description: `Your ${trialDays}-day trial is active. No card was charged.`,
+        tone: "default",
+      });
+    } catch (error: any) {
+      void alertDialog({
+        title: "Trial unavailable",
+        description: error.message || "Could not start the free trial.",
+        tone: "error",
+      });
+    } finally {
+      setTrialPlan(null);
+    }
+  };
+
   const handleSaveProfile = async () => {
     setSavingProfile(true);
     try {
@@ -291,12 +329,22 @@ function SettingsContent() {
     }
   };
 
+  const [deleteConfirm, setDeleteConfirm] = useState("");
+
   const handleDeleteAccount = async () => {
+    if (!user.email || deleteConfirm.trim().toLowerCase() !== user.email.toLowerCase()) {
+      void alertDialog({
+        title: "Type your email",
+        description: "Enter the email address on this account to confirm.",
+        tone: "error",
+      });
+      return;
+    }
     const confirmed = await confirmDialog({
-      title: "Delete your account?",
+      title: "Schedule account deletion?",
       description:
-        "All your chatbots, leads, conversations, tickets and stored data will be permanently erased. This action cannot be undone.",
-      confirmText: "Delete account",
+        "You will be signed out now. Chatbots, leads, conversations, tickets and other stored data are erased 30 days later, which matches the privacy policy. Contact support before that date if this was a mistake.",
+      confirmText: "Schedule deletion",
       tone: "destructive",
     });
     if (!confirmed) return;
@@ -305,13 +353,19 @@ function SettingsContent() {
     try {
       const res = await fetch("/api/user/profile", {
         method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: deleteConfirm.trim() }),
       });
 
       if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        const when = data.deletionScheduledAt
+          ? new Date(data.deletionScheduledAt).toLocaleDateString("en-IN", { dateStyle: "long" })
+          : "30 days from today";
         clearSessionCache();
         void alertDialog({
-          title: "Account deleted",
-          description: "Your account and all of its data have been permanently deleted.",
+          title: "Deletion scheduled",
+          description: `Your account is closed. We erase the data on ${when}.`,
           tone: "success",
         });
         router.replace("/login");
@@ -369,6 +423,8 @@ function SettingsContent() {
   const accessUntil = subscription.currentPeriodEnd
     ? new Date(subscription.currentPeriodEnd).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })
     : null;
+  const canStartTrial =
+    trialEnabled && trialDays > 0 && !subscription.trialUsed && !(subscription.hasAccess && effectivePlan !== "FREE");
 
   return (
     <PremiumProtection>
@@ -391,11 +447,18 @@ function SettingsContent() {
                     ) : null}
                   </p>
                 </div>
-                {subscription.hasAccess && hasPaidBillingPlan && subscription.status !== "CANCELED" ? (
-                  <Button variant="outline-dark" size="sm" onClick={handleCancelSubscription}>
-                    Cancel subscription
-                  </Button>
-                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  {subscription.isTrial ? (
+                    <Button size="sm" onClick={() => handleUpgrade(effectivePlan)} disabled={checkoutLoading}>
+                      {checkoutLoading ? "Please wait…" : "Subscribe now"}
+                    </Button>
+                  ) : null}
+                  {subscription.hasAccess && hasPaidBillingPlan && subscription.status !== "CANCELED" ? (
+                    <Button variant="outline-dark" size="sm" onClick={handleCancelSubscription}>
+                      Cancel subscription
+                    </Button>
+                  ) : null}
+                </div>
               </div>
               <dl className="grid border-t border-white/10 sm:grid-cols-2">
                 <div className="px-5 py-3.5">
@@ -408,20 +471,24 @@ function SettingsContent() {
                         !subscription.hasAccess ? "bg-white/40" : subscription.status === "CANCELED" ? "bg-primary-yellow" : "bg-emerald-400"
                       )}
                     />
-                    {subscription.hasAccess
-                      ? subscription.status === "CANCELED"
-                        ? "Cancels at period end"
-                        : "Active"
-                      : "No access"}
+                    {subscription.isTrial
+                      ? "Trial"
+                      : subscription.hasAccess
+                        ? subscription.status === "CANCELED"
+                          ? "Cancels at period end"
+                          : "Active"
+                        : "No access"}
                   </dd>
                 </div>
                 <div className="border-t border-white/10 px-5 py-3.5 sm:border-l sm:border-t-0">
                   <dt className="text-xs text-white/55">
-                    {!hasPaidBillingPlan && !subscription.isTrial
-                      ? "Billing period"
-                      : subscription.hasAccess
-                        ? "Access until"
-                        : "Access ended"}
+                    {subscription.isTrial
+                      ? "Trial ends"
+                      : !hasPaidBillingPlan
+                        ? "Billing period"
+                        : subscription.hasAccess
+                          ? "Access until"
+                          : "Access ended"}
                   </dt>
                   <dd className="mt-1 text-sm font-medium">
                     {!hasPaidBillingPlan && !subscription.isTrial
@@ -458,7 +525,13 @@ function SettingsContent() {
                       isPaymentLoading={checkoutLoading && selectedPlan === planKey}
                       trialSettings={{ enabled: trialEnabled, days: trialDays }}
                       paymentActionLabel={
-                        isCurrentPlan ? "Current plan" : isFreeDowngrade ? "Not available" : `Upgrade to ${pricingPlan.name}`
+                        isCurrentPlan ? "Current plan" : isFreeDowngrade ? "Not available" : "Pay now"
+                      }
+                      isTrialLoading={trialPlan === planKey}
+                      onStartTrial={
+                        canStartTrial && pricingPlan.price > 0 && !pricingPlan.isCustom
+                          ? () => startTrial(planKey)
+                          : undefined
                       }
                       onPaymentAction={() => {
                         setSelectedPlan(planKey);
@@ -484,29 +557,51 @@ function SettingsContent() {
                 <div className="flex items-center justify-end gap-3">
                   {billingError ? <p className="mr-auto text-sm text-destructive">{billingError}</p> : null}
                   {billingSaved ? <p className="mr-auto text-sm text-emerald-700">Saved.</p> : null}
-                  <Button onClick={saveBillingDetails} disabled={savingBilling || !billingForm.country.trim()}>
+                  <Button onClick={saveBillingDetails} disabled={savingBilling}>
                     {savingBilling ? "Saving…" : "Save billing details"}
                   </Button>
                 </div>
               }
             >
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Country" htmlFor="bill-country">
-                  <Input
+                <Field label="Country" htmlFor="bill-country" hint="Required">
+                  <select
                     id="bill-country"
+                    className="native-select"
                     value={billingForm.country}
-                    onChange={(e) => setBillingForm({ ...billingForm, country: e.target.value })}
-                    placeholder="India"
+                    onChange={(e) => setBillingForm({ ...billingForm, country: e.target.value, billingState: "" })}
                     required
-                  />
+                  >
+                    <option value="">Select a country</option>
+                    {countryNames().map((name) => (
+                      <option key={name} value={name}>{name}</option>
+                    ))}
+                  </select>
                 </Field>
-                <Field label="State" htmlFor="bill-state">
-                  <Input
-                    id="bill-state"
-                    value={billingForm.billingState}
-                    onChange={(e) => setBillingForm({ ...billingForm, billingState: e.target.value })}
-                    placeholder="Maharashtra"
-                  />
+                <Field label="State" htmlFor="bill-state" hint="Required">
+                  {billingForm.country === "India" ? (
+                    <select
+                      id="bill-state"
+                      className="native-select"
+                      value={billingForm.billingState}
+                      onChange={(e) => setBillingForm({ ...billingForm, billingState: e.target.value })}
+                      required
+                    >
+                      <option value="">Select a state</option>
+                      {INDIAN_STATES.map((name) => (
+                        <option key={name} value={name}>{name}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <Input
+                      id="bill-state"
+                      value={billingForm.billingState}
+                      onChange={(e) => setBillingForm({ ...billingForm, billingState: e.target.value })}
+                      placeholder="State or region"
+                      maxLength={80}
+                      required
+                    />
+                  )}
                 </Field>
                 <Field label="GSTIN" htmlFor="bill-gstin" hint="Optional">
                   <Input
@@ -605,14 +700,33 @@ function SettingsContent() {
               </Panel>
             </div>
 
-            <Panel title="Delete account" className="border-red-200">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-muted-foreground">
-                  Permanently deletes your workspace, chatbots, conversations and leads. This cannot be undone.
-                </p>
-                <Button variant="destructive-outline" onClick={handleDeleteAccount} disabled={deletingAccount}>
-                  {deletingAccount ? "Deleting…" : "Delete account"}
-                </Button>
+            <Panel title="Your data" description="Download a copy of this account, or schedule it for deletion.">
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-muted-foreground">
+                    The file includes your profile, chatbots, conversations, leads, tickets and knowledge. Passwords are not included.
+                  </p>
+                  <Button variant="outline" onClick={() => window.location.assign("/api/user/export")}>
+                    Download my data
+                  </Button>
+                </div>
+                <div className="border-t border-red-200 pt-4">
+                  <p className="text-sm text-muted-foreground">
+                    Deletion signs you out immediately and erases the data 30 days later. Type your email to confirm.
+                  </p>
+                  <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <Input
+                      value={deleteConfirm}
+                      onChange={(event) => setDeleteConfirm(event.target.value)}
+                      placeholder={user.email || "you@company.com"}
+                      autoComplete="off"
+                      aria-label="Type your email to confirm deletion"
+                    />
+                    <Button variant="destructive-outline" onClick={handleDeleteAccount} disabled={deletingAccount}>
+                      {deletingAccount ? "Scheduling…" : "Delete account"}
+                    </Button>
+                  </div>
+                </div>
               </div>
             </Panel>
           </TabsContent>

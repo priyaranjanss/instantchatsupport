@@ -64,7 +64,11 @@ export async function getPublicPlans(): Promise<PricingPlanConfig[]> {
       price: plan.price,
       description: plan.description || null,
       limits: plan.limits || null,
-      features: plan.features || [],
+      features: (plan.features || []).map((feature) => {
+        if (feature === "Custom AI Model") return "Custom model on request";
+        if (feature === "API Access") return "API access on request";
+        return feature;
+      }),
       popular: plan.popular || false,
       badge: plan.badge || null,
       isCustom: plan.isCustom || false,

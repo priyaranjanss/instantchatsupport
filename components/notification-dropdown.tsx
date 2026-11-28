@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { VISITOR_TICKET_TITLE } from "@/lib/notification-titles";
 
 interface Notification {
   id: string;
@@ -19,6 +20,7 @@ interface Notification {
   leadId?: string;
   conversationId?: string;
   ticketId?: string;
+  chatbotId?: string | null;
   isRead: boolean;
   createdAt: string;
 }
@@ -36,6 +38,7 @@ export default function NotificationDropdown({
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [listLoading, setListLoading] = useState(false);
 
   // Fetch notifications
   const fetchNotifications = async () => {
@@ -44,8 +47,14 @@ export default function NotificationDropdown({
 
       if (res.ok) {
         const data = await res.json();
-        setNotifications(data);
-        setUnreadCount(data.filter((n: Notification) => !n.isRead).length);
+        const rows = Array.isArray(data) ? data : [];
+        setNotifications(rows);
+        setUnreadCount(rows.filter((n: Notification) => !n.isRead).length);
+        rows.forEach((notification: Notification) => {
+          if (notification.chatbotId && notification.ticketId) {
+            router.prefetch(`/dashboard/chatbots/${notification.chatbotId}/tickets/${notification.ticketId}`);
+          }
+        });
       }
     } catch (error) {
       console.error("Failed to fetch notifications:", error);
@@ -133,12 +142,16 @@ export default function NotificationDropdown({
     markAsRead(notification.id);
 
     // Navigate based on notification type
-    if (notification.ticketId) {
-      router.push(`/dashboard/tickets`);
+    if (notification.ticketId && notification.chatbotId && notification.title === VISITOR_TICKET_TITLE) {
+      router.push(`/dashboard/chatbots/${notification.chatbotId}/tickets/${notification.ticketId}`);
+    } else if (notification.ticketId && notification.title === VISITOR_TICKET_TITLE) {
+      router.push(`/dashboard/chatbot-tickets?id=${encodeURIComponent(notification.ticketId)}`);
+    } else if (notification.ticketId) {
+      router.push(`/dashboard/tickets?id=${notification.ticketId}`);
     } else if (notification.leadId) {
-      router.push("/dashboard/leads");
+      router.push(`/dashboard/leads?id=${notification.leadId}`);
     } else if (notification.conversationId) {
-      router.push("/dashboard/conversations");
+      router.push(`/dashboard/conversations?id=${notification.conversationId}`);
     }
 
     setIsOpen(false);
@@ -205,15 +218,16 @@ export default function NotificationDropdown({
     };
   }, []);
 
-  // Fetch notifications when dropdown opens
-  useEffect(() => {
-    if (isOpen) {
-      fetchNotifications();
-    }
-  }, [isOpen]);
-
   return (
-    <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
+    <DropdownMenu
+      open={isOpen}
+      onOpenChange={(open) => {
+        setIsOpen(open);
+        if (!open) return;
+        setListLoading(true);
+        fetchNotifications().finally(() => setListLoading(false));
+      }}
+    >
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
@@ -253,7 +267,9 @@ export default function NotificationDropdown({
           )}
         </div>
 
-        {notifications.length === 0 ? (
+        {listLoading && notifications.length === 0 ? (
+          <div className="px-4 py-10 text-center text-sm text-muted-foreground">Loading notifications…</div>
+        ) : notifications.length === 0 ? (
           <div className="px-4 py-10 text-center text-sm text-muted-foreground">You are all caught up.</div>
         ) : (
           <ul className="max-h-[420px] divide-y divide-border overflow-y-auto">

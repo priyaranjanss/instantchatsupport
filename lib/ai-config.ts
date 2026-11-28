@@ -18,6 +18,10 @@ function createProviderClient(provider: string, apiKey: string, endpointUrl?: st
     apiKey,
     baseURL: endpointUrl,
     defaultHeaders,
+    // The SDK otherwise retries 429s for a long time. Chat tries the next
+    // model itself; embeddings keep their own retry loop.
+    maxRetries: 0,
+    timeout: 20_000,
   });
 }
 

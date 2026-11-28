@@ -21,12 +21,26 @@ export type InboxSort = keyof typeof SORTS;
 
 const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"] as const;
 
+/** Chats waiting for a person. Nothing expires this; an agent has to take over or close it. */
+export function needsPersonWhere(): Prisma.ConversationWhereInput {
+  return {
+    OR: [
+      { status: "WAITING_FOR_HUMAN" },
+      {
+        aiEnabled: false,
+        assignedAgentId: null,
+        status: { notIn: ["RESOLVED", "CLOSED"] },
+      },
+    ],
+  };
+}
+
 function queueWhere(queue: InboxQueue): Prisma.ConversationWhereInput {
   switch (queue) {
     case "open":
-      return { status: { in: ["OPEN", "IN_PROGRESS"] } };
+      return { status: { in: ["OPEN", "IN_PROGRESS", "WAITING_FOR_HUMAN"] } };
     case "human":
-      return { aiEnabled: false, status: { notIn: ["RESOLVED", "CLOSED"] } };
+      return needsPersonWhere();
     case "waiting":
       return { status: "WAITING_CUSTOMER" };
     case "resolved":
@@ -80,6 +94,7 @@ export async function listInbox(userId: string, params: URLSearchParams) {
         status: true,
         priority: true,
         aiEnabled: true,
+        assignedAgentId: true,
         isResolved: true,
         notes: true,
         tags: true,
@@ -87,6 +102,7 @@ export async function listInbox(userId: string, params: URLSearchParams) {
         createdAt: true,
         updatedAt: true,
         lastSeenAt: true,
+        agentReadAt: true,
         chatbot: { select: { id: true, name: true, websiteUrl: true } },
         lead: { select: { id: true, status: true } },
         messages: {

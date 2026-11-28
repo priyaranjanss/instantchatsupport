@@ -26,6 +26,122 @@ function previewHeaders(): Record<string, string> {
   return { "Content-Type": "application/json" };
 }
 
+function escapePreviewHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function decodePreviewEntities(text: string): string {
+  return text
+    .replace(/&nbsp;/g, " ")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+function previewHref(url: string): string {
+  const raw = url.trim();
+  if (raw.startsWith("/") && !raw.startsWith("//")) {
+    return raw
+      .replace(/'/g, "%27")
+      .replace(/"/g, "%22")
+      .replace(/</g, "%3C")
+      .replace(/>/g, "%3E")
+      .replace(/&/g, "&amp;");
+  }
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "#";
+    return parsed.href
+      .replace(/'/g, "%27")
+      .replace(/"/g, "%22")
+      .replace(/</g, "%3C")
+      .replace(/>/g, "%3E")
+      .replace(/&/g, "&amp;");
+  } catch {
+    return "#";
+  }
+}
+
+/** Same bot-bubble markdown as public/widget.js parseMarkdown. Text is escaped before any tags are added. */
+function renderPreviewMarkdown(input: string): string {
+  if (!input) return "";
+  let text = escapePreviewHtml(decodePreviewEntities(input).replace(/\u0000/g, ""));
+  const links: { label: string; href: string }[] = [];
+  text = text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_match, label: string, url: string) => {
+    const raw = decodePreviewEntities(url);
+    if (!/^https?:\/\//i.test(raw) && raw.charAt(0) !== "/") return label;
+    links.push({ label, href: previewHref(raw) });
+    return `\u0000${links.length - 1}\u0000`;
+  });
+  text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  text = text.replace(/__([^_]+)__/g, "<strong>$1</strong>");
+  text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  text = text.replace(/_([^_]+)_/g, "<em>$1</em>");
+  text = text.replace(/\u0000(\d+)\u0000/g, (_match, index: string) => {
+    const link = links[Number(index)];
+    return `<a href="${link.href}" target="_blank" rel="noopener noreferrer">${link.label}</a>`;
+  });
+  text = text.replace(/\n\n/g, "</p><p>");
+  text = `<p>${text}</p>`;
+  return text.replace(/\n/g, "<br>");
+}
+
+async function readPreviewChat(res: Response, onDelta: (text: string) => void) {
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error((data as { error?: string }).error || "AI response failed");
+  }
+  const type = res.headers.get("content-type") || "";
+  if (!type.includes("text/event-stream") || !res.body) {
+    const data = await res.json().catch(() => ({} as { cleanText?: string; response?: string }));
+    const reply = (data.cleanText || data.response || "").trim();
+    if (reply) onDelta(reply);
+    return data;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let acc = "";
+  let done: { cleanText?: string; response?: string } | null = null;
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    buffer += decoder.decode(chunk.value, { stream: true });
+    let split = buffer.indexOf("\n\n");
+    while (split >= 0) {
+      const block = buffer.slice(0, split);
+      buffer = buffer.slice(split + 2);
+      for (const line of block.split("\n")) {
+        if (!line.startsWith("data:")) continue;
+        let evt: { type?: string; text?: string; cleanText?: string; response?: string; error?: string };
+        try {
+          evt = JSON.parse(line.slice(5).trim());
+        } catch {
+          continue;
+        }
+        if (evt.type === "delta" && evt.text) {
+          acc += evt.text;
+          onDelta(acc);
+        } else if (evt.type === "done") {
+          done = evt;
+          if (evt.cleanText) onDelta(evt.cleanText);
+        } else if (evt.type === "error") {
+          throw new Error(evt.error || "AI response failed");
+        }
+      }
+      split = buffer.indexOf("\n\n");
+    }
+  }
+  return done || { cleanText: acc, response: acc };
+}
+
 function WidgetPreviewContent() {
   const searchParams = useSearchParams();
   const chatbotId = searchParams.get("chatbotId");
@@ -82,14 +198,29 @@ function WidgetPreviewContent() {
             message: subject,
             preview: true,
             history: [],
+            stream: true,
           }),
         });
-        const data = await res.json().catch(() => ({}));
+        setMessages((prev) => [...prev, { type: 'bot', content: '' }]);
+        const data = await readPreviewChat(res, (text) => {
+          setMessages((prev) => {
+            const next = prev.slice();
+            const last = next[next.length - 1];
+            if (last?.type === 'bot') next[next.length - 1] = { ...last, content: text };
+            return next;
+          });
+        });
         const reply =
           (typeof data.cleanText === 'string' && data.cleanText.trim()) ||
           (typeof data.response === 'string' && data.response.trim()) ||
-          'Sorry, I could not generate a preview reply just now. Please try again.';
-        setMessages((prev) => [...prev, { type: 'bot', content: reply }]);
+          '';
+        if (!reply) {
+          setMessages((prev) => {
+            const next = prev.slice();
+            next[next.length - 1] = { type: 'bot', content: 'Sorry, I could not generate a preview reply just now. Please try again.' };
+            return next;
+          });
+        }
       } catch {
         setMessages((prev) => [
           ...prev,
@@ -130,14 +261,29 @@ function WidgetPreviewContent() {
           message: messageText,
           preview: true,
           history,
+          stream: true,
         }),
       });
-      const data = await res.json().catch(() => ({}));
+      setMessages((prev) => [...prev, { type: 'bot', content: '' }]);
+      const data = await readPreviewChat(res, (text) => {
+        setMessages((prev) => {
+          const next = prev.slice();
+          const last = next[next.length - 1];
+          if (last?.type === 'bot') next[next.length - 1] = { ...last, content: text };
+          return next;
+        });
+      });
       const reply =
         (typeof data.cleanText === 'string' && data.cleanText.trim()) ||
         (typeof data.response === 'string' && data.response.trim()) ||
-        'Sorry, I could not generate a preview reply just now. Please try again.';
-      setMessages((prev) => [...prev, { type: 'bot', content: reply }]);
+        '';
+      if (!reply) {
+        setMessages((prev) => {
+          const next = prev.slice();
+          next[next.length - 1] = { type: 'bot', content: 'Sorry, I could not generate a preview reply just now. Please try again.' };
+          return next;
+        });
+      }
     } catch {
       setMessages((prev) => [
         ...prev,
@@ -526,6 +672,12 @@ function WidgetPreviewContent() {
         border-radius: var(--ics-r-sm);
       }
       .ics-message.user .ics-message-content { background: var(--ics-accent); color: #ffffff; }
+      .ics-message-content a { color: var(--ics-accent); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+      .ics-message.user .ics-message-content a { color: inherit; }
+      .ics-message-content strong { font-weight: 600; }
+      .ics-message-content em { font-style: italic; }
+      .ics-message-content p { margin: 0; padding: 0; }
+      .ics-message-content p + p { margin-top: 8px; }
 
       #ics-input-area {
         flex-shrink: 0;
@@ -827,9 +979,14 @@ function WidgetPreviewContent() {
                         <div className="ics-message-meta">
                           <span className="ics-message-author">{author}</span>
                         </div>
-                        <div className="ics-message-content">
-                          {msg.content}
-                        </div>
+                        {isUser ? (
+                          <div className="ics-message-content">{msg.content}</div>
+                        ) : (
+                          <div
+                            className="ics-message-content"
+                            dangerouslySetInnerHTML={{ __html: renderPreviewMarkdown(msg.content) }}
+                          />
+                        )}
                       </div>
                     </div>
                   );

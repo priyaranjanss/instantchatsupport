@@ -33,11 +33,11 @@ const content: LandingContent = {
     eyebrow: "In the widget",
     title: "What your visitors get",
     items: [
-      { title: "Instant answers", body: "Replies come from your knowledge base straight away, in the language the visitor writes in." },
+      { title: "Instant answers", body: "Replies come from your knowledge base straight away, at any hour." },
       { title: "A real person when needed", body: "Visitors can ask for a human. You get a notification, and an agent replies in the same chat window." },
       { title: "Pre-chat form", body: "Optionally ask for a name and email before the first message, so you know who you're talking to." },
       { title: "File sharing", body: "Visitors can attach screenshots, invoices, or documents, and agents can send files back." },
-      { title: "Off-hours message", body: "Set what visitors see outside your working hours, so nobody is left waiting without an explanation." },
+      { title: "Visitor ratings", body: "Visitors rate the chat from the widget, and the score shows on the conversation in your inbox." },
       { title: "Chat history", body: "Returning visitors can open a past conversation and continue it instead of starting over." },
     ],
   },
@@ -51,7 +51,7 @@ const content: LandingContent = {
       ["Repeat questions", "Agents type the same answers every day", "AI handles them; agents see the transcript"],
       ["Visitor wants a person", "Waits in a queue", "Flagged in the inbox with full context"],
       ["Leads", "Copied out of chats by hand", "Contact details saved automatically as leads"],
-      ["Follow-up", "Separate help desk tool", "Turn the chat into a trackable ticket"],
+      ["Follow-up", "Separate help desk tool", "Visitors open a trackable ticket from the widget"],
     ],
   },
   steps: {
@@ -60,7 +60,7 @@ const content: LandingContent = {
       { title: "Create a free account", body: "No credit card. You get one chatbot on the free plan." },
       { title: "Add your content", body: "Upload PDFs or import your web pages so the AI can answer common questions." },
       { title: "Install the widget", body: "Paste one script tag before </body>, or install the WordPress plugin." },
-      { title: "Answer from the inbox", body: "Watch live chats, reply as a person, assign chats, and turn the AI off for a conversation." },
+      { title: "Answer from the inbox", body: "Watch live chats, reply as a person, and turn the AI off for a conversation." },
     ],
   },
   faq: {
@@ -79,12 +79,12 @@ const content: LandingContent = {
       {
         question: "Do I need someone online all the time?",
         answer:
-          "No. The AI replies whenever nobody is available, and you can set an off-hours message. When a visitor asks for a human, you get a notification and can reply when you're back.",
+          "No. The AI replies whenever nobody is available. When a visitor asks for a human, you get a notification in the dashboard and can reply when you're back.",
       },
       {
-        question: "Can several people on my team answer chats?",
+        question: "How do I take over a chat from the AI?",
         answer:
-          "Yes. Conversations land in a shared inbox where they can be assigned, filtered, tagged, and answered with saved quick replies.",
+          "Open the conversation in your inbox, turn the AI off for that thread, and reply. Your messages are marked as coming from an agent, and quick replies help with common answers.",
       },
       {
         question: "Does the chat work on mobile?",

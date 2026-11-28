@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, Globe, LayoutTemplate, ShoppingBag } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Globe, LayoutTemplate } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CtaBand, FaqList, PricingGrid, Section, SiteFrame } from "@/components/site/blocks";
 import HeroDemo from "@/components/site/hero-demo";
@@ -38,9 +38,9 @@ const CHANNELS: { title: string; href?: string; body: string; icon: typeof Globe
     icon: LayoutTemplate,
   },
   {
-    title: "WooCommerce",
-    body: "Connect your store so the assistant can look up products and orders.",
-    icon: ShoppingBag,
+    title: "Help center",
+    body: "Public articles at /help, grouped by category, with search.",
+    icon: BookOpen,
   },
 ];
 
@@ -114,10 +114,7 @@ export default async function HomePage() {
               <span className="h-1.5 w-1.5 rounded-full bg-primary-yellow" />
               AI customer support platform
             </p>
-            <h1
-              data-reveal="1"
-              className="mt-5 text-4xl font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.06]"
-            >
+            <h1 className="mt-5 text-4xl font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.06]">
               {heroTitle ?? (
                 <>
                   Answer every customer instantly, with an AI chatbot that knows{" "}

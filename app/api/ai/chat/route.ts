@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
+import { handleOptions, handleCors, handleCorsWithChatbot, handleCorsWithKnownChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { checkAiResponseLimit, checkMessageLimit } from "@/lib/subscription";
 import { getChatbotProducts, searchOrdersByEmail, getOrderByNumber, formatOrderForAI, verifyOrderOwnership, extractVerificationFactors } from "@/lib/store-catalog";
 import { getChatClient, getChatModel } from "@/lib/ai-config";
+import { createBlockingChat, createStreamingChat } from "@/lib/chat-fallback";
 import {
   answerGenerationSettings,
   knowledgeAnswerDirective,
@@ -23,6 +24,17 @@ import { analyzeConversationForLead } from "@/lib/lead-analysis";
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 import { parsePdfBuffer } from "@/lib/parse-pdf";
 import { requireAuth } from "@/lib/middleware";
+import { isChitchat } from "@/lib/rag-rank";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+function needsKnowledgeRetrieval(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed || isChitchat(trimmed)) return false;
+  if (trimmed.length <= 16 && !trimmed.includes("?") && trimmed.split(/\s+/).length <= 2) return false;
+  return true;
+}
 
 const MAX_MESSAGE_LENGTH = 4000;
 
@@ -636,27 +648,33 @@ export async function POST(request: NextRequest) {
   // Kept outside try/catch so the error handler can still access ids after
   // the request body has been consumed
   let requestContext: { chatbotId?: string; conversationId?: string; sentimentAnalysis?: boolean } = {};
+  const chatStarted = Date.now();
+  const stages: Record<string, number> = {};
   try {
-    const {
-      chatbotId,
-      conversationId: rawConversationId,
-      message,
-      sentimentAnalysis,
-      imageUrl,
-      pdfUrl,
-      preview,
-      history,
-    } = await request.json();
-    const isPreview = preview === true;
-    const conversationId = isPreview ? undefined : rawConversationId;
-    requestContext = { chatbotId, conversationId, sentimentAnalysis };
-
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return handleCors(NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }));
+    }
+    if (body === null || typeof body !== "object" || Array.isArray(body)) {
+      return handleCors(NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }));
+    }
+    const raw = body as Record<string, unknown>;
+    const chatbotId = typeof raw.chatbotId === "string" ? raw.chatbotId : undefined;
+    const rawConversationId = typeof raw.conversationId === "string" ? raw.conversationId : undefined;
+    const message = typeof raw.message === "string" ? raw.message : "";
+    const sentimentAnalysis = raw.sentimentAnalysis === true;
+    const imageUrl = typeof raw.imageUrl === "string" ? raw.imageUrl : undefined;
+    const pdfUrl = typeof raw.pdfUrl === "string" ? raw.pdfUrl : undefined;
+    const preview = raw.preview === true;
+    const history = raw.history as { role?: unknown; content?: unknown }[] | undefined;
     if (
-      (message !== undefined && message !== null && typeof message !== "string") ||
-      (typeof message === "string" && message.length > MAX_MESSAGE_LENGTH) ||
-      (imageUrl != null && typeof imageUrl !== "string") ||
-      (pdfUrl != null && typeof pdfUrl !== "string") ||
-      (chatbotId != null && typeof chatbotId !== "string")
+      (raw.message != null && typeof raw.message !== "string") ||
+      (typeof raw.message === "string" && raw.message.length > MAX_MESSAGE_LENGTH) ||
+      (raw.imageUrl != null && typeof raw.imageUrl !== "string") ||
+      (raw.pdfUrl != null && typeof raw.pdfUrl !== "string") ||
+      (raw.chatbotId != null && typeof raw.chatbotId !== "string")
     ) {
       return handleCors(
         NextResponse.json(
@@ -665,6 +683,9 @@ export async function POST(request: NextRequest) {
         )
       );
     }
+    const isPreview = preview === true;
+    const conversationId = isPreview ? undefined : rawConversationId;
+    requestContext = { chatbotId, conversationId, sentimentAnalysis };
 
     if (!chatbotId || (!message && !imageUrl && !pdfUrl)) {
       const response = NextResponse.json(
@@ -691,6 +712,25 @@ export async function POST(request: NextRequest) {
       );
       return handleCorsWithChatbot(response, request, chatbotId);
     }
+
+    stages.securityMs = Date.now() - chatStarted;
+    // Retrieval overlaps the quota and conversation checks. A tiny knowledge base
+    // is still an embedding call, so it should not wait behind those reads.
+    const retrievalStarted = Date.now();
+    const earlyRag: Promise<{ pack: any; buildKnowledgeContext: (...args: any[]) => string } | null> =
+      !sentimentAnalysis && message && needsKnowledgeRetrieval(message)
+        ? import("@/lib/rag").then(async ({ retrieveForAnswer, buildKnowledgeContext }) => {
+            const pack = await retrieveForAnswer(chatbotId, message, {
+              topK: 6,
+              expandNeighbors: true,
+              history: [],
+            });
+            return { pack, buildKnowledgeContext };
+          }).catch((ragError: unknown) => {
+            console.error("[RAG] Error during retrieval:", ragError);
+            return null;
+          })
+        : Promise.resolve(null);
 
     if (isPreview) {
       let ownerId: string;
@@ -743,7 +783,27 @@ export async function POST(request: NextRequest) {
       return handleCorsWithChatbot(response, request, chatbotId);
     }
 
-    const aiLimitCheck = await checkAiResponseLimit(chatbot.userId);
+    const conversationLoad = !isPreview && conversationId
+      ? prisma.conversation.findUnique({
+          where: { id: conversationId },
+          select: {
+            chatbotId: true,
+            aiEnabled: true,
+            visitorName: true,
+            visitorEmail: true,
+            visitorTokenHash: true,
+          },
+        })
+      : Promise.resolve(null);
+
+    // The monthly cap, the per-chat cap, and the conversation row are independent.
+    const [aiLimitCheck, msgLimit, conversation] = await Promise.all([
+      checkAiResponseLimit(chatbot.userId),
+      !isPreview && conversationId
+        ? checkMessageLimit(conversationId, chatbot.userId, { chatbot: { userId: chatbot.userId } })
+        : Promise.resolve(null),
+      conversationLoad,
+    ]);
 
     if (!aiLimitCheck.canSend) {
       const response = NextResponse.json(
@@ -761,9 +821,7 @@ export async function POST(request: NextRequest) {
       return handleCorsWithChatbot(response, request, chatbotId);
     }
 
-    if (!isPreview && conversationId) {
-      const msgLimit = await checkMessageLimit(conversationId, chatbot.userId);
-      if (!msgLimit.canSend) {
+    if (msgLimit && !msgLimit.canSend) {
         return handleCorsWithChatbot(
           NextResponse.json(
             { error: msgLimit.error || "Message limit reached for this conversation" },
@@ -772,7 +830,6 @@ export async function POST(request: NextRequest) {
           request,
           chatbotId
         );
-      }
     }
 
     let conversationCustomerName = '';
@@ -785,17 +842,6 @@ export async function POST(request: NextRequest) {
           chatbotId
         );
       }
-
-      const conversation = await prisma.conversation.findUnique({
-        where: { id: conversationId },
-        select: {
-          chatbotId: true,
-          aiEnabled: true,
-          visitorName: true,
-          visitorEmail: true,
-          visitorTokenHash: true,
-        },
-      });
 
       if (!conversation || conversation.chatbotId !== chatbotId) {
         return handleCorsWithChatbot(
@@ -845,15 +891,18 @@ export async function POST(request: NextRequest) {
           })
         : null;
 
-      const messages = previewHistory
-        ? []
+      const historyPromise = previewHistory
+        ? Promise.resolve([])
         : conversationId
-        ? await prisma.message.findMany({
+        ? prisma.message.findMany({
           where: { conversationId },
           orderBy: { createdAt: "desc" },
           take: 10,
-        }).then(msgs => msgs.reverse()) // Reverse to get chronologically ascending order
-        : [];
+        }).then(msgs => msgs.reverse())
+        : Promise.resolve([]);
+
+      const [messages, rag] = await Promise.all([historyPromise, earlyRag]);
+      stages.retrievalMs = Date.now() - retrievalStarted;
 
       // Remove file metadata from messages to reduce token usage
       const optimizedMessages = previewHistory || messages.map(msg => ({
@@ -881,17 +930,12 @@ export async function POST(request: NextRequest) {
         console.log("Warning: Skipping initial bot message for Gemini compatibility");
       }
 
-      // RAG: retrieve only passages that clear the relevance gate, then
-      // tell the model how confident that match is.
-      try {
-        const { retrieveForAnswer, buildKnowledgeContext } = await import("@/lib/rag");
+      if (!rag) {
+        knowledgeStyleDirective =
+          "\n\nCompany knowledge could not be searched. Do not invent prices, policies, hours, or product details. Say you cannot confirm that information right now.";
+      } else {
+        const { pack, buildKnowledgeContext } = rag;
         const style = normalizeResponseStyle((chatbot as { responseStyle?: string }).responseStyle);
-
-        const pack = await retrieveForAnswer(chatbotId, message, {
-          topK: 6,
-          expandNeighbors: true,
-          history: validHistory,
-        });
         retrievalMode = pack.mode;
         retrievalConfidence = pack.confidence;
 
@@ -912,9 +956,9 @@ export async function POST(request: NextRequest) {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                entryIds: pack.results.map((result) => result.id),
+                entryIds: pack.results.map((result: { id: string }) => result.id),
                 query: message,
-                similarityScores: pack.results.map((result) => result.similarity),
+                similarityScores: pack.results.map((result: { similarity: number }) => result.similarity),
               }),
             }).catch((err) => console.error("[RAG] Failed to track usage:", err));
           }
@@ -932,10 +976,6 @@ export async function POST(request: NextRequest) {
           assistantName: chatbot.name || "",
           websiteUrl: chatbot.websiteUrl,
         });
-      } catch (ragError: any) {
-        console.error("[RAG] Error during retrieval:", ragError);
-        knowledgeStyleDirective =
-          "\n\nCompany knowledge could not be searched. Do not invent prices, policies, hours, or product details. Say you cannot confirm that information right now.";
       }
     }
 
@@ -1395,6 +1435,7 @@ Return ONLY the JSON object, nothing else.`;
     }
 
     let aiResponse = "";
+    let answeredWith = getChatModel();
 
     // For Groq models
     {
@@ -1416,7 +1457,8 @@ Return ONLY the JSON object, nothing else.`;
 
         const tools: any[] = [];
 
-        if (!sentimentAnalysis) {
+        const mayReturn = /\b(return|refund|cancel)\b/i.test(typeof message === "string" ? message : "");
+        if (!sentimentAnalysis && mayReturn) {
           tools.push({
             type: "function",
             function: {
@@ -1448,13 +1490,279 @@ Return ONLY the JSON object, nothing else.`;
           });
         }
 
-        const completion = await chatClient.chat.completions.create({
+        const wantStream = raw.stream === true && !sentimentAnalysis;
+        if (wantStream) {
+          const encoder = new TextEncoder();
+          let streamController!: ReadableStreamDefaultController<Uint8Array>;
+          const readable = new ReadableStream<Uint8Array>({
+            start(controller) {
+              streamController = controller;
+              // A padded comment flushes proxies that buffer small SSE chunks, so the
+              // first tokens are not held until the reply is finished.
+              controller.enqueue(encoder.encode(`: ${" ".repeat(2048)}\n\n`));
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "ready" })}\n\n`));
+            },
+          });
+          const send = (obj: unknown) => {
+            streamController.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
+          };
+          const llmStarted = Date.now();
+          void (async () => {
+            try {
+              type StreamPart = {
+                choices?: Array<{
+                  delta?: {
+                    content?: string | null;
+                    tool_calls?: Array<{ index?: number; id?: string; function?: { name?: string; arguments?: string } }>;
+                  };
+                }>;
+              };
+              const readStream = async (streamed: AsyncIterable<StreamPart>, emitText: boolean) => {
+                let text = "";
+                let ttftMs: number | null = null;
+                const toolCalls = new Map<number, { id: string; name: string; arguments: string }>();
+                for await (const part of streamed) {
+                  const delta = part.choices?.[0]?.delta;
+                  if (delta?.tool_calls?.length) {
+                    for (const call of delta.tool_calls) {
+                      const index = call.index ?? 0;
+                      const current = toolCalls.get(index) || { id: "", name: "", arguments: "" };
+                      if (call.id) current.id = call.id;
+                      if (call.function?.name) current.name += call.function.name;
+                      if (call.function?.arguments) current.arguments += call.function.arguments;
+                      toolCalls.set(index, current);
+                    }
+                    continue;
+                  }
+                  const piece = delta?.content || "";
+                  if (!piece || toolCalls.size > 0) continue;
+                  if (ttftMs === null) ttftMs = Date.now() - llmStarted;
+                  text += piece;
+                  if (emitText) send({ type: "delta", text: piece });
+                }
+                return { text, ttftMs, toolCalls: Array.from(toolCalls.values()) };
+              };
+
+              const opened = await createStreamingChat(chatClient, {
+                model: getChatModel(),
+                messages: groqMessages,
+                temperature: generation.temperature,
+                max_tokens: maxTokens,
+                ...(tools.length > 0 ? { tools, tool_choice: "auto" as const } : {}),
+              });
+              const first = await readStream(opened.stream as AsyncIterable<StreamPart>, true);
+
+              let text = first.text;
+              let ttftMs = first.ttftMs;
+              if (first.toolCalls.length > 0) {
+                for (const toolCall of first.toolCalls) {
+                  if (toolCall.name !== "create_return_ticket") continue;
+                  try {
+                    const args = JSON.parse(toolCall.arguments || "{}");
+                    const customerName = args.customerName || conversationCustomerName || "Unknown Customer";
+                    const customerEmail = args.customerEmail || conversationCustomerEmail || "unknown@example.com";
+                    const { productName, returnReason } = args;
+                    const ticketAccessToken = createAccessSecret();
+                    const ticket = await prisma.chatbotTicket.create({
+                      data: {
+                        chatbotId: chatbotId as string,
+                        name: customerName,
+                        email: customerEmail,
+                        subject: `Product Return: ${productName}`,
+                        description: `Return Request for ${productName}.\nReason: ${returnReason}`,
+                        status: "OPEN",
+                        priority: "HIGH",
+                        accessTokenHash: hashAccessSecret(ticketAccessToken),
+                      },
+                    });
+                    const { sendReturnTicketEmail } = await import("@/lib/email");
+                    try {
+                      await sendReturnTicketEmail(customerEmail, customerName, ticket.id, productName, returnReason, ticketAccessToken);
+                    } catch (e) {
+                      console.error("Email send failed", e);
+                    }
+                    const appUrl = getAppUrl();
+                    const queryParams = new URLSearchParams({
+                      chatbot: chatbotId as string,
+                      email: customerEmail,
+                      name: customerName,
+                    }).toString();
+                    groqMessages.push({
+                      role: "tool",
+                      tool_call_id: toolCall.id,
+                      name: toolCall.name,
+                      content: JSON.stringify({
+                        success: true,
+                        ticketId: ticket.id,
+                        message: `Return ticket created successfully. The customer will receive an email confirmation. Provide this ticket link to the customer: ${appUrl}/my-tickets?${queryParams}`,
+                      }),
+                    });
+                  } catch (error: any) {
+                    groqMessages.push({
+                      role: "tool",
+                      tool_call_id: toolCall.id,
+                      name: toolCall.name,
+                      content: JSON.stringify({ error: error?.message || "Failed to create return ticket" }),
+                    });
+                  }
+                }
+                const followUp = await createStreamingChat(chatClient, {
+                  model: opened.model,
+                  messages: groqMessages,
+                  temperature: generation.temperature,
+                  max_tokens: maxTokens,
+                });
+                const follow = await readStream(followUp.stream as AsyncIterable<StreamPart>, true);
+                text = follow.text || "Your return request has been submitted successfully.";
+                ttftMs = ttftMs ?? follow.ttftMs;
+              }
+              stages.llmTtftMs = ttftMs ?? Date.now() - llmStarted;
+              stages.llmTotalMs = Date.now() - llmStarted;
+
+              let humanAgentRequested = false;
+              let conversationEnded = false;
+              let leadCaptured = false;
+              let clean = text;
+              if (/\[\s*lead_captured\s*\]/i.test(clean)) {
+                leadCaptured = true;
+                clean = clean.replace(/\[\s*lead_captured\s*\]/gi, "").trim();
+                if (conversationId) {
+                  analyzeConversationForLead(conversationId).catch((err) => {
+                    console.error("Background lead analysis failed:", err);
+                  });
+                }
+              } else {
+                clean = clean.trim();
+              }
+              if (/\[\s*human_agent_requested\s*\]/i.test(clean) || (typeof message === "string" && /\b(talk|speak|chat|connect)\b[\s\S]{0,40}\b(human|person|agent|someone|representative)\b|\b(human agent|real person|live agent)\b/i.test(message))) {
+                humanAgentRequested = true;
+                clean = clean.replace(/\[\s*human_agent_requested\s*\]/gi, "").trim();
+                if (conversationId) {
+                  const owned = await prisma.conversation.findUnique({
+                    where: { id: conversationId },
+                    include: { chatbot: true },
+                  });
+                  if (owned) {
+                    await prisma.conversation.update({
+                      where: { id: conversationId },
+                      data: { status: "WAITING_FOR_HUMAN", assignedAgentId: null },
+                    });
+                    await prisma.notification.create({
+                      data: {
+                        userId: owned.chatbot.userId,
+                        type: "NEW_MESSAGE",
+                        title: "Human Agent Requested",
+                        message: `Customer "${owned.visitorName || "Guest"}" requested to speak with a human agent in ${owned.chatbot.name}`,
+                        conversationId: owned.id,
+                      },
+                    }).catch(() => {});
+                  }
+                }
+              }
+              if (/\[\s*conversation_ended\s*\]/i.test(text)) {
+                clean = clean.replace(/\[\s*conversation_ended\s*\]/gi, "").trim();
+                if (conversationId) {
+                  const messageCount = await prisma.message.count({ where: { conversationId } }).catch(() => 0);
+                  if (messageCount >= 4) {
+                    conversationEnded = true;
+                    await prisma.conversation.update({
+                      where: { id: conversationId },
+                      data: { status: "RESOLVED", isResolved: true },
+                    }).catch(() => {});
+                    analyzeConversationForLead(conversationId).catch((err) => {
+                      console.error("Background lead analysis failed:", err);
+                    });
+                  }
+                }
+              }
+              let products: any[] = directProductsFromAI || [];
+              let orders: any[] = directOrdersFromWooCommerce || [];
+              if (products.length === 0 && orders.length === 0) {
+                try {
+                  const parsedProducts = parseProductsFromResponse(clean);
+                  const parsedOrders = parseOrdersFromResponse(clean);
+                  products = parsedProducts.products || [];
+                  orders = parsedOrders.orders || [];
+                  if (parsedOrders.cleanText && parsedOrders.cleanText.trim()) clean = parsedOrders.cleanText.trim();
+                } catch (parseError) {
+                  console.error("[Backend Parse] Error parsing streamed products/orders:", parseError);
+                }
+              }
+              if (!clean) {
+                clean = humanAgentRequested
+                  ? "I've asked a person on the team to take this chat."
+                  : "I couldn't finish an answer for that. Please ask again, or say you'd like to talk to a person.";
+              }
+              let messageId: string | null = null;
+              if (conversationId) {
+                const botMsg = await prisma.message.create({
+                  data: { conversationId, content: clean, sender: "BOT" },
+                });
+                messageId = botMsg.id;
+                await prisma.conversation.update({
+                  where: { id: conversationId },
+                  data: { updatedAt: new Date() },
+                });
+              }
+              stages.totalMs = Date.now() - chatStarted;
+              console.log(JSON.stringify({
+                event: "ai_chat_timing",
+                model: opened.model,
+                streamed: true,
+                attempts: opened.attempts,
+                retrieval: needsKnowledgeRetrieval(message) ? "searched" : "skipped",
+                stages,
+              }));
+              send({
+                type: "done",
+                response: clean,
+                cleanText: clean,
+                conversationEnded,
+                humanAgentRequested,
+                leadCaptured,
+                products,
+                orders,
+                messageId,
+              });
+            } catch (error) {
+              console.error("AI chat stream error:", error);
+              try {
+                send({ type: "error", error: "AI response could not be retrieved. Please try again later." });
+              } catch {
+                // The client may already have gone away.
+              }
+            } finally {
+              try {
+                streamController.close();
+              } catch {
+                // Already closed.
+              }
+            }
+          })();
+
+          const response = new NextResponse(readable, {
+            headers: {
+              "Content-Type": "text/event-stream; charset=utf-8",
+              "Cache-Control": "no-cache, no-transform",
+              Connection: "keep-alive",
+              "X-Accel-Buffering": "no",
+            },
+          });
+          return handleCorsWithKnownChatbot(response, request, chatbot);
+        }
+
+        const llmClock = Date.now();
+        const blocked = await createBlockingChat(chatClient, {
           model: getChatModel(),
           messages: groqMessages,
           temperature: generation.temperature,
           max_tokens: maxTokens,
-          ...(tools.length > 0 && !sentimentAnalysis ? { tools, tool_choice: "auto" } : {})
+          ...(tools.length > 0 && !sentimentAnalysis ? { tools, tool_choice: "auto" } : {}),
         });
+        const completion = blocked.completion;
+        answeredWith = blocked.model;
+        stages.llmTtftMs = Date.now() - llmClock;
+        stages.llmTotalMs = stages.llmTtftMs;
 
         // Check if AI wants to call a tool
         const responseMessage = completion.choices[0]?.message;
@@ -1549,6 +1857,9 @@ Return ONLY the JSON object, nothing else.`;
         } else {
           // No tool calls, use regular response
           aiResponse = completion.choices[0]?.message?.content || "";
+          if (completion.choices[0]?.finish_reason === "length" && aiResponse.trim()) {
+            aiResponse = `${aiResponse.trim()}\n\nThat answer was cut short. Ask me to continue, or say if you'd like a person to take over.`;
+          }
         }
 
         console.log('Groq response received, length:', aiResponse.length);
@@ -1558,7 +1869,7 @@ Return ONLY the JSON object, nothing else.`;
             console.error('Groq returned empty response for PDF');
             aiResponse = "PDF was analyzed but a response could not be generated. The PDF content may be too long or the model could not generate a response. Please try with a shorter PDF.";
           } else {
-            aiResponse = "Sorry, I cannot respond.";
+            aiResponse = "I couldn't finish an answer for that. Please ask again, or say you'd like to talk to a person.";
           }
         }
       } catch (groqError: any) {
@@ -1588,10 +1899,14 @@ Return ONLY the JSON object, nothing else.`;
     console.log('[AI Response] Length:', aiResponse?.length || 0);
     console.log('[AI Response] Preview:', aiResponse?.substring(0, 500) || 'Empty');
 
-    // Check for human agent request
-    if (!sentimentAnalysis && aiResponse.includes('[HUMAN_AGENT_REQUESTED]')) {
+    // Check for human agent request. The model tag is easy to miss (casing, spaces),
+    // and a visitor who asks for a person should land in Needs a person either way.
+    const handoffTag = /\[\s*human_agent_requested\s*\]/gi;
+    const visitorAskedForPerson = typeof message === "string" && /\b(talk|speak|chat|connect)\b[\s\S]{0,40}\b(human|person|agent|someone|representative)\b|\b(human agent|real person|live agent)\b/i.test(message);
+    if (!sentimentAnalysis && (handoffTag.test(aiResponse || "") || visitorAskedForPerson)) {
       humanAgentRequested = true;
-      cleanResponse = cleanResponse.replace('[HUMAN_AGENT_REQUESTED]', '').trim();
+      handoffTag.lastIndex = 0;
+      cleanResponse = (cleanResponse || "").replace(handoffTag, "").trim();
 
       // Update conversation status to WAITING_CUSTOMER (waiting for human agent)
       if (conversationId) {
@@ -1604,27 +1919,15 @@ Return ONLY the JSON object, nothing else.`;
           if (conversation) {
             await prisma.conversation.update({
               where: { id: conversationId },
-              data: { status: 'IN_PROGRESS', aiEnabled: false },
+              data: { status: 'WAITING_FOR_HUMAN', assignedAgentId: null },
             });
 
             console.log(`Human agent requested for conversation: ${conversationId}`);
 
-            // Determine notification recipient: if visitor has an account, notify them; otherwise notify chatbot owner
-            let notificationUserId = conversation.chatbot.userId;
-            if (conversation.visitorEmail) {
-              const visitorUser = await prisma.user.findUnique({
-                where: { email: conversation.visitorEmail },
-                select: { id: true },
-              });
-              if (visitorUser) {
-                notificationUserId = visitorUser.id;
-              }
-            }
-
-            // Create notification for user (visitor if registered, otherwise chatbot owner)
+            // The workspace owner needs this, even when the visitor also has an account.
             await prisma.notification.create({
               data: {
-                userId: notificationUserId,
+                userId: conversation.chatbot.userId,
                 type: 'NEW_MESSAGE',
                 title: 'Human Agent Requested',
                 message: `Customer "${conversation.visitorName || 'Guest'}" requested to speak with a human agent in ${conversation.chatbot.name}`,
@@ -1667,7 +1970,7 @@ Return ONLY the JSON object, nothing else.`;
             if (conversation && conversation.status !== 'CLOSED' && conversation.status !== 'RESOLVED') {
               await prisma.conversation.update({
                 where: { id: conversationId },
-                data: { status: 'RESOLVED' },
+                data: { status: 'RESOLVED', isResolved: true },
               });
 
               console.log(`AI detected conversation end: ${conversationId} marked as RESOLVED (${messageCount} messages)`);
@@ -1756,7 +2059,11 @@ Return ONLY the JSON object, nothing else.`;
     }
 
     // Ensure we always have a response text (use original if cleanText is empty)
-    const finalResponseText = cleanResponse || "Sorry, I cannot respond.";
+    const finalResponseText = cleanResponse?.trim()
+      ? cleanResponse.trim()
+      : humanAgentRequested
+        ? "I've asked a person on the team to take this chat."
+        : "I couldn't finish an answer for that. Please ask again, or say you'd like to talk to a person.";
     const finalCleanText = (parsedOrders.cleanText && parsedOrders.cleanText.trim()) || finalResponseText;
 
     // Save bot message to DB so widget doesn't need to POST sender="BOT" (which returns 403)
@@ -1791,6 +2098,14 @@ Return ONLY the JSON object, nothing else.`;
     }
     console.log('[Backend Response] ========== RESPONSE DEBUG END ==========');
 
+    stages.totalMs = Date.now() - chatStarted;
+    console.log(JSON.stringify({
+      event: "ai_chat_timing",
+      model: answeredWith,
+      streamed: false,
+      stages,
+    }));
+
     const response = NextResponse.json({
       response: finalResponseText,
       conversationEnded,
@@ -1804,6 +2119,9 @@ Return ONLY the JSON object, nothing else.`;
     });
     return handleCorsWithChatbot(response, request, chatbotId);
   } catch (error: any) {
+    if (error instanceof SyntaxError) {
+      return handleCors(NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }));
+    }
     console.error("AI chat error:", error);
 
     // Record the failure in the conversation transcript so it is visible in

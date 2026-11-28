@@ -9,7 +9,7 @@
  */
 export const SITE_CONTACT = {
   /** Support email: shown on the site and receives contact-form messages. */
-  email: "prsunani674@gmail.com",
+  email: "support@instantchatsupport.com",
   /** Phone number, e.g. "+91 98765 43210". */
   phone: "+91-7749914630",
   /** Office address; use \n for line breaks. */

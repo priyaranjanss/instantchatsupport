@@ -16,6 +16,9 @@ function validTimeZone(value: string | null): string {
   }
 }
 
+const analyticsCache = new Map<string, { at: number; body: unknown }>();
+const ANALYTICS_CACHE_MS = 15_000;
+
 function hourInZone(date: Date, timeZone: string): number {
   const hour = new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" })
     .formatToParts(date)
@@ -27,7 +30,8 @@ export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth(request);
     const { searchParams } = new URL(request.url);
-    const days = parseInt(searchParams.get("days") || "30");
+    const parsedDays = parseInt(searchParams.get("days") || "30", 10);
+    const days = Number.isFinite(parsedDays) ? Math.min(365, Math.max(1, parsedDays)) : 30;
     const timeZone = validTimeZone(searchParams.get("tz"));
 
     // Calculate date range
@@ -48,6 +52,12 @@ export async function GET(request: NextRequest) {
         return jsonError("Chatbot not found", 404);
       }
       chatbotIds = [requestedChatbotId];
+    }
+
+    const cacheKey = `${user.userId}|${days}|${timeZone}|${[...chatbotIds].sort().join(",")}`;
+    const cached = analyticsCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < ANALYTICS_CACHE_MS) {
+      return NextResponse.json(cached.body);
     }
 
     if (chatbotIds.length === 0) {
@@ -72,61 +82,52 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Fetch all messages
-    const messages = await prisma.message.findMany({
-      where: {
-        conversation: {
-          chatbotId: { in: chatbotIds },
-          createdAt: { gte: startDate, lte: endDate },
-        },
-      },
-      include: {
-        conversation: {
-          select: {
-            id: true,
-            chatbotId: true,
-            status: true,
-            isResolved: true,
-            rating: true,
-          },
-        },
-      },
-      orderBy: { createdAt: "asc" },
-    });
-
     // Date range for previous period
-    const previousEndDate = new Date(startDate);
     const previousStartDate = new Date(startDate);
     previousStartDate.setDate(previousStartDate.getDate() - days);
 
-    const previousMessages = await prisma.message.findMany({
-      where: {
-        conversation: {
+    const messageFields = { conversationId: true, sender: true, content: true, createdAt: true } as const;
+    const currentWhere = {
+      createdAt: { gte: startDate, lte: endDate },
+      conversation: { chatbotId: { in: chatbotIds } },
+    };
+    const previousWhere = {
+      createdAt: { gte: previousStartDate, lt: startDate },
+      conversation: { chatbotId: { in: chatbotIds } },
+    };
+
+    // Counts and the rows used for charts run together. Rows do not join the conversation document.
+    const [messages, previousMessages, activeChats, conversationsWithRating, previousConversationsWithRating] = await Promise.all([
+      prisma.message.findMany({ where: currentWhere, select: messageFields, orderBy: { createdAt: "asc" } }),
+      prisma.message.findMany({ where: previousWhere, select: messageFields }),
+      prisma.conversation.count({
+        where: {
           chatbotId: { in: chatbotIds },
+          isResolved: false,
+          status: { in: ["OPEN", "IN_PROGRESS", "WAITING_FOR_HUMAN"] },
+        },
+      }),
+      prisma.conversation.findMany({
+        where: {
+          chatbotId: { in: chatbotIds },
+          rating: { not: null },
+          createdAt: { gte: startDate, lte: endDate },
+        },
+        select: { rating: true },
+      }),
+      prisma.conversation.findMany({
+        where: {
+          chatbotId: { in: chatbotIds },
+          rating: { not: null },
           createdAt: { gte: previousStartDate, lt: startDate },
         },
-      },
-      include: {
-        conversation: {
-          select: {
-            id: true,
-          },
-        },
-      },
-    });
+        select: { rating: true },
+      }),
+    ]);
 
     // Total Messages
     const totalMessages = messages.length;
     const previousTotalMessages = previousMessages.length;
-
-    // Active Chats (open and unresolved conversations)
-    const activeChats = await prisma.conversation.count({
-      where: {
-        chatbotId: { in: chatbotIds },
-        isResolved: false,
-        status: { in: ["OPEN", "IN_PROGRESS"] },
-      },
-    });
 
     // Calculate Avg Response Time (how long after USER messages BOT responds)
     const userMessages = messages.filter((m) => m.sender === "USER");
@@ -179,26 +180,6 @@ export async function GET(request: NextRequest) {
           previousResponseTimes.length
         : 0;
 
-    // Satisfaction Rate (rating'leri kullanarak)
-    const conversationsWithRating = await prisma.conversation.findMany({
-      where: {
-        chatbotId: { in: chatbotIds },
-        rating: { not: null },
-        createdAt: { gte: startDate, lte: endDate },
-      },
-      select: { rating: true },
-    });
-
-    const previousConversationsWithRating =
-      await prisma.conversation.findMany({
-        where: {
-          chatbotId: { in: chatbotIds },
-          rating: { not: null },
-          createdAt: { gte: previousStartDate, lt: startDate },
-        },
-        select: { rating: true },
-      });
-
     const avgRating =
       conversationsWithRating.length > 0
         ? conversationsWithRating.reduce((sum, c) => sum + (c.rating || 0), 0) /
@@ -250,29 +231,24 @@ export async function GET(request: NextRequest) {
         count,
       }));
 
-    // Chatbot Performance
-    const totalConversations = await prisma.conversation.count({
-      where: {
-        chatbotId: { in: chatbotIds },
-        createdAt: { gte: startDate, lte: endDate },
-      },
-    });
-
-    const resolvedConversations = await prisma.conversation.count({
-      where: {
-        chatbotId: { in: chatbotIds },
-        isResolved: true,
-        createdAt: { gte: startDate, lte: endDate },
-      },
-    });
-
-    const transferredConversations = await prisma.conversation.count({
-      where: {
-        chatbotId: { in: chatbotIds },
-        status: "IN_PROGRESS",
-        createdAt: { gte: startDate, lte: endDate },
-      },
-    });
+    // Conversations that had a message in this window. A longer window is then
+    // a superset of a shorter one, including replies in threads opened earlier.
+    // Resolved still follows inbox status, not only the isResolved flag.
+    const conversationIds = [...new Set(messages.map((message) => message.conversationId))];
+    const totalConversations = conversationIds.length;
+    const [resolvedConversations, transferredConversations] = conversationIds.length
+      ? await Promise.all([
+          prisma.conversation.count({
+            where: {
+              id: { in: conversationIds },
+              OR: [{ isResolved: true }, { status: { in: ["RESOLVED", "CLOSED"] } }],
+            },
+          }),
+          prisma.conversation.count({
+            where: { id: { in: conversationIds }, status: "IN_PROGRESS", isResolved: false },
+          }),
+        ])
+      : [0, 0];
 
     const successfulPercent =
       totalConversations > 0
@@ -289,7 +265,7 @@ export async function GET(request: NextRequest) {
           100
         : 0;
 
-    return NextResponse.json({
+    const body = {
       totalMessages,
       avgResponseTime, // in seconds
       satisfactionRate,
@@ -313,7 +289,9 @@ export async function GET(request: NextRequest) {
         avgResponseTime: previousAvgResponseTime,
         satisfactionRate: previousSatisfactionRate,
       },
-    });
+    };
+    analyticsCache.set(cacheKey, { at: Date.now(), body });
+    return NextResponse.json(body);
   } catch (error) {
     return routeError("Analytics error:", error, "Failed to fetch analytics data");
   }

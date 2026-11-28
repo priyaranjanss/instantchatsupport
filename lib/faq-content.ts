@@ -19,7 +19,7 @@ export const faqContent = {
     {
       question: "What happens when the AI can't answer?",
       answer:
-        "A person can take over. Conversations land in a shared inbox where your team can reply directly, assign chats, turn the AI off for that conversation, or turn the chat into a ticket the customer can track.",
+        "A person can take over. Conversations land in your inbox, where you can reply directly and turn the AI off for that conversation. Visitors can also open a ticket from the widget and track it later.",
     },
     {
       question: "How do I add the chat widget to my website?",
@@ -29,12 +29,12 @@ export const faqContent = {
     {
       question: "Which languages does the chatbot reply in?",
       answer:
-        "The assistant replies in the language the customer writes in. The dashboard itself is in English.",
+        "The assistant can reply in the visitor's language when the AI model supports it. There is no separate translation setting, and the dashboard itself is in English.",
     },
     {
       question: "Is there a free plan or a free trial?",
       answer:
-        "Yes. You can start without a credit card. The free plan covers one chatbot, and paid plans can start with a free trial so you can try every feature first.",
+        "Yes. A new account can start a 14-day free trial with no card required, and there is a free plan with one chatbot.",
     },
     {
       question: "Can I change my plan after signing up?",
@@ -44,7 +44,12 @@ export const faqContent = {
     {
       question: "How quickly do you respond to support requests?",
       answer:
-        "We usually reply within 24 hours on business days. Enterprise customers get priority responses.",
+        "We usually reply within 24 hours on business days. Enterprise customers can ask for priority support on request.",
+    },
+    {
+      question: "Do you offer custom integrations?",
+      answer:
+        "WordPress installation is included: each chatbot can download a plugin. Other integrations can be discussed with the team. There is no self-serve API or live store connector in the product today.",
     },
   ] satisfies FaqItem[],
 };
@@ -52,9 +57,9 @@ export const faqContent = {
 /** Questions specific to paying in India. Shown on the pricing page. */
 export const billingFaq: FaqItem[] = [
   {
-    question: "Are prices in rupees, and do they include GST?",
+    question: "Are prices in rupees?",
     answer:
-      "Yes. Every plan is priced and charged in INR, and the price shown is what you pay. GST is included in it, not added at checkout.",
+      "Yes. Every plan is priced and charged in Indian rupees (INR). GST applies as described in the terms of service, and your invoice shows the tax.",
   },
   {
     question: "Can I get a GST invoice and claim input tax credit?",

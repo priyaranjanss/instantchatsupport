@@ -4,7 +4,10 @@ const isDev = process.env.NODE_ENV !== 'production'
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  output: 'standalone', // required by `npm run package` (.next/standalone bundle)
+  // Vercel packages the standalone server (`npm run package`). Netlify's Next
+  // runtime publishes the default build; standalone there fails the deploy.
+  // NETLIFY is set only on Netlify, so the Vercel build is unchanged.
+  output: process.env.NETLIFY ? undefined : 'standalone',
   // Performance optimizations
   experimental: {
     optimizePackageImports: ['lucide-react', '@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu'],
@@ -41,6 +44,10 @@ const nextConfig = {
       { source: '/super-admin/users/:path*', destination: '/super-admin/admins/:path*', permanent: true },
       { source: '/api/admin/users/:path*', destination: '/api/super-admin/admins/:path*', permanent: true },
       { source: '/api/admin/:path*', destination: '/api/super-admin/:path*', permanent: true },
+      { source: '/dashboard/inbox', destination: '/dashboard/conversations', permanent: false },
+      { source: '/dashboard/inbox/:path*', destination: '/dashboard/conversations/:path*', permanent: false },
+      { source: '/privacy', destination: '/privacy-policy', permanent: true },
+      { source: '/terms', destination: '/terms-of-service', permanent: true },
     ];
   },
   async headers() {

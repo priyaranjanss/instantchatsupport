@@ -33,7 +33,7 @@ const content: LandingContent = {
     eyebrow: "What you can add",
     title: "Content the chatbot can learn from",
     items: [
-      { title: "PDF documents", body: "Brochures, price lists, manuals, policies, and course details. Text is extracted and indexed automatically." },
+      { title: "Documents", body: "PDF, DOCX, TXT, and Markdown files: brochures, price lists, manuals, policies. Text is extracted and indexed automatically." },
       { title: "Web pages by URL", body: "Import an existing page from your website, such as an FAQ, shipping policy, or service page." },
       { title: "Text and Q&A entries", body: "Write structured entries with a title and content for answers you want worded exactly." },
       { title: "Active or inactive", body: "Switch individual entries off without deleting them, for seasonal offers or outdated policies." },
@@ -72,9 +72,9 @@ const content: LandingContent = {
           "You can import pages one URL at a time. Start with the pages customers ask about most, such as pricing, shipping, returns, and FAQs, rather than every page.",
       },
       {
-        question: "Does it work in Hindi and other languages?",
+        question: "Can it reply in Hindi and other languages?",
         answer:
-          "The assistant replies in the language the customer writes in, including Hindi. Answers are still based on your documents, so check a few test questions in each language your customers use.",
+          "It can reply in the visitor's language, including Hindi, when the AI model supports it. There is no separate translation setting, and answers are still based on your documents, so test a few questions in each language your customers use.",
       },
       {
         question: "Is my data used to train public AI models?",

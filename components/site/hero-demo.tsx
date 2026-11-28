@@ -51,7 +51,7 @@ const INDUSTRIES: Industry[] = [
         q: "Where is my order #4821?",
         keywords: ["order", "where", "track", "shipping", "deliver", "4821"],
         a: "Order #4821 left our warehouse yesterday and is on its way.",
-        source: "WooCommerce · live order lookup",
+        source: "Saved store answer",
         card: {
           kind: "rows",
           title: "Order #4821",

@@ -1,4 +1,5 @@
 import { PageIntro, SiteFrame } from "@/components/site/blocks";
+import { LEGAL_LAST_UPDATED, LEGAL_SUBPROCESSORS } from "@/lib/legal";
 import { siteContact } from "@/lib/site-contact";
 import { pageMetadata } from "@/lib/seo";
 
@@ -14,7 +15,7 @@ export default async function PrivacyPolicyPage() {
 
   return (
     <SiteFrame>
-      <PageIntro eyebrow="Legal" title="Privacy policy" description="How we collect, use and protect information when you use Instant Chat Support." />
+      <PageIntro eyebrow="Legal" title="Privacy policy" description={`How we collect, use and protect information when you use Instant Chat Support. Last updated ${LEGAL_LAST_UPDATED}.`} />
       <div className="site-container grid gap-12 py-16 lg:grid-cols-[220px_1fr]">
         <nav aria-label="Sections" className="hidden lg:block">
           <ul className="sticky top-24 space-y-0.5">
@@ -25,9 +26,10 @@ export default async function PrivacyPolicyPage() {
               <li><a href="#5-data-retention" className="block py-1 text-sm text-muted-foreground hover:text-foreground">5. Data Retention</a></li>
               <li><a href="#6-security" className="block py-1 text-sm text-muted-foreground hover:text-foreground">6. Security</a></li>
               <li><a href="#7-your-rights" className="block py-1 text-sm text-muted-foreground hover:text-foreground">7. Your Rights</a></li>
-              <li><a href="#8-children-s-privacy" className="block py-1 text-sm text-muted-foreground hover:text-foreground">8. Children's Privacy</a></li>
-              <li><a href="#9-changes-to-this-policy" className="block py-1 text-sm text-muted-foreground hover:text-foreground">9. Changes to This Policy</a></li>
-              <li><a href="#10-contact-us" className="block py-1 text-sm text-muted-foreground hover:text-foreground">10. Contact Us</a></li>
+              <li><a href="#8-india-dpdp" className="block py-1 text-sm text-muted-foreground hover:text-foreground">8. India DPDP Act</a></li>
+              <li><a href="#9-children-s-privacy" className="block py-1 text-sm text-muted-foreground hover:text-foreground">9. Children's Privacy</a></li>
+              <li><a href="#10-changes-to-this-policy" className="block py-1 text-sm text-muted-foreground hover:text-foreground">10. Changes to This Policy</a></li>
+              <li><a href="#11-contact-us" className="block py-1 text-sm text-muted-foreground hover:text-foreground">11. Contact Us</a></li>
           </ul>
         </nav>
         <article className="legal-prose max-w-3xl">
@@ -51,7 +53,7 @@ export default async function PrivacyPolicyPage() {
                 </p>
                 <ul>
                   <li><strong>Account Information:</strong> Name, email address, password, and phone number.</li>
-                  <li><strong>Billing Information:</strong> Credit card details and billing address (processed securely by our payment provider, Razorpay).</li>
+                  <li><strong>Billing Information:</strong> The name and billing details you enter at checkout. Payments are handled by Razorpay. ICS does not store card numbers or other card data.</li>
                   <li><strong>Business Information:</strong> Company name, website URL, industry, and size.</li>
                 </ul>
 
@@ -61,8 +63,8 @@ export default async function PrivacyPolicyPage() {
                 </p>
                 <ul>
                   <li><strong>Chat Logs:</strong> We store the content of conversations between your chatbots and your end-users to provide the service and history.</li>
-                  <li><strong>Knowledge Base:</strong> Any documents, text, or website content you upload for training your chatbot.</li>
-                  <li><strong>AI Model Interactions:</strong> Data sent to AI providers (e.g., OpenAI, Google Gemini) to generate responses.</li>
+                  <li><strong>Knowledge Base:</strong> Documents, text, and pages you upload. They are stored so replies can retrieve passages from that customer's own content.</li>
+                  <li><strong>AI replies:</strong> The visitor message and the retrieved passages are sent to OpenRouter to generate a reply. ICS does not use that data to train an AI model.</li>
                   <li><strong>Usage Metrics:</strong> Activity logs, feature usage, and performance metrics.</li>
                 </ul>
 
@@ -80,7 +82,7 @@ export default async function PrivacyPolicyPage() {
                 </p>
                 <ul>
                   <li><strong>Service Provision:</strong> To provide, operate, and maintain our AI chatbot platform.</li>
-                  <li><strong>AI Processing:</strong> To train and query the AI models to answer your customers' questions essentially.</li>
+                  <li><strong>AI replies:</strong> To send a visitor's message, together with passages retrieved from that customer's knowledge base, to OpenRouter so it can write a reply. This is not used to train a model.</li>
                   <li><strong>Billing:</strong> To process your subscription payments and send invoices.</li>
                   <li><strong>Communication:</strong> To send you technical notices, updates, security alerts, and support messages.</li>
                   <li><strong>Improvement:</strong> To analyze usage trends and improve the quality of our AI responses and user interface.</li>
@@ -94,9 +96,14 @@ export default async function PrivacyPolicyPage() {
                   We do not sell your personal data. We share information only with:
                 </p>
                 <ul>
-                  <li><strong>AI Service Providers:</strong> We transmit chat context to providers like OpenAI and Google to generate AI responses. These providers are bound by strict data processing agreements.</li>
-                  <li><strong>Service Providers:</strong> Hosting (Vercel/AWS), database (MongoDB/Prisma), and analytics providers who assist our operations.</li>
-                  <li><strong>Payment Processors:</strong> Razorpay for secure payment processing. We do not store full credit card numbers.</li>
+                  {LEGAL_SUBPROCESSORS.map((processor) => (
+                    <li key={processor.name}>
+                      <strong>{processor.name}:</strong> {processor.purpose}
+                    </li>
+                  ))}
+                  <li>
+                    <strong>Google Analytics:</strong> Loaded only when a measurement ID is saved in site settings. If none is set, the analytics script is not added to the page.
+                  </li>
                   <li><strong>Legal Compliance:</strong> If required by law, court order, or government regulation.</li>
                 </ul>
               </section>
@@ -142,22 +149,52 @@ export default async function PrivacyPolicyPage() {
                 </p>
               </section>
 
-              <section id="8-children-s-privacy" className="scroll-mt-24">
-                <h2>8. Children's Privacy</h2>
+              <section id="8-india-dpdp" className="scroll-mt-24">
+                <h2>8. India — Digital Personal Data Protection Act, 2023</h2>
+                <p>
+                  If the Digital Personal Data Protection Act, 2023 applies to you, you may ask ICS to:
+                </p>
+                <ul>
+                  <li>Tell you what personal data we hold and how it is used.</li>
+                  <li>Correct inaccurate or incomplete personal data.</li>
+                  <li>Erase personal data when the Act allows it.</li>
+                  <li>Raise a grievance about how your personal data is handled.</li>
+                  <li>Nominate another person to exercise these rights if you die or become unable to do so.</li>
+                  <li>Withdraw consent where we rely on consent, without affecting processing that happened before the withdrawal.</li>
+                </ul>
+                <p>
+                  Send a grievance to{" "}
+                  {siteContact.email ? (
+                    <a href={`mailto:${siteContact.email}`}>{siteContact.email}</a>
+                  ) : (
+                    <a href="/contact">the contact page</a>
+                  )}
+                  {siteContact.phone ? (
+                    <>
+                      {" "}
+                      or call <a href={`tel:${siteContact.phone}`}>{siteContact.phone}</a>
+                    </>
+                  ) : null}
+                  . We will acknowledge it and work through it with you.
+                </p>
+              </section>
+
+              <section id="9-children-s-privacy" className="scroll-mt-24">
+                <h2>9. Children's Privacy</h2>
                 <p>
                   Our Service is not directed to individuals under the age of 18. We do not knowingly collect personal information from children.
                 </p>
               </section>
 
-              <section id="9-changes-to-this-policy" className="scroll-mt-24">
-                <h2>9. Changes to This Policy</h2>
+              <section id="10-changes-to-this-policy" className="scroll-mt-24">
+                <h2>10. Changes to This Policy</h2>
                 <p>
                   We may update this Privacy Policy periodically. We will notify you of any material changes via email or a prominent notice on our dashboard. Your continued use of the Service constitutes acceptance of the updated policy.
                 </p>
               </section>
 
-              <section id="10-contact-us" className="scroll-mt-24">
-                <h2>10. Contact Us</h2>
+              <section id="11-contact-us" className="scroll-mt-24">
+                <h2>11. Contact Us</h2>
                 <p>
                   If you have questions about this Privacy Policy, please contact us:
                 </p>

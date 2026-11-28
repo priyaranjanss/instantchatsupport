@@ -30,6 +30,7 @@ const COLUMNS = [
     title: "Support",
     links: [
       { href: "/contact", label: "Contact" },
+      { href: "/help", label: "Help" },
       { href: "/submit-ticket", label: "Submit a ticket" },
       { href: "/my-tickets", label: "Track a ticket" },
     ],
@@ -47,6 +48,7 @@ const COLUMNS = [
     links: [
       { href: "/privacy-policy", label: "Privacy policy" },
       { href: "/terms-of-service", label: "Terms of service" },
+      { href: "/refund-policy", label: "Refund policy" },
     ],
   },
 ];

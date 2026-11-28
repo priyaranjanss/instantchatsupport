@@ -92,7 +92,8 @@
     cursor: null,                   // server timestamp of the newest transcript row applied
     generation: 0,                  // bumped on conversation switch; stale responses are dropped
     batch: false,                   // true while a transcript is built off-DOM
-    conversationId: null            // which conversation the painted transcript belongs to
+    conversationId: null,           // which conversation the painted transcript belongs to
+    activeStreamId: null            // local id of the reply currently streaming
   };
 
   function messageFingerprint(sender, content) {
@@ -155,6 +156,7 @@
     store.cursor = null;
     store.generation += 1;
     store.conversationId = conversation || null;
+    store.activeStreamId = null;
   }
 
   // Drop the painted transcript and the state behind it. Called whenever the
@@ -172,7 +174,26 @@
 
     if (store.byId[msg.id]) {
       store.byId[msg.id] = Object.assign({}, store.byId[msg.id], msg);
+      if (store.activeStreamId === msg.id) store.activeStreamId = null;
       return 'updated';
+    }
+
+    // A streamed reply is painted before its server id exists. The poll and the
+    // POST can both deliver that id; fold them into the bubble already on screen.
+    if (msg.sender === 'BOT' && store.activeStreamId && store.byId[store.activeStreamId] && store.byId[store.activeStreamId].local) {
+      const localId = store.activeStreamId;
+      const localRow = store.byId[localId];
+      delete store.byId[localId];
+      store.byId[msg.id] = Object.assign({}, localRow, msg, { local: false });
+      const index = store.order.indexOf(localId);
+      if (index >= 0) store.order[index] = msg.id;
+      else store.order.push(msg.id);
+      const node = messageNode(localId);
+      if (node) node.setAttribute('data-message-id', msg.id);
+      forgetPending(localId);
+      if (store.streamState && store.streamState.id === localId) store.streamState.id = msg.id;
+      store.activeStreamId = null;
+      return 'adopted';
     }
 
     // Adopt the local bubble the server is echoing back: the row the visitor
@@ -2716,7 +2737,15 @@
       if (applyMessage(msg) === 'added') added.push(msg);
     });
 
-    if (store.rendered === 0 && store.order.length) {
+    const sorted = store.order.slice().sort(function (a, b) {
+      const left = new Date((store.byId[a] && store.byId[a].createdAt) || 0).getTime();
+      const right = new Date((store.byId[b] && store.byId[b].createdAt) || 0).getTime();
+      return left - right;
+    });
+    const reordered = sorted.some(function (id, index) { return store.order[index] !== id; });
+    if (reordered) store.order = sorted;
+
+    if ((store.rendered === 0 && store.order.length) || reordered) {
       renderTranscript(store.order.map(function (id) { return store.byId[id]; }));
     } else if (added.length) {
       added.forEach(function (msg) { appendRow(msg); });
@@ -2794,7 +2823,7 @@
   // requests fail instead of hammering a broken endpoint every 2 seconds.
   const POLL_OPEN_MS = 2000;
   const POLL_CLOSED_MS = 10000;
-  const POLL_HIDDEN_MS = 15000;
+  const POLL_HIDDEN_MS = 4000;
   const POLL_MAX_MS = 30000;
 
   let pollTimer = null;
@@ -2965,6 +2994,13 @@
     };
 
     if (serverId) {
+      // If the poll already stored this id and the stream also painted a local
+      // bubble, drop the local one so the reply is not shown twice.
+      if (store.activeStreamId && store.activeStreamId !== serverId && store.byId[serverId] && store.byId[store.activeStreamId]) {
+        if (store.streamState && store.streamState.id === store.activeStreamId) store.streamState.id = serverId;
+        removeLocalRow(store.activeStreamId);
+        store.activeStreamId = null;
+      }
       // The poll may already have painted this saved reply; only paint it if it is new.
       // Products/orders from the response are merged onto the stored row either way.
       const result = applyMessage(row);
@@ -2991,7 +3027,7 @@
 
   function applyAiReplyFlags(data) {
     if (data.humanAgentRequested) {
-      updateConversationInList({ id: conversationId, status: 'IN_PROGRESS' });
+      updateConversationInList({ id: conversationId, status: 'WAITING_FOR_HUMAN' });
       // The model reply is already painted. A second local acknowledgement
       // stacked on top of it and the two bubbles overlapped.
       var ack = ((data.cleanText || data.response || '') + '').trim();
@@ -3008,7 +3044,86 @@
     }
   }
 
-  function requestAiReply(body, fallbackText) {
+  function paintStreamBubble(state, text) {
+    if (!state.id) {
+      state.id = addLocalMessage(text, 'BOT');
+      store.activeStreamId = state.id;
+      hideTyping();
+      return;
+    }
+    if (store.byId[state.id]) store.byId[state.id].content = text;
+    const node = messageNode(state.id);
+    const span = node && node.querySelector('.ics-message-content span');
+    if (span) span.innerHTML = parseMarkdown(text);
+    const container = messagesEl();
+    if (container) scrollToBottom(container, false);
+  }
+
+  function readAiStream(response, generation, conversation) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    const state = { id: null };
+    store.streamState = state;
+    let donePayload = null;
+
+    function consume(block) {
+      const lines = block.split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].indexOf('data:') !== 0) continue;
+        const raw = lines[i].slice(5).trim();
+        if (!raw) continue;
+        let evt;
+        try {
+          evt = JSON.parse(raw);
+        } catch (e) {
+          continue;
+        }
+        if (generation !== store.generation || conversation !== conversationId) continue;
+        if (evt.type === 'ready') {
+          continue;
+        } else if (evt.type === 'delta' && evt.text) {
+          state.text = (state.text || '') + evt.text;
+          paintStreamBubble(state, state.text);
+        } else if (evt.type === 'done') {
+          donePayload = evt;
+          const finalText = evt.cleanText || state.text || '';
+          if (finalText) paintStreamBubble(state, finalText);
+          if (state.id && store.byId[state.id]) {
+            forgetPending(state.id);
+            store.byId[state.id].content = finalText;
+            const key = messageFingerprint('BOT', finalText);
+            if (!store.pending[key]) store.pending[key] = [];
+            store.pending[key].push(state.id);
+          }
+        } else if (evt.type === 'error') {
+          throw new Error(evt.error || 'AI response failed');
+        }
+      }
+    }
+
+    function pump() {
+      return reader.read().then(function (result) {
+        if (result.done) {
+          hideTyping();
+          const payload = donePayload || { response: state.text || '', cleanText: state.text || '' };
+          payload._streamed = true;
+          return payload;
+        }
+        buffer += decoder.decode(result.value, { stream: true });
+        let split;
+        while ((split = buffer.indexOf('\n\n')) >= 0) {
+          consume(buffer.slice(0, split));
+          buffer = buffer.slice(split + 2);
+        }
+        return pump();
+      });
+    }
+
+    return pump();
+  }
+
+  function requestAiReply(body, fallbackText, signal) {
     if (!conversationId) {
       logErr('No conversation ID, cannot request a reply');
       return Promise.resolve(null);
@@ -3020,7 +3135,8 @@
 
     const payload = {
       chatbotId: chatbotId,
-      conversationId: conversation
+      conversationId: conversation,
+      stream: true
     };
     Object.keys(body).forEach(function (key) { payload[key] = body[key]; });
 
@@ -3029,16 +3145,22 @@
       headers: visitorHeaders(),
       mode: 'cors',
       credentials: 'omit',
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: signal
     })
       .then(function (response) {
-        hideTyping();
         if (!response.ok) {
+          hideTyping();
           return response.json().catch(function () { return {}; }).then(function (data) {
             throw new Error(data.error || 'AI response failed (HTTP ' + response.status + ')');
           });
         }
-        return response.json();
+        const type = response.headers.get('content-type') || '';
+        if (type.indexOf('text/event-stream') === -1 || !response.body) {
+          hideTyping();
+          return response.json();
+        }
+        return readAiStream(response, generation, conversation);
       })
       .then(function (data) {
         if (generation !== store.generation || conversation !== conversationId) {
@@ -3049,36 +3171,61 @@
           if (conversationState) conversationState.aiEnabled = false;
           return data;
         }
+        if (data && data._streamed) {
+          if (data.messageId || (data.products && data.products.length) || (data.orders && data.orders.length)) {
+            addAiReplyRow(data, fallbackText);
+          }
+          store.streamState = null;
+          store.activeStreamId = null;
+          applyAiReplyFlags(data);
+          return data;
+        }
         addAiReplyRow(data, fallbackText);
         applyAiReplyFlags(data);
         return data;
       })
       .catch(function (err) {
         hideTyping();
+        if (err && err.name === 'AbortError') return null;
         logErr('AI request failed:', err);
         if (generation === store.generation && conversation === conversationId) {
-          addLocalMessage('Sorry, I cannot respond at the moment. Please try again.', 'BOT');
+          addLocalMessage('I couldn\'t finish an answer for that. Please ask again, or say you\'d like to talk to a person.', 'BOT');
         }
         return null;
       });
   }
 
+  // One model request at a time. A second send waits until the first reply is
+  // saved, so two messages a second apart are not answered as one combined turn.
+  let outbound = Promise.resolve();
+  function enqueueOutbound(task) {
+    const run = outbound.then(task, task);
+    outbound = run.then(function () { return null; }, function () { return null; });
+    return run;
+  }
+
   function sendMessageToBackend(message) {
-    return requestAiReply({ message: message });
+    return enqueueOutbound(function () {
+      return requestAiReply({ message: message });
+    });
   }
 
   function sendPDFToAI(message, pdfUrl) {
-    return requestAiReply(
-      { message: message, pdfUrl: pdfUrl },
-      'Sorry, I could not read that PDF. Please try again.'
-    );
+    return enqueueOutbound(function () {
+      return requestAiReply(
+        { message: message, pdfUrl: pdfUrl },
+        'Sorry, I could not read that PDF. Please try again.'
+      );
+    });
   }
 
   function sendImageToAI(message, imageUrl) {
-    return requestAiReply(
-      { message: message, imageUrl: imageUrl },
-      'Sorry, I cannot analyze the image at the moment. Please try again.'
-    );
+    return enqueueOutbound(function () {
+      return requestAiReply(
+        { message: message, imageUrl: imageUrl },
+        'Sorry, I cannot analyze the image at the moment. Please try again.'
+      );
+    });
   }
 
   // Send message (from user input or programmatically)
@@ -3136,15 +3283,26 @@
       if (input && isOpen) input.focus();
     }, 300);
 
-    saveMessageRow({ content: message, sender: 'USER' }, localId)
-      .then(function () {
-        if (conversationState && conversationState.aiEnabled === false) return null;
-        return requestAiReply({ message: message });
-      })
-      .catch(function (err) {
+    // Save and the model request run together. The reply uses the text in this
+    // request, so it does not wait for the message row to be stored first.
+    // The outbound queue still keeps the next message behind this reply.
+    return enqueueOutbound(function () {
+      const aiAbort = typeof AbortController === 'function' ? new AbortController() : null;
+      if (conversationState && conversationState.aiEnabled === false) {
+        return saveMessageRow({ content: message, sender: 'USER' }, localId).catch(function (err) {
+          logErr('Failed to save user message:', err);
+          showSendFailure(message, localId);
+        });
+      }
+      const aiPromise = requestAiReply({ message: message }, undefined, aiAbort ? aiAbort.signal : undefined);
+      const savePromise = saveMessageRow({ content: message, sender: 'USER' }, localId).catch(function (err) {
+        if (aiAbort) aiAbort.abort();
+        hideTyping();
         logErr('Failed to save user message:', err);
-        showError('Failed to send message. Please try again.');
+        showSendFailure(message, localId);
       });
+      return Promise.all([aiPromise, savePromise]);
+    });
   }
 
   // Upload a file, save it as a message, then ask the AI about it
@@ -3152,6 +3310,15 @@
     const input = getElement('ics-input');
     const sendBtn = getElement('ics-send-btn');
     const conversation = conversationId;
+
+    var problem = attachmentError(file);
+    if (problem) {
+      showError(problem);
+      removeSelectedFile();
+      if (input) input.disabled = false;
+      if (sendBtn) sendBtn.disabled = false;
+      return;
+    }
 
     const formData = new FormData();
     formData.append('file', file);
@@ -3167,8 +3334,10 @@
     })
       .then(function (response) {
         if (!response.ok) {
-          return response.json().then(function (data) {
-            throw new Error(data.error || 'Upload failed');
+          return response.json().catch(function () {
+            return { error: response.status === 413 ? 'File must be 4 MB or smaller.' : 'Upload failed' };
+          }).then(function (data) {
+            throw new Error(data.error || (response.status === 413 ? 'File must be 4 MB or smaller.' : 'Upload failed'));
           });
         }
         return response.json();
@@ -3180,7 +3349,8 @@
         }
         removeSelectedFile();
 
-        const fileUrl = apiUrl + (data.signedUrl || data.url);
+        const rawUrl = data.signedUrl || data.url || '';
+        const fileUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : apiUrl + rawUrl;
 
         // Paint the attachment immediately; the saved record adopts this bubble
         const localId = addLocalMessage(message || '', 'USER', {
@@ -3201,7 +3371,8 @@
       .then(function (data) {
         if (conversation !== conversationId) return;
 
-        const fileUrl = apiUrl + (data.signedUrl || data.url);
+        const rawUrl = data.signedUrl || data.url || '';
+        const fileUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : apiUrl + rawUrl;
         if (conversationState && conversationState.aiEnabled === false) return;
         if (data.type && data.type.indexOf('image/') === 0) {
           sendImageToAI(message || 'Can you analyze this image?', fileUrl);
@@ -3522,14 +3693,37 @@
     closeEmojiPicker();
   }
 
-  // Handle file selection
+  var MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
+  var ATTACHMENT_EXTENSIONS = {
+    'image/jpeg': ['jpg', 'jpeg'],
+    'image/png': ['png'],
+    'image/gif': ['gif'],
+    'image/webp': ['webp'],
+    'application/pdf': ['pdf'],
+    'application/msword': ['doc'],
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['docx'],
+    'text/plain': ['txt']
+  };
+
+  function attachmentError(file) {
+    if (!file) return '';
+    if (file.size > MAX_ATTACHMENT_BYTES) return 'File must be 4 MB or smaller.';
+    var ext = ((file.name || '').split('.').pop() || '').toLowerCase();
+    var allowed = ATTACHMENT_EXTENSIONS[file.type];
+    if (!allowed || allowed.indexOf(ext) === -1) {
+      return 'That file type is not supported. Use an image, PDF, Word document, or text file.';
+    }
+    return '';
+  }
+
+  // Handle file selection. Size and type are rejected here, before Send.
   function handleFileSelect(e) {
     const file = e.target.files[0];
     if (!file) return;
 
-    // Check file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      alert('File size must be less than 5MB');
+    var problem = attachmentError(file);
+    if (problem) {
+      showError(problem);
       e.target.value = '';
       return;
     }
@@ -4851,6 +5045,13 @@
     const messagesContainer = getElement('ics-messages');
     if (!messagesContainer) return;
 
+    // One indicator at a time: callers can overlap (save, then AI request).
+    if (getElement('ics-typing-indicator')) {
+      messagesContainer.appendChild(getElement('ics-typing-indicator'));
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      return;
+    }
+
     const botName = getMessageAuthor('bot');
     const typingDiv = document.createElement('div');
     typingDiv.className = 'ics-typing active';
@@ -4866,13 +5067,40 @@
 
   // Hide typing indicator
   function hideTyping() {
-    const typingIndicator = getElement('ics-typing-indicator');
-    if (typingIndicator) {
-      typingIndicator.remove();
-    }
+    const root = shadowRoot || window['document'];
+    const indicators = root.querySelectorAll('#ics-typing-indicator, .ics-typing');
+    for (let i = 0; i < indicators.length; i++) indicators[i].remove();
   }
 
   // Show error message
+  function showSendFailure(message, localId) {
+    showError('Failed to send message. Please try again.');
+    const container = getElement('ics-messages');
+    if (!container) return;
+    const banners = container.querySelectorAll('.ics-error');
+    const banner = banners[banners.length - 1];
+    if (!banner) return;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Retry';
+    retry.style.marginLeft = '8px';
+    retry.style.fontWeight = '600';
+    retry.style.textDecoration = 'underline';
+    retry.addEventListener('click', function () {
+      banner.remove();
+      saveMessageRow({ content: message, sender: 'USER' }, localId)
+        .then(function () {
+          if (conversationState && conversationState.aiEnabled === false) return null;
+          return requestAiReply({ message: message });
+        })
+        .catch(function (err) {
+          logErr('Retry failed:', err);
+          showSendFailure(message, localId);
+        });
+    });
+    banner.appendChild(retry);
+  }
+
   function showError(message) {
     const messagesContainer = getElement('ics-messages');
     if (!messagesContainer) return;

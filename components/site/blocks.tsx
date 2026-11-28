@@ -81,10 +81,7 @@ export function PageIntro({
               {eyebrow}
             </p>
           ) : null}
-          <h1
-            data-reveal="1"
-            className="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.1]"
-          >
+          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.1]">
             {title}
           </h1>
           {description ? (
