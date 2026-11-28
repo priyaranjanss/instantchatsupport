@@ -3256,8 +3256,10 @@
     const sendBtn = getElement('ics-send-btn');
     const conversation = conversationId;
 
-    if (file.size > 4 * 1024 * 1024) {
-      showError('File must be 4 MB or smaller.');
+    var problem = attachmentError(file);
+    if (problem) {
+      showError(problem);
+      removeSelectedFile();
       if (input) input.disabled = false;
       if (sendBtn) sendBtn.disabled = false;
       return;
@@ -3636,14 +3638,37 @@
     closeEmojiPicker();
   }
 
-  // Handle file selection
+  var MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
+  var ATTACHMENT_EXTENSIONS = {
+    'image/jpeg': ['jpg', 'jpeg'],
+    'image/png': ['png'],
+    'image/gif': ['gif'],
+    'image/webp': ['webp'],
+    'application/pdf': ['pdf'],
+    'application/msword': ['doc'],
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['docx'],
+    'text/plain': ['txt']
+  };
+
+  function attachmentError(file) {
+    if (!file) return '';
+    if (file.size > MAX_ATTACHMENT_BYTES) return 'File must be 4 MB or smaller.';
+    var ext = ((file.name || '').split('.').pop() || '').toLowerCase();
+    var allowed = ATTACHMENT_EXTENSIONS[file.type];
+    if (!allowed || allowed.indexOf(ext) === -1) {
+      return 'That file type is not supported. Use an image, PDF, Word document, or text file.';
+    }
+    return '';
+  }
+
+  // Handle file selection. Size and type are rejected here, before Send.
   function handleFileSelect(e) {
     const file = e.target.files[0];
     if (!file) return;
 
-    // Check file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      alert('File size must be less than 5MB');
+    var problem = attachmentError(file);
+    if (problem) {
+      showError(problem);
       e.target.value = '';
       return;
     }
