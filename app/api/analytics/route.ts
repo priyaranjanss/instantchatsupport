@@ -27,7 +27,8 @@ export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth(request);
     const { searchParams } = new URL(request.url);
-    const days = parseInt(searchParams.get("days") || "30");
+    const parsedDays = parseInt(searchParams.get("days") || "30", 10);
+    const days = Number.isFinite(parsedDays) ? Math.min(365, Math.max(1, parsedDays)) : 30;
     const timeZone = validTimeZone(searchParams.get("tz"));
 
     // Calculate date range
@@ -75,10 +76,8 @@ export async function GET(request: NextRequest) {
     // Fetch all messages
     const messages = await prisma.message.findMany({
       where: {
-        conversation: {
-          chatbotId: { in: chatbotIds },
-          createdAt: { gte: startDate, lte: endDate },
-        },
+        createdAt: { gte: startDate, lte: endDate },
+        conversation: { chatbotId: { in: chatbotIds } },
       },
       include: {
         conversation: {
@@ -101,10 +100,8 @@ export async function GET(request: NextRequest) {
 
     const previousMessages = await prisma.message.findMany({
       where: {
-        conversation: {
-          chatbotId: { in: chatbotIds },
-          createdAt: { gte: previousStartDate, lt: startDate },
-        },
+        createdAt: { gte: previousStartDate, lt: startDate },
+        conversation: { chatbotId: { in: chatbotIds } },
       },
       include: {
         conversation: {
@@ -250,29 +247,24 @@ export async function GET(request: NextRequest) {
         count,
       }));
 
-    // Chatbot Performance
-    const totalConversations = await prisma.conversation.count({
-      where: {
-        chatbotId: { in: chatbotIds },
-        createdAt: { gte: startDate, lte: endDate },
-      },
-    });
-
-    const resolvedConversations = await prisma.conversation.count({
-      where: {
-        chatbotId: { in: chatbotIds },
-        createdAt: { gte: startDate, lte: endDate },
-        OR: [{ isResolved: true }, { status: { in: ["RESOLVED", "CLOSED"] } }],
-      },
-    });
-
-    const transferredConversations = await prisma.conversation.count({
-      where: {
-        chatbotId: { in: chatbotIds },
-        status: "IN_PROGRESS",
-        createdAt: { gte: startDate, lte: endDate },
-      },
-    });
+    // Conversations that had a message in this window. A longer window is then
+    // a superset of a shorter one, including replies in threads opened earlier.
+    // Resolved still follows inbox status, not only the isResolved flag.
+    const conversationIds = [...new Set(messages.map((message) => message.conversationId))];
+    const totalConversations = conversationIds.length;
+    const [resolvedConversations, transferredConversations] = conversationIds.length
+      ? await Promise.all([
+          prisma.conversation.count({
+            where: {
+              id: { in: conversationIds },
+              OR: [{ isResolved: true }, { status: { in: ["RESOLVED", "CLOSED"] } }],
+            },
+          }),
+          prisma.conversation.count({
+            where: { id: { in: conversationIds }, status: "IN_PROGRESS", isResolved: false },
+          }),
+        ])
+      : [0, 0];
 
     const successfulPercent =
       totalConversations > 0
