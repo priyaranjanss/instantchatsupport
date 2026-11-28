@@ -743,7 +743,27 @@ export async function POST(request: NextRequest) {
       return handleCorsWithChatbot(response, request, chatbotId);
     }
 
-    const aiLimitCheck = await checkAiResponseLimit(chatbot.userId);
+    const conversationLoad = !isPreview && conversationId
+      ? prisma.conversation.findUnique({
+          where: { id: conversationId },
+          select: {
+            chatbotId: true,
+            aiEnabled: true,
+            visitorName: true,
+            visitorEmail: true,
+            visitorTokenHash: true,
+          },
+        })
+      : Promise.resolve(null);
+
+    // The monthly cap, the per-chat cap, and the conversation row are independent.
+    const [aiLimitCheck, msgLimit, conversation] = await Promise.all([
+      checkAiResponseLimit(chatbot.userId),
+      !isPreview && conversationId
+        ? checkMessageLimit(conversationId, chatbot.userId, { chatbot: { userId: chatbot.userId } })
+        : Promise.resolve(null),
+      conversationLoad,
+    ]);
 
     if (!aiLimitCheck.canSend) {
       const response = NextResponse.json(
@@ -761,9 +781,7 @@ export async function POST(request: NextRequest) {
       return handleCorsWithChatbot(response, request, chatbotId);
     }
 
-    if (!isPreview && conversationId) {
-      const msgLimit = await checkMessageLimit(conversationId, chatbot.userId);
-      if (!msgLimit.canSend) {
+    if (msgLimit && !msgLimit.canSend) {
         return handleCorsWithChatbot(
           NextResponse.json(
             { error: msgLimit.error || "Message limit reached for this conversation" },
@@ -772,7 +790,6 @@ export async function POST(request: NextRequest) {
           request,
           chatbotId
         );
-      }
     }
 
     let conversationCustomerName = '';
@@ -785,17 +802,6 @@ export async function POST(request: NextRequest) {
           chatbotId
         );
       }
-
-      const conversation = await prisma.conversation.findUnique({
-        where: { id: conversationId },
-        select: {
-          chatbotId: true,
-          aiEnabled: true,
-          visitorName: true,
-          visitorEmail: true,
-          visitorTokenHash: true,
-        },
-      });
 
       if (!conversation || conversation.chatbotId !== chatbotId) {
         return handleCorsWithChatbot(
@@ -845,15 +851,30 @@ export async function POST(request: NextRequest) {
           })
         : null;
 
-      const messages = previewHistory
-        ? []
+      const historyPromise = previewHistory
+        ? Promise.resolve([])
         : conversationId
-        ? await prisma.message.findMany({
+        ? prisma.message.findMany({
           where: { conversationId },
           orderBy: { createdAt: "desc" },
           take: 10,
-        }).then(msgs => msgs.reverse()) // Reverse to get chronologically ascending order
-        : [];
+        }).then(msgs => msgs.reverse())
+        : Promise.resolve([]);
+
+      // Embeddings do not need the transcript row, so they run beside that read.
+      const ragPromise = import("@/lib/rag").then(async ({ retrieveForAnswer, buildKnowledgeContext }) => {
+        const pack = await retrieveForAnswer(chatbotId, message, {
+          topK: 6,
+          expandNeighbors: true,
+          history: previewHistory || [],
+        });
+        return { pack, buildKnowledgeContext };
+      }).catch((ragError: unknown) => {
+        console.error("[RAG] Error during retrieval:", ragError);
+        return null;
+      });
+
+      const [messages, rag] = await Promise.all([historyPromise, ragPromise]);
 
       // Remove file metadata from messages to reduce token usage
       const optimizedMessages = previewHistory || messages.map(msg => ({
@@ -881,17 +902,12 @@ export async function POST(request: NextRequest) {
         console.log("Warning: Skipping initial bot message for Gemini compatibility");
       }
 
-      // RAG: retrieve only passages that clear the relevance gate, then
-      // tell the model how confident that match is.
-      try {
-        const { retrieveForAnswer, buildKnowledgeContext } = await import("@/lib/rag");
+      if (!rag) {
+        knowledgeStyleDirective =
+          "\n\nCompany knowledge could not be searched. Do not invent prices, policies, hours, or product details. Say you cannot confirm that information right now.";
+      } else {
+        const { pack, buildKnowledgeContext } = rag;
         const style = normalizeResponseStyle((chatbot as { responseStyle?: string }).responseStyle);
-
-        const pack = await retrieveForAnswer(chatbotId, message, {
-          topK: 6,
-          expandNeighbors: true,
-          history: validHistory,
-        });
         retrievalMode = pack.mode;
         retrievalConfidence = pack.confidence;
 
@@ -932,10 +948,6 @@ export async function POST(request: NextRequest) {
           assistantName: chatbot.name || "",
           websiteUrl: chatbot.websiteUrl,
         });
-      } catch (ragError: any) {
-        console.error("[RAG] Error during retrieval:", ragError);
-        knowledgeStyleDirective =
-          "\n\nCompany knowledge could not be searched. Do not invent prices, policies, hours, or product details. Say you cannot confirm that information right now.";
       }
     }
 
