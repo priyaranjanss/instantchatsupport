@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Inbox } from "lucide-react";
 import DashboardLayout from "@/components/dashboard-layout";
 import { PremiumProtection } from "@/components/route-protection";
@@ -58,6 +59,9 @@ const isTyping = (target: EventTarget | null) => {
 
 export default function InboxPage() {
   const { guardAction } = useRequireSubscription();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedId = searchParams.get("id");
 
   // Filters & list
   const [filters, setFilters] = useState<InboxFilters>(DEFAULT_FILTERS);
@@ -86,7 +90,6 @@ export default function InboxPage() {
   const filtersKey = useMemo(() => JSON.stringify(filters), [filters]);
   const activeKey = useRef(filtersKey);
   activeKey.current = filtersKey;
-  const deepLinkId = useRef<string | null>(null);
 
   const buildUrl = useCallback(
     (after?: string | null) => {
@@ -236,44 +239,53 @@ export default function InboxPage() {
         body: JSON.stringify({ agentReadAt: readAt }),
       }).catch(() => {});
     }
-    const url = new URL(window.location.href);
-    if (conversation) url.searchParams.set("id", conversation.id);
-    else url.searchParams.delete("id");
-    window.history.replaceState(null, "", url.toString());
-  }, []);
+    if (conversation?.id === requestedId || (!conversation && !requestedId)) return;
+    const params = new URLSearchParams(searchParams.toString());
+    if (conversation) params.set("id", conversation.id);
+    else params.delete("id");
+    const next = params.toString();
+    router.replace(next ? `/dashboard/conversations?${next}` : "/dashboard/conversations", { scroll: false });
+  }, [requestedId, router, searchParams]);
 
-  // Deep link: /dashboard/conversations?id=… opens that chat even if it isn't on the first page.
+  // The bell updates ?id= while this page is already open. Reading the param
+  // on mount only left the thread on "Pick a conversation" until a reload.
   useEffect(() => {
-    deepLinkId.current = new URLSearchParams(window.location.search).get("id");
-  }, []);
-  useEffect(() => {
-    const id = deepLinkId.current;
-    if (!id || loading) return;
-    deepLinkId.current = null;
-    const inList = items.find((item) => item.id === id);
-    if (inList) return select(inList);
-    fetch(`/api/conversations/${id}`)
+    if (!requestedId || loading || selected?.id === requestedId) return;
+    const inList = items.find((item) => item.id === requestedId);
+    if (inList) {
+      select(inList);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/conversations/${requestedId}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!data) return;
+        if (cancelled || !data) return;
         const { messages: thread, ...rest } = data;
         select({ ...rest, messages: thread?.length ? [thread[thread.length - 1]] : [] });
       })
       .catch(() => {});
-  }, [items, loading, select]);
+    return () => {
+      cancelled = true;
+    };
+  }, [requestedId, items, loading, select, selected?.id]);
 
   // Optimistic update of status / priority / AI / notes.
   const updateConversation = useCallback(
-    async (patch: Partial<InboxConversation>) => {
+    async (patch: Partial<InboxConversation> & { takeOver?: boolean }) => {
       if (!selected) return;
       const id = selected.id;
-      setSelected((current) => (current && current.id === id ? { ...current, ...patch } : current));
-      setItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+      const { takeOver, ...fields } = patch;
+      const optimistic = takeOver
+        ? { ...fields, aiEnabled: false, status: "IN_PROGRESS", assignedAgentId: selected.assignedAgentId || "self" }
+        : fields;
+      setSelected((current) => (current && current.id === id ? { ...current, ...optimistic } : current));
+      setItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...optimistic } : item)));
       try {
         const res = await fetch(`/api/conversations/${id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(patch),
+          body: JSON.stringify(takeOver ? { takeOver: true } : fields),
         });
         if (res.ok) {
           const saved = await res.json();
@@ -281,6 +293,7 @@ export default function InboxPage() {
             status: saved.status,
             priority: saved.priority,
             aiEnabled: saved.aiEnabled,
+            assignedAgentId: saved.assignedAgentId ?? null,
             isResolved: saved.isResolved,
             notes: saved.notes,
             tags: saved.tags,

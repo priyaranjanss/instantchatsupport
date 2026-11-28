@@ -104,7 +104,7 @@ export async function GET(request: NextRequest) {
         where: {
           chatbotId: { in: chatbotIds },
           isResolved: false,
-          status: { in: ["OPEN", "IN_PROGRESS"] },
+          status: { in: ["OPEN", "IN_PROGRESS", "WAITING_FOR_HUMAN"] },
         },
       }),
       prisma.conversation.findMany({

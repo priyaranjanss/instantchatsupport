@@ -331,7 +331,12 @@ function InboxRow({
                 <span className="truncate">{conversation.chatbot.name}</span>
               </span>
             ) : null}
-            {!conversation.aiEnabled ? (
+            {conversation.status === "WAITING_FOR_HUMAN" ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-1.5 py-px text-[10px] font-medium text-amber-800">
+                <Hand className="h-2.5 w-2.5" />
+                Needs a person
+              </span>
+            ) : !conversation.aiEnabled && conversation.assignedAgentId ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-foreground px-1.5 py-px text-[10px] font-medium text-white">
                 <Hand className="h-2.5 w-2.5" />
                 Human

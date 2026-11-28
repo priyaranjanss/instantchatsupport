@@ -567,6 +567,8 @@ enum ConversationStatus {
   OPEN
   IN_PROGRESS
   WAITING_CUSTOMER
+  // Visitor asked for a person. Unassigned, and the AI may still reply.
+  WAITING_FOR_HUMAN
   RESOLVED
   CLOSED
 }
