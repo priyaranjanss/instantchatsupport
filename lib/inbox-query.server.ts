@@ -87,6 +87,7 @@ export async function listInbox(userId: string, params: URLSearchParams) {
         createdAt: true,
         updatedAt: true,
         lastSeenAt: true,
+        agentReadAt: true,
         chatbot: { select: { id: true, name: true, websiteUrl: true } },
         lead: { select: { id: true, status: true } },
         messages: {
