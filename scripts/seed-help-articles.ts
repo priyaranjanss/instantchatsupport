@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { STARTER_HELP_ARTICLES } from "../lib/help-starter";
+import { STARTER_HELP_ARTICLES } from "../lib/help-starter.ts";
 
 const prisma = new PrismaClient();
 
