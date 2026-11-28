@@ -11,6 +11,7 @@ import { InboxThread } from "@/components/inbox/inbox-thread";
 import { InboxDetails } from "@/components/inbox/inbox-details";
 import {
   DEFAULT_FILTERS,
+  isUnread,
   type InboxConversation,
   type InboxFilters,
   type InboxQueue,
@@ -21,8 +22,8 @@ const PAGE_SIZE = 30;
 const LIST_POLL_MS = 10_000;
 const MESSAGE_POLL_MS = 5_000;
 
-/** Runs `fn` now and every `ms` while the tab is visible. */
-function useVisiblePolling(fn: () => void, ms: number, enabled = true) {
+/** Runs `fn` now and every `ms`. By default it pauses while the tab is in the background. */
+function useVisiblePolling(fn: () => void, ms: number, enabled = true, pauseWhenHidden = true) {
   const saved = useRef(fn);
   saved.current = fn;
   useEffect(() => {
@@ -33,10 +34,10 @@ function useVisiblePolling(fn: () => void, ms: number, enabled = true) {
       timer = setInterval(() => saved.current(), ms);
     };
     const onVisibility = () => {
-      if (document.hidden) {
+      if (document.hidden && pauseWhenHidden) {
         if (timer) clearInterval(timer);
         timer = null;
-      } else {
+      } else if (!document.hidden) {
         saved.current();
         start();
       }
@@ -47,7 +48,7 @@ function useVisiblePolling(fn: () => void, ms: number, enabled = true) {
       if (timer) clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [ms, enabled]);
+  }, [ms, enabled, pauseWhenHidden]);
 }
 
 const isTyping = (target: EventTarget | null) => {
@@ -161,7 +162,16 @@ export default function InboxPage() {
   useEffect(() => {
     loadFirstPage("reset");
   }, [loadFirstPage]);
-  useVisiblePolling(() => loadFirstPage("refresh"), LIST_POLL_MS);
+  useVisiblePolling(() => loadFirstPage("refresh"), LIST_POLL_MS, true, false);
+
+  useEffect(() => {
+    const unread = items.filter(isUnread).length;
+    const base = "Inbox · Instant Chat Support";
+    document.title = unread ? `(${unread}) ${base}` : base;
+    return () => {
+      document.title = base;
+    };
+  }, [items]);
 
   // Debounced search.
   useEffect(() => {
@@ -217,6 +227,15 @@ export default function InboxPage() {
     setDraft("");
     setFile(null);
     setNotes(conversation?.notes || "");
+    if (conversation) {
+      const readAt = new Date().toISOString();
+      setItems((prev) => prev.map((item) => (item.id === conversation.id ? { ...item, agentReadAt: readAt } : item)));
+      fetch(`/api/conversations/${conversation.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ agentReadAt: readAt }),
+      }).catch(() => {});
+    }
     const url = new URL(window.location.href);
     if (conversation) url.searchParams.set("id", conversation.id);
     else url.searchParams.delete("id");

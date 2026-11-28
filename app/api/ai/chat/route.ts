@@ -637,26 +637,30 @@ export async function POST(request: NextRequest) {
   // the request body has been consumed
   let requestContext: { chatbotId?: string; conversationId?: string; sentimentAnalysis?: boolean } = {};
   try {
-    const {
-      chatbotId,
-      conversationId: rawConversationId,
-      message,
-      sentimentAnalysis,
-      imageUrl,
-      pdfUrl,
-      preview,
-      history,
-    } = await request.json();
-    const isPreview = preview === true;
-    const conversationId = isPreview ? undefined : rawConversationId;
-    requestContext = { chatbotId, conversationId, sentimentAnalysis };
-
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return handleCors(NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }));
+    }
+    if (body === null || typeof body !== "object" || Array.isArray(body)) {
+      return handleCors(NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }));
+    }
+    const raw = body as Record<string, unknown>;
+    const chatbotId = typeof raw.chatbotId === "string" ? raw.chatbotId : undefined;
+    const rawConversationId = typeof raw.conversationId === "string" ? raw.conversationId : undefined;
+    const message = typeof raw.message === "string" ? raw.message : "";
+    const sentimentAnalysis = raw.sentimentAnalysis === true;
+    const imageUrl = typeof raw.imageUrl === "string" ? raw.imageUrl : undefined;
+    const pdfUrl = typeof raw.pdfUrl === "string" ? raw.pdfUrl : undefined;
+    const preview = raw.preview === true;
+    const history = raw.history as { role?: unknown; content?: unknown }[] | undefined;
     if (
-      (message !== undefined && message !== null && typeof message !== "string") ||
-      (typeof message === "string" && message.length > MAX_MESSAGE_LENGTH) ||
-      (imageUrl != null && typeof imageUrl !== "string") ||
-      (pdfUrl != null && typeof pdfUrl !== "string") ||
-      (chatbotId != null && typeof chatbotId !== "string")
+      (raw.message != null && typeof raw.message !== "string") ||
+      (typeof raw.message === "string" && raw.message.length > MAX_MESSAGE_LENGTH) ||
+      (raw.imageUrl != null && typeof raw.imageUrl !== "string") ||
+      (raw.pdfUrl != null && typeof raw.pdfUrl !== "string") ||
+      (raw.chatbotId != null && typeof raw.chatbotId !== "string")
     ) {
       return handleCors(
         NextResponse.json(
@@ -665,6 +669,9 @@ export async function POST(request: NextRequest) {
         )
       );
     }
+    const isPreview = preview === true;
+    const conversationId = isPreview ? undefined : rawConversationId;
+    requestContext = { chatbotId, conversationId, sentimentAnalysis };
 
     if (!chatbotId || (!message && !imageUrl && !pdfUrl)) {
       const response = NextResponse.json(
@@ -1549,6 +1556,9 @@ Return ONLY the JSON object, nothing else.`;
         } else {
           // No tool calls, use regular response
           aiResponse = completion.choices[0]?.message?.content || "";
+          if (completion.choices[0]?.finish_reason === "length" && aiResponse.trim()) {
+            aiResponse = `${aiResponse.trim()}\n\nThat answer was cut short. Ask me to continue, or say if you'd like a person to take over.`;
+          }
         }
 
         console.log('Groq response received, length:', aiResponse.length);
@@ -1558,7 +1568,7 @@ Return ONLY the JSON object, nothing else.`;
             console.error('Groq returned empty response for PDF');
             aiResponse = "PDF was analyzed but a response could not be generated. The PDF content may be too long or the model could not generate a response. Please try with a shorter PDF.";
           } else {
-            aiResponse = "Sorry, I cannot respond.";
+            aiResponse = "I couldn't finish an answer for that. Please ask again, or say you'd like to talk to a person.";
           }
         }
       } catch (groqError: any) {
@@ -1659,7 +1669,7 @@ Return ONLY the JSON object, nothing else.`;
             if (conversation && conversation.status !== 'CLOSED' && conversation.status !== 'RESOLVED') {
               await prisma.conversation.update({
                 where: { id: conversationId },
-                data: { status: 'RESOLVED' },
+                data: { status: 'RESOLVED', isResolved: true },
               });
 
               console.log(`AI detected conversation end: ${conversationId} marked as RESOLVED (${messageCount} messages)`);
@@ -1748,7 +1758,11 @@ Return ONLY the JSON object, nothing else.`;
     }
 
     // Ensure we always have a response text (use original if cleanText is empty)
-    const finalResponseText = cleanResponse || "Sorry, I cannot respond.";
+    const finalResponseText = cleanResponse?.trim()
+      ? cleanResponse.trim()
+      : humanAgentRequested
+        ? "I've asked a person on the team to take this chat."
+        : "I couldn't finish an answer for that. Please ask again, or say you'd like to talk to a person.";
     const finalCleanText = (parsedOrders.cleanText && parsedOrders.cleanText.trim()) || finalResponseText;
 
     // Save bot message to DB so widget doesn't need to POST sender="BOT" (which returns 403)
@@ -1796,6 +1810,9 @@ Return ONLY the JSON object, nothing else.`;
     });
     return handleCorsWithChatbot(response, request, chatbotId);
   } catch (error: any) {
+    if (error instanceof SyntaxError) {
+      return handleCors(NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }));
+    }
     console.error("AI chat error:", error);
 
     // Record the failure in the conversation transcript so it is visible in
