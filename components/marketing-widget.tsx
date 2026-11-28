@@ -29,7 +29,7 @@ export default function MarketingWidget() {
   return (
     <Script
       src="https://instantchatsupport.vercel.app/widget.js"
-      strategy="afterInteractive"
+      strategy="lazyOnload"
       data-chatbot-id={SITE_CHATBOT_ID}
     />
   );

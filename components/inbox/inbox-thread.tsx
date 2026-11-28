@@ -273,7 +273,7 @@ export function InboxThread({
               rows={1}
               placeholder={`Message ${name}`}
               aria-label="Reply"
-              className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-1 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground"
+              className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-1 py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-blue-500"
             />
             <Button type="submit" size="icon" disabled={!canSend} aria-label={sending ? "Sending" : "Send"} className="h-9 w-9 shrink-0 rounded-xl">
               <SendHorizontal />
