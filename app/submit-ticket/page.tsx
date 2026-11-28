@@ -8,8 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
 import PortalFrame from "@/components/site/portal-frame";
-import ContactForm from "@/components/site/contact-form";
-import { siteContact } from "@/lib/site-contact";
 import { Field } from "@/components/console/page";
 import { FormError } from "@/components/ui/alert";
 import { requestJson } from "@/lib/api-errors";
@@ -24,6 +22,7 @@ export default function SubmitTicketPage() {
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [submitted, setSubmitted] = useState(false);
+    const [accessToken, setAccessToken] = useState("");
     const [error, setError] = useState<string | null>(null);
 
     const [formData, setFormData] = useState({
@@ -64,7 +63,7 @@ export default function SubmitTicketPage() {
         setSubmitting(true);
         setError(null);
 
-        const { error: apiError } = await requestJson(
+        const { data, error: apiError } = await requestJson<{ accessToken?: string }>(
             "/api/public/tickets",
             {
                 method: "POST",
@@ -77,6 +76,7 @@ export default function SubmitTicketPage() {
         if (apiError) {
             setError(apiError);
         } else {
+            setAccessToken(data?.accessToken || "");
             setSubmitted(true);
         }
         setSubmitting(false);
@@ -86,10 +86,20 @@ export default function SubmitTicketPage() {
         return (
             <PortalFrame
                 width="regular"
-                title="Submit a support ticket"
-                description="Tell us what you need and the Instant Chat Support team will reply by email."
+                title="Open this page from a chat"
+                description="A ticket needs the website's chatbot. The chat widget opens this form with that link."
             >
-                <ContactForm email={siteContact.email} canSend={Boolean(siteContact.email)} />
+                <p className="text-sm leading-6 text-muted-foreground">
+                    If you are contacting Instant Chat Support itself, use the contact page. To check a ticket you already opened, use the access code from the confirmation email.
+                </p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                    <Button asChild>
+                        <Link href="/contact">Contact Instant Chat Support</Link>
+                    </Button>
+                    <Button asChild variant="outline">
+                        <Link href="/my-tickets">Track a ticket</Link>
+                    </Button>
+                </div>
             </PortalFrame>
         );
     }
@@ -109,8 +119,13 @@ export default function SubmitTicketPage() {
             <PortalFrame
                 context={chatbotName}
                 title="Ticket received"
-                description={`Thanks, ${formData.name || "there"}. The ${chatbotName ?? "support"} team will reply to ${formData.email}.`}
+                description={`Thanks, ${formData.name || "there"}. We emailed the access code to ${formData.email}. The ${chatbotName ?? "support"} team will reply there.`}
             >
+                {accessToken ? (
+                    <p className="mb-4 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
+                        Access code: <span className="font-medium">{accessToken}</span>
+                    </p>
+                ) : null}
                 <div className="flex flex-wrap gap-3">
                     <Button asChild>
                         <Link href="/my-tickets">Track your tickets</Link>

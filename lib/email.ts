@@ -543,6 +543,62 @@ export async function sendReturnTicketEmail(
   }
 }
 
+// 4b. Visitor ticket created from the widget. The access code is how they reopen it.
+export async function sendVisitorTicketEmail(
+  email: string,
+  name: string | null,
+  ticketId: string,
+  subject: string,
+  chatbotName: string,
+  accessToken: string
+) {
+  const ticketUrl = `${getAppUrl()}/my-tickets/${ticketId}?access=${encodeURIComponent(accessToken)}`;
+  const siteName = "ICS";
+  const displayName = name || "there";
+  const formattedTicketRef = `#${ticketId.slice(-6)}`;
+  const transporter = createTransporter();
+
+  if (!transporter) {
+    console.warn("SMTP is not configured. Visitor ticket email will not be sent.");
+    if (process.env.NODE_ENV === "development") {
+      console.log(`=== VISITOR TICKET (DEV MODE) ===\nTo: ${email}\nTicket URL: ${ticketUrl}\n================================`);
+    }
+    return { sent: false };
+  }
+
+  const emailHtml = buildEmailHtml({
+    siteName,
+    preheader: `Your ticket ${formattedTicketRef} was received.`,
+    badge: "Support ticket",
+    title: "We received your ticket",
+    greeting: `Hello ${escapeHtml(displayName)},`,
+    bodyParagraphs: [
+      `Your request “${escapeHtml(subject)}” was sent to ${escapeHtml(chatbotName)}.`,
+      `Use this access code to open the ticket again: ${escapeHtml(accessToken)}`,
+    ],
+    detailsGrid: [
+      { label: "Ticket", value: formattedTicketRef },
+      { label: "Subject", value: escapeHtml(subject) },
+    ],
+    cta: { label: "View your ticket", url: ticketUrl },
+    recipientEmail: email,
+  });
+
+  try {
+    const info = await transporter.sendMail({
+      from: process.env.EMAIL_FROM || process.env.SMTP_USER,
+      to: email,
+      subject: `Ticket received ${formattedTicketRef} - ${siteName}`,
+      html: emailHtml,
+    });
+    console.log("Visitor ticket email sent:", info.messageId);
+    return info;
+  } catch (error) {
+    console.error("Failed to send visitor ticket email:", error);
+    throw error;
+  }
+}
+
 // 5. Send Trial Expired Email
 export async function sendTrialExpiredEmail(
   email: string,
