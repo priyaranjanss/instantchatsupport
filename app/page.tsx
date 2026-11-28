@@ -60,10 +60,7 @@ export default async function HomePage() {
               <span className="h-1.5 w-1.5 rounded-full bg-primary-yellow" />
               AI customer support platform
             </p>
-            <h1
-              data-reveal="1"
-              className="mt-5 text-4xl font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.06]"
-            >
+            <h1 className="mt-5 text-4xl font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.06]">
               {heroTitle ?? (
                 <>
                   Answer every customer instantly, with AI that knows{" "}
