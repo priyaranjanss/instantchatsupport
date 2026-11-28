@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageIntro, SiteFrame } from "@/components/site/blocks";
-import { listPublishedHelpArticles } from "@/lib/help-center";
+import { listHelpArticles } from "@/lib/help-center";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -10,12 +10,10 @@ export const metadata: Metadata = pageMetadata({
   description: "Guides for installing the chat widget, training the chatbot, the inbox, tickets, billing, and account security.",
 });
 
-export const dynamic = "force-dynamic";
-
 export default async function HelpPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q } = await searchParams;
   const query = typeof q === "string" ? q.trim() : "";
-  const articles = await listPublishedHelpArticles(query);
+  const articles = listHelpArticles(query);
   const categories = new Map<string, typeof articles>();
   for (const article of articles) {
     const group = categories.get(article.category) || [];

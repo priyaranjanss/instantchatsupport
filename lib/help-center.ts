@@ -1,60 +1,46 @@
-import { prisma } from "@/lib/prisma";
-import { STARTER_HELP_ARTICLES, slugifyHelpTitle } from "@/lib/help-starter";
+import { HELP_ARTICLES, type HelpArticle } from "@/lib/help-articles";
 
-export { slugifyHelpTitle };
-
-export function isHelpSlug(value: string): boolean {
-  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && value.length <= 80;
-}
+export type { HelpArticle };
 
 export function helpExcerpt(body: string): string {
   const plain = body.replace(/[#>*_`\[\]()]/g, " ").replace(/\s+/g, " ").trim();
   return plain.length > 160 ? `${plain.slice(0, 157)}...` : plain;
 }
 
-export async function listPublishedHelpArticles(query?: string) {
-  const q = query?.trim().slice(0, 100);
-  const articles = await prisma.helpArticle.findMany({
-    where: {
-      published: true,
-      ...(q
-        ? {
-            OR: [
-              { title: { contains: q, mode: "insensitive" } },
-              { body: { contains: q, mode: "insensitive" } },
-              { category: { contains: q, mode: "insensitive" } },
-            ],
-          }
-        : {}),
-    },
-    orderBy: [{ category: "asc" }, { sortOrder: "asc" }, { title: "asc" }],
-    select: { title: true, slug: true, category: true, body: true, updatedAt: true },
-  });
-  return articles.map((article) => ({
-    title: article.title,
-    slug: article.slug,
-    category: article.category,
-    updatedAt: article.updatedAt,
-    excerpt: helpExcerpt(article.body),
-  }));
+/** Articles sorted by category, then sortOrder, then title, optionally filtered by a search query. */
+export function listHelpArticles(query?: string) {
+  const q = query?.trim().slice(0, 100).toLowerCase();
+  return HELP_ARTICLES.filter(
+    (article) =>
+      !q ||
+      article.title.toLowerCase().includes(q) ||
+      article.body.toLowerCase().includes(q) ||
+      article.category.toLowerCase().includes(q)
+  )
+    .slice()
+    .sort(
+      (a, b) =>
+        a.category.localeCompare(b.category) || a.sortOrder - b.sortOrder || a.title.localeCompare(b.title)
+    )
+    .map((article) => ({
+      title: article.title,
+      slug: article.slug,
+      category: article.category,
+      updated: article.updated,
+      excerpt: helpExcerpt(article.body),
+    }));
 }
 
-export async function getPublishedHelpArticle(slug: string) {
-  return prisma.helpArticle.findFirst({
-    where: { slug, published: true },
-  });
+export function getHelpArticle(slug: string): HelpArticle | null {
+  return HELP_ARTICLES.find((article) => article.slug === slug) ?? null;
 }
 
-/** Inserts starter articles that are not already stored. Existing slugs are left as edited. */
-export async function ensureStarterHelpArticles() {
-  const created: string[] = [];
-  for (const article of STARTER_HELP_ARTICLES) {
-    const existing = await prisma.helpArticle.findUnique({ where: { slug: article.slug }, select: { id: true } });
-    if (existing) continue;
-    await prisma.helpArticle.create({
-      data: { ...article, published: true },
-    });
-    created.push(article.slug);
-  }
-  return created;
+/** "2026-11-28" → "28 November 2026". */
+export function formatHelpDate(value: string): string {
+  return new Date(`${value}T00:00:00Z`).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
