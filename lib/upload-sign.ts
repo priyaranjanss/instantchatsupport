@@ -1,10 +1,19 @@
 import crypto from "crypto";
 import path from "path";
+import { isEphemeralDiskHost } from "@/lib/runtime-host";
 
 const FILE_SEG = /^[A-Za-z0-9._-]+$/;
 
 export function getUploadDir(): string {
-  return path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.UPLOAD_DIR || "storage/uploads");
+  if (process.env.UPLOAD_DIR) {
+    return path.resolve(/* turbopackIgnore: true */ process.env.UPLOAD_DIR);
+  }
+  // Serverless disks other than Vercel can accept a file, but only under /tmp,
+  // and only until that instance is replaced.
+  if (isEphemeralDiskHost()) {
+    return path.resolve(/* turbopackIgnore: true */ "/tmp/ics-uploads");
+  }
+  return path.resolve(/* turbopackIgnore: true */ process.cwd(), "storage/uploads");
 }
 
 function signingSecret(): string {

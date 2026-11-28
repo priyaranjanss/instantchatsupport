@@ -11,6 +11,7 @@ import { rateLimited } from "@/lib/rate-limit";
 import { getTokenFromRequest } from "@/lib/auth-cookie";
 import { secretsMatch } from "@/lib/access-secret";
 import { getUploadDir, signUploadUrl } from "@/lib/upload-sign";
+import { isVercelHost } from "@/lib/runtime-host";
 
 export async function OPTIONS(request: NextRequest) {
   // Get chatbotId from query param for preflight
@@ -209,9 +210,9 @@ export async function POST(request: NextRequest) {
     // under public/uploads/branding; chat attachments go to the private store.
     const isLogoUpload = uploadType === "logo";
     const useBlob = !isLogoUpload && Boolean(process.env.BLOB_READ_WRITE_TOKEN);
-    // Serverless hosts have a read-only disk. Without Blob storage a chat attachment cannot be saved,
-    // so say so instead of failing with a bare 500 on mkdir.
-    if (!isLogoUpload && !useBlob && (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME)) {
+    // Vercel cannot keep a chat file on disk. Other hosts, including Netlify
+    // and a local machine, write the file instead of requiring Blob.
+    if (!isLogoUpload && !useBlob && isVercelHost()) {
       console.error("[Upload] BLOB_READ_WRITE_TOKEN is not set; file storage is not configured");
       const response = jsonError("File storage is not configured. Please try again later.", 503);
       if (chatbotId) {
@@ -299,9 +300,6 @@ export async function POST(request: NextRequest) {
       });
       url = blob.url;
       signedUrl = blob.url;
-    } else if (!isLogoUpload && process.env.VERCEL) {
-      const response = jsonError("File storage is not configured", 503);
-      return chatbotId ? handleCorsWithChatbot(response, request, chatbotId) : handleCors(response);
     } else {
       await writeFile(/* turbopackIgnore: true */ filepath, buffer);
     }
