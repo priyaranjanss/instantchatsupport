@@ -52,12 +52,12 @@ export async function GET(request: NextRequest) {
 
       updatedUsers.push({ userId: sub.userId, email: sub.user.email, name: sub.user.name });
 
-      console.log(`✅ Trial expired for user ${sub.userId} (${sub.user.email}) - Access BLOCKED, upgrade required`);
+      console.log(`Trial expired for user ${sub.userId} - access blocked, upgrade required`);
 
       try {
         await sendTrialExpiredEmail(sub.user.email, sub.user.name);
       } catch (emailError) {
-        console.error(`Failed to send trial expiry email to ${sub.user.email}:`, emailError);
+        console.error(`Failed to send trial expiry email for user ${sub.userId}:`, emailError);
       }
     }
 
@@ -99,7 +99,7 @@ export async function GET(request: NextRequest) {
             });
             remindersSent++;
           } catch (emailError) {
-            console.error(`Failed to send expiry reminder to ${sub.user.email}:`, emailError);
+            console.error(`Failed to send expiry reminder for user ${sub.userId}:`, emailError);
           }
         }
       }

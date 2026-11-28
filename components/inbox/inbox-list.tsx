@@ -216,10 +216,10 @@ export const InboxList = forwardRef<
       </div>
 
       {/* Rows */}
-      <ul role="listbox" aria-label="Conversations" className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+      <ul aria-label="Conversations" className="scroll-thin min-h-0 flex-1 overflow-y-auto">
         {loading ? (
           Array.from({ length: 8 }).map((_, index) => (
-            <li key={index} className="flex gap-3 border-b border-border/70 px-3 py-3">
+            <li key={index} aria-hidden="true" className="flex gap-3 border-b border-border/70 px-3 py-3">
               <div className="h-9 w-9 animate-pulse rounded-full bg-muted" />
               <div className="flex-1 space-y-2 py-0.5">
                 <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
@@ -288,9 +288,10 @@ function InboxRow({
   const leadTone = conversation.lead ? statusTone(conversation.lead.status) : null;
 
   return (
-    <li role="option" aria-selected={selected} data-conversation-id={conversation.id}>
+    <li data-conversation-id={conversation.id}>
       <button
         type="button"
+        aria-current={selected ? "true" : undefined}
         onClick={onSelect}
         className={cn(
           "relative flex w-full gap-3 border-b border-border/70 px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500",
