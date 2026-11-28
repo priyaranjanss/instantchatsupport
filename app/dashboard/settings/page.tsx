@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Field, Panel, toTitle } from "@/components/console/page";
+import { INDIAN_STATES, countryNames, validateBillingAddress } from "@/lib/billing-address";
 import { cn } from "@/lib/utils";
 import { PremiumProtection } from "@/components/route-protection";
 import { useSiteSettings } from "@/components/site-settings-provider";
@@ -117,6 +118,12 @@ function SettingsContent() {
   }, []);
 
   const saveBillingDetails = async () => {
+    const place = validateBillingAddress(billingForm);
+    if ("error" in place) {
+      setBillingError(place.error);
+      setBillingSaved(false);
+      return;
+    }
     setSavingBilling(true);
     setBillingError(null);
     setBillingSaved(false);
@@ -484,29 +491,51 @@ function SettingsContent() {
                 <div className="flex items-center justify-end gap-3">
                   {billingError ? <p className="mr-auto text-sm text-destructive">{billingError}</p> : null}
                   {billingSaved ? <p className="mr-auto text-sm text-emerald-700">Saved.</p> : null}
-                  <Button onClick={saveBillingDetails} disabled={savingBilling || !billingForm.country.trim()}>
+                  <Button onClick={saveBillingDetails} disabled={savingBilling}>
                     {savingBilling ? "Saving…" : "Save billing details"}
                   </Button>
                 </div>
               }
             >
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Country" htmlFor="bill-country">
-                  <Input
+                <Field label="Country" htmlFor="bill-country" hint="Required">
+                  <select
                     id="bill-country"
+                    className="native-select"
                     value={billingForm.country}
-                    onChange={(e) => setBillingForm({ ...billingForm, country: e.target.value })}
-                    placeholder="India"
+                    onChange={(e) => setBillingForm({ ...billingForm, country: e.target.value, billingState: "" })}
                     required
-                  />
+                  >
+                    <option value="">Select a country</option>
+                    {countryNames().map((name) => (
+                      <option key={name} value={name}>{name}</option>
+                    ))}
+                  </select>
                 </Field>
-                <Field label="State" htmlFor="bill-state">
-                  <Input
-                    id="bill-state"
-                    value={billingForm.billingState}
-                    onChange={(e) => setBillingForm({ ...billingForm, billingState: e.target.value })}
-                    placeholder="Maharashtra"
-                  />
+                <Field label="State" htmlFor="bill-state" hint="Required">
+                  {billingForm.country === "India" ? (
+                    <select
+                      id="bill-state"
+                      className="native-select"
+                      value={billingForm.billingState}
+                      onChange={(e) => setBillingForm({ ...billingForm, billingState: e.target.value })}
+                      required
+                    >
+                      <option value="">Select a state</option>
+                      {INDIAN_STATES.map((name) => (
+                        <option key={name} value={name}>{name}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <Input
+                      id="bill-state"
+                      value={billingForm.billingState}
+                      onChange={(e) => setBillingForm({ ...billingForm, billingState: e.target.value })}
+                      placeholder="State or region"
+                      maxLength={80}
+                      required
+                    />
+                  )}
                 </Field>
                 <Field label="GSTIN" htmlFor="bill-gstin" hint="Optional">
                   <Input

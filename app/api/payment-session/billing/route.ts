@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { prisma } from "@/lib/prisma";
 import { jsonError, routeError } from "@/lib/api-route";
+import { validateBillingAddress } from "@/lib/billing-address";
 
 /**
  * GET /api/payment-session/billing
@@ -44,9 +45,8 @@ export async function POST(request: NextRequest) {
     const user = await requireAuth(request);
     const { country, address, gstin, tradeName, billingState } = await request.json();
 
-    if (!country || !country.trim()) {
-      return jsonError("Country is required", 400);
-    }
+    const place = validateBillingAddress({ country, billingState });
+    if ("error" in place) return jsonError(place.error, 400);
 
     const cleanGstin = typeof gstin === "string" ? gstin.trim().toUpperCase() : "";
     if (cleanGstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(cleanGstin)) {
@@ -58,11 +58,11 @@ export async function POST(request: NextRequest) {
     await prisma.subscription.update({
       where: { userId: user.userId },
       data: {
-        billingCountry: country.trim(),
+        billingCountry: place.country,
         billingAddress: address?.trim() || "",
         gstin: cleanGstin || null,
         tradeName: typeof tradeName === "string" && tradeName.trim() ? tradeName.trim().slice(0, 200) : null,
-        billingState: typeof billingState === "string" && billingState.trim() ? billingState.trim().slice(0, 100) : null,
+        billingState: place.billingState,
       },
     });
 
