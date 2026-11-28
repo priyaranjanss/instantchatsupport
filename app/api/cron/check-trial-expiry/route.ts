@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertCronAuthorized } from "@/lib/cron-auth";
 import { sendTrialExpiredEmail, sendSubscriptionExpiringEmail } from "@/lib/email";
+import { deleteUserAccount } from "@/lib/account-deletion";
 import { isPaidPlan } from "@/lib/plan-pricing";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -17,6 +18,14 @@ export async function GET(request: NextRequest) {
     if (authError) return authError;
 
     const now = new Date();
+
+    const dueDeletions = await prisma.user.findMany({
+      where: { deletionScheduledAt: { lte: now } },
+      select: { id: true },
+    });
+    for (const row of dueDeletions) {
+      await deleteUserAccount(row.id);
+    }
 
     const expiredTrials = await prisma.subscription.findMany({
       where: { status: "TRIALING", currentPeriodEnd: { lte: now } },
@@ -43,12 +52,12 @@ export async function GET(request: NextRequest) {
 
       updatedUsers.push({ userId: sub.userId, email: sub.user.email, name: sub.user.name });
 
-      console.log(`✅ Trial expired for user ${sub.userId} (${sub.user.email}) - Access BLOCKED, upgrade required`);
+      console.log(`Trial expired for user ${sub.userId} - access blocked, upgrade required`);
 
       try {
         await sendTrialExpiredEmail(sub.user.email, sub.user.name);
       } catch (emailError) {
-        console.error(`Failed to send trial expiry email to ${sub.user.email}:`, emailError);
+        console.error(`Failed to send trial expiry email for user ${sub.userId}:`, emailError);
       }
     }
 
@@ -90,7 +99,7 @@ export async function GET(request: NextRequest) {
             });
             remindersSent++;
           } catch (emailError) {
-            console.error(`Failed to send expiry reminder to ${sub.user.email}:`, emailError);
+            console.error(`Failed to send expiry reminder for user ${sub.userId}:`, emailError);
           }
         }
       }

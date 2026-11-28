@@ -20,6 +20,7 @@ import {
   QUEUES,
   SORT_OPTIONS,
   isOnline,
+  isUnread,
   visitorName,
   type InboxConversation,
   type InboxFilters,
@@ -216,10 +217,10 @@ export const InboxList = forwardRef<
       </div>
 
       {/* Rows */}
-      <ul role="listbox" aria-label="Conversations" className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+      <ul aria-label="Conversations" className="scroll-thin min-h-0 flex-1 overflow-y-auto">
         {loading ? (
           Array.from({ length: 8 }).map((_, index) => (
-            <li key={index} className="flex gap-3 border-b border-border/70 px-3 py-3">
+            <li key={index} aria-hidden="true" className="flex gap-3 border-b border-border/70 px-3 py-3">
               <div className="h-9 w-9 animate-pulse rounded-full bg-muted" />
               <div className="flex-1 space-y-2 py-0.5">
                 <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
@@ -282,15 +283,17 @@ function InboxRow({
   onSelect: () => void;
 }) {
   const last = conversation.messages?.[0];
+  const unread = isUnread(conversation);
   const preview = last?.content || (last?.fileName ? "Sent a file" : "No messages yet");
   const online = isOnline(conversation);
   const urgent = conversation.priority === "URGENT" || conversation.priority === "HIGH";
   const leadTone = conversation.lead ? statusTone(conversation.lead.status) : null;
 
   return (
-    <li role="option" aria-selected={selected} data-conversation-id={conversation.id}>
+    <li data-conversation-id={conversation.id}>
       <button
         type="button"
+        aria-current={selected ? "true" : undefined}
         onClick={onSelect}
         className={cn(
           "relative flex w-full gap-3 border-b border-border/70 px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500",
@@ -306,7 +309,11 @@ function InboxRow({
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-sm font-semibold">{visitorName(conversation)}</span>
+            <span className={cn("flex min-w-0 items-center gap-1.5 truncate text-sm", unread ? "font-bold" : "font-semibold")}>
+              {unread ? <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-blue-600" /> : null}
+              <span className="truncate">{visitorName(conversation)}</span>
+              {unread ? <span className="sr-only">Unread</span> : null}
+            </span>
             <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{formatRelative(conversation.updatedAt)}</span>
           </span>
           <span className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">

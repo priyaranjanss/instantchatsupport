@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { bearerAuth, routeError } from "@/lib/api-route";
+import { pdfResponse } from "@/lib/report-file";
 
 export async function GET(request: NextRequest) {
   try {
@@ -26,6 +27,16 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
+    if (format === "pdf") {
+      const stamp = new Date().toISOString().slice(0, 10);
+      return pdfResponse(`leads-${stamp}.pdf`, [
+        "Instant Chat Support — leads",
+        `${leads.length} lead${leads.length === 1 ? "" : "s"}`,
+        "",
+        ...leads.slice(0, 30).map((lead) => `${lead.status}  ${lead.name}  ${lead.email || ""}  ${lead.chatbot.name}`),
+        ...(leads.length > 30 ? [`…and ${leads.length - 30} more in the CSV.`] : []),
+      ]);
+    }
     if (format !== "csv") return NextResponse.json(leads);
 
     const headers = [

@@ -12,6 +12,7 @@ import {
   USER_SUMMARY,
   cleanText,
   notifySuperAdmins,
+  notifyUser,
   pickEnum,
   preview,
 } from "@/lib/platform-tickets.server";
@@ -77,6 +78,13 @@ export async function POST(request: NextRequest) {
       `${user.email} · ${preview(description)}`,
       ticket.id,
       user.userId
+    );
+    await notifyUser(
+      user.userId,
+      "NEW_TICKET",
+      `Ticket opened: ${preview(title, 80)}`,
+      "We'll reply here and in your notifications.",
+      ticket.id
     );
 
     return NextResponse.json({ ...ticket, messages: [] }, { status: 201 });
