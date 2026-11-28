@@ -177,16 +177,16 @@ export const featureCategories: FeatureCategory[] = [
         description: "Filter by status, priority, and chatbot, and search the thread text, to find the right conversation.",
       },
       {
-        title: "Quick reply templates",
-        description: "Use saved greeting, support, and closing snippets to respond consistently and quickly.",
+        title: "Quick replies",
+        description: "The inbox composer has a Quick replies control with greeting, support, and closing snippets.",
       },
       {
         title: "Agent file attachments",
         description: "Send files, links, and resources from the inbox during live support sessions.",
       },
       {
-        title: "Ratings & tags",
-        description: "View visitor satisfaction ratings and conversation tags in the sidebar for quality tracking.",
+        title: "Visitor ratings",
+        description: "Visitors rate a chat from the widget. The score is shown on the conversation in the inbox.",
       },
       {
         title: "Resolve from the inbox",

@@ -58,8 +58,8 @@ export const howItWorksPhases: WorkPhase[] = [
         badgeClass: "border-brand-violet/50 bg-brand-violet/5",
         details: [
           "Email + password registration with instant verification",
-          "Secure session with role-based access from day one",
-          "Admin accounts available for platform operators",
+          "One owner account per workspace",
+          "Platform operators use a separate super-admin account",
         ],
       },
       {
@@ -158,7 +158,7 @@ export const howItWorksPhases: WorkPhase[] = [
         badgeClass: "border-brand-emerald/50 bg-brand-emerald/5",
         details: [
           "One-line JavaScript embed with your unique chatbot ID",
-          "Asynchronous loading — zero impact on Core Web Vitals",
+          "The widget script loads asynchronously",
           "Domain & CORS restrictions keep the widget on approved sites only",
         ],
       },
@@ -229,7 +229,7 @@ export const howItWorksPhases: WorkPhase[] = [
         details: [
           "Live inbox with real-time conversation updates",
           "Per-conversation AI toggle for seamless human handoff",
-          "Quick reply templates, file attachments, and human takeover",
+          "Quick replies in the inbox composer, file attachments, and human takeover",
         ],
       },
     ],
