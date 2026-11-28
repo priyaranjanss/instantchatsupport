@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Chatbot } from "@/types/lead";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useModalFocus } from "@/hooks/use-modal-focus";
 import { User, Mail, Phone, Building, Briefcase, DollarSign, Bot, X } from "lucide-react";
 
 interface CreateLeadDialogProps {
@@ -34,6 +35,8 @@ export function CreateLeadDialog({
     notes: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus(open, dialogRef, () => onOpenChange(false));
 
   if (!open) return null;
 
@@ -67,6 +70,8 @@ export function CreateLeadDialog({
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-4">
         <div
+          ref={dialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-lead-title"
@@ -83,6 +88,7 @@ export function CreateLeadDialog({
             <Button
               variant="ghost"
               size="icon"
+              aria-label="Close"
               onClick={() => onOpenChange(false)}
               className="h-8 w-8 text-muted-foreground hover:text-foreground"
             >

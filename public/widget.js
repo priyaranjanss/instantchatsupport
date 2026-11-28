@@ -2999,6 +2999,7 @@
 
   function applyAiReplyFlags(data) {
     if (data.humanAgentRequested) {
+      if (conversationState) conversationState.aiEnabled = false;
       updateConversationInList({ id: conversationId, status: 'IN_PROGRESS' });
       // The model reply is already painted. A second local acknowledgement
       // stacked on top of it and the two bubbles overlapped.
@@ -3065,7 +3066,7 @@
         hideTyping();
         logErr('AI request failed:', err);
         if (generation === store.generation && conversation === conversationId) {
-          addLocalMessage('Sorry, I cannot respond at the moment. Please try again.', 'BOT');
+          addLocalMessage('I couldn\'t finish an answer for that. Please ask again, or say you\'d like to talk to a person.', 'BOT');
         }
         return null;
       });
@@ -4877,6 +4878,13 @@
     const messagesContainer = getElement('ics-messages');
     if (!messagesContainer) return;
 
+    // One indicator at a time: callers can overlap (save, then AI request).
+    if (getElement('ics-typing-indicator')) {
+      messagesContainer.appendChild(getElement('ics-typing-indicator'));
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      return;
+    }
+
     const botName = getMessageAuthor('bot');
     const typingDiv = document.createElement('div');
     typingDiv.className = 'ics-typing active';
@@ -4892,10 +4900,9 @@
 
   // Hide typing indicator
   function hideTyping() {
-    const typingIndicator = getElement('ics-typing-indicator');
-    if (typingIndicator) {
-      typingIndicator.remove();
-    }
+    const root = shadowRoot || window['document'];
+    const indicators = root.querySelectorAll('#ics-typing-indicator, .ics-typing');
+    for (let i = 0; i < indicators.length; i++) indicators[i].remove();
   }
 
   // Show error message
