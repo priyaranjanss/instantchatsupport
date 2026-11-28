@@ -26,6 +26,55 @@ function previewHeaders(): Record<string, string> {
   return { "Content-Type": "application/json" };
 }
 
+async function readPreviewChat(res: Response, onDelta: (text: string) => void) {
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error((data as { error?: string }).error || "AI response failed");
+  }
+  const type = res.headers.get("content-type") || "";
+  if (!type.includes("text/event-stream") || !res.body) {
+    const data = await res.json().catch(() => ({} as { cleanText?: string; response?: string }));
+    const reply = (data.cleanText || data.response || "").trim();
+    if (reply) onDelta(reply);
+    return data;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let acc = "";
+  let done: { cleanText?: string; response?: string } | null = null;
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    buffer += decoder.decode(chunk.value, { stream: true });
+    let split = buffer.indexOf("\n\n");
+    while (split >= 0) {
+      const block = buffer.slice(0, split);
+      buffer = buffer.slice(split + 2);
+      for (const line of block.split("\n")) {
+        if (!line.startsWith("data:")) continue;
+        let evt: { type?: string; text?: string; cleanText?: string; response?: string; error?: string };
+        try {
+          evt = JSON.parse(line.slice(5).trim());
+        } catch {
+          continue;
+        }
+        if (evt.type === "delta" && evt.text) {
+          acc += evt.text;
+          onDelta(acc);
+        } else if (evt.type === "done") {
+          done = evt;
+          if (evt.cleanText) onDelta(evt.cleanText);
+        } else if (evt.type === "error") {
+          throw new Error(evt.error || "AI response failed");
+        }
+      }
+      split = buffer.indexOf("\n\n");
+    }
+  }
+  return done || { cleanText: acc, response: acc };
+}
+
 function WidgetPreviewContent() {
   const searchParams = useSearchParams();
   const chatbotId = searchParams.get("chatbotId");
@@ -82,14 +131,29 @@ function WidgetPreviewContent() {
             message: subject,
             preview: true,
             history: [],
+            stream: true,
           }),
         });
-        const data = await res.json().catch(() => ({}));
+        setMessages((prev) => [...prev, { type: 'bot', content: '' }]);
+        const data = await readPreviewChat(res, (text) => {
+          setMessages((prev) => {
+            const next = prev.slice();
+            const last = next[next.length - 1];
+            if (last?.type === 'bot') next[next.length - 1] = { ...last, content: text };
+            return next;
+          });
+        });
         const reply =
           (typeof data.cleanText === 'string' && data.cleanText.trim()) ||
           (typeof data.response === 'string' && data.response.trim()) ||
-          'Sorry, I could not generate a preview reply just now. Please try again.';
-        setMessages((prev) => [...prev, { type: 'bot', content: reply }]);
+          '';
+        if (!reply) {
+          setMessages((prev) => {
+            const next = prev.slice();
+            next[next.length - 1] = { type: 'bot', content: 'Sorry, I could not generate a preview reply just now. Please try again.' };
+            return next;
+          });
+        }
       } catch {
         setMessages((prev) => [
           ...prev,
@@ -130,14 +194,29 @@ function WidgetPreviewContent() {
           message: messageText,
           preview: true,
           history,
+          stream: true,
         }),
       });
-      const data = await res.json().catch(() => ({}));
+      setMessages((prev) => [...prev, { type: 'bot', content: '' }]);
+      const data = await readPreviewChat(res, (text) => {
+        setMessages((prev) => {
+          const next = prev.slice();
+          const last = next[next.length - 1];
+          if (last?.type === 'bot') next[next.length - 1] = { ...last, content: text };
+          return next;
+        });
+      });
       const reply =
         (typeof data.cleanText === 'string' && data.cleanText.trim()) ||
         (typeof data.response === 'string' && data.response.trim()) ||
-        'Sorry, I could not generate a preview reply just now. Please try again.';
-      setMessages((prev) => [...prev, { type: 'bot', content: reply }]);
+        '';
+      if (!reply) {
+        setMessages((prev) => {
+          const next = prev.slice();
+          next[next.length - 1] = { type: 'bot', content: 'Sorry, I could not generate a preview reply just now. Please try again.' };
+          return next;
+        });
+      }
     } catch {
       setMessages((prev) => [
         ...prev,

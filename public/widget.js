@@ -3017,6 +3017,81 @@
     }
   }
 
+  function paintStreamBubble(state, text) {
+    if (!state.id) {
+      state.id = addLocalMessage(text, 'BOT');
+      hideTyping();
+      return;
+    }
+    if (store.byId[state.id]) store.byId[state.id].content = text;
+    const node = messageNode(state.id);
+    const span = node && node.querySelector('.ics-message-content span');
+    if (span) span.innerHTML = parseMarkdown(text);
+    const container = messagesEl();
+    if (container) scrollToBottom(container, false);
+  }
+
+  function readAiStream(response, generation, conversation) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    const state = { id: null };
+    let donePayload = null;
+
+    function consume(block) {
+      const lines = block.split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].indexOf('data:') !== 0) continue;
+        const raw = lines[i].slice(5).trim();
+        if (!raw) continue;
+        let evt;
+        try {
+          evt = JSON.parse(raw);
+        } catch (e) {
+          continue;
+        }
+        if (generation !== store.generation || conversation !== conversationId) continue;
+        if (evt.type === 'delta' && evt.text) {
+          state.text = (state.text || '') + evt.text;
+          paintStreamBubble(state, state.text);
+        } else if (evt.type === 'done') {
+          donePayload = evt;
+          const finalText = evt.cleanText || state.text || '';
+          if (finalText) paintStreamBubble(state, finalText);
+          if (state.id && store.byId[state.id]) {
+            forgetPending(state.id);
+            store.byId[state.id].content = finalText;
+            const key = messageFingerprint('BOT', finalText);
+            if (!store.pending[key]) store.pending[key] = [];
+            store.pending[key].push(state.id);
+          }
+        } else if (evt.type === 'error') {
+          throw new Error(evt.error || 'AI response failed');
+        }
+      }
+    }
+
+    function pump() {
+      return reader.read().then(function (result) {
+        if (result.done) {
+          hideTyping();
+          const payload = donePayload || { response: state.text || '', cleanText: state.text || '' };
+          payload._streamed = true;
+          return payload;
+        }
+        buffer += decoder.decode(result.value, { stream: true });
+        let split;
+        while ((split = buffer.indexOf('\n\n')) >= 0) {
+          consume(buffer.slice(0, split));
+          buffer = buffer.slice(split + 2);
+        }
+        return pump();
+      });
+    }
+
+    return pump();
+  }
+
   function requestAiReply(body, fallbackText) {
     if (!conversationId) {
       logErr('No conversation ID, cannot request a reply');
@@ -3029,7 +3104,8 @@
 
     const payload = {
       chatbotId: chatbotId,
-      conversationId: conversation
+      conversationId: conversation,
+      stream: true
     };
     Object.keys(body).forEach(function (key) { payload[key] = body[key]; });
 
@@ -3041,13 +3117,18 @@
       body: JSON.stringify(payload)
     })
       .then(function (response) {
-        hideTyping();
         if (!response.ok) {
+          hideTyping();
           return response.json().catch(function () { return {}; }).then(function (data) {
             throw new Error(data.error || 'AI response failed (HTTP ' + response.status + ')');
           });
         }
-        return response.json();
+        const type = response.headers.get('content-type') || '';
+        if (type.indexOf('text/event-stream') === -1 || !response.body) {
+          hideTyping();
+          return response.json();
+        }
+        return readAiStream(response, generation, conversation);
       })
       .then(function (data) {
         if (generation !== store.generation || conversation !== conversationId) {
@@ -3056,6 +3137,13 @@
         }
         if (data && data.aiPaused) {
           if (conversationState) conversationState.aiEnabled = false;
+          return data;
+        }
+        if (data && data._streamed) {
+          if (data.messageId || (data.products && data.products.length) || (data.orders && data.orders.length)) {
+            addAiReplyRow(data, fallbackText);
+          }
+          applyAiReplyFlags(data);
           return data;
         }
         addAiReplyRow(data, fallbackText);
