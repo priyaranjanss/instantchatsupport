@@ -24,7 +24,7 @@ export const faqContent = {
     {
       question: "Do you offer support for custom integrations?",
       answer:
-        "Yes. Enterprise customers can discuss custom integration requirements with our team. We support WooCommerce, WordPress, and custom API setups.",
+        "WordPress installation is included: each chatbot can download a plugin. Other integrations can be discussed with the team. There is no self-serve API or live store connector in the product today.",
     },
     {
       question: "How do I embed the chat widget on my website?",

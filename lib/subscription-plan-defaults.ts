@@ -89,7 +89,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
   },
   ENTERPRISE: {
     price: 6999,
-    features: ["Custom AI Model", "VIP Support", "API Access", "Custom Integration"],
+    features: ["Custom model on request", "VIP Support", "API access on request", "Custom integration on request"],
     name: "Enterprise",
     description: "For large organizations",
     limits: {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, Globe, LayoutTemplate, ShoppingBag } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Globe, LayoutTemplate } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CtaBand, FaqList, PricingGrid, Section, SiteFrame } from "@/components/site/blocks";
 import HeroDemo from "@/components/site/hero-demo";
@@ -30,9 +30,9 @@ const CHANNELS = [
     icon: LayoutTemplate,
   },
   {
-    title: "WooCommerce",
-    body: "Connect your store so the assistant can look up products and orders.",
-    icon: ShoppingBag,
+    title: "Help center",
+    body: "Public articles at /help, grouped by category, with search.",
+    icon: BookOpen,
   },
 ];
 
