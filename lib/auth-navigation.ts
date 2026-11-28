@@ -23,7 +23,8 @@ export function isPublicMarketingPath(pathname: string): boolean {
     pathname.startsWith("/contact") ||
     pathname.startsWith("/help") ||
     pathname.startsWith("/privacy-policy") ||
-    pathname.startsWith("/terms-of-service")
+    pathname.startsWith("/terms-of-service") ||
+    pathname.startsWith("/refund-policy")
   );
 }
 

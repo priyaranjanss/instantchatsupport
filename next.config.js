@@ -41,6 +41,8 @@ const nextConfig = {
       { source: '/super-admin/users/:path*', destination: '/super-admin/admins/:path*', permanent: true },
       { source: '/api/admin/users/:path*', destination: '/api/super-admin/admins/:path*', permanent: true },
       { source: '/api/admin/:path*', destination: '/api/super-admin/:path*', permanent: true },
+      { source: '/privacy', destination: '/privacy-policy', permanent: true },
+      { source: '/terms', destination: '/terms-of-service', permanent: true },
     ];
   },
   async headers() {
