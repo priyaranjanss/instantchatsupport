@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
 
-const SITE_CHATBOT_ID = "cmw9co3bt0001l907w16x5df4";
+// Chatbot that powers the marketing site. Set per environment: IDs differ between databases.
+const SITE_CHATBOT_ID = process.env.NEXT_PUBLIC_SITE_CHATBOT_ID?.trim() || "";
 
 function hideOnThisPage(pathname: string) {
   return (
@@ -24,11 +25,11 @@ export default function MarketingWidget() {
     if (host) host.style.display = hidden ? "none" : "";
   }, [hidden]);
 
-  if (hidden) return null;
+  if (hidden || !SITE_CHATBOT_ID) return null;
 
   return (
     <Script
-      src="https://instantchatsupport.vercel.app/widget.js"
+      src="/widget.js"
       strategy="lazyOnload"
       data-chatbot-id={SITE_CHATBOT_ID}
     />
