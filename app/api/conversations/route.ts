@@ -39,6 +39,39 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(await listInbox(user.userId, searchParams));
     }
 
+    // Home widgets: counts and a short recent list, not every conversation and its messages.
+    if (searchParams.get("view") === "home") {
+      const owned = { chatbot: { userId: user.userId } };
+      const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      const trendSince = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+      const [open, total, week, resolved, recent, trend] = await Promise.all([
+        prisma.conversation.count({ where: { ...owned, status: { in: ["OPEN", "IN_PROGRESS"] } } }),
+        prisma.conversation.count({ where: owned }),
+        prisma.conversation.count({ where: { ...owned, createdAt: { gte: weekAgo } } }),
+        prisma.conversation.count({ where: { ...owned, status: { in: ["RESOLVED", "CLOSED"] } } }),
+        prisma.conversation.findMany({
+          where: owned,
+          orderBy: { updatedAt: "desc" },
+          take: 5,
+          select: {
+            id: true,
+            visitorName: true,
+            visitorEmail: true,
+            status: true,
+            isResolved: true,
+            createdAt: true,
+            updatedAt: true,
+            chatbot: { select: { id: true, name: true } },
+          },
+        }),
+        prisma.conversation.findMany({
+          where: { ...owned, createdAt: { gte: trendSince } },
+          select: { createdAt: true },
+        }),
+      ]);
+      return NextResponse.json({ open, total, week, resolved, recent, trend });
+    }
+
     const chatbotId = searchParams.get("chatbotId");
 
     const where: any = { chatbot: { userId: user.userId } };

@@ -1,7 +1,7 @@
 "use client";
 
 import { alertDialog } from "@/components/ui/app-dialog";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,12 +87,22 @@ export default function TicketsPage() {
     fetchTickets();
   }, []);
 
+  const openedFromUrl = useRef(false);
+  useEffect(() => {
+    if (loading || openedFromUrl.current) return;
+    const id = new URLSearchParams(window.location.search).get("id");
+    if (!id) return;
+    openedFromUrl.current = true;
+    setIsDetailOpen(true);
+    void fetchTicketDetails(id);
+  }, [loading]);
+
   const fetchTickets = async () => {
     try {
       const params = new URLSearchParams();
       if (searchQuery) params.append("search", searchQuery);
 
-      const res = await fetch(`/api/tickets?${params}`);
+      const res = await fetch(`/api/tickets?${params}`, { cache: "no-store" });
 
       if (res.ok) {
         const data = await res.json();
@@ -134,6 +144,7 @@ export default function TicketsPage() {
       });
 
       if (res.ok) {
+        const created = await res.json().catch(() => null);
         setIsCreateOpen(false);
         setNewTicket({
           title: "",
@@ -141,7 +152,13 @@ export default function TicketsPage() {
           category: "GENERAL",
           priority: "MEDIUM",
         });
-        fetchTickets();
+        if (created?.id) {
+          setTickets((prev) => [created, ...prev.filter((ticket) => ticket.id !== created.id)]);
+        }
+        await fetchTickets();
+        if (created?.id) {
+          setTickets((prev) => (prev.some((ticket) => ticket.id === created.id) ? prev : [created, ...prev]));
+        }
       } else {
         const error = await res.json();
         void alertDialog({ title: "Something went wrong", description: error.error || "Failed to create ticket", tone: "error" });

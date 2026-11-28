@@ -51,9 +51,11 @@ type LeadStats = {
 };
 
 type Analytics = {
+  totalMessages?: number;
   avgResponseTime?: number;
   satisfactionRate?: number;
   topQuestions?: Array<{ question: string; count: number }>;
+  performanceCounts?: { total: number; successful: number; transferred: number; unresolved: number };
   performance?: { successful: number; transferred: number; unresolved: number };
 };
 
@@ -83,6 +85,8 @@ export default function DashboardPage() {
   const [firstName, setFirstName] = useState("");
   const [chatbots, setChatbots] = useState<Chatbot[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [homeSummary, setHomeSummary] = useState<{ open: number; total: number; week: number; resolved: number } | null>(null);
+  const [trendStarts, setTrendStarts] = useState<string[]>([]);
   const [leadStats, setLeadStats] = useState<LeadStats | null>(null);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
 
@@ -100,14 +104,20 @@ export default function DashboardPage() {
       try {
         const [bots, convs, stats, insight] = await Promise.all([
           fetch("/api/chatbots").then(json),
-          fetch("/api/conversations").then(json),
+          fetch("/api/conversations?view=home").then(json),
           fetch("/api/leads/stats").then(json),
           fetch("/api/analytics?days=30").then(json),
         ]);
         if (cancelled) return;
         setChatbots(Array.isArray(bots) ? bots : []);
-        const list: Conversation[] = Array.isArray(convs) ? convs : convs?.conversations ?? [];
-        setConversations([...list].sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt)));
+        if (convs?.recent) {
+          setConversations(convs.recent);
+          setHomeSummary({ open: convs.open, total: convs.total, week: convs.week, resolved: convs.resolved });
+          setTrendStarts(Array.isArray(convs.trend) ? convs.trend.map((row: { createdAt: string }) => row.createdAt) : []);
+        } else {
+          const list: Conversation[] = Array.isArray(convs) ? convs : convs?.conversations ?? [];
+          setConversations([...list].sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt)));
+        }
         setLeadStats(stats);
         setAnalytics(insight);
       } catch (error) {
@@ -123,15 +133,17 @@ export default function DashboardPage() {
   }, []);
 
   const metrics = useMemo(() => {
-    const open = conversations.filter((c) => !c.isResolved).length;
-    const messages = conversations.reduce((sum, c) => sum + (c._count?.messages || 0), 0);
+    if (homeSummary) {
+      const resolvedRate = homeSummary.total ? Math.round((homeSummary.resolved / homeSummary.total) * 100) : 0;
+      return { open: homeSummary.open, thisWeek: homeSummary.week, resolvedRate, total: homeSummary.total };
+    }
+    const open = conversations.filter((c) => c.status === "OPEN" || c.status === "IN_PROGRESS").length;
+    const resolved = conversations.filter((c) => c.status === "RESOLVED" || c.status === "CLOSED").length;
     const weekAgo = Date.now() - 7 * DAY;
     const thisWeek = conversations.filter((c) => +new Date(c.createdAt) >= weekAgo).length;
-    const resolvedRate = conversations.length
-      ? Math.round(((conversations.length - open) / conversations.length) * 100)
-      : 0;
-    return { open, messages, thisWeek, resolvedRate };
-  }, [conversations]);
+    const resolvedRate = conversations.length ? Math.round((resolved / conversations.length) * 100) : 0;
+    return { open, thisWeek, resolvedRate, total: conversations.length };
+  }, [conversations, homeSummary]);
 
   // Conversations started per day over the last two weeks.
   const trend = useMemo(() => {
@@ -140,20 +152,21 @@ export default function DashboardPage() {
       const time = today - (TREND_DAYS - 1 - index) * DAY;
       return { time, count: 0 };
     });
-    for (const conversation of conversations) {
-      const day = startOfDay(new Date(conversation.createdAt));
+    const stamps = trendStarts.length ? trendStarts : conversations.map((conversation) => conversation.createdAt);
+    for (const stamp of stamps) {
+      const day = startOfDay(new Date(stamp));
       const slot = days.find((item) => item.time === day);
       if (slot) slot.count += 1;
     }
     return days;
-  }, [conversations]);
+  }, [conversations, trendStarts]);
   const trendMax = Math.max(1, ...trend.map((day) => day.count));
   const trendTotal = trend.reduce((sum, day) => sum + day.count, 0);
 
   const leadCount = leadStats?.totalLeads ?? 0;
   const stageItems = STAGES.map((stage) => ({ ...stage, value: leadStats?.statusBreakdown?.[stage.key] || 0 }));
-  const performance = analytics?.performance;
-  const outcomeTotal = performance ? performance.successful + performance.transferred + performance.unresolved : 0;
+  const performance = analytics?.performanceCounts;
+  const outcomeTotal = performance?.total ?? 0;
   const topQuestions = (analytics?.topQuestions || []).slice(0, 5);
   const maxConversations = Math.max(1, ...chatbots.map((bot) => bot._count?.conversations || 0));
 
@@ -192,13 +205,13 @@ export default function DashboardPage() {
             {
               label: "New this week",
               value: formatNumber(metrics.thisWeek),
-              hint: `${formatNumber(conversations.length)} conversations in total`,
+              hint: `${formatNumber(metrics.total)} conversations in total`,
               icon: CalendarPlus,
             },
             {
               label: "Resolution rate",
               value: `${metrics.resolvedRate}%`,
-              hint: `${formatNumber(metrics.messages)} messages exchanged`,
+              hint: `${formatNumber(analytics?.totalMessages ?? 0)} messages in the last 30 days`,
               icon: CheckCircle2,
             },
             {
@@ -311,7 +324,7 @@ export default function DashboardPage() {
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
           <Panel
             title="Recent conversations"
-            description={conversations.length ? `Latest ${Math.min(5, conversations.length)} of ${formatNumber(conversations.length)}` : undefined}
+            description={metrics.total ? `Latest ${Math.min(5, conversations.length)} of ${formatNumber(metrics.total)}` : undefined}
             footer={
               conversations.length > 0 ? (
                 <Link
@@ -362,7 +375,7 @@ export default function DashboardPage() {
                           </p>
                         </div>
                         <div className="hidden shrink-0 text-right sm:block">
-                          <StatusBadge status={conversation.isResolved ? "RESOLVED" : "OPEN"} />
+                          <StatusBadge status={conversation.status || "OPEN"} />
                           <p className="mt-1 text-xs text-muted-foreground">{formatRelative(conversation.updatedAt)}</p>
                         </div>
                       </Link>
