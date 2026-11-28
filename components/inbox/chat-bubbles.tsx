@@ -98,7 +98,7 @@ export function ChatBubbles({ messages }: { messages: ChatBubbleMessage[] }) {
         return (
           <li key={message.id} className="flex flex-col">
             {newDay ? (
-              <div className="my-4 flex items-center gap-3 first:mt-0" role="separator">
+              <div className="my-4 flex items-center gap-3 first:mt-0">
                 <span className="h-px flex-1 bg-border" />
                 <span className="text-[11px] font-medium text-muted-foreground">{dayLabel(message.createdAt)}</span>
                 <span className="h-px flex-1 bg-border" />
