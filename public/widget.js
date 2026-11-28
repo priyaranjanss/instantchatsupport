@@ -3144,12 +3144,19 @@
       if (input && isOpen) input.focus();
     }, 300);
 
+    // The typing indicator covers the save as well as the model, so the first reply
+    // does not look frozen while the message is still being stored.
+    showTyping();
     saveMessageRow({ content: message, sender: 'USER' }, localId)
       .then(function () {
-        if (conversationState && conversationState.aiEnabled === false) return null;
+        if (conversationState && conversationState.aiEnabled === false) {
+          hideTyping();
+          return null;
+        }
         return requestAiReply({ message: message });
       })
       .catch(function (err) {
+        hideTyping();
         logErr('Failed to save user message:', err);
         showError('Failed to send message. Please try again.');
       });
