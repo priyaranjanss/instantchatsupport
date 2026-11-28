@@ -1,8 +1,6 @@
 import type { MetadataRoute } from "next";
 import { absoluteUrl } from "@/lib/seo";
-import { listPublishedHelpArticles } from "@/lib/help-center";
-
-export const revalidate = 3600;
+import { HELP_ARTICLES } from "@/lib/help-articles";
 
 /** Indexable public pages. Account, checkout, and ticket screens are noindex and stay out. */
 const PUBLIC_PAGES: { path: string; priority: number; changeFrequency: "weekly" | "monthly" | "yearly" }[] = [
@@ -27,26 +25,19 @@ const PUBLIC_PAGES: { path: string; priority: number; changeFrequency: "weekly" 
   { path: "/refund-policy", priority: 0.2, changeFrequency: "yearly" },
 ];
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+export default function sitemap(): MetadataRoute.Sitemap {
   const pages: MetadataRoute.Sitemap = PUBLIC_PAGES.map(({ path, priority, changeFrequency }) => ({
     url: absoluteUrl(path),
     changeFrequency,
     priority,
   }));
 
-  // Help articles live in the database; the static pages still ship if it is unreachable.
-  let articles: MetadataRoute.Sitemap = [];
-  try {
-    const published = await listPublishedHelpArticles();
-    articles = published.map((article) => ({
-      url: absoluteUrl(`/help/${article.slug}`),
-      lastModified: article.updatedAt,
-      changeFrequency: "monthly" as const,
-      priority: 0.5,
-    }));
-  } catch (error) {
-    console.error("Sitemap: help articles unavailable", error);
-  }
+  const articles: MetadataRoute.Sitemap = HELP_ARTICLES.map((article) => ({
+    url: absoluteUrl(`/help/${article.slug}`),
+    lastModified: article.updated,
+    changeFrequency: "monthly",
+    priority: 0.5,
+  }));
 
   return [...pages, ...articles];
 }
