@@ -228,10 +228,11 @@ export default function LeadsPage() {
     }
   };
 
-  const handleExportCSV = async () => {
+  const handleExport = async (format: "csv" | "pdf") => {
     setIsExporting(true);
     try {
       const params = new URLSearchParams();
+      params.set("format", format);
       if (statusFilter !== "ALL") params.append("status", statusFilter);
       if (chatbotFilter !== "ALL") params.append("chatbotId", chatbotFilter);
 
@@ -242,7 +243,7 @@ export default function LeadsPage() {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `ics-leads-${new Date().toISOString().split("T")[0]}.csv`;
+        a.download = `ics-leads-${new Date().toISOString().split("T")[0]}.${format}`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -270,8 +271,11 @@ export default function LeadsPage() {
         wide
         actions={
           <>
-            <Button variant="outline" onClick={handleExportCSV} disabled={isExporting}>
+            <Button variant="outline" onClick={() => handleExport("csv")} disabled={isExporting}>
               {isExporting ? "Exporting…" : "Export CSV"}
+            </Button>
+            <Button variant="outline" onClick={() => handleExport("pdf")} disabled={isExporting}>
+              Export PDF
             </Button>
             <Button onClick={() => setShowCreateDialog(true)}>New lead</Button>
           </>
