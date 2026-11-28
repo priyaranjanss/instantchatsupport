@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
+import { VISITOR_TICKET_TITLE } from "@/lib/notification-titles";
 
 // Get notifications for user
 export async function GET(request: NextRequest) {
@@ -24,7 +25,23 @@ export async function GET(request: NextRequest) {
       take: 50, // Last 50 notifications
     });
 
-    return NextResponse.json(notifications);
+    const visitorTicketIds = notifications
+      .filter((notification) => notification.title === VISITOR_TICKET_TITLE && notification.ticketId)
+      .map((notification) => notification.ticketId as string);
+    const ownedTickets = visitorTicketIds.length
+      ? await prisma.chatbotTicket.findMany({
+          where: { id: { in: visitorTicketIds }, chatbot: { userId: user.userId } },
+          select: { id: true, chatbotId: true },
+        })
+      : [];
+    const chatbotByTicket = new Map(ownedTickets.map((ticket) => [ticket.id, ticket.chatbotId]));
+
+    return NextResponse.json(
+      notifications.map((notification) => ({
+        ...notification,
+        chatbotId: notification.ticketId ? chatbotByTicket.get(notification.ticketId) ?? null : null,
+      }))
+    );
   } catch (error) {
     return routeError("Get notifications error:", error, "Failed to fetch notifications");
   }

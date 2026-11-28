@@ -3,7 +3,7 @@
 import { markdownToPreview } from "@/lib/markdown-preview";
 import { forwardRef, useEffect, useRef } from "react";
 import { Bot, Hand, Loader2, Paperclip, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
-import { Avatar, formatNumber, formatRelative, toTitle } from "@/components/console/page";
+import { Avatar, formatNumber, formatRelative, toTitle, useRelativeClock } from "@/components/console/page";
 import { statusTone } from "@/components/console/tones";
 import { PriorityLabel } from "@/components/console/ticket-table";
 import {
@@ -69,6 +69,7 @@ export const InboxList = forwardRef<
   searchRef
 ) {
   const sentinel = useRef<HTMLLIElement>(null);
+  useRelativeClock();
 
   // Load the next page when the end of the list scrolls into view.
   useEffect(() => {

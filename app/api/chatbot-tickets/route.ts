@@ -6,6 +6,15 @@ import { routeError } from "@/lib/api-route";
 export async function GET(request: NextRequest) {
     try {
         const user = await requireAuth(request);
+        const id = request.nextUrl.searchParams.get("id");
+        if (id) {
+            const ticket = await prisma.chatbotTicket.findFirst({
+                where: { id, chatbot: { userId: user.userId } },
+                select: { id: true, chatbotId: true },
+            });
+            if (!ticket) return NextResponse.json({ error: "Ticket not found" }, { status: 404 });
+            return NextResponse.json(ticket);
+        }
 
         const tickets = await prisma.chatbotTicket.findMany({
             where: {
