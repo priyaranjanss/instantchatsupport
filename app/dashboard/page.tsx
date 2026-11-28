@@ -137,7 +137,7 @@ export default function DashboardPage() {
       const resolvedRate = homeSummary.total ? Math.round((homeSummary.resolved / homeSummary.total) * 100) : 0;
       return { open: homeSummary.open, thisWeek: homeSummary.week, resolvedRate, total: homeSummary.total };
     }
-    const open = conversations.filter((c) => c.status === "OPEN" || c.status === "IN_PROGRESS").length;
+    const open = conversations.filter((c) => c.status === "OPEN" || c.status === "IN_PROGRESS" || c.status === "WAITING_FOR_HUMAN").length;
     const resolved = conversations.filter((c) => c.status === "RESOLVED" || c.status === "CLOSED").length;
     const weekAgo = Date.now() - 7 * DAY;
     const thisWeek = conversations.filter((c) => +new Date(c.createdAt) >= weekAgo).length;

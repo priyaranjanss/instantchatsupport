@@ -23,7 +23,7 @@ async function loadOwnedConversation(request: NextRequest, id: string) {
   if (!conversation) return jsonError("Conversation not found", 404);
   if (conversation.chatbot.userId !== user.userId) return jsonError("Forbidden", 403);
 
-  return conversation;
+  return { conversation, userId: user.userId };
 }
 
 // GET single conversation
@@ -88,25 +88,31 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
-    const conversation = await loadOwnedConversation(request, id);
-    if (conversation instanceof NextResponse) return conversation;
+    const owned = await loadOwnedConversation(request, id);
+    if (owned instanceof NextResponse) return owned;
+    const { conversation, userId } = owned;
 
     const body = await request.json();
+    const takeOver = body.takeOver === true;
 
-    const nextStatus = body.status !== undefined ? body.status : conversation.status;
+    const nextStatus = takeOver
+      ? "IN_PROGRESS"
+      : body.status !== undefined
+        ? body.status
+        : conversation.status;
     const nextResolved =
       body.isResolved !== undefined
         ? body.isResolved
         : nextStatus === "RESOLVED" || nextStatus === "CLOSED"
           ? true
-          : nextStatus === "OPEN" || nextStatus === "IN_PROGRESS"
+          : nextStatus === "OPEN" || nextStatus === "IN_PROGRESS" || nextStatus === "WAITING_FOR_HUMAN"
             ? false
             : conversation.isResolved;
 
     const updatedConversation = await prisma.conversation.update({
       where: { id },
       data: {
-        aiEnabled: body.aiEnabled !== undefined ? body.aiEnabled : conversation.aiEnabled,
+        aiEnabled: takeOver ? false : body.aiEnabled !== undefined ? body.aiEnabled : conversation.aiEnabled,
         isResolved: nextResolved,
         status: nextStatus,
         priority: body.priority !== undefined ? body.priority : conversation.priority,
@@ -114,6 +120,9 @@ export async function PATCH(
         rating: body.rating !== undefined ? body.rating : conversation.rating,
         feedback: body.feedback !== undefined ? body.feedback : conversation.feedback,
         tags: body.tags !== undefined ? body.tags : conversation.tags,
+        // Opening a chat only sends agentReadAt. An owner is set by Take over.
+        ...(takeOver ? { assignedAgentId: userId } : {}),
+        ...(body.assignedAgentId === null && !takeOver ? { assignedAgentId: null } : {}),
         ...(typeof body.agentReadAt === "string" && !Number.isNaN(Date.parse(body.agentReadAt))
           ? { agentReadAt: new Date(body.agentReadAt) }
           : {}),
@@ -155,8 +164,8 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
-    const conversation = await loadOwnedConversation(request, id);
-    if (conversation instanceof NextResponse) return conversation;
+    const owned = await loadOwnedConversation(request, id);
+    if (owned instanceof NextResponse) return owned;
 
     await prisma.message.deleteMany({ where: { conversationId: id } });
     await prisma.conversation.delete({ where: { id } });

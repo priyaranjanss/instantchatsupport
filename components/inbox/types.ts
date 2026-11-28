@@ -11,6 +11,7 @@ export interface InboxConversation {
   status: string;
   priority: string;
   aiEnabled: boolean;
+  assignedAgentId?: string | null;
   isResolved?: boolean;
   notes?: string | null;
   tags?: string[];
@@ -37,7 +38,7 @@ export const DEFAULT_FILTERS: InboxFilters = { queue: "open", chatbotId: "", pri
 
 export const QUEUES: Array<{ id: InboxQueue; label: string; hint: string; icon: typeof Inbox }> = [
   { id: "open", label: "Open", hint: "Active chats", icon: Inbox },
-  { id: "human", label: "Needs a person", hint: "AI switched off", icon: Hand },
+  { id: "human", label: "Needs a person", hint: "Asked for a person", icon: Hand },
   { id: "waiting", label: "Waiting on visitor", hint: "Awaiting a reply", icon: Clock3 },
   { id: "resolved", label: "Resolved", hint: "Answered", icon: CheckCircle2 },
   { id: "closed", label: "Closed", hint: "Archived", icon: Archive },
@@ -47,6 +48,7 @@ export const QUEUES: Array<{ id: InboxQueue; label: string; hint: string; icon: 
 export const STATUS_OPTIONS = [
   { value: "OPEN", label: "Open" },
   { value: "IN_PROGRESS", label: "In progress" },
+  { value: "WAITING_FOR_HUMAN", label: "Needs a person" },
   { value: "WAITING_CUSTOMER", label: "Waiting on visitor" },
   { value: "RESOLVED", label: "Resolved" },
   { value: "CLOSED", label: "Closed" },

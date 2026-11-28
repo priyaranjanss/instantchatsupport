@@ -1627,7 +1627,7 @@ Return ONLY the JSON object, nothing else.`;
                   if (owned) {
                     await prisma.conversation.update({
                       where: { id: conversationId },
-                      data: { status: "IN_PROGRESS", aiEnabled: false },
+                      data: { status: "WAITING_FOR_HUMAN", assignedAgentId: null },
                     });
                     await prisma.notification.create({
                       data: {
@@ -1896,7 +1896,7 @@ Return ONLY the JSON object, nothing else.`;
           if (conversation) {
             await prisma.conversation.update({
               where: { id: conversationId },
-              data: { status: 'IN_PROGRESS', aiEnabled: false },
+              data: { status: 'WAITING_FOR_HUMAN', assignedAgentId: null },
             });
 
             console.log(`Human agent requested for conversation: ${conversationId}`);

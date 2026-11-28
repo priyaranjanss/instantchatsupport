@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +16,8 @@ import { TicketTable } from "@/components/console/ticket-table";
 import { PremiumProtection } from "@/components/route-protection";
 
 export default function GlobalChatbotTicketsPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [tickets, setTickets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -26,6 +29,14 @@ export default function GlobalChatbotTicketsPage() {
     fetchTickets();
     fetchChatbots();
   }, []);
+
+  const requestedTicketId = searchParams.get("id");
+  useEffect(() => {
+    if (!requestedTicketId || loading) return;
+    const ticket = tickets.find((item) => item.id === requestedTicketId);
+    if (!ticket?.chatbotId) return;
+    router.replace(`/dashboard/chatbots/${ticket.chatbotId}/tickets/${ticket.id}`);
+  }, [requestedTicketId, tickets, loading, router]);
 
   const fetchTickets = async () => {
     try {

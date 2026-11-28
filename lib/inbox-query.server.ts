@@ -24,9 +24,9 @@ const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"] as const;
 function queueWhere(queue: InboxQueue): Prisma.ConversationWhereInput {
   switch (queue) {
     case "open":
-      return { status: { in: ["OPEN", "IN_PROGRESS"] } };
+      return { status: { in: ["OPEN", "IN_PROGRESS", "WAITING_FOR_HUMAN"] } };
     case "human":
-      return { aiEnabled: false, status: { notIn: ["RESOLVED", "CLOSED"] } };
+      return { status: "WAITING_FOR_HUMAN" };
     case "waiting":
       return { status: "WAITING_CUSTOMER" };
     case "resolved":
@@ -80,6 +80,7 @@ export async function listInbox(userId: string, params: URLSearchParams) {
         status: true,
         priority: true,
         aiEnabled: true,
+        assignedAgentId: true,
         isResolved: true,
         notes: true,
         tags: true,

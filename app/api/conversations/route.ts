@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
       const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
       const trendSince = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
       const [open, total, week, resolved, recent, trend] = await Promise.all([
-        prisma.conversation.count({ where: { ...owned, status: { in: ["OPEN", "IN_PROGRESS"] } } }),
+        prisma.conversation.count({ where: { ...owned, status: { in: ["OPEN", "IN_PROGRESS", "WAITING_FOR_HUMAN"] } } }),
         prisma.conversation.count({ where: owned }),
         prisma.conversation.count({ where: { ...owned, createdAt: { gte: weekAgo } } }),
         prisma.conversation.count({ where: { ...owned, status: { in: ["RESOLVED", "CLOSED"] } } }),

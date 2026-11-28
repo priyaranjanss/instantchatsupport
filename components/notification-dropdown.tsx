@@ -135,7 +135,7 @@ export default function NotificationDropdown({
 
     // Navigate based on notification type
     if (notification.ticketId && notification.title === VISITOR_TICKET_TITLE) {
-      router.push("/dashboard/chatbot-tickets");
+      router.push(`/dashboard/chatbot-tickets?id=${encodeURIComponent(notification.ticketId)}`);
     } else if (notification.ticketId) {
       router.push(`/dashboard/tickets?id=${notification.ticketId}`);
     } else if (notification.leadId) {
