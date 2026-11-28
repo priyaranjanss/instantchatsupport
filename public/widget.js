@@ -3168,6 +3168,13 @@
     const sendBtn = getElement('ics-send-btn');
     const conversation = conversationId;
 
+    if (file.size > 4 * 1024 * 1024) {
+      showError('File must be 4 MB or smaller.');
+      if (input) input.disabled = false;
+      if (sendBtn) sendBtn.disabled = false;
+      return;
+    }
+
     const formData = new FormData();
     formData.append('file', file);
     formData.append('chatbotId', chatbotId);
@@ -3182,8 +3189,10 @@
     })
       .then(function (response) {
         if (!response.ok) {
-          return response.json().then(function (data) {
-            throw new Error(data.error || 'Upload failed');
+          return response.json().catch(function () {
+            return { error: response.status === 413 ? 'File must be 4 MB or smaller.' : 'Upload failed' };
+          }).then(function (data) {
+            throw new Error(data.error || (response.status === 413 ? 'File must be 4 MB or smaller.' : 'Upload failed'));
           });
         }
         return response.json();
@@ -3195,7 +3204,8 @@
         }
         removeSelectedFile();
 
-        const fileUrl = apiUrl + (data.signedUrl || data.url);
+        const rawUrl = data.signedUrl || data.url || '';
+        const fileUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : apiUrl + rawUrl;
 
         // Paint the attachment immediately; the saved record adopts this bubble
         const localId = addLocalMessage(message || '', 'USER', {
@@ -3216,7 +3226,8 @@
       .then(function (data) {
         if (conversation !== conversationId) return;
 
-        const fileUrl = apiUrl + (data.signedUrl || data.url);
+        const rawUrl = data.signedUrl || data.url || '';
+        const fileUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : apiUrl + rawUrl;
         if (conversationState && conversationState.aiEnabled === false) return;
         if (data.type && data.type.indexOf('image/') === 0) {
           sendImageToAI(message || 'Can you analyze this image?', fileUrl);
