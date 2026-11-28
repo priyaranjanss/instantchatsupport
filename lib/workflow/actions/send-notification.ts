@@ -8,6 +8,11 @@ export async function sendNotification(
 ): Promise<any> {
     const { title, message, type } = config;
 
+    // Carry the record through so the bell item opens it instead of a generic list.
+    const leadId: string | undefined = triggerData?.lead?.id || triggerData?.leadId || undefined;
+    const conversationId: string | undefined =
+        triggerData?.conversation?.id || triggerData?.conversationId || triggerData?.lead?.conversationId || undefined;
+
     try {
         await prisma.notification.create({
             data: {
@@ -16,6 +21,8 @@ export async function sendNotification(
                 title: title || "Workflow Notification",
                 message: message || "A workflow has been triggered",
                 isRead: false,
+                ...(leadId ? { leadId } : {}),
+                ...(conversationId ? { conversationId } : {}),
             },
         });
 
