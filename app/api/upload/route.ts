@@ -278,7 +278,7 @@ export async function POST(request: NextRequest) {
     }
 
     let url = isLogoUpload ? `/uploads/branding/${filename}` : `/uploads/${filename}`;
-    let signedUrl: string | undefined = isLogoUpload ? undefined : signUploadUrl(filename);
+    let signedUrl: string | undefined = isLogoUpload ? undefined : signUploadUrl(filename) || undefined;
 
     if (useBlob) {
       const { put } = await import("@vercel/blob");
