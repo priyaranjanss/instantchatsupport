@@ -5,6 +5,7 @@ import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { checkAiResponseLimit, checkMessageLimit } from "@/lib/subscription";
 import { getChatbotProducts, searchOrdersByEmail, getOrderByNumber, formatOrderForAI, verifyOrderOwnership, extractVerificationFactors } from "@/lib/store-catalog";
 import { getChatClient, getChatModel } from "@/lib/ai-config";
+import { createBlockingChat, createStreamingChat } from "@/lib/chat-fallback";
 import {
   answerGenerationSettings,
   knowledgeAnswerDirective,
@@ -1423,6 +1424,7 @@ Return ONLY the JSON object, nothing else.`;
     }
 
     let aiResponse = "";
+    let answeredWith = getChatModel();
 
     // For Groq models
     {
@@ -1525,14 +1527,14 @@ Return ONLY the JSON object, nothing else.`;
                 return { text, ttftMs, toolCalls: Array.from(toolCalls.values()) };
               };
 
-              const first = await readStream(await chatClient.chat.completions.create({
+              const opened = await createStreamingChat(chatClient, {
                 model: getChatModel(),
                 messages: groqMessages,
                 temperature: generation.temperature,
                 max_tokens: maxTokens,
-                stream: true,
                 ...(tools.length > 0 ? { tools, tool_choice: "auto" as const } : {}),
-              }) as AsyncIterable<StreamPart>, true);
+              });
+              const first = await readStream(opened.stream as AsyncIterable<StreamPart>, true);
 
               let text = first.text;
               let ttftMs = first.ttftMs;
@@ -1588,13 +1590,13 @@ Return ONLY the JSON object, nothing else.`;
                     });
                   }
                 }
-                const follow = await readStream(await chatClient.chat.completions.create({
-                  model: getChatModel(),
+                const followUp = await createStreamingChat(chatClient, {
+                  model: opened.model,
                   messages: groqMessages,
                   temperature: generation.temperature,
                   max_tokens: maxTokens,
-                  stream: true,
-                }) as AsyncIterable<StreamPart>, true);
+                });
+                const follow = await readStream(followUp.stream as AsyncIterable<StreamPart>, true);
                 text = follow.text || "Your return request has been submitted successfully.";
                 ttftMs = ttftMs ?? follow.ttftMs;
               }
@@ -1689,7 +1691,7 @@ Return ONLY the JSON object, nothing else.`;
               stages.totalMs = Date.now() - chatStarted;
               console.log(JSON.stringify({
                 event: "ai_chat_timing",
-                model: getChatModel(),
+                model: opened.model,
                 streamed: true,
                 stages,
               }));
@@ -1731,13 +1733,15 @@ Return ONLY the JSON object, nothing else.`;
         }
 
         const llmClock = Date.now();
-        const completion = await chatClient.chat.completions.create({
+        const blocked = await createBlockingChat(chatClient, {
           model: getChatModel(),
           messages: groqMessages,
           temperature: generation.temperature,
           max_tokens: maxTokens,
-          ...(tools.length > 0 && !sentimentAnalysis ? { tools, tool_choice: "auto" } : {})
+          ...(tools.length > 0 && !sentimentAnalysis ? { tools, tool_choice: "auto" } : {}),
         });
+        const completion = blocked.completion;
+        answeredWith = blocked.model;
         stages.llmTtftMs = Date.now() - llmClock;
         stages.llmTotalMs = stages.llmTtftMs;
 
@@ -2078,7 +2082,7 @@ Return ONLY the JSON object, nothing else.`;
     stages.totalMs = Date.now() - chatStarted;
     console.log(JSON.stringify({
       event: "ai_chat_timing",
-      model: getChatModel(),
+      model: answeredWith,
       streamed: false,
       stages,
     }));
