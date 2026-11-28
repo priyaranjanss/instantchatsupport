@@ -40,6 +40,7 @@ function mapRawUser(doc: RawUserDoc): User {
     passwordResetToken:
       doc.passwordResetToken != null ? String(doc.passwordResetToken) : null,
     lockedUntil: doc.lockedUntil ? new Date(doc.lockedUntil as string | Date) : null,
+    deletionScheduledAt: doc.deletionScheduledAt ? new Date(doc.deletionScheduledAt as string | Date) : null,
     tokenVersion: typeof doc.tokenVersion === "number" ? doc.tokenVersion : null,
   };
 }

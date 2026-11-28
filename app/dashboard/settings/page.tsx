@@ -298,12 +298,22 @@ function SettingsContent() {
     }
   };
 
+  const [deleteConfirm, setDeleteConfirm] = useState("");
+
   const handleDeleteAccount = async () => {
+    if (!user.email || deleteConfirm.trim().toLowerCase() !== user.email.toLowerCase()) {
+      void alertDialog({
+        title: "Type your email",
+        description: "Enter the email address on this account to confirm.",
+        tone: "error",
+      });
+      return;
+    }
     const confirmed = await confirmDialog({
-      title: "Delete your account?",
+      title: "Schedule account deletion?",
       description:
-        "All your chatbots, leads, conversations, tickets and stored data will be permanently erased. This action cannot be undone.",
-      confirmText: "Delete account",
+        "You will be signed out now. Chatbots, leads, conversations, tickets and other stored data are erased 30 days later, which matches the privacy policy. Contact support before that date if this was a mistake.",
+      confirmText: "Schedule deletion",
       tone: "destructive",
     });
     if (!confirmed) return;
@@ -312,13 +322,19 @@ function SettingsContent() {
     try {
       const res = await fetch("/api/user/profile", {
         method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: deleteConfirm.trim() }),
       });
 
       if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        const when = data.deletionScheduledAt
+          ? new Date(data.deletionScheduledAt).toLocaleDateString("en-IN", { dateStyle: "long" })
+          : "30 days from today";
         clearSessionCache();
         void alertDialog({
-          title: "Account deleted",
-          description: "Your account and all of its data have been permanently deleted.",
+          title: "Deletion scheduled",
+          description: `Your account is closed. We erase the data on ${when}.`,
           tone: "success",
         });
         router.replace("/login");
@@ -634,14 +650,33 @@ function SettingsContent() {
               </Panel>
             </div>
 
-            <Panel title="Delete account" className="border-red-200">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-muted-foreground">
-                  Permanently deletes your workspace, chatbots, conversations and leads. This cannot be undone.
-                </p>
-                <Button variant="destructive-outline" onClick={handleDeleteAccount} disabled={deletingAccount}>
-                  {deletingAccount ? "Deleting…" : "Delete account"}
-                </Button>
+            <Panel title="Your data" description="Download a copy of this account, or schedule it for deletion.">
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-muted-foreground">
+                    The file includes your profile, chatbots, conversations, leads, tickets and knowledge. Passwords are not included.
+                  </p>
+                  <Button variant="outline" onClick={() => window.location.assign("/api/user/export")}>
+                    Download my data
+                  </Button>
+                </div>
+                <div className="border-t border-red-200 pt-4">
+                  <p className="text-sm text-muted-foreground">
+                    Deletion signs you out immediately and erases the data 30 days later. Type your email to confirm.
+                  </p>
+                  <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <Input
+                      value={deleteConfirm}
+                      onChange={(event) => setDeleteConfirm(event.target.value)}
+                      placeholder={user.email || "you@company.com"}
+                      autoComplete="off"
+                      aria-label="Type your email to confirm deletion"
+                    />
+                    <Button variant="destructive-outline" onClick={handleDeleteAccount} disabled={deletingAccount}>
+                      {deletingAccount ? "Scheduling…" : "Delete account"}
+                    </Button>
+                  </div>
+                </div>
               </div>
             </Panel>
           </TabsContent>
