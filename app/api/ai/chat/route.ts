@@ -637,26 +637,30 @@ export async function POST(request: NextRequest) {
   // the request body has been consumed
   let requestContext: { chatbotId?: string; conversationId?: string; sentimentAnalysis?: boolean } = {};
   try {
-    const {
-      chatbotId,
-      conversationId: rawConversationId,
-      message,
-      sentimentAnalysis,
-      imageUrl,
-      pdfUrl,
-      preview,
-      history,
-    } = await request.json();
-    const isPreview = preview === true;
-    const conversationId = isPreview ? undefined : rawConversationId;
-    requestContext = { chatbotId, conversationId, sentimentAnalysis };
-
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return handleCors(NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }));
+    }
+    if (body === null || typeof body !== "object" || Array.isArray(body)) {
+      return handleCors(NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }));
+    }
+    const raw = body as Record<string, unknown>;
+    const chatbotId = typeof raw.chatbotId === "string" ? raw.chatbotId : undefined;
+    const rawConversationId = typeof raw.conversationId === "string" ? raw.conversationId : undefined;
+    const message = typeof raw.message === "string" ? raw.message : "";
+    const sentimentAnalysis = raw.sentimentAnalysis === true;
+    const imageUrl = typeof raw.imageUrl === "string" ? raw.imageUrl : undefined;
+    const pdfUrl = typeof raw.pdfUrl === "string" ? raw.pdfUrl : undefined;
+    const preview = raw.preview === true;
+    const history = raw.history as { role?: unknown; content?: unknown }[] | undefined;
     if (
-      (message !== undefined && message !== null && typeof message !== "string") ||
-      (typeof message === "string" && message.length > MAX_MESSAGE_LENGTH) ||
-      (imageUrl != null && typeof imageUrl !== "string") ||
-      (pdfUrl != null && typeof pdfUrl !== "string") ||
-      (chatbotId != null && typeof chatbotId !== "string")
+      (raw.message != null && typeof raw.message !== "string") ||
+      (typeof raw.message === "string" && raw.message.length > MAX_MESSAGE_LENGTH) ||
+      (raw.imageUrl != null && typeof raw.imageUrl !== "string") ||
+      (raw.pdfUrl != null && typeof raw.pdfUrl !== "string") ||
+      (raw.chatbotId != null && typeof raw.chatbotId !== "string")
     ) {
       return handleCors(
         NextResponse.json(
@@ -665,6 +669,9 @@ export async function POST(request: NextRequest) {
         )
       );
     }
+    const isPreview = preview === true;
+    const conversationId = isPreview ? undefined : rawConversationId;
+    requestContext = { chatbotId, conversationId, sentimentAnalysis };
 
     if (!chatbotId || (!message && !imageUrl && !pdfUrl)) {
       const response = NextResponse.json(
@@ -1804,6 +1811,9 @@ Return ONLY the JSON object, nothing else.`;
     });
     return handleCorsWithChatbot(response, request, chatbotId);
   } catch (error: any) {
+    if (error instanceof SyntaxError) {
+      return handleCors(NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }));
+    }
     console.error("AI chat error:", error);
 
     // Record the failure in the conversation transcript so it is visible in
