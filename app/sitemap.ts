@@ -8,6 +8,7 @@ const PUBLIC_PATHS = [
   "/use-cases",
   "/pricing",
   "/contact",
+  "/help",
   "/privacy-policy",
   "/terms-of-service",
   "/login",

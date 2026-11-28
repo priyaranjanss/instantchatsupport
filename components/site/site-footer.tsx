@@ -17,6 +17,7 @@ const COLUMNS = [
     title: "Support",
     links: [
       { href: "/contact", label: "Contact" },
+      { href: "/help", label: "Help" },
       { href: "/submit-ticket", label: "Submit a ticket" },
       { href: "/my-tickets", label: "Track a ticket" },
     ],
