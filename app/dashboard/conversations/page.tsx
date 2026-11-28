@@ -64,7 +64,13 @@ export default function InboxPage() {
   const requestedId = searchParams.get("id");
 
   // Filters & list
-  const [filters, setFilters] = useState<InboxFilters>(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<InboxFilters>(() => {
+    const requested = searchParams.get("queue");
+    const queue = (["open", "human", "waiting", "resolved", "closed", "all"] as const).includes(requested as InboxQueue)
+      ? (requested as InboxQueue)
+      : "open";
+    return { ...DEFAULT_FILTERS, queue };
+  });
   const [searchInput, setSearchInput] = useState("");
   const [items, setItems] = useState<InboxConversation[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);

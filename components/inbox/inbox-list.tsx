@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { conversationNeedsPerson } from "@/lib/needs-person";
 import {
   PRIORITY_OPTIONS,
   QUEUES,
@@ -331,7 +332,7 @@ function InboxRow({
                 <span className="truncate">{conversation.chatbot.name}</span>
               </span>
             ) : null}
-            {conversation.status === "WAITING_FOR_HUMAN" ? (
+            {conversationNeedsPerson(conversation) ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-1.5 py-px text-[10px] font-medium text-amber-800">
                 <Hand className="h-2.5 w-2.5" />
                 Needs a person

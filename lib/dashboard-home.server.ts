@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { verifyToken } from "@/lib/auth";
 import { AUTH_COOKIE_NAME } from "@/lib/auth-cookie";
+import { needsPersonWhere } from "@/lib/inbox-query.server";
 
 const CACHE_MS = 15_000;
 const cache = new Map<string, { at: number; data: DashboardHome }>();
@@ -21,12 +22,14 @@ export type DashboardHome = {
     visitorEmail?: string | null;
     status?: string;
     isResolved?: boolean;
+    aiEnabled?: boolean;
+    assignedAgentId?: string | null;
     createdAt: string;
     updatedAt: string;
     chatbot?: { id: string; name: string } | null;
     messages?: Array<{ content?: string }>;
   }>;
-  homeSummary: { open: number; total: number; week: number; resolved: number };
+  homeSummary: { open: number; total: number; week: number; resolved: number; needsPerson: number };
   trendStarts: string[];
   leadStats: {
     totalLeads: number;
@@ -65,7 +68,7 @@ async function queryDashboardHome(userId: string): Promise<DashboardHome> {
   const monthAgo = new Date(now - 30 * 24 * 60 * 60 * 1000);
   const owned = { chatbot: { userId } };
 
-  const [account, chatbots, open, total, week, resolved, recent, trend, leads, messages, ratings] = await Promise.all([
+  const [account, chatbots, open, needsPerson, total, week, resolved, recent, trend, leads, messages, ratings] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true } }),
     prisma.chatbot.findMany({
       where: { userId },
@@ -79,6 +82,7 @@ async function queryDashboardHome(userId: string): Promise<DashboardHome> {
       },
     }),
     prisma.conversation.count({ where: { ...owned, status: { in: ["OPEN", "IN_PROGRESS", "WAITING_FOR_HUMAN"] } } }),
+    prisma.conversation.count({ where: { ...owned, ...needsPersonWhere() } }),
     prisma.conversation.count({ where: owned }),
     prisma.conversation.count({ where: { ...owned, createdAt: { gte: weekAgo } } }),
     prisma.conversation.count({ where: { ...owned, status: { in: ["RESOLVED", "CLOSED"] } } }),
@@ -92,6 +96,8 @@ async function queryDashboardHome(userId: string): Promise<DashboardHome> {
         visitorEmail: true,
         status: true,
         isResolved: true,
+        aiEnabled: true,
+        assignedAgentId: true,
         createdAt: true,
         updatedAt: true,
         chatbot: { select: { id: true, name: true } },
@@ -180,7 +186,7 @@ async function queryDashboardHome(userId: string): Promise<DashboardHome> {
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     })),
-    homeSummary: { open, total, week, resolved },
+    homeSummary: { open, total, week, resolved, needsPerson },
     trendStarts: trend.map((row) => row.createdAt.toISOString()),
     leadStats: { totalLeads, totalValue, conversionRate, statusBreakdown },
     analytics: {
