@@ -4,7 +4,6 @@ import {
   BookOpen,
   MessageSquare,
   Palette,
-  ShoppingCart,
   Inbox,
   Users,
   Ticket,
@@ -44,8 +43,8 @@ export const featureCategories: FeatureCategory[] = [
         description: "Create and manage separate bots for different websites, brands, or departments from one dashboard.",
       },
       {
-        title: "Leading AI models",
-        description: "Choose from OpenAI GPT and Google Gemini models, configurable per chatbot for quality and cost.",
+        title: "One chat model for the workspace",
+        description: "Replies use the chat model configured for the account. There is no separate model picker on each chatbot.",
       },
       {
         title: "Response style control",
@@ -89,7 +88,7 @@ export const featureCategories: FeatureCategory[] = [
       },
       {
         title: "Public help center",
-        description: "Publish a searchable, customer-facing knowledge base portal with categorized articles and self-service search.",
+        description: "A public help center at /help with categorized articles and search across titles and article text.",
       },
       {
         title: "Knowledge analytics",
@@ -150,41 +149,10 @@ export const featureCategories: FeatureCategory[] = [
         description: "Write the first message visitors see when they open the chat.",
       },
       {
-        title: "Off-hours messaging",
-        description: "Define business hours and display an out-of-office message when support is unavailable.",
-      },
-      {
         title: "WordPress plugin export",
         description: "Download a ready-made plugin ZIP per chatbot for quick WordPress installation.",
       },
 
-    ],
-  },
-  {
-    id: "ecommerce",
-    title: "E-Commerce Integrations",
-    description: "Turn support chats into sales and order assistance with native store connections.",
-    icon: ShoppingCart,
-    accent: "text-brand-amber-dark",
-    iconColor: "text-brand-orange",
-    badgeClass: "border-brand-orange/50 bg-brand-orange/5",
-    features: [
-      {
-        title: "WooCommerce integration",
-        description: "Search products, look up orders by email or order number, and answer shipping questions from chat.",
-      },
-      {
-        title: "Inline product cards",
-        description: "Display WooCommerce products directly inside the conversation as rich cards.",
-      },
-      {
-        title: "AI return tickets",
-        description: "Let the AI create return or support tickets from chat context with automatic email confirmation.",
-      },
-      {
-        title: "E-commerce quick replies",
-        description: "Optional shortcut buttons for common store actions when a commerce integration is enabled.",
-      },
     ],
   },
   {
@@ -205,12 +173,8 @@ export const featureCategories: FeatureCategory[] = [
         description: "Respond as an agent, with messages clearly distinguished from AI-generated replies.",
       },
       {
-        title: "Conversation assignment",
-        description: "Assign chats to specific team members and filter by assigned agent to balance workload across your team.",
-      },
-      {
         title: "Smart filters",
-        description: "Filter by status, priority, website source, and free-text search to find the right thread fast.",
+        description: "Filter by status, priority, and chatbot, and search the thread text, to find the right conversation.",
       },
       {
         title: "Quick reply templates",
@@ -225,8 +189,8 @@ export const featureCategories: FeatureCategory[] = [
         description: "View visitor satisfaction ratings and conversation tags in the sidebar for quality tracking.",
       },
       {
-        title: "Auto-close on inactivity",
-        description: "Automatically resolve idle conversations so your queue stays organized.",
+        title: "Resolve from the inbox",
+        description: "An agent marks a chat resolved, or the assistant closes it when the visitor ends the conversation. Idle chats are not closed on a timer.",
       },
     ],
   },
@@ -276,7 +240,7 @@ export const featureCategories: FeatureCategory[] = [
     features: [
       {
         title: "Platform support tickets",
-        description: "Users open tickets to your team with categories, priority, assignment, threaded messages, and attachments.",
+        description: "Visitors open tickets with a category, priority, threaded messages, and attachments. A platform administrator can assign a ticket.",
       },
       {
         title: "Chatbot visitor tickets",
@@ -354,7 +318,7 @@ export const featureCategories: FeatureCategory[] = [
       },
       {
         title: "Self-service billing settings",
-        description: "Users manage plan changes, payment methods, and profile details from the dashboard.",
+        description: "Users manage plan changes, billing details, and profile details from the dashboard. Card numbers are handled by Razorpay and are not stored here.",
       },
     ],
   },

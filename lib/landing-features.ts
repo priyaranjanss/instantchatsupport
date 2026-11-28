@@ -19,7 +19,7 @@ export const landingFeatures: LandingFeature[] = [
     id: "chatbots",
     title: "AI Chatbots",
     description:
-      "GPT and Gemini assistants with brand voice, instructions, and knowledge-base modes.",
+      "An assistant that follows your instructions and answers from the knowledge base you upload.",
     visual: "chatbots",
   },
   {

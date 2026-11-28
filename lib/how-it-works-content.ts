@@ -173,7 +173,6 @@ export const howItWorksPhases: WorkPhase[] = [
         badgeClass: "border-brand-emerald/50 bg-brand-emerald/5",
         details: [
           "Per-chatbot WordPress plugin download — no configuration needed",
-          "Product cards and order lookup work out of the box",
         ],
       },
     ],
@@ -230,7 +229,7 @@ export const howItWorksPhases: WorkPhase[] = [
         details: [
           "Live inbox with real-time conversation updates",
           "Per-conversation AI toggle for seamless human handoff",
-          "Quick reply templates, file attachments, and conversation assignment",
+          "Quick reply templates, file attachments, and human takeover",
         ],
       },
     ],

@@ -31,19 +31,19 @@ export const useCases: UseCase[] = [
     id: "ecommerce",
     title: "E-Commerce & Retail",
     description:
-      "Turn your store's support into a sales engine. The AI handles order lookups, product questions, and returns — so your team focuses on growth.",
+      "Answer product and order questions from the content you upload, and let the assistant open a return ticket when a shopper asks.",
     icon: ShoppingCart,
     accent: "text-brand-orange",
     iconColor: "text-brand-orange",
     badgeClass: "border-brand-orange/50 bg-brand-orange/5",
     items: [
       {
-        title: "Instant order tracking",
-        description: "Customers look up order status, shipping updates, and delivery estimates without waiting for an agent.",
+        title: "Order questions from your content",
+        description: "Answer shipping and delivery questions from the pages and documents you train the assistant on. Live store lookups are not part of the product today.",
       },
       {
-        title: "Product discovery in chat",
-        description: "The AI surfaces matching products from WooCommerce and displays them as inline cards during the conversation.",
+        title: "Product questions in chat",
+        description: "The assistant answers product questions from the knowledge base you provide, rather than from a live store catalog.",
       },
       {
         title: "Automated return requests",
@@ -175,7 +175,7 @@ export const useCases: UseCase[] = [
       },
       {
         title: "After-hours support",
-        description: "Capture patient queries out of hours with a clear off-hours message and auto-created tickets for follow-up the next day.",
+        description: "The assistant keeps answering from your published content when staff are offline. It does not show a scheduled out-of-office message or open a ticket on a timer.",
       },
       {
         title: "Symptom triage guidance",
@@ -238,12 +238,12 @@ export const useCases: UseCase[] = [
         description: "Maintain region-specific content within the same account by creating separate chatbots per market.",
       },
       {
-        title: "Multi-currency e-commerce support",
-        description: "Assist shoppers with currency and pricing questions across your WooCommerce stores in any region.",
+        title: "Pricing questions from your content",
+        description: "Answer currency and pricing questions from the knowledge base you maintain for each chatbot.",
       },
       {
-        title: "Timezone-aware off-hours messaging",
-        description: "Configure business hours per chatbot so out-of-office messages reflect the correct local schedule for each market.",
+        title: "Answers outside staff hours",
+        description: "The assistant keeps answering from the knowledge base when your team is offline. There is no per-chatbot business-hours schedule.",
       },
     ],
   },
