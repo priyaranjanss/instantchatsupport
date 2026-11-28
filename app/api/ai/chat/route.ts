@@ -646,26 +646,21 @@ export async function POST(request: NextRequest) {
     if (body === null || typeof body !== "object" || Array.isArray(body)) {
       return handleCors(NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }));
     }
-    const {
-      chatbotId,
-      conversationId: rawConversationId,
-      message,
-      sentimentAnalysis,
-      imageUrl,
-      pdfUrl,
-      preview,
-      history,
-    } = body as Record<string, unknown>;
-    const isPreview = preview === true;
-    const conversationId = isPreview ? undefined : rawConversationId;
-    requestContext = { chatbotId, conversationId, sentimentAnalysis };
-
+    const raw = body as Record<string, unknown>;
+    const chatbotId = typeof raw.chatbotId === "string" ? raw.chatbotId : undefined;
+    const rawConversationId = typeof raw.conversationId === "string" ? raw.conversationId : undefined;
+    const message = typeof raw.message === "string" ? raw.message : "";
+    const sentimentAnalysis = raw.sentimentAnalysis === true;
+    const imageUrl = typeof raw.imageUrl === "string" ? raw.imageUrl : undefined;
+    const pdfUrl = typeof raw.pdfUrl === "string" ? raw.pdfUrl : undefined;
+    const preview = raw.preview === true;
+    const history = raw.history as { role?: unknown; content?: unknown }[] | undefined;
     if (
-      (message !== undefined && message !== null && typeof message !== "string") ||
-      (typeof message === "string" && message.length > MAX_MESSAGE_LENGTH) ||
-      (imageUrl != null && typeof imageUrl !== "string") ||
-      (pdfUrl != null && typeof pdfUrl !== "string") ||
-      (chatbotId != null && typeof chatbotId !== "string")
+      (raw.message != null && typeof raw.message !== "string") ||
+      (typeof raw.message === "string" && raw.message.length > MAX_MESSAGE_LENGTH) ||
+      (raw.imageUrl != null && typeof raw.imageUrl !== "string") ||
+      (raw.pdfUrl != null && typeof raw.pdfUrl !== "string") ||
+      (raw.chatbotId != null && typeof raw.chatbotId !== "string")
     ) {
       return handleCors(
         NextResponse.json(
@@ -674,6 +669,9 @@ export async function POST(request: NextRequest) {
         )
       );
     }
+    const isPreview = preview === true;
+    const conversationId = isPreview ? undefined : rawConversationId;
+    requestContext = { chatbotId, conversationId, sentimentAnalysis };
 
     if (!chatbotId || (!message && !imageUrl && !pdfUrl)) {
       const response = NextResponse.json(
