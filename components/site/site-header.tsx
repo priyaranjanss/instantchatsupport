@@ -14,6 +14,7 @@ export const SITE_NAV = [
   { href: "/features", label: "Features" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/use-cases", label: "Use cases" },
+  { href: "/integrations", label: "Integrations" },
   { href: "/pricing", label: "Pricing" },
   { href: "/contact", label: "Contact" },
 ] as const;
@@ -28,7 +29,7 @@ export function SiteLogo({ inverted = false }: { inverted?: boolean }) {
     <Link href="/" className="flex items-center gap-2.5" aria-label="Instant Chat Support home">
       {/* No tile: white mark on dark backgrounds, dark mark on light ones. */}
       <Image src="/icon.svg" alt="" width={24} height={24} className={cn("h-6 w-6", inverted && "invert")} />
-      <span className={cn("text-base font-semibold tracking-tight", inverted ? "text-white" : "text-foreground")}>
+      <span className={cn("whitespace-nowrap text-base font-semibold tracking-tight", inverted ? "text-white" : "text-foreground")}>
         Instant Chat Support
       </span>
     </Link>
@@ -112,7 +113,7 @@ export default function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80">
-      <div className="site-container flex h-16 items-center gap-8">
+      <div className="site-container flex h-16 items-center gap-6 xl:gap-8">
         <SiteLogo />
 
         <nav aria-label="Primary" className="hidden flex-1 items-center gap-1 lg:flex">
@@ -122,7 +123,7 @@ export default function SiteHeader() {
               href={item.href}
               aria-current={isCurrent(pathname, item.href) ? "page" : undefined}
               className={cn(
-                "rounded-md px-3 py-2 text-sm transition-colors",
+                "whitespace-nowrap rounded-md px-2.5 py-2 text-sm transition-colors xl:px-3",
                 isCurrent(pathname, item.href)
                   ? "font-medium text-foreground"
                   : "text-muted-foreground hover:text-foreground"

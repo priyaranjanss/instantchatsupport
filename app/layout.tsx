@@ -9,25 +9,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { AppDialogHost } from "@/components/ui/app-dialog";
 import FetchAuthGuard from "@/components/fetch-auth-guard";
 import MarketingWidget from "@/components/marketing-widget";
-import { getAppUrl } from "@/lib/app-url";
-
-function metadataOrigin() {
-  let raw = "https://instantchatsupport.vercel.app";
-  try {
-    raw = getAppUrl();
-  } catch {
-    // Metadata still needs an absolute origin when the env var is missing at build time.
-  }
-  try {
-    const url = new URL(raw);
-    const host = url.hostname;
-    const local = host === "localhost" || host === "127.0.0.1" || host === "::1" || host.endsWith(".local");
-    if (!local && url.protocol === "http:") url.protocol = "https:";
-    return url.origin;
-  } catch {
-    return "https://instantchatsupport.vercel.app";
-  }
-}
+import { OG_IMAGE, SITE_NAME, siteOrigin } from "@/lib/seo";
 
 const geist = Geist({
   subsets: ["latin"],
@@ -49,22 +31,28 @@ export async function generateMetadata(): Promise<Metadata> {
 
   const customFavicon = settings?.faviconUrl;
 
-  const origin = metadataOrigin();
+  const origin = siteOrigin();
 
   return {
     metadataBase: new URL(origin),
     title: {
-      default: "Instant Chat Support",
-      template: "%s",
+      default: SITE_NAME,
+      template: `%s | ${SITE_NAME}`,
     },
-    description: "AI chatbots, a shared inbox, and lead capture for customer support teams.",
-    alternates: { canonical: "./" },
+    description: "AI chatbot for your website, trained on your own content, with a shared inbox, human handoff, and lead capture.",
+    applicationName: SITE_NAME,
+    // Search Console / Bing Webmaster ownership tags, set per deployment.
+    verification: {
+      google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+      other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
+    },
     openGraph: {
       type: "website",
-      siteName: "Instant Chat Support",
-      locale: "en_US",
+      siteName: SITE_NAME,
+      locale: "en_IN",
+      images: [OG_IMAGE],
     },
-    twitter: { card: "summary" },
+    twitter: { card: "summary_large_image", images: [OG_IMAGE.url] },
     icons: customFavicon
       ? { icon: customFavicon }
       : {

@@ -3,12 +3,16 @@ import { Button } from "@/components/ui/button";
 import { CtaBand, PageIntro, SiteFrame } from "@/components/site/blocks";
 import { featureCategories } from "@/lib/features-page-content";
 import { getPublicSite } from "@/lib/public-data.server";
+import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 300;
-export const metadata = {
-  title: "Features · Instant Chat Support",
-  description: "Knowledge base, shared inbox, human handoff, leads, and an embeddable chat widget for support teams.",
-};
+export const metadata = pageMetadata({
+  path: "/features",
+  absoluteTitle: true,
+  title: "AI Chatbot Features: Knowledge Base, Inbox, Handoff & Leads",
+  description:
+    "Train an AI chatbot on PDFs, text, and web pages, answer with hybrid search, hand chats to a person from a shared inbox, and capture leads and tickets. Every feature, explained.",
+});
 
 export default async function FeaturesPage() {
   const site = await getPublicSite();

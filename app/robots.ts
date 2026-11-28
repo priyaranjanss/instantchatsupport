@@ -1,14 +1,14 @@
 import type { MetadataRoute } from "next";
-import { getAppUrl } from "@/lib/app-url";
+import { siteOrigin } from "@/lib/seo";
 
 export default function robots(): MetadataRoute.Robots {
-  const origin = getAppUrl();
   return {
     rules: {
       userAgent: "*",
       allow: "/",
+      // Private app areas. Account and checkout pages carry noindex instead, so crawlers can read that tag.
       disallow: ["/dashboard", "/super-admin", "/api/"],
     },
-    sitemap: `${origin}/sitemap.xml`,
+    sitemap: `${siteOrigin()}/sitemap.xml`,
   };
 }

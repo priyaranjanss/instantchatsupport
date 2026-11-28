@@ -4,12 +4,15 @@ import { FaqList, PageIntro, Section, SiteFrame } from "@/components/site/blocks
 import ContactForm from "@/components/site/contact-form";
 import { Button } from "@/components/ui/button";
 import { siteContact, siteSocial, type SocialNetwork } from "@/lib/site-contact";
+import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 300;
-export const metadata = {
-  title: "Contact · Instant Chat Support",
-  description: "Email, phone, and a contact form for questions about Instant Chat Support plans, setup, or your account.",
-};
+export const metadata = pageMetadata({
+  path: "/contact",
+  title: "Contact Us",
+  description:
+    "Email, phone, or the contact form for questions about Instant Chat Support plans, setup, or your account. Based in Bangalore, India.",
+});
 
 const SOCIAL_ICONS: Partial<Record<SocialNetwork, typeof Mail>> = {
   linkedin: Linkedin,

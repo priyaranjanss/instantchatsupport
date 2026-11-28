@@ -15,6 +15,8 @@ import {
   type PublicSite,
 } from "@/lib/public-data.server";
 import { cn } from "@/lib/utils";
+import { JsonLd } from "@/components/site/json-ld";
+import { breadcrumbJsonLd } from "@/lib/seo";
 
 /* Public-site layout blocks (server components). */
 
@@ -36,7 +38,9 @@ export function PageIntro({
   description,
   actions,
   align = "left",
+  breadcrumbs,
 }: {
+  breadcrumbs?: { name: string; path: string }[];
   eyebrow?: string;
   title: ReactNode;
   description?: ReactNode;
@@ -47,6 +51,30 @@ export function PageIntro({
     <section className="site-glow">
       <div className={cn("site-container py-16 sm:py-24", align === "center" && "text-center")}>
         <div className={cn("max-w-3xl", align === "center" && "mx-auto")}>
+          {breadcrumbs?.length ? (
+            <>
+              <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
+              <nav aria-label="Breadcrumb" className="mb-5 text-sm text-white/60">
+                <ol className="flex flex-wrap items-center gap-1.5">
+                  {breadcrumbs.map((crumb, index) => {
+                    const last = index === breadcrumbs.length - 1;
+                    return (
+                      <li key={crumb.path} className="flex items-center gap-1.5">
+                        {last ? (
+                          <span aria-current="page" className="text-white/80">{crumb.name}</span>
+                        ) : (
+                          <>
+                            <Link href={crumb.path} className="hover:text-white">{crumb.name}</Link>
+                            <span aria-hidden>/</span>
+                          </>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </nav>
+            </>
+          ) : null}
           {eyebrow ? (
             <p data-reveal className="eyebrow inline-flex items-center gap-2 rounded-md border border-primary-yellow/30 bg-white/5 px-2.5 py-1 text-primary-yellow">
               <span className="h-1.5 w-1.5 rounded-full bg-primary-yellow" />
@@ -184,11 +212,19 @@ export async function PricingGrid({ site }: { site?: PublicSite }) {
   );
 }
 
-export function FaqList({ email }: { email?: string | null }) {
+export function FaqList({
+  email,
+  items = faqContent.items,
+  title = "Questions, answered",
+}: {
+  email?: string | null;
+  items?: { question: string; answer: string }[];
+  title?: string;
+}) {
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_2fr]">
       <div data-reveal>
-        <h2 className="text-3xl font-semibold tracking-tight">Questions, answered</h2>
+        <h2 className="text-3xl font-semibold tracking-tight">{title}</h2>
         <p className="mt-4 text-base leading-7 text-muted-foreground">
           Can&apos;t find what you need?{" "}
           {email ? (
@@ -204,7 +240,7 @@ export function FaqList({ email }: { email?: string | null }) {
         </p>
       </div>
       <div data-reveal="1">
-        <FaqAccordion items={faqContent.items} />
+        <FaqAccordion items={items} />
       </div>
     </div>
   );

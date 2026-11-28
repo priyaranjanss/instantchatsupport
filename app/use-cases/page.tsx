@@ -3,12 +3,15 @@ import { Button } from "@/components/ui/button";
 import { CtaBand, PageIntro, SiteFrame } from "@/components/site/blocks";
 import { useCases } from "@/lib/use-cases-content";
 import { getPublicSite } from "@/lib/public-data.server";
+import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 300;
-export const metadata = {
-  title: "Use cases · Instant Chat Support",
-  description: "How support, success, and operations teams use Instant Chat Support to answer customers and capture leads.",
-};
+export const metadata = pageMetadata({
+  path: "/use-cases",
+  title: "AI Chatbot Use Cases by Industry",
+  description:
+    "How online stores, SaaS teams, schools, clinics, agencies, and finance teams use an AI chatbot to answer customers, deflect repeat questions, and capture leads.",
+});
 
 export default async function UseCasesPage() {
   const site = await getPublicSite();

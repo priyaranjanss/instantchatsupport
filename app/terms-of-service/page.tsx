@@ -1,11 +1,14 @@
 import { PageIntro, SiteFrame } from "@/components/site/blocks";
 import { siteContact } from "@/lib/site-contact";
+import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 300;
-export const metadata = {
-  title: "Terms of service · Instant Chat Support",
-  description: "The terms that apply when you use Instant Chat Support, including accounts, billing, and acceptable use.",
-};
+export const metadata = pageMetadata({
+  path: "/terms-of-service",
+  title: "Terms of Service",
+  description:
+    "The terms that apply when you use Instant Chat Support.",
+});
 
 export default async function TermsOfServicePage() {
 
