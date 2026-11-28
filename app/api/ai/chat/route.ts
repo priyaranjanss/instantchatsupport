@@ -1588,10 +1588,14 @@ Return ONLY the JSON object, nothing else.`;
     console.log('[AI Response] Length:', aiResponse?.length || 0);
     console.log('[AI Response] Preview:', aiResponse?.substring(0, 500) || 'Empty');
 
-    // Check for human agent request
-    if (!sentimentAnalysis && aiResponse.includes('[HUMAN_AGENT_REQUESTED]')) {
+    // Check for human agent request. The model tag is easy to miss (casing, spaces),
+    // and a visitor who asks for a person should land in Needs a person either way.
+    const handoffTag = /\[\s*human_agent_requested\s*\]/gi;
+    const visitorAskedForPerson = typeof message === "string" && /\b(talk|speak|chat|connect)\b[\s\S]{0,40}\b(human|person|agent|someone|representative)\b|\b(human agent|real person|live agent)\b/i.test(message);
+    if (!sentimentAnalysis && (handoffTag.test(aiResponse || "") || visitorAskedForPerson)) {
       humanAgentRequested = true;
-      cleanResponse = cleanResponse.replace('[HUMAN_AGENT_REQUESTED]', '').trim();
+      handoffTag.lastIndex = 0;
+      cleanResponse = (cleanResponse || "").replace(handoffTag, "").trim();
 
       // Update conversation status to WAITING_CUSTOMER (waiting for human agent)
       if (conversationId) {
@@ -1609,22 +1613,10 @@ Return ONLY the JSON object, nothing else.`;
 
             console.log(`Human agent requested for conversation: ${conversationId}`);
 
-            // Determine notification recipient: if visitor has an account, notify them; otherwise notify chatbot owner
-            let notificationUserId = conversation.chatbot.userId;
-            if (conversation.visitorEmail) {
-              const visitorUser = await prisma.user.findUnique({
-                where: { email: conversation.visitorEmail },
-                select: { id: true },
-              });
-              if (visitorUser) {
-                notificationUserId = visitorUser.id;
-              }
-            }
-
-            // Create notification for user (visitor if registered, otherwise chatbot owner)
+            // The workspace owner needs this, even when the visitor also has an account.
             await prisma.notification.create({
               data: {
-                userId: notificationUserId,
+                userId: conversation.chatbot.userId,
                 type: 'NEW_MESSAGE',
                 title: 'Human Agent Requested',
                 message: `Customer "${conversation.visitorName || 'Guest'}" requested to speak with a human agent in ${conversation.chatbot.name}`,
