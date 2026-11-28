@@ -2999,6 +2999,7 @@
 
   function applyAiReplyFlags(data) {
     if (data.humanAgentRequested) {
+      if (conversationState) conversationState.aiEnabled = false;
       updateConversationInList({ id: conversationId, status: 'IN_PROGRESS' });
       // The model reply is already painted. A second local acknowledgement
       // stacked on top of it and the two bubbles overlapped.
