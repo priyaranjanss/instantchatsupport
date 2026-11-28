@@ -40,7 +40,11 @@ export async function POST(request: NextRequest) {
     }
 
     const claimed = await prisma.user.updateMany({
-      where: { id: user.userId, trialUsedAt: null },
+      where: {
+        id: user.userId,
+        // A missing date is unused. Mongo does not treat that as null.
+        OR: [{ trialUsedAt: null }, { trialUsedAt: { isSet: false } }],
+      },
       data: { trialUsedAt: now },
     });
     if (claimed.count === 0) {
