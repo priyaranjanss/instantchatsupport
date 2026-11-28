@@ -11,6 +11,7 @@ const PUBLIC_PATHS = [
   "/help",
   "/privacy-policy",
   "/terms-of-service",
+  "/refund-policy",
   "/login",
   "/register",
 ];

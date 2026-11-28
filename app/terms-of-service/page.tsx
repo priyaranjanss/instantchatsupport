@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { PageIntro, SiteFrame } from "@/components/site/blocks";
+import { LEGAL_LAST_UPDATED } from "@/lib/legal";
 import { siteContact } from "@/lib/site-contact";
 
 export const revalidate = 300;
@@ -11,7 +13,7 @@ export default async function TermsOfServicePage() {
 
   return (
     <SiteFrame>
-      <PageIntro eyebrow="Legal" title="Terms of service" description="The agreement between you and Instant Chat Support for using the service." />
+      <PageIntro eyebrow="Legal" title="Terms of service" description={`The agreement between you and Instant Chat Support for using the service. Last updated ${LEGAL_LAST_UPDATED}.`} />
       <div className="site-container grid gap-12 py-16 lg:grid-cols-[220px_1fr]">
         <nav aria-label="Sections" className="hidden lg:block">
           <ul className="sticky top-24 space-y-0.5">
@@ -58,15 +60,15 @@ export default async function TermsOfServicePage() {
                 <h2>4. Subscription and Payments</h2>
                 <h3>4.1 Fees</h3>
                 <p>
-                  Some parts of the Service are billed on a subscription basis ("Subscription(s)"). You will be billed in advance on a recurring and periodic basis (such as monthly or annually).
+                  Paid plans are billed monthly, in advance. There is no annual billing period.
                 </p>
                 <h3>4.2 Free Trial</h3>
                 <p>
-                  We may offer a free trial period. No credit card is required to start a trial, and we will not charge you when it ends. To keep using paid features you choose a paid plan and pay for it yourself; otherwise your account stays on the free plan or is paused.
+                  A new account can start a 14-day free trial. No card is required, and the trial does not charge you when it ends. Plan prices are in Indian rupees (INR) and GST is added where it applies. To keep paid features after the trial, you choose a paid plan and pay for it. Otherwise the account stays on the free plan or is paused.
                 </p>
-                <h3>4.3 Cancellation</h3>
+                <h3 id="cancellation">4.3 Cancellation</h3>
                 <p>
-                  You may cancel your subscription at any time. Your cancellation will take effect at the end of the current billing period. There are no refunds for partial months or unused services.
+                  You may cancel your subscription at any time. Your cancellation will take effect at the end of the current billing period. There are no refunds for partial months or unused services. The same rule is set out on the <Link href="/refund-policy">refund policy</Link>.
                 </p>
               </section>
 
