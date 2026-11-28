@@ -209,6 +209,16 @@ export async function POST(request: NextRequest) {
     // under public/uploads/branding; chat attachments go to the private store.
     const isLogoUpload = uploadType === "logo";
     const useBlob = !isLogoUpload && Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+    // Serverless hosts have a read-only disk. Without Blob storage a chat attachment cannot be saved,
+    // so say so instead of failing with a bare 500 on mkdir.
+    if (!isLogoUpload && !useBlob && (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME)) {
+      console.error("[Upload] BLOB_READ_WRITE_TOKEN is not set; file storage is not configured");
+      const response = jsonError("File storage is not configured. Please try again later.", 503);
+      if (chatbotId) {
+        return handleCorsWithChatbot(response, request, chatbotId);
+      }
+      return handleCors(response);
+    }
     const uploadsDir = isLogoUpload
       ? path.join(process.cwd(), "public", "uploads", "branding")
       : getUploadDir();
