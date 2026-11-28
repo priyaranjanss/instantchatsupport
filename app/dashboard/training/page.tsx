@@ -25,6 +25,7 @@ export default function TrainingPage() {
   const [loading, setLoading] = useState(true);
   const [knowledgeCounts, setKnowledgeCounts] = useState<Record<string, number>>({});
   const [knowledgeWordCounts, setKnowledgeWordCounts] = useState<Record<string, number>>({});
+  const [countsReady, setCountsReady] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
@@ -47,40 +48,25 @@ export default function TrainingPage() {
       if (res.ok) {
         const data = await res.json();
         setChatbots(data);
-        data.forEach((chatbot: any) => {
-          fetchKnowledgeDetails(chatbot.id);
-        });
       }
+      const totalsRes = await fetch("/api/knowledge/overview", { cache: "no-store" });
+      if (totalsRes.ok) {
+        const totals = await totalsRes.json();
+        const counts: Record<string, number> = {};
+        const words: Record<string, number> = {};
+        Object.entries(totals as Record<string, { sources?: number; words?: number }>).forEach(([id, row]) => {
+          counts[id] = row.sources ?? 0;
+          words[id] = row.words ?? 0;
+        });
+        setKnowledgeCounts(counts);
+        setKnowledgeWordCounts(words);
+      }
+      setCountsReady(true);
     } catch (error) {
       console.error("Error fetching chatbots:", error);
+      setCountsReady(true);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fetchKnowledgeDetails = async (chatbotId: string) => {
-    try {
-      const res = await fetch(`/api/chatbots/${chatbotId}/knowledge`, { cache: "no-store" });
-
-      if (res.ok) {
-        const data = await res.json();
-        const entries = Array.isArray(data) ? data : [];
-        // A source is one document, which may be stored as several chunks. Count documents, like the bot page.
-        const sourceIds = new Set(
-          entries.map((entry: any) =>
-            entry.metadata?.docId ||
-            `doc_${String(entry.title || "").replace(/\s*\(Part\s*\d+\/\d+\)/i, "").trim().toLowerCase()}`
-          )
-        );
-        setKnowledgeCounts((prev) => ({ ...prev, [chatbotId]: sourceIds.size }));
-        const totalWords = entries.reduce(
-          (sum: number, entry: any) => sum + (entry.content ? entry.content.split(/\s+/).filter(Boolean).length : 0),
-          0
-        );
-        setKnowledgeWordCounts((prev) => ({ ...prev, [chatbotId]: totalWords }));
-      }
-    } catch (error) {
-      console.error(`Error fetching knowledge for ${chatbotId}:`, error);
     }
   };
 
@@ -110,7 +96,7 @@ export default function TrainingPage() {
         description="Pick a chatbot to manage the documents, FAQs and pages it answers from."
       >
         <StatStrip
-          loading={loading}
+          loading={loading || !countsReady}
           items={[
             { label: "Chatbots", value: formatNumber(chatbots.length), icon: Bot },
             { label: "Sources", value: formatNumber(totalSources), hint: "Documents, FAQs and pages", icon: FileText },
@@ -172,10 +158,12 @@ export default function TrainingPage() {
                         </div>
                       </div>
                     </TD>
-                    <TD className="text-right tabular-nums">{formatNumber(knowledgeCounts[chatbot.id] ?? 0)}</TD>
-                    <TD className="text-right tabular-nums">{formatNumber(knowledgeWordCounts[chatbot.id] ?? 0)}</TD>
+                    <TD className="text-right tabular-nums">{countsReady ? formatNumber(knowledgeCounts[chatbot.id] ?? 0) : "—"}</TD>
+                    <TD className="text-right tabular-nums">{countsReady ? formatNumber(knowledgeWordCounts[chatbot.id] ?? 0) : "—"}</TD>
                     <TD>
-                      {(knowledgeCounts[chatbot.id] ?? 0) > 0 ? (
+                      {!countsReady ? (
+                        <StatusBadge status="PENDING" label="Loading" />
+                      ) : (knowledgeCounts[chatbot.id] ?? 0) > 0 ? (
                         <StatusBadge status="ACTIVE" label="Trained" />
                       ) : (
                         <StatusBadge status="PENDING" label="No content" />
