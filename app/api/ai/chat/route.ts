@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { handleOptions, handleCors, handleCorsWithChatbot, handleOptionsWithChatbot } from "@/lib/cors";
+import { handleOptions, handleCors, handleCorsWithChatbot, handleCorsWithKnownChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { checkAiResponseLimit, checkMessageLimit } from "@/lib/subscription";
 import { getChatbotProducts, searchOrdersByEmail, getOrderByNumber, formatOrderForAI, verifyOrderOwnership, extractVerificationFactors } from "@/lib/store-catalog";
@@ -24,6 +24,17 @@ import { analyzeConversationForLead } from "@/lib/lead-analysis";
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 import { parsePdfBuffer } from "@/lib/parse-pdf";
 import { requireAuth } from "@/lib/middleware";
+import { isChitchat } from "@/lib/rag-rank";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+function needsKnowledgeRetrieval(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed || isChitchat(trimmed)) return false;
+  if (trimmed.length <= 16 && !trimmed.includes("?") && trimmed.split(/\s+/).length <= 2) return false;
+  return true;
+}
 
 const MAX_MESSAGE_LENGTH = 4000;
 
@@ -707,7 +718,7 @@ export async function POST(request: NextRequest) {
     // is still an embedding call, so it should not wait behind those reads.
     const retrievalStarted = Date.now();
     const earlyRag: Promise<{ pack: any; buildKnowledgeContext: (...args: any[]) => string } | null> =
-      !sentimentAnalysis && message
+      !sentimentAnalysis && message && needsKnowledgeRetrieval(message)
         ? import("@/lib/rag").then(async ({ retrieveForAnswer, buildKnowledgeContext }) => {
             const pack = await retrieveForAnswer(chatbotId, message, {
               topK: 6,
@@ -1446,7 +1457,8 @@ Return ONLY the JSON object, nothing else.`;
 
         const tools: any[] = [];
 
-        if (!sentimentAnalysis) {
+        const mayReturn = /\b(return|refund|cancel)\b/i.test(typeof message === "string" ? message : "");
+        if (!sentimentAnalysis && mayReturn) {
           tools.push({
             type: "function",
             function: {
@@ -1485,6 +1497,10 @@ Return ONLY the JSON object, nothing else.`;
           const readable = new ReadableStream<Uint8Array>({
             start(controller) {
               streamController = controller;
+              // A padded comment flushes proxies that buffer small SSE chunks, so the
+              // first tokens are not held until the reply is finished.
+              controller.enqueue(encoder.encode(`: ${" ".repeat(2048)}\n\n`));
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "ready" })}\n\n`));
             },
           });
           const send = (obj: unknown) => {
@@ -1693,6 +1709,8 @@ Return ONLY the JSON object, nothing else.`;
                 event: "ai_chat_timing",
                 model: opened.model,
                 streamed: true,
+                attempts: opened.attempts,
+                retrieval: needsKnowledgeRetrieval(message) ? "searched" : "skipped",
                 stages,
               }));
               send({
@@ -1726,10 +1744,11 @@ Return ONLY the JSON object, nothing else.`;
             headers: {
               "Content-Type": "text/event-stream; charset=utf-8",
               "Cache-Control": "no-cache, no-transform",
+              Connection: "keep-alive",
               "X-Accel-Buffering": "no",
             },
           });
-          return handleCorsWithChatbot(response, request, chatbotId);
+          return handleCorsWithKnownChatbot(response, request, chatbot);
         }
 
         const llmClock = Date.now();
