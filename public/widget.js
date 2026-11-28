@@ -2716,7 +2716,15 @@
       if (applyMessage(msg) === 'added') added.push(msg);
     });
 
-    if (store.rendered === 0 && store.order.length) {
+    const sorted = store.order.slice().sort(function (a, b) {
+      const left = new Date((store.byId[a] && store.byId[a].createdAt) || 0).getTime();
+      const right = new Date((store.byId[b] && store.byId[b].createdAt) || 0).getTime();
+      return left - right;
+    });
+    const reordered = sorted.some(function (id, index) { return store.order[index] !== id; });
+    if (reordered) store.order = sorted;
+
+    if ((store.rendered === 0 && store.order.length) || reordered) {
       renderTranscript(store.order.map(function (id) { return store.byId[id]; }));
     } else if (added.length) {
       added.forEach(function (msg) { appendRow(msg); });
@@ -2794,7 +2802,7 @@
   // requests fail instead of hammering a broken endpoint every 2 seconds.
   const POLL_OPEN_MS = 2000;
   const POLL_CLOSED_MS = 10000;
-  const POLL_HIDDEN_MS = 15000;
+  const POLL_HIDDEN_MS = 4000;
   const POLL_MAX_MS = 30000;
 
   let pollTimer = null;
@@ -2991,6 +2999,7 @@
 
   function applyAiReplyFlags(data) {
     if (data.humanAgentRequested) {
+      if (conversationState) conversationState.aiEnabled = false;
       updateConversationInList({ id: conversationId, status: 'IN_PROGRESS' });
       // The model reply is already painted. A second local acknowledgement
       // stacked on top of it and the two bubbles overlapped.
@@ -3057,7 +3066,7 @@
         hideTyping();
         logErr('AI request failed:', err);
         if (generation === store.generation && conversation === conversationId) {
-          addLocalMessage('Sorry, I cannot respond at the moment. Please try again.', 'BOT');
+          addLocalMessage('I couldn\'t finish an answer for that. Please ask again, or say you\'d like to talk to a person.', 'BOT');
         }
         return null;
       });
@@ -3136,14 +3145,21 @@
       if (input && isOpen) input.focus();
     }, 300);
 
+    // The typing indicator covers the save as well as the model, so the first reply
+    // does not look frozen while the message is still being stored.
+    showTyping();
     saveMessageRow({ content: message, sender: 'USER' }, localId)
       .then(function () {
-        if (conversationState && conversationState.aiEnabled === false) return null;
+        if (conversationState && conversationState.aiEnabled === false) {
+          hideTyping();
+          return null;
+        }
         return requestAiReply({ message: message });
       })
       .catch(function (err) {
+        hideTyping();
         logErr('Failed to save user message:', err);
-        showError('Failed to send message. Please try again.');
+        showSendFailure(message, localId);
       });
   }
 
@@ -3152,6 +3168,13 @@
     const input = getElement('ics-input');
     const sendBtn = getElement('ics-send-btn');
     const conversation = conversationId;
+
+    if (file.size > 4 * 1024 * 1024) {
+      showError('File must be 4 MB or smaller.');
+      if (input) input.disabled = false;
+      if (sendBtn) sendBtn.disabled = false;
+      return;
+    }
 
     const formData = new FormData();
     formData.append('file', file);
@@ -3167,8 +3190,10 @@
     })
       .then(function (response) {
         if (!response.ok) {
-          return response.json().then(function (data) {
-            throw new Error(data.error || 'Upload failed');
+          return response.json().catch(function () {
+            return { error: response.status === 413 ? 'File must be 4 MB or smaller.' : 'Upload failed' };
+          }).then(function (data) {
+            throw new Error(data.error || (response.status === 413 ? 'File must be 4 MB or smaller.' : 'Upload failed'));
           });
         }
         return response.json();
@@ -3180,7 +3205,8 @@
         }
         removeSelectedFile();
 
-        const fileUrl = apiUrl + (data.signedUrl || data.url);
+        const rawUrl = data.signedUrl || data.url || '';
+        const fileUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : apiUrl + rawUrl;
 
         // Paint the attachment immediately; the saved record adopts this bubble
         const localId = addLocalMessage(message || '', 'USER', {
@@ -3201,7 +3227,8 @@
       .then(function (data) {
         if (conversation !== conversationId) return;
 
-        const fileUrl = apiUrl + (data.signedUrl || data.url);
+        const rawUrl = data.signedUrl || data.url || '';
+        const fileUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : apiUrl + rawUrl;
         if (conversationState && conversationState.aiEnabled === false) return;
         if (data.type && data.type.indexOf('image/') === 0) {
           sendImageToAI(message || 'Can you analyze this image?', fileUrl);
@@ -4873,6 +4900,34 @@
   }
 
   // Show error message
+  function showSendFailure(message, localId) {
+    showError('Failed to send message. Please try again.');
+    const container = getElement('ics-messages');
+    if (!container) return;
+    const banners = container.querySelectorAll('.ics-error');
+    const banner = banners[banners.length - 1];
+    if (!banner) return;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Retry';
+    retry.style.marginLeft = '8px';
+    retry.style.fontWeight = '600';
+    retry.style.textDecoration = 'underline';
+    retry.addEventListener('click', function () {
+      banner.remove();
+      saveMessageRow({ content: message, sender: 'USER' }, localId)
+        .then(function () {
+          if (conversationState && conversationState.aiEnabled === false) return null;
+          return requestAiReply({ message: message });
+        })
+        .catch(function (err) {
+          logErr('Retry failed:', err);
+          showSendFailure(message, localId);
+        });
+    });
+    banner.appendChild(retry);
+  }
+
   function showError(message) {
     const messagesContainer = getElement('ics-messages');
     if (!messagesContainer) return;

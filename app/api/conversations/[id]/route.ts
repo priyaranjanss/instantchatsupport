@@ -93,17 +93,30 @@ export async function PATCH(
 
     const body = await request.json();
 
+    const nextStatus = body.status !== undefined ? body.status : conversation.status;
+    const nextResolved =
+      body.isResolved !== undefined
+        ? body.isResolved
+        : nextStatus === "RESOLVED" || nextStatus === "CLOSED"
+          ? true
+          : nextStatus === "OPEN" || nextStatus === "IN_PROGRESS"
+            ? false
+            : conversation.isResolved;
+
     const updatedConversation = await prisma.conversation.update({
       where: { id },
       data: {
         aiEnabled: body.aiEnabled !== undefined ? body.aiEnabled : conversation.aiEnabled,
-        isResolved: body.isResolved !== undefined ? body.isResolved : conversation.isResolved,
-        status: body.status !== undefined ? body.status : conversation.status,
+        isResolved: nextResolved,
+        status: nextStatus,
         priority: body.priority !== undefined ? body.priority : conversation.priority,
         notes: body.notes !== undefined ? body.notes : conversation.notes,
         rating: body.rating !== undefined ? body.rating : conversation.rating,
         feedback: body.feedback !== undefined ? body.feedback : conversation.feedback,
         tags: body.tags !== undefined ? body.tags : conversation.tags,
+        ...(typeof body.agentReadAt === "string" && !Number.isNaN(Date.parse(body.agentReadAt))
+          ? { agentReadAt: new Date(body.agentReadAt) }
+          : {}),
       },
       include: {
         chatbot: true,
