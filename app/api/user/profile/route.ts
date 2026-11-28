@@ -6,7 +6,6 @@ import { comparePassword, generateToken, hashPassword, validatePassword } from "
 import { isSuperAdmin, normalizeRole } from "@/lib/roles";
 import { clearAuthCookie, jsonWithAuthCookie } from "@/lib/auth-cookie";
 import { sendVerificationEmail } from "@/lib/email";
-import { deleteUserAccount } from "@/lib/account-deletion";
 import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
 
 export async function GET(request: NextRequest) {
@@ -145,12 +144,16 @@ export async function PATCH(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     const auth = await requireAuth(request);
+    const body = await request.json().catch(() => ({}));
     const user = await prisma.user.findUnique({
       where: { id: auth.userId },
-      select: { role: true },
+      select: { role: true, email: true },
     });
     if (!user) {
       return jsonError("User not found", 404);
+    }
+    if (typeof body.confirm !== "string" || body.confirm.trim().toLowerCase() !== user.email.toLowerCase()) {
+      return jsonError("Type your email address to confirm", 400);
     }
 
     if (isSuperAdmin(user.role)) {
@@ -160,10 +163,18 @@ export async function DELETE(request: NextRequest) {
       }
     }
 
-    await deleteUserAccount(auth.userId);
+    const deletionScheduledAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    await prisma.user.update({
+      where: { id: auth.userId },
+      data: { deletionScheduledAt },
+    });
 
     return clearAuthCookie(
-      NextResponse.json({ success: true, message: "Account deleted successfully" })
+      NextResponse.json({
+        success: true,
+        deletionScheduledAt: deletionScheduledAt.toISOString(),
+        message: "Account scheduled for deletion",
+      })
     );
   } catch (error) {
     return routeError("Account deletion error:", error, "Failed to delete account");
