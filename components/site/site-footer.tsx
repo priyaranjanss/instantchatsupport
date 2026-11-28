@@ -10,7 +10,20 @@ const COLUMNS = [
       { href: "/features", label: "Features" },
       { href: "/how-it-works", label: "How it works" },
       { href: "/use-cases", label: "Use cases" },
+      { href: "/integrations", label: "Integrations" },
       { href: "/pricing", label: "Pricing" },
+    ],
+  },
+  {
+    title: "Solutions",
+    links: [
+      { href: "/customer-support-software", label: "Customer support software" },
+      { href: "/live-chat", label: "Live chat for websites" },
+      { href: "/help-desk-ticketing", label: "Help desk ticketing" },
+      { href: "/enquiry-management", label: "Enquiry management" },
+      { href: "/ai-chatbot-trained-on-your-data", label: "Train a chatbot on your data" },
+      { href: "/integrations/wordpress", label: "WordPress chatbot plugin" },
+      { href: "/chatbot-cost-in-india", label: "Chatbot cost in India" },
     ],
   },
   {
@@ -75,7 +88,7 @@ export default function SiteFooter({ site }: { site: PublicSite }) {
           </dl>
         </div>
 
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
           {COLUMNS.map((column) => (
             <div key={column.title}>
               <p className="text-sm font-medium text-white">{column.title}</p>

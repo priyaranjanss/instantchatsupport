@@ -2,12 +2,19 @@ import { CtaBand, FaqList, PageIntro, PricingGrid, Section, SiteFrame } from "@/
 import { getPublicPlans, getPublicSite } from "@/lib/public-data.server";
 import { formatLimit, formatPrice } from "@/lib/pricing-utils";
 import { siteContact } from "@/lib/site-contact";
+import Link from "next/link";
+import { JsonLd } from "@/components/site/json-ld";
+import { billingFaq } from "@/lib/faq-content";
+import { faqJsonLd } from "@/lib/seo";
+import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 300;
-export const metadata = {
-  title: "Pricing · Instant Chat Support",
-  description: "Free, Starter, Professional, and Enterprise plans for AI customer support. Paid plans are billed monthly in INR.",
-};
+export const metadata = pageMetadata({
+  path: "/pricing",
+  title: "AI Chatbot Pricing in INR",
+  description:
+    "Free plan for one chatbot, then paid plans billed monthly in rupees with GST included and a GST invoice. Compare chatbots, conversations, AI responses, and lead limits.",
+});
 
 const LIMIT_ROWS = [
   { key: "maxChatbots", label: "Chatbots" },
@@ -22,7 +29,12 @@ export default async function PricingPage() {
 
   return (
     <SiteFrame>
+      <JsonLd data={faqJsonLd(billingFaq)} />
       <PageIntro
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "Pricing", path: "/pricing" },
+        ]}
         eyebrow="Pricing"
         title="Plans that grow with your support volume"
         description={
@@ -84,7 +96,14 @@ export default async function PricingPage() {
       </Section>
 
       <Section>
-        <FaqList email={siteContact.email} />
+        <FaqList email={siteContact.email} items={billingFaq} title="Billing questions" />
+        <p className="mt-10 text-sm text-muted-foreground">
+          Comparing tools? See{" "}
+          <Link href="/chatbot-cost-in-india" className="text-blue-600 hover:underline">
+            how AI chatbot prices compare in India
+          </Link>
+          , including which tools bill in USD and charge for AI separately.
+        </p>
       </Section>
 
       <CtaBand trialDays={site.trialDays} trialEnabled={site.trialEnabled} />

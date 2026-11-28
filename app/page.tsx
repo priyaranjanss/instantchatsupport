@@ -9,23 +9,31 @@ import { useCases } from "@/lib/use-cases-content";
 import { getPublicPlans, getPublicSite } from "@/lib/public-data.server";
 import { formatPrice } from "@/lib/pricing-utils";
 import { stripHtml } from "@/lib/safe-html";
-import { siteContact } from "@/lib/site-contact";
+import { siteContact, siteSocial } from "@/lib/site-contact";
+import { JsonLd } from "@/components/site/json-ld";
+import { SITE_NAME, absoluteUrl, faqJsonLd, pageMetadata, siteOrigin } from "@/lib/seo";
+import { faqContent } from "@/lib/faq-content";
+import { SOLUTION_LINKS } from "@/components/site/landing";
 
 export const revalidate = 300;
-export const metadata = {
-  title: "Instant Chat Support",
+export const metadata = pageMetadata({
+  path: "/",
+  absoluteTitle: true,
+  title: "AI Chatbot for Your Website | Instant Chat Support",
   description:
-    "AI chatbots, a shared inbox, and lead capture for customer support teams. Start free, with no credit card.",
-};
+    "Put an AI chatbot trained on your PDFs and web pages on your site in minutes, with a shared inbox for human handoff, lead capture, and ticketing. Free plan, INR pricing.",
+});
 
-const CHANNELS = [
+const CHANNELS: { title: string; href?: string; body: string; icon: typeof Globe }[] = [
   {
     title: "Any website",
+    href: "/integrations#website",
     body: "Paste one script tag before </body>. Works with every stack.",
     icon: Globe,
   },
   {
-    title: "WordPress",
+    title: "WordPress chatbot",
+    href: "/integrations/wordpress",
     body: "Download a ready-made plugin for each chatbot and activate it.",
     icon: LayoutTemplate,
   },
@@ -47,8 +55,54 @@ export default async function HomePage() {
       ? hero.description
       : "Train an AI assistant on your own content, put it on your website in minutes, and step in from a shared inbox whenever a customer needs a person.";
 
+  const origin = siteOrigin();
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "@id": `${origin}/#organization`,
+      name: SITE_NAME,
+      url: absoluteUrl("/"),
+      logo: absoluteUrl("/favicon/web-app-manifest-512x512.png"),
+      ...(siteContact.email ? { email: siteContact.email } : {}),
+      ...(siteSocial.length ? { sameAs: siteSocial.map((profile) => profile.url) } : {}),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "@id": `${origin}/#website`,
+      name: SITE_NAME,
+      url: absoluteUrl("/"),
+      publisher: { "@id": `${origin}/#organization` },
+      inLanguage: "en-IN",
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: SITE_NAME,
+      url: absoluteUrl("/"),
+      applicationCategory: "BusinessApplication",
+      applicationSubCategory: "AI chatbot and customer support software",
+      operatingSystem: "Web",
+      description:
+        "AI chatbot trained on your own content, with an embeddable website widget, a WordPress plugin, shared inbox, human handoff, lead capture, and ticketing.",
+      publisher: { "@id": `${origin}/#organization` },
+      offers: plans
+        .filter((plan) => !plan.isCustom)
+        .map((plan) => ({
+          "@type": "Offer",
+          name: plan.name,
+          price: String(plan.price),
+          priceCurrency: "INR",
+          url: absoluteUrl("/pricing"),
+        })),
+    },
+    faqJsonLd(faqContent.items),
+  ];
+
   return (
     <SiteFrame>
+      <JsonLd data={structuredData} />
       {/* Hero */}
       <section className="site-glow">
         <div className="site-container grid gap-14 py-16 sm:py-20 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-16">
@@ -63,7 +117,7 @@ export default async function HomePage() {
             <h1 className="mt-5 text-4xl font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.06]">
               {heroTitle ?? (
                 <>
-                  Answer every customer instantly, with AI that knows{" "}
+                  Answer every customer instantly, with an AI chatbot that knows{" "}
                   <span className="text-gradient">your business</span>.
                 </>
               )}
@@ -115,7 +169,13 @@ export default async function HomePage() {
                   <Icon className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold">{channel.title}</p>
+                  {channel.href ? (
+                    <Link href={channel.href} className="text-sm font-semibold hover:text-blue-700 hover:underline">
+                      {channel.title}
+                    </Link>
+                  ) : (
+                    <p className="text-sm font-semibold">{channel.title}</p>
+                  )}
                   <p className="mt-1 text-sm leading-6 text-muted-foreground">{channel.body}</p>
                 </div>
               </div>
@@ -220,10 +280,30 @@ export default async function HomePage() {
         </div>
       </Section>
 
+      {/* Solutions */}
+      <Section
+        tone="muted"
+        eyebrow="Solutions"
+        title="Customer support, live chat and enquiries in one tool"
+        description="Pick the job you need done first. Every one of these runs in the same workspace."
+      >
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {SOLUTION_LINKS.map((link) => (
+            <Link key={link.href} href={link.href} className="lift group flex flex-col rounded-lg border border-border bg-white p-5">
+              <h3 className="text-base font-semibold">{link.label}</h3>
+              <p className="mt-1.5 flex-1 text-sm leading-6 text-muted-foreground">{link.body}</p>
+              <span className="mt-4 flex items-center gap-1 text-sm font-medium text-blue-600">
+                Learn more
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </Section>
+
       {/* Pricing */}
       <Section
         id="pricing"
-        tone="muted"
         eyebrow="Pricing"
         title="Simple monthly plans"
         description="Prices are billed in INR through Razorpay. Change or cancel any time from your settings."

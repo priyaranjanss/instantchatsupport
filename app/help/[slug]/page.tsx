@@ -5,6 +5,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { SiteFrame } from "@/components/site/blocks";
 import { getPublishedHelpArticle } from "@/lib/help-center";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -13,12 +14,9 @@ type Params = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const article = await getPublishedHelpArticle(slug);
-  if (!article) return { title: "Article not found · Instant Chat Support" };
+  if (!article) return { title: "Article not found", robots: { index: false, follow: true } };
   const description = article.body.replace(/[#>*_`]/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
-  return {
-    title: `${article.title} · Help · Instant Chat Support`,
-    description,
-  };
+  return pageMetadata({ path: `/help/${article.slug}`, title: `${article.title} · Help`, description });
 }
 
 export default async function HelpArticlePage({ params }: Params) {

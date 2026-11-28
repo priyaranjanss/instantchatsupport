@@ -2,12 +2,14 @@ import Link from "next/link";
 import { PageIntro, SiteFrame } from "@/components/site/blocks";
 import { LEGAL_LAST_UPDATED } from "@/lib/legal";
 import { siteContact } from "@/lib/site-contact";
+import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 300;
-export const metadata = {
-  title: "Refund policy · Instant Chat Support",
+export const metadata = pageMetadata({
+  path: "/refund-policy",
+  title: "Refund Policy",
   description: "How cancellation and refunds work for Instant Chat Support subscriptions.",
-};
+});
 
 export default function RefundPolicyPage() {
   return (

@@ -1,12 +1,15 @@
 import { PageIntro, SiteFrame } from "@/components/site/blocks";
 import { LEGAL_LAST_UPDATED, LEGAL_SUBPROCESSORS } from "@/lib/legal";
 import { siteContact } from "@/lib/site-contact";
+import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 300;
-export const metadata = {
-  title: "Privacy policy · Instant Chat Support",
-  description: "How Instant Chat Support collects, uses, and protects information when you use the product.",
-};
+export const metadata = pageMetadata({
+  path: "/privacy-policy",
+  title: "Privacy Policy",
+  description:
+    "How Instant Chat Support collects, uses, and protects information when you use the product.",
+});
 
 export default async function PrivacyPolicyPage() {
 

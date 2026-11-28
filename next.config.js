@@ -29,6 +29,9 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // The homepage also answers at /index; send that duplicate to the real URL.
+      { source: '/index', destination: '/', permanent: true },
+      { source: '/ai-chatbot-pricing-india', destination: '/chatbot-cost-in-india', permanent: true },
       { source: '/admin', destination: '/super-admin', permanent: true },
       { source: '/admin/users', destination: '/super-admin/admins', permanent: true },
       { source: '/admin/users/:path*', destination: '/super-admin/admins/:path*', permanent: true },

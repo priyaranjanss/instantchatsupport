@@ -3,12 +3,16 @@ import { Button } from "@/components/ui/button";
 import { CtaBand, PageIntro, SiteFrame } from "@/components/site/blocks";
 import { howItWorksPhases } from "@/lib/how-it-works-content";
 import { getPublicSite } from "@/lib/public-data.server";
+import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 300;
-export const metadata = {
-  title: "How it works · Instant Chat Support",
-  description: "Create a chatbot, add your content, and install one script tag. Hand off to a person whenever a visitor asks.",
-};
+export const metadata = pageMetadata({
+  path: "/how-it-works",
+  absoluteTitle: true,
+  title: "How to Create an AI Chatbot for Your Website",
+  description:
+    "Create a chatbot, train it on your own PDFs and pages, install it with one script tag or the WordPress plugin, and hand off to a person whenever a visitor asks. A step-by-step walkthrough.",
+});
 
 export default async function HowItWorksPage() {
   const site = await getPublicSite();

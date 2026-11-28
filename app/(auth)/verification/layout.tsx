@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
+import { utilityMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Confirm email · Instant Chat Support",
-  description: "Confirm your email address to finish creating your Instant Chat Support account.",
-};
+export const metadata: Metadata = utilityMetadata("Confirm email", "Confirm the email address for your Instant Chat Support account.");
 
 export default function VerificationLayout({ children }: { children: React.ReactNode }) {
   return children;

@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageIntro, SiteFrame } from "@/components/site/blocks";
 import { listPublishedHelpArticles } from "@/lib/help-center";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Help center · Instant Chat Support",
-  description: "Guides for installing the widget, training the bot, the inbox, tickets, billing, and account security.",
-};
+export const metadata: Metadata = pageMetadata({
+  path: "/help",
+  title: "Help Center",
+  description: "Guides for installing the chat widget, training the chatbot, the inbox, tickets, billing, and account security.",
+});
 
 export const dynamic = "force-dynamic";
 
