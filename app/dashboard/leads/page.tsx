@@ -69,7 +69,12 @@ export default function LeadsPage() {
             }, {})
           );
         }
-        if (data.length > 0 && !selectedLead) {
+        const requestedId = new URLSearchParams(window.location.search).get("id");
+        const requested = requestedId && Array.isArray(data) ? data.find((lead: Lead) => lead.id === requestedId) : null;
+        if (requested) {
+          setSelectedLead(requested);
+          setIsDetailDrawerOpen(true);
+        } else if (data.length > 0 && !selectedLead) {
           setSelectedLead(data[0]);
         }
       }

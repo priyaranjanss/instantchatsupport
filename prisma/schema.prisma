@@ -36,6 +36,7 @@ model User {
   passwordResetExpires     DateTime?
   passwordResetToken       String?
   lockedUntil              DateTime?
+  deletionScheduledAt      DateTime?
   tokenVersion             Int?
   chatbots                 Chatbot[]
   conversations            Conversation[]
