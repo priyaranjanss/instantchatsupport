@@ -37,6 +37,8 @@ model User {
   passwordResetToken       String?
   lockedUntil              DateTime?
   deletionScheduledAt      DateTime?
+  // Set when this account starts its one no-card trial. A second trial is refused.
+  trialUsedAt              DateTime?
   tokenVersion             Int?
   chatbots                 Chatbot[]
   conversations            Conversation[]

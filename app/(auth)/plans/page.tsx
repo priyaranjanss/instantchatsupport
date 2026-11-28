@@ -2,8 +2,8 @@
 
 import { alertDialog } from "@/components/ui/app-dialog";
 
-import { useState, useEffect, Suspense } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, useRef, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AuthShell from "@/components/auth/auth-shell";
@@ -20,10 +20,17 @@ import { fetchSession } from "@/lib/client-auth";
 
 function PlansContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [trial, setTrial] = useState({ enabled: true, days: 14 });
+  const [trialUsed, setTrialUsed] = useState(false);
+  const [onPaidPlan, setOnPaidPlan] = useState(false);
+  const [accountReady, setAccountReady] = useState(false);
+  const [settingsReady, setSettingsReady] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<string>("FREE");
   const [loading, setLoading] = useState(false);
+  const [trialPlan, setTrialPlan] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
+  const trialStarted = useRef(false);
   const [planCatalog, setPlanCatalog] = useState<SubscriptionPlansConfig>(
     DEFAULT_SUBSCRIPTION_PLANS
   );
@@ -33,10 +40,22 @@ function PlansContent() {
     fetchSession().then((session) => {
       if (cancelled) return;
       if (!session) {
-        router.push("/login");
+        const next = searchParams.toString() ? `/plans?${searchParams.toString()}` : "/plans";
+        router.push(`/login?next=${encodeURIComponent(next)}`);
         return;
       }
       setUser(session);
+      fetch("/api/subscription-check", { credentials: "same-origin" })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          if (!data || cancelled) return;
+          setTrialUsed(Boolean(data.trialUsed));
+          setOnPaidPlan(Boolean(data.hasAccess && data.effectivePlan && data.effectivePlan !== "FREE"));
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setAccountReady(true);
+        });
       fetch("/api/subscription-plans", { credentials: "same-origin" })
         .then((response) => (response.ok ? response.json() : null))
         .then((data) => {
@@ -51,11 +70,64 @@ function PlansContent() {
       .then((data) => {
         if (!cancelled && data) setTrial({ enabled: data.trialEnabled ?? true, days: data.trialDays ?? 14 });
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setSettingsReady(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [router, searchParams]);
+
+  const startTrial = async (planName: string) => {
+    setTrialPlan(planName);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/user/subscription/start-trial", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: planName }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Could not start the free trial");
+      }
+      router.push("/dashboard");
+    } catch (error: any) {
+      void alertDialog({
+        title: "Trial unavailable",
+        description: error.message || "Could not start the free trial.",
+        tone: "error",
+      });
+      router.replace("/plans");
+    } finally {
+      setLoading(false);
+      setTrialPlan(null);
+    }
+  };
+
+  useEffect(() => {
+    if (!user || !accountReady || !settingsReady || trialStarted.current) return;
+    const requested = searchParams.get("startTrial");
+    if (!requested) return;
+    trialStarted.current = true;
+    const plan = planCatalog[requested as PlanKey];
+    if (!trial.enabled || trialUsed || onPaidPlan || !plan || plan.price <= 0 || plan.isCustom) {
+      if (trialUsed || onPaidPlan) {
+        void alertDialog({
+          title: "Trial unavailable",
+          description: trialUsed
+            ? "This account has already used its free trial. Choose Pay now to subscribe."
+            : "You already have a paid plan. Use Pay now to change it.",
+          tone: "error",
+        });
+      }
+      router.replace("/plans");
+      return;
+    }
+    void startTrial(requested);
+  }, [user, accountReady, settingsReady, trial.enabled, trialUsed, onPaidPlan, searchParams, planCatalog, router]);
 
   const handleProceed = async () => {
     setLoading(true);
@@ -167,10 +239,21 @@ function PlansContent() {
               isSelected={selectedPlan === key}
               onSelect={() => setSelectedPlan(key)}
               trialSettings={trial}
+              isTrialLoading={trialPlan === key}
+              onStartTrial={
+                trial.enabled && trial.days > 0 && !trialUsed && !onPaidPlan && pricingPlan.price > 0 && !pricingPlan.isCustom
+                  ? () => startTrial(key)
+                  : undefined
+              }
             />
           );
         })}
       </div>
+      {trialUsed ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          This account has already used its free trial. Pay now to subscribe.
+        </p>
+      ) : null}
       <div className="mt-6 flex flex-col-reverse items-stretch justify-between gap-3 border-t border-border pt-6 sm:flex-row sm:items-center">
         <p className="text-sm text-muted-foreground">
           Selected: <span className="font-medium text-foreground">{selected?.name || selectedPlan}</span>
@@ -182,7 +265,7 @@ function PlansContent() {
               ? "Continue with Free"
               : selected?.isCustom
                 ? "Contact sales"
-                : "Continue to payment"}
+                : "Pay now"}
         </Button>
       </div>
     </AuthShell>

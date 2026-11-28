@@ -67,6 +67,7 @@ function SettingsContent() {
   });
 
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [trialPlan, setTrialPlan] = useState<string | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<string>("STARTER");
   const [savingProfile, setSavingProfile] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
@@ -211,6 +212,36 @@ function SettingsContent() {
       void alertDialog({ title: "Something went wrong", description: error.message || "Failed to upgrade. Please try again.", tone: "error" });
     } finally {
       setCheckoutLoading(false);
+    }
+  };
+
+  const startTrial = async (planName: string) => {
+    setTrialPlan(planName);
+    try {
+      const res = await fetch("/api/user/subscription/start-trial", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: planName }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Could not start the free trial");
+      }
+      await refreshSubscription();
+      void alertDialog({
+        title: "Trial started",
+        description: `Your ${trialDays}-day trial is active. No card was charged.`,
+        tone: "default",
+      });
+    } catch (error: any) {
+      void alertDialog({
+        title: "Trial unavailable",
+        description: error.message || "Could not start the free trial.",
+        tone: "error",
+      });
+    } finally {
+      setTrialPlan(null);
     }
   };
 
@@ -392,6 +423,8 @@ function SettingsContent() {
   const accessUntil = subscription.currentPeriodEnd
     ? new Date(subscription.currentPeriodEnd).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })
     : null;
+  const canStartTrial =
+    trialEnabled && trialDays > 0 && !subscription.trialUsed && !(subscription.hasAccess && effectivePlan !== "FREE");
 
   return (
     <PremiumProtection>
@@ -414,11 +447,18 @@ function SettingsContent() {
                     ) : null}
                   </p>
                 </div>
-                {subscription.hasAccess && hasPaidBillingPlan && subscription.status !== "CANCELED" ? (
-                  <Button variant="outline-dark" size="sm" onClick={handleCancelSubscription}>
-                    Cancel subscription
-                  </Button>
-                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  {subscription.isTrial ? (
+                    <Button size="sm" onClick={() => handleUpgrade(effectivePlan)} disabled={checkoutLoading}>
+                      {checkoutLoading ? "Please wait…" : "Subscribe now"}
+                    </Button>
+                  ) : null}
+                  {subscription.hasAccess && hasPaidBillingPlan && subscription.status !== "CANCELED" ? (
+                    <Button variant="outline-dark" size="sm" onClick={handleCancelSubscription}>
+                      Cancel subscription
+                    </Button>
+                  ) : null}
+                </div>
               </div>
               <dl className="grid border-t border-white/10 sm:grid-cols-2">
                 <div className="px-5 py-3.5">
@@ -431,20 +471,24 @@ function SettingsContent() {
                         !subscription.hasAccess ? "bg-white/40" : subscription.status === "CANCELED" ? "bg-primary-yellow" : "bg-emerald-400"
                       )}
                     />
-                    {subscription.hasAccess
-                      ? subscription.status === "CANCELED"
-                        ? "Cancels at period end"
-                        : "Active"
-                      : "No access"}
+                    {subscription.isTrial
+                      ? "Trial"
+                      : subscription.hasAccess
+                        ? subscription.status === "CANCELED"
+                          ? "Cancels at period end"
+                          : "Active"
+                        : "No access"}
                   </dd>
                 </div>
                 <div className="border-t border-white/10 px-5 py-3.5 sm:border-l sm:border-t-0">
                   <dt className="text-xs text-white/55">
-                    {!hasPaidBillingPlan && !subscription.isTrial
-                      ? "Billing period"
-                      : subscription.hasAccess
-                        ? "Access until"
-                        : "Access ended"}
+                    {subscription.isTrial
+                      ? "Trial ends"
+                      : !hasPaidBillingPlan
+                        ? "Billing period"
+                        : subscription.hasAccess
+                          ? "Access until"
+                          : "Access ended"}
                   </dt>
                   <dd className="mt-1 text-sm font-medium">
                     {!hasPaidBillingPlan && !subscription.isTrial
@@ -481,7 +525,13 @@ function SettingsContent() {
                       isPaymentLoading={checkoutLoading && selectedPlan === planKey}
                       trialSettings={{ enabled: trialEnabled, days: trialDays }}
                       paymentActionLabel={
-                        isCurrentPlan ? "Current plan" : isFreeDowngrade ? "Not available" : `Upgrade to ${pricingPlan.name}`
+                        isCurrentPlan ? "Current plan" : isFreeDowngrade ? "Not available" : "Pay now"
+                      }
+                      isTrialLoading={trialPlan === planKey}
+                      onStartTrial={
+                        canStartTrial && pricingPlan.price > 0 && !pricingPlan.isCustom
+                          ? () => startTrial(planKey)
+                          : undefined
                       }
                       onPaymentAction={() => {
                         setSelectedPlan(planKey);
