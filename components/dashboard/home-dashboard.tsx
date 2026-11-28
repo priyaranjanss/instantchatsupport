@@ -20,6 +20,7 @@ import {
 } from "@/components/console/page";
 import { formatLeadValue } from "@/components/leads/lead-kpi-cards";
 import { cn } from "@/lib/utils";
+import { conversationNeedsPerson } from "@/lib/needs-person";
 
 type Conversation = {
   id: string;
@@ -27,6 +28,8 @@ type Conversation = {
   visitorEmail?: string | null;
   isResolved?: boolean;
   status?: string;
+  aiEnabled?: boolean;
+  assignedAgentId?: string | null;
   createdAt: string;
   updatedAt: string;
   chatbot?: { id: string; name: string } | null;
@@ -86,7 +89,7 @@ export default function HomeDashboard({
     firstName: string;
     chatbots: Chatbot[];
     conversations: Conversation[];
-    homeSummary: { open: number; total: number; week: number; resolved: number };
+    homeSummary: { open: number; total: number; week: number; resolved: number; needsPerson: number };
     trendStarts: string[];
     leadStats: LeadStats;
     analytics: Analytics;
@@ -167,8 +170,11 @@ export default function HomeDashboard({
             {
               label: "Open conversations",
               value: formatNumber(metrics.open),
-              hint: "Waiting on your team or the AI",
-              href: "/dashboard/conversations",
+              hint:
+                homeSummary.needsPerson > 0
+                  ? `${formatNumber(homeSummary.needsPerson)} need a person`
+                  : "Waiting on your team or the AI",
+              href: homeSummary.needsPerson > 0 ? "/dashboard/conversations?queue=human" : "/dashboard/conversations",
               icon: MessagesSquare,
             },
             {
@@ -344,7 +350,11 @@ export default function HomeDashboard({
                           </p>
                         </div>
                         <div className="hidden shrink-0 text-right sm:block">
-                          <StatusBadge status={conversation.status || "OPEN"} />
+                          {conversationNeedsPerson(conversation) ? (
+                            <StatusBadge status="WAITING_FOR_HUMAN" label="Needs a person" />
+                          ) : (
+                            <StatusBadge status={conversation.status || "OPEN"} />
+                          )}
                           <p className="mt-1 text-xs text-muted-foreground">{formatRelative(conversation.updatedAt)}</p>
                         </div>
                       </Link>

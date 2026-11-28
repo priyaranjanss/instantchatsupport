@@ -128,6 +128,7 @@ const STATUS_TONE: Record<string, ToneName> = {
   WAITING_ON_CUSTOMER: "violet",
   WAITING_RESPONSE: "violet",
   WAITING_CUSTOMER: "violet",
+  WAITING_FOR_HUMAN: "violet",
   PAST_DUE: "red",
   ON_HOLD: "violet",
   RESOLVED: "emerald",
