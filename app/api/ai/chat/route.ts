@@ -1549,6 +1549,9 @@ Return ONLY the JSON object, nothing else.`;
         } else {
           // No tool calls, use regular response
           aiResponse = completion.choices[0]?.message?.content || "";
+          if (completion.choices[0]?.finish_reason === "length" && aiResponse.trim()) {
+            aiResponse = `${aiResponse.trim()}\n\nThat answer was cut short. Ask me to continue, or say if you'd like a person to take over.`;
+          }
         }
 
         console.log('Groq response received, length:', aiResponse.length);
@@ -1558,7 +1561,7 @@ Return ONLY the JSON object, nothing else.`;
             console.error('Groq returned empty response for PDF');
             aiResponse = "PDF was analyzed but a response could not be generated. The PDF content may be too long or the model could not generate a response. Please try with a shorter PDF.";
           } else {
-            aiResponse = "Sorry, I cannot respond.";
+            aiResponse = "I couldn't finish an answer for that. Please ask again, or say you'd like to talk to a person.";
           }
         }
       } catch (groqError: any) {
@@ -1756,7 +1759,11 @@ Return ONLY the JSON object, nothing else.`;
     }
 
     // Ensure we always have a response text (use original if cleanText is empty)
-    const finalResponseText = cleanResponse || "Sorry, I cannot respond.";
+    const finalResponseText = cleanResponse?.trim()
+      ? cleanResponse.trim()
+      : humanAgentRequested
+        ? "I've asked a person on the team to take this chat."
+        : "I couldn't finish an answer for that. Please ask again, or say you'd like to talk to a person.";
     const finalCleanText = (parsedOrders.cleanText && parsedOrders.cleanText.trim()) || finalResponseText;
 
     // Save bot message to DB so widget doesn't need to POST sender="BOT" (which returns 403)

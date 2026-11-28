@@ -3057,7 +3057,7 @@
         hideTyping();
         logErr('AI request failed:', err);
         if (generation === store.generation && conversation === conversationId) {
-          addLocalMessage('Sorry, I cannot respond at the moment. Please try again.', 'BOT');
+          addLocalMessage('I couldn\'t finish an answer for that. Please ask again, or say you\'d like to talk to a person.', 'BOT');
         }
         return null;
       });
