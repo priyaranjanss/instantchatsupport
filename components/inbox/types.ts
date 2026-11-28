@@ -18,6 +18,7 @@ export interface InboxConversation {
   createdAt: string;
   updatedAt: string;
   lastSeenAt?: string | null;
+  agentReadAt?: string | null;
   chatbot?: { id: string; name: string; websiteUrl?: string | null } | null;
   lead?: { id: string; status: string } | null;
   messages?: Array<{ content?: string; sender?: string; createdAt?: string; fileName?: string | null }>;
@@ -75,3 +76,11 @@ export const isOnline = (c: Pick<InboxConversation, "lastSeenAt" | "updatedAt">)
 };
 
 export const isClosedStatus = (status?: string) => status === "RESOLVED" || status === "CLOSED";
+
+/** A visitor reply the agent has not opened since it arrived. */
+export const isUnread = (conversation: InboxConversation) => {
+  const last = conversation.messages?.[0];
+  if (!last || last.sender !== "USER" || !last.createdAt) return false;
+  if (!conversation.agentReadAt) return true;
+  return new Date(last.createdAt).getTime() > new Date(conversation.agentReadAt).getTime();
+};

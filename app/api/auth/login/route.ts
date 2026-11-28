@@ -56,6 +56,14 @@ export async function POST(request: NextRequest) {
       return jsonError(authMessages.login.rejected, 401);
     }
 
+    if (user.deletionScheduledAt && user.deletionScheduledAt.getTime() > Date.now()) {
+      const when = user.deletionScheduledAt.toLocaleDateString("en-IN", { dateStyle: "long" });
+      return NextResponse.json(
+        { error: `This account is scheduled for deletion on ${when}. Contact support before that date if this was a mistake.` },
+        { status: 403 }
+      );
+    }
+
     if (user.isSuspended) {
       return NextResponse.json(
         {

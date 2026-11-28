@@ -237,7 +237,6 @@ export async function sendVerificationEmail(
 
   try {
     const fromAddress = getFromAddress(siteName);
-    console.log(`Sending email from: ${fromAddress} to: ${email}`);
 
     const info = await transporter.sendMail({
       from: fromAddress,
