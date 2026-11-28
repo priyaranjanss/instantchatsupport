@@ -10,7 +10,7 @@ export function countryNames(): string[] {
   if (countries) return countries;
   const display = names();
   countries = REGION_CODES.map((code) => display.of(code))
-    .filter((name): name is string => Boolean(name) && name.length > 2)
+    .filter((name): name is string => typeof name === "string" && name.length > 2)
     .sort((a, b) => a.localeCompare(b));
   return countries;
 }
@@ -56,7 +56,9 @@ export const INDIAN_STATES = [
 
 const MARKUP = /[<>]/;
 
-export function validateBillingAddress(input: { country?: unknown; billingState?: unknown }) {
+export function validateBillingAddress(input: { country?: unknown; billingState?: unknown }):
+  | { error: string }
+  | { country: string; billingState: string } {
   const countryRaw = typeof input.country === "string" ? input.country.trim() : "";
   if (!countryRaw) return { error: "Country is required" as const };
   if (countryRaw.length > 80 || MARKUP.test(countryRaw)) return { error: "Choose a country from the list" as const };

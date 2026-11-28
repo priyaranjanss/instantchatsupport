@@ -43,7 +43,12 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const user = await requireAuth(request);
-    const { country, address, gstin, tradeName, billingState } = await request.json();
+    const body = await request.json().catch(() => ({}));
+    const country = body?.country;
+    const address = typeof body?.address === "string" ? body.address.trim() : "";
+    const gstin = body?.gstin;
+    const tradeName = body?.tradeName;
+    const billingState = body?.billingState;
 
     const place = validateBillingAddress({ country, billingState });
     if ("error" in place) return jsonError(place.error, 400);
@@ -59,7 +64,7 @@ export async function POST(request: NextRequest) {
       where: { userId: user.userId },
       data: {
         billingCountry: place.country,
-        billingAddress: address?.trim() || "",
+        billingAddress: address,
         gstin: cleanGstin || null,
         tradeName: typeof tradeName === "string" && tradeName.trim() ? tradeName.trim().slice(0, 200) : null,
         billingState: place.billingState,

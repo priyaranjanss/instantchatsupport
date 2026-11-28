@@ -120,7 +120,7 @@ function SettingsContent() {
   const saveBillingDetails = async () => {
     const place = validateBillingAddress(billingForm);
     if ("error" in place) {
-      setBillingError(place.error);
+      setBillingError(place.error || "Check the billing address");
       setBillingSaved(false);
       return;
     }
