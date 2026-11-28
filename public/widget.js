@@ -3158,7 +3158,7 @@
       .catch(function (err) {
         hideTyping();
         logErr('Failed to save user message:', err);
-        showError('Failed to send message. Please try again.');
+        showSendFailure(message, localId);
       });
   }
 
@@ -4888,6 +4888,34 @@
   }
 
   // Show error message
+  function showSendFailure(message, localId) {
+    showError('Failed to send message. Please try again.');
+    const container = getElement('ics-messages');
+    if (!container) return;
+    const banners = container.querySelectorAll('.ics-error');
+    const banner = banners[banners.length - 1];
+    if (!banner) return;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Retry';
+    retry.style.marginLeft = '8px';
+    retry.style.fontWeight = '600';
+    retry.style.textDecoration = 'underline';
+    retry.addEventListener('click', function () {
+      banner.remove();
+      saveMessageRow({ content: message, sender: 'USER' }, localId)
+        .then(function () {
+          if (conversationState && conversationState.aiEnabled === false) return null;
+          return requestAiReply({ message: message });
+        })
+        .catch(function (err) {
+          logErr('Retry failed:', err);
+          showSendFailure(message, localId);
+        });
+    });
+    banner.appendChild(retry);
+  }
+
   function showError(message) {
     const messagesContainer = getElement('ics-messages');
     if (!messagesContainer) return;
