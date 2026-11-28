@@ -51,9 +51,11 @@ type LeadStats = {
 };
 
 type Analytics = {
+  totalMessages?: number;
   avgResponseTime?: number;
   satisfactionRate?: number;
   topQuestions?: Array<{ question: string; count: number }>;
+  performanceCounts?: { total: number; successful: number; transferred: number; unresolved: number };
   performance?: { successful: number; transferred: number; unresolved: number };
 };
 
@@ -123,14 +125,12 @@ export default function DashboardPage() {
   }, []);
 
   const metrics = useMemo(() => {
-    const open = conversations.filter((c) => !c.isResolved).length;
-    const messages = conversations.reduce((sum, c) => sum + (c._count?.messages || 0), 0);
+    const open = conversations.filter((c) => c.status === "OPEN" || c.status === "IN_PROGRESS").length;
+    const resolved = conversations.filter((c) => c.status === "RESOLVED" || c.status === "CLOSED").length;
     const weekAgo = Date.now() - 7 * DAY;
     const thisWeek = conversations.filter((c) => +new Date(c.createdAt) >= weekAgo).length;
-    const resolvedRate = conversations.length
-      ? Math.round(((conversations.length - open) / conversations.length) * 100)
-      : 0;
-    return { open, messages, thisWeek, resolvedRate };
+    const resolvedRate = conversations.length ? Math.round((resolved / conversations.length) * 100) : 0;
+    return { open, thisWeek, resolvedRate };
   }, [conversations]);
 
   // Conversations started per day over the last two weeks.
@@ -152,8 +152,8 @@ export default function DashboardPage() {
 
   const leadCount = leadStats?.totalLeads ?? 0;
   const stageItems = STAGES.map((stage) => ({ ...stage, value: leadStats?.statusBreakdown?.[stage.key] || 0 }));
-  const performance = analytics?.performance;
-  const outcomeTotal = performance ? performance.successful + performance.transferred + performance.unresolved : 0;
+  const performance = analytics?.performanceCounts;
+  const outcomeTotal = performance?.total ?? 0;
   const topQuestions = (analytics?.topQuestions || []).slice(0, 5);
   const maxConversations = Math.max(1, ...chatbots.map((bot) => bot._count?.conversations || 0));
 
@@ -198,7 +198,7 @@ export default function DashboardPage() {
             {
               label: "Resolution rate",
               value: `${metrics.resolvedRate}%`,
-              hint: `${formatNumber(metrics.messages)} messages exchanged`,
+              hint: `${formatNumber(analytics?.totalMessages ?? 0)} messages in the last 30 days`,
               icon: CheckCircle2,
             },
             {
@@ -362,7 +362,7 @@ export default function DashboardPage() {
                           </p>
                         </div>
                         <div className="hidden shrink-0 text-right sm:block">
-                          <StatusBadge status={conversation.isResolved ? "RESOLVED" : "OPEN"} />
+                          <StatusBadge status={conversation.status || "OPEN"} />
                           <p className="mt-1 text-xs text-muted-foreground">{formatRelative(conversation.updatedAt)}</p>
                         </div>
                       </Link>

@@ -1667,7 +1667,7 @@ Return ONLY the JSON object, nothing else.`;
             if (conversation && conversation.status !== 'CLOSED' && conversation.status !== 'RESOLVED') {
               await prisma.conversation.update({
                 where: { id: conversationId },
-                data: { status: 'RESOLVED' },
+                data: { status: 'RESOLVED', isResolved: true },
               });
 
               console.log(`AI detected conversation end: ${conversationId} marked as RESOLVED (${messageCount} messages)`);
