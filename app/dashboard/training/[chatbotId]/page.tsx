@@ -51,6 +51,7 @@ export default function ChatbotKnowledgePage() {
   const [chatbot, setChatbot] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [knowledgeEntries, setKnowledgeEntries] = useState<any[]>([]);
+  const knowledgeRequest = useRef(0);
   const { guardAction } = useRequireSubscription();
 
   // Filters & Layout State
@@ -126,9 +127,11 @@ export default function ChatbotKnowledgePage() {
   };
 
   const fetchKnowledge = async () => {
+    const requestId = ++knowledgeRequest.current;
     try {
-      const res = await fetch(`/api/chatbots/${chatbotId}/knowledge`);
+      const res = await fetch(`/api/chatbots/${chatbotId}/knowledge`, { cache: "no-store" });
       const data = await res.json();
+      if (requestId !== knowledgeRequest.current) return;
       setKnowledgeEntries(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error("Knowledge fetch error:", error);
@@ -413,8 +416,17 @@ export default function ChatbotKnowledgePage() {
           throw new Error(err.error || "Failed to save knowledge");
         }
 
+        const saved = await res.json().catch(() => null);
+        const created = Array.isArray(saved?.entries) ? saved.entries : saved?.id ? [saved] : [];
+        if (created.length) {
+          setKnowledgeEntries((prev) => {
+            const ids = new Set(created.map((entry: { id: string }) => entry.id));
+            return [...created, ...prev.filter((entry) => !ids.has(entry.id))];
+          });
+        }
+
         resetAddForm();
-        fetchKnowledge();
+        await fetchKnowledge();
       } catch (error: any) {
         console.error("Add knowledge error:", error);
         void alertDialog({ title: "Something went wrong", description: error.message || "Failed to add knowledge entry", tone: "error" });
