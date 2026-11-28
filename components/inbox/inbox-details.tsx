@@ -196,11 +196,10 @@ export function InboxDetails({
                 ))}
               </div>
             ) : null}
-            {conversation.rating ? (
-              <p className="mt-3 border-t border-border pt-3 text-sm">
-                <span className="text-muted-foreground">Visitor rating</span> <span className="font-medium">{conversation.rating} / 5</span>
-              </p>
-            ) : null}
+            <p className="mt-3 border-t border-border pt-3 text-sm">
+              <span className="text-muted-foreground">Visitor rating</span>{" "}
+              <span className="font-medium">{conversation.rating ? `${conversation.rating} / 5` : "Not submitted yet"}</span>
+            </p>
           </Card>
 
           {/* Notes */}

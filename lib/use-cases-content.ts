@@ -114,8 +114,8 @@ export const useCases: UseCase[] = [
         description: "Resolve common login issues, platform navigation questions, and submission problems through the AI without IT intervention.",
       },
       {
-        title: "Multilingual student support",
-        description: "Serve international students with multilingual support built into every chatbot.",
+        title: "Replies in the visitor's language",
+        description: "The assistant can reply in the visitor's language when the model supports it. There is no separate translation setting.",
       },
       {
         title: "Staff knowledge base",
@@ -150,8 +150,8 @@ export const useCases: UseCase[] = [
         description: "Lock the widget to internal domains and corporate networks using CORS and domain restrictions for secure internal use.",
       },
       {
-        title: "Role-based access",
-        description: "Separate chatbots for different departments — each with their own knowledge base, agents, and conversation inbox.",
+        title: "A chatbot per department",
+        description: "Each department can have its own chatbot, knowledge base, and conversation inbox.",
       },
     ],
   },
@@ -270,8 +270,8 @@ export const useCases: UseCase[] = [
         description: "Lock the widget to your verified domains using CORS restrictions so the bot cannot be embedded on unauthorised sites.",
       },
       {
-        title: "Compliance-aware responses",
-        description: "Set strict knowledge-base-only mode to ensure the AI only answers from approved content — never generates speculative advice.",
+        title: "Knowledge-base-only replies",
+        description: "Set the chatbot to knowledge-base-only so answers stay on the content you uploaded.",
       },
       {
         title: "Support ticket escalation",

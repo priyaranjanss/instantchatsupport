@@ -9,7 +9,7 @@ export const faqContent = {
     {
       question: "How quickly do you respond to support requests?",
       answer:
-        "We typically respond to all support requests within 24 hours on business days. Enterprise customers benefit from priority response SLAs.",
+        "We typically respond to support requests within 24 hours on business days. Enterprise customers can ask for priority support on request.",
     },
     {
       question: "Is there a free trial available?",

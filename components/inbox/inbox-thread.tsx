@@ -106,6 +106,7 @@ export function InboxThread({
           <p className="truncate text-xs text-muted-foreground">
             {online ? <span className="font-medium text-emerald-700">Online now</span> : `Active ${formatRelative(conversation.updatedAt)}`}
             {conversation.chatbot?.name ? ` · ${conversation.chatbot.name}` : ""}
+            {typeof conversation.rating === "number" ? ` · Rated ${conversation.rating}/5` : " · No rating yet"}
           </p>
         </div>
 
@@ -244,9 +245,10 @@ export function InboxThread({
                   type="button"
                   aria-label="Quick replies"
                   title="Quick replies"
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <MessageSquareText className="h-4 w-4" />
+                  <span className="hidden md:inline">Quick replies</span>
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" side="top" className="w-72">
