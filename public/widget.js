@@ -92,7 +92,8 @@
     cursor: null,                   // server timestamp of the newest transcript row applied
     generation: 0,                  // bumped on conversation switch; stale responses are dropped
     batch: false,                   // true while a transcript is built off-DOM
-    conversationId: null            // which conversation the painted transcript belongs to
+    conversationId: null,           // which conversation the painted transcript belongs to
+    activeStreamId: null            // local id of the reply currently streaming
   };
 
   function messageFingerprint(sender, content) {
@@ -155,6 +156,7 @@
     store.cursor = null;
     store.generation += 1;
     store.conversationId = conversation || null;
+    store.activeStreamId = null;
   }
 
   // Drop the painted transcript and the state behind it. Called whenever the
@@ -172,7 +174,26 @@
 
     if (store.byId[msg.id]) {
       store.byId[msg.id] = Object.assign({}, store.byId[msg.id], msg);
+      if (store.activeStreamId === msg.id) store.activeStreamId = null;
       return 'updated';
+    }
+
+    // A streamed reply is painted before its server id exists. The poll and the
+    // POST can both deliver that id; fold them into the bubble already on screen.
+    if (msg.sender === 'BOT' && store.activeStreamId && store.byId[store.activeStreamId] && store.byId[store.activeStreamId].local) {
+      const localId = store.activeStreamId;
+      const localRow = store.byId[localId];
+      delete store.byId[localId];
+      store.byId[msg.id] = Object.assign({}, localRow, msg, { local: false });
+      const index = store.order.indexOf(localId);
+      if (index >= 0) store.order[index] = msg.id;
+      else store.order.push(msg.id);
+      const node = messageNode(localId);
+      if (node) node.setAttribute('data-message-id', msg.id);
+      forgetPending(localId);
+      if (store.streamState && store.streamState.id === localId) store.streamState.id = msg.id;
+      store.activeStreamId = null;
+      return 'adopted';
     }
 
     // Adopt the local bubble the server is echoing back: the row the visitor
@@ -2973,6 +2994,13 @@
     };
 
     if (serverId) {
+      // If the poll already stored this id and the stream also painted a local
+      // bubble, drop the local one so the reply is not shown twice.
+      if (store.activeStreamId && store.activeStreamId !== serverId && store.byId[serverId] && store.byId[store.activeStreamId]) {
+        if (store.streamState && store.streamState.id === store.activeStreamId) store.streamState.id = serverId;
+        removeLocalRow(store.activeStreamId);
+        store.activeStreamId = null;
+      }
       // The poll may already have painted this saved reply; only paint it if it is new.
       // Products/orders from the response are merged onto the stored row either way.
       const result = applyMessage(row);
@@ -3019,6 +3047,7 @@
   function paintStreamBubble(state, text) {
     if (!state.id) {
       state.id = addLocalMessage(text, 'BOT');
+      store.activeStreamId = state.id;
       hideTyping();
       return;
     }
@@ -3035,6 +3064,7 @@
     const decoder = new TextDecoder();
     let buffer = '';
     const state = { id: null };
+    store.streamState = state;
     let donePayload = null;
 
     function consume(block) {
@@ -3145,6 +3175,8 @@
           if (data.messageId || (data.products && data.products.length) || (data.orders && data.orders.length)) {
             addAiReplyRow(data, fallbackText);
           }
+          store.streamState = null;
+          store.activeStreamId = null;
           applyAiReplyFlags(data);
           return data;
         }
@@ -3163,22 +3195,37 @@
       });
   }
 
+  // One model request at a time. A second send waits until the first reply is
+  // saved, so two messages a second apart are not answered as one combined turn.
+  let outbound = Promise.resolve();
+  function enqueueOutbound(task) {
+    const run = outbound.then(task, task);
+    outbound = run.then(function () { return null; }, function () { return null; });
+    return run;
+  }
+
   function sendMessageToBackend(message) {
-    return requestAiReply({ message: message });
+    return enqueueOutbound(function () {
+      return requestAiReply({ message: message });
+    });
   }
 
   function sendPDFToAI(message, pdfUrl) {
-    return requestAiReply(
-      { message: message, pdfUrl: pdfUrl },
-      'Sorry, I could not read that PDF. Please try again.'
-    );
+    return enqueueOutbound(function () {
+      return requestAiReply(
+        { message: message, pdfUrl: pdfUrl },
+        'Sorry, I could not read that PDF. Please try again.'
+      );
+    });
   }
 
   function sendImageToAI(message, imageUrl) {
-    return requestAiReply(
-      { message: message, imageUrl: imageUrl },
-      'Sorry, I cannot analyze the image at the moment. Please try again.'
-    );
+    return enqueueOutbound(function () {
+      return requestAiReply(
+        { message: message, imageUrl: imageUrl },
+        'Sorry, I cannot analyze the image at the moment. Please try again.'
+      );
+    });
   }
 
   // Send message (from user input or programmatically)
@@ -3238,22 +3285,24 @@
 
     // Save and the model request run together. The reply uses the text in this
     // request, so it does not wait for the message row to be stored first.
-    const aiAbort = typeof AbortController === 'function' ? new AbortController() : null;
-    if (conversationState && conversationState.aiEnabled === false) {
-      saveMessageRow({ content: message, sender: 'USER' }, localId).catch(function (err) {
+    // The outbound queue still keeps the next message behind this reply.
+    return enqueueOutbound(function () {
+      const aiAbort = typeof AbortController === 'function' ? new AbortController() : null;
+      if (conversationState && conversationState.aiEnabled === false) {
+        return saveMessageRow({ content: message, sender: 'USER' }, localId).catch(function (err) {
+          logErr('Failed to save user message:', err);
+          showSendFailure(message, localId);
+        });
+      }
+      const aiPromise = requestAiReply({ message: message }, undefined, aiAbort ? aiAbort.signal : undefined);
+      const savePromise = saveMessageRow({ content: message, sender: 'USER' }, localId).catch(function (err) {
+        if (aiAbort) aiAbort.abort();
+        hideTyping();
         logErr('Failed to save user message:', err);
         showSendFailure(message, localId);
       });
-      return;
-    }
-    const aiPromise = requestAiReply({ message: message }, undefined, aiAbort ? aiAbort.signal : undefined);
-    saveMessageRow({ content: message, sender: 'USER' }, localId).catch(function (err) {
-      if (aiAbort) aiAbort.abort();
-      hideTyping();
-      logErr('Failed to save user message:', err);
-      showSendFailure(message, localId);
+      return Promise.all([aiPromise, savePromise]);
     });
-    return aiPromise;
   }
 
   // Upload a file, save it as a message, then ask the AI about it
