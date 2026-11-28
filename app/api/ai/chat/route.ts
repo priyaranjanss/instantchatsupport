@@ -637,6 +637,15 @@ export async function POST(request: NextRequest) {
   // the request body has been consumed
   let requestContext: { chatbotId?: string; conversationId?: string; sentimentAnalysis?: boolean } = {};
   try {
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return handleCors(NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }));
+    }
+    if (body === null || typeof body !== "object" || Array.isArray(body)) {
+      return handleCors(NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }));
+    }
     const {
       chatbotId,
       conversationId: rawConversationId,
@@ -646,7 +655,7 @@ export async function POST(request: NextRequest) {
       pdfUrl,
       preview,
       history,
-    } = await request.json();
+    } = body as Record<string, unknown>;
     const isPreview = preview === true;
     const conversationId = isPreview ? undefined : rawConversationId;
     requestContext = { chatbotId, conversationId, sentimentAnalysis };
@@ -1804,6 +1813,9 @@ Return ONLY the JSON object, nothing else.`;
     });
     return handleCorsWithChatbot(response, request, chatbotId);
   } catch (error: any) {
+    if (error instanceof SyntaxError) {
+      return handleCors(NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }));
+    }
     console.error("AI chat error:", error);
 
     // Record the failure in the conversation transcript so it is visible in
