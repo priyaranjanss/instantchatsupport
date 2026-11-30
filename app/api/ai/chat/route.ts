@@ -16,6 +16,7 @@ import {
   type StoreProductCard,
 } from "@/lib/store-catalog";
 import { wooConfigFromChatbot } from "@/lib/woocommerce";
+import { handOffToHuman, OVER_LIMIT_TAG, replyWithoutAi } from "@/lib/handoff";
 import { getChatClient, getChatModel } from "@/lib/ai-config";
 import { createBlockingChat, createStreamingChat } from "@/lib/chat-fallback";
 import {
@@ -48,6 +49,10 @@ function needsKnowledgeRetrieval(text: string): boolean {
 const MAX_MESSAGE_LENGTH = 4000;
 
 const chatClient = getChatClient();
+
+// A visitor asking for a person, in English or Hinglish ("kisi insaan se baat karni hai").
+const ASKS_FOR_PERSON =
+  /\b(talk|speak|chat|connect)\b[\s\S]{0,40}\b(human|person|agent|someone|representative)\b|\b(human agent|real person|live agent|customer care)\b|\b(insaan|insan|banda|agent|executive|kisi)\b[\s\S]{0,30}\bbaat\b/i;
 
 // Control tags the response parsers act on — if a visitor (or text inside an
 // uploaded PDF/image caption) emits them, they can fake a role switch, close
@@ -690,6 +695,8 @@ export async function POST(request: NextRequest) {
             visitorName: true,
             visitorEmail: true,
             visitorTokenHash: true,
+            status: true,
+            tags: true,
           },
         })
       : Promise.resolve(null);
@@ -703,7 +710,10 @@ export async function POST(request: NextRequest) {
       conversationLoad,
     ]);
 
-    if (!aiLimitCheck.canSend) {
+    // Out of AI replies: a real visitor chat is handed to a person (below, once the
+    // visitor is verified). Only previews and sentiment checks get the plain error.
+    const aiLimitReached = !aiLimitCheck.canSend;
+    if (aiLimitReached && (isPreview || sentimentAnalysis || !conversationId)) {
       const response = NextResponse.json(
         {
           error: aiLimitCheck.error || "You have reached your monthly AI response limit",
@@ -770,6 +780,20 @@ export async function POST(request: NextRequest) {
 
       conversationCustomerName = conversation.visitorName || '';
       conversationCustomerEmail = conversation.visitorEmail || '';
+
+      const overConversationLimit = conversation.tags?.includes(OVER_LIMIT_TAG) ?? false;
+      if ((aiLimitReached || overConversationLimit) && !sentimentAnalysis) {
+        return handleCorsWithChatbot(
+          await replyWithoutAi(
+            conversationId,
+            conversation,
+            message,
+            overConversationLimit ? "conversation_limit" : "ai_limit"
+          ),
+          request,
+          chatbotId
+        );
+      }
     }
 
     // Recent turns only. Enough for follow-up questions, short enough to leave room for passages.
@@ -1320,29 +1344,13 @@ LEAD CAPTURE DETECTION:
               } else {
                 clean = clean.trim();
               }
-              if (/\[\s*human_agent_requested\s*\]/i.test(clean) || (typeof message === "string" && /\b(talk|speak|chat|connect)\b[\s\S]{0,40}\b(human|person|agent|someone|representative)\b|\b(human agent|real person|live agent)\b/i.test(message))) {
+              if (/\[\s*human_agent_requested\s*\]/i.test(clean) || (typeof message === "string" && ASKS_FOR_PERSON.test(message))) {
                 humanAgentRequested = true;
                 clean = clean.replace(/\[\s*human_agent_requested\s*\]/gi, "").trim();
                 if (conversationId) {
-                  const owned = await prisma.conversation.findUnique({
-                    where: { id: conversationId },
-                    include: { chatbot: true },
-                  });
-                  if (owned) {
-                    await prisma.conversation.update({
-                      where: { id: conversationId },
-                      data: { status: "WAITING_FOR_HUMAN", assignedAgentId: null },
-                    });
-                    await prisma.notification.create({
-                      data: {
-                        userId: owned.chatbot.userId,
-                        type: "NEW_MESSAGE",
-                        title: "Human Agent Requested",
-                        message: `Customer "${owned.visitorName || "Guest"}" requested to speak with a human agent in ${owned.chatbot.name}`,
-                        conversationId: owned.id,
-                      },
-                    }).catch(() => {});
-                  }
+                  await handOffToHuman(conversationId, "requested", message).catch((err) =>
+                    console.error("Handoff failed:", err)
+                  );
                 }
               }
               if (/\[\s*conversation_ended\s*\]/i.test(text)) {
@@ -1588,44 +1596,16 @@ LEAD CAPTURE DETECTION:
     // Check for human agent request. The model tag is easy to miss (casing, spaces),
     // and a visitor who asks for a person should land in Needs a person either way.
     const handoffTag = /\[\s*human_agent_requested\s*\]/gi;
-    const visitorAskedForPerson = typeof message === "string" && /\b(talk|speak|chat|connect)\b[\s\S]{0,40}\b(human|person|agent|someone|representative)\b|\b(human agent|real person|live agent)\b/i.test(message);
+    const visitorAskedForPerson = typeof message === "string" && ASKS_FOR_PERSON.test(message);
     if (!sentimentAnalysis && (handoffTag.test(aiResponse || "") || visitorAskedForPerson)) {
       humanAgentRequested = true;
       handoffTag.lastIndex = 0;
       cleanResponse = (cleanResponse || "").replace(handoffTag, "").trim();
 
-      // Update conversation status to WAITING_CUSTOMER (waiting for human agent)
       if (conversationId) {
-        try {
-          const conversation = await prisma.conversation.findUnique({
-            where: { id: conversationId },
-            include: { chatbot: true },
-          });
-
-          if (conversation) {
-            await prisma.conversation.update({
-              where: { id: conversationId },
-              data: { status: 'WAITING_FOR_HUMAN', assignedAgentId: null },
-            });
-
-            console.log(`Human agent requested for conversation: ${conversationId}`);
-
-            // The workspace owner needs this, even when the visitor also has an account.
-            await prisma.notification.create({
-              data: {
-                userId: conversation.chatbot.userId,
-                type: 'NEW_MESSAGE',
-                title: 'Human Agent Requested',
-                message: `Customer "${conversation.visitorName || 'Guest'}" requested to speak with a human agent in ${conversation.chatbot.name}`,
-                conversationId: conversation.id,
-              },
-            }).catch((err) => {
-              console.error('Failed to create notification:', err);
-            });
-          }
-        } catch (error) {
-          console.error('Failed to update conversation for human agent request:', error);
-        }
+        await handOffToHuman(conversationId, "requested", message).catch((err) =>
+          console.error("Handoff failed:", err)
+        );
       }
     }
 
