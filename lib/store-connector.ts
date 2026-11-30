@@ -1,5 +1,9 @@
+import { sealSecret } from "@/lib/secret-box";
+import { normalizeStoreUrl } from "@/lib/woocommerce";
+
 /**
- * Optional store connector mapping.
+ * Maps the dashboard's "My store runs on WooCommerce" settings to chatbot columns.
+ * The API password is encrypted before it is saved and is never sent back.
  */
 
 export type StoreConnectorConfig = {
@@ -35,12 +39,11 @@ export function storeConnectorToPrisma(data: Record<string, any>) {
 
   return {
     woocommerceEnabled: enabled,
-    woocommerceDomain:
-      data.storeBaseUrl !== undefined
-        ? data.storeBaseUrl || null
-        : data.woocommerceDomain !== undefined
-          ? data.woocommerceDomain || null
-          : undefined,
+    woocommerceDomain: (() => {
+      const incoming = data.storeBaseUrl !== undefined ? data.storeBaseUrl : data.woocommerceDomain;
+      if (incoming === undefined) return undefined;
+      return normalizeStoreUrl(incoming) ?? null;
+    })(),
     woocommerceUsername:
       data.storeApiUsername !== undefined
         ? data.storeApiUsername || null
@@ -54,8 +57,17 @@ export function storeConnectorToPrisma(data: Record<string, any>) {
           : data.woocommerceAppPassword;
       if (incoming === undefined) return undefined;
       if (!incoming || incoming === "********") return undefined;
-      return incoming;
+      return sealSecret(String(incoming).trim());
     })(),
 
   };
+}
+
+/** Returns an error message when the store settings can't work, else null. */
+export function validateStoreConnector(data: Record<string, any>): string | null {
+  const url = data.storeBaseUrl !== undefined ? data.storeBaseUrl : data.woocommerceDomain;
+  if (url !== undefined && url !== null && String(url).trim() && !normalizeStoreUrl(url)) {
+    return "Store URL must be a valid https:// address";
+  }
+  return null;
 }

@@ -24,6 +24,7 @@ import { PremiumProtection } from "@/components/route-protection";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { cn } from "@/lib/utils";
 import { CHATBOT_NAME_MAX_LENGTH } from "@/lib/chatbot-defaults";
+import { WooCommerceSettings, wooSettingsProblem } from "@/components/dashboard/woocommerce-settings";
 
 const RESPONSE_STYLES = [
   {
@@ -99,6 +100,11 @@ export default function ChatbotSettingsPage() {
 
   const handleSave = async () => {
     if (!hasChanges()) return;
+    const storeProblem = wooSettingsProblem(chatbot);
+    if (storeProblem) {
+      void alertDialog({ title: "Store details missing", description: storeProblem, tone: "error" });
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch(`/api/chatbots/${chatbotId}`, {
@@ -108,12 +114,21 @@ export default function ChatbotSettingsPage() {
         },
         body: JSON.stringify(chatbot),
       });
-      if (!res.ok) throw new Error("Failed to save chatbot settings");
-      setInitialChatbot({ ...chatbot });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data?.error || "Failed to save settings!");
+      }
+      const saved = await res.json().catch(() => null);
+      const next = saved
+        ? { ...chatbot, storeApiPassword: "", storeApiPasswordSet: !!saved.storeApiPasswordSet, storeBaseUrl: saved.storeBaseUrl ?? chatbot.storeBaseUrl }
+        : { ...chatbot };
+      setChatbot(next);
+      setInitialChatbot(next);
       void alertDialog({ title: "Success", description: "Settings saved successfully!", tone: "success" });
     } catch (error) {
       console.error("Save error:", error);
-      void alertDialog({ title: "Something went wrong", description: "Failed to save settings!", tone: "error" });
+      const description = error instanceof Error && error.message ? error.message : "Failed to save settings!";
+      void alertDialog({ title: "Something went wrong", description, tone: "error" });
     } finally {
       setSaving(false);
     }
@@ -195,6 +210,7 @@ export default function ChatbotSettingsPage() {
                   {[
                     ["general", "General"],
                     ["behavior", "AI behavior"],
+                    ["store", "Your store"],
                     ["danger", "Delete chatbot"],
                   ].map(([id, label]) => (
                     <li key={id}>
@@ -318,6 +334,12 @@ export default function ChatbotSettingsPage() {
                 </Field>
               </div>
             </Panel>
+
+            <WooCommerceSettings
+              chatbotId={chatbotId}
+              value={chatbot}
+              onChange={(patch) => setChatbot((prev: any) => ({ ...prev, ...patch }))}
+            />
 
             <Panel title="Delete chatbot" className="border-red-200">
               <div id="danger" className="flex scroll-mt-6 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

@@ -3,7 +3,19 @@ import { prisma } from "@/lib/prisma";
 import { handleOptions, handleCors, handleCorsWithChatbot, handleCorsWithKnownChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { checkAiResponseLimit, checkMessageLimit } from "@/lib/subscription";
-import { getChatbotProducts, searchOrdersByEmail, getOrderByNumber, formatOrderForAI, verifyOrderOwnership, extractVerificationFactors } from "@/lib/store-catalog";
+import {
+  classifyStoreIntent,
+  extractVerificationFactors,
+  formatOrderForAI,
+  formatOrderForCard,
+  getChatbotProducts,
+  getOrderByNumber,
+  searchOrdersByEmail,
+  verifyOrderOwnership,
+  type StoreOrderCard,
+  type StoreProductCard,
+} from "@/lib/store-catalog";
+import { wooConfigFromChatbot } from "@/lib/woocommerce";
 import { getChatClient, getChatModel } from "@/lib/ai-config";
 import { createBlockingChat, createStreamingChat } from "@/lib/chat-fallback";
 import {
@@ -12,11 +24,8 @@ import {
   normalizeResponseStyle,
 } from "@/lib/answer-policy";
 import { getAppUrl } from "@/lib/app-url";
-// Optional store connectors can be enabled per chatbot by admins.
-// Knowledge base remains the default answer source.
-// SECURITY: when wiring a real connector, every order must still pass
-// verifyOrderOwnership() below before reaching the model or the visitor.
-const STORE_INTEGRATIONS_ENABLED = false;
+// WooCommerce is switched on per chatbot by its owner. Every order must pass
+// verifyOrderOwnership() below before it reaches the model or the visitor.
 import { readFile } from "fs/promises";
 import { resolveSafePdfPath, MAX_PDF_BYTES } from "@/lib/safe-pdf";
 import { createAccessSecret, getVisitorToken, hashAccessSecret, secretsMatch } from "@/lib/access-secret";
@@ -149,112 +158,6 @@ function parseProductsFromResponse(text: string): { products: any[], cleanedText
   cleanedText = cleanedText.replace(/\[PRODUCT_IMAGE:[^\]]+\][\s\S]*?(?=\[PRODUCT_IMAGE:|$|===)/gi, '').trim();
 
   return { products, cleanedText };
-}
-
-// Convert WooCommerce order directly to our order format (no AI conversion needed)
-function convertWooCommerceOrderToOrderFormat(woocommerceOrder: any): any | null {
-  try {
-    // Get tracking number
-    let trackingNumber: string | null = null;
-    if (woocommerceOrder.meta_data && woocommerceOrder.meta_data.length > 0) {
-      const trackingMeta = woocommerceOrder.meta_data.find((m: any) => {
-        const key = (m.key || '').toLowerCase();
-        return key.includes('tracking') || key.includes('shipment');
-      });
-      if (trackingMeta) {
-        trackingNumber = String(trackingMeta.value || '');
-      }
-    }
-
-    // Get tracking from shipping lines
-    if (!trackingNumber && woocommerceOrder.shipping_lines && woocommerceOrder.shipping_lines.length > 0) {
-      for (const shippingLine of woocommerceOrder.shipping_lines) {
-        if (shippingLine.meta_data && shippingLine.meta_data.length > 0) {
-          const shippingMeta = shippingLine.meta_data.find((m: any) => {
-            const key = (m.key || '').toLowerCase();
-            return key.includes('tracking');
-          });
-          if (shippingMeta) {
-            trackingNumber = String(shippingMeta.value || '');
-            break;
-          }
-        }
-      }
-    }
-
-    // Calculate estimated delivery
-    let estimatedDelivery: string | null = null;
-    const orderDate = new Date(woocommerceOrder.date_created);
-    if (woocommerceOrder.date_completed) {
-      const completedDate = new Date(woocommerceOrder.date_completed);
-      estimatedDelivery = completedDate.toLocaleDateString('en-US', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      });
-    } else {
-      const estimatedDate = new Date(orderDate);
-      estimatedDate.setDate(estimatedDate.getDate() + 7);
-      estimatedDelivery = estimatedDate.toLocaleDateString('en-US', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      });
-    }
-
-    // Status mapping
-    const statusMap: { [key: string]: string } = {
-      'pending': 'Payment Pending',
-      'processing': 'Processing',
-      'on-hold': 'On Hold',
-      'completed': 'Completed',
-      'cancelled': 'Cancelled',
-      'refunded': 'Refunded',
-      'failed': 'Failed'
-    };
-
-    const statusText = statusMap[woocommerceOrder.status] || woocommerceOrder.status;
-
-    // Format order date
-    const orderDateStr = new Date(woocommerceOrder.date_created).toLocaleDateString('en-US', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-
-    // Convert line items
-    const items: any[] = [];
-    if (woocommerceOrder.line_items && woocommerceOrder.line_items.length > 0) {
-      woocommerceOrder.line_items.forEach((item: any) => {
-        items.push({
-          name: item.name || 'Unknown Product',
-          quantity: String(item.quantity || '1'),
-          price: `${item.total} ${woocommerceOrder.currency || 'EUR'}`,
-          unitPrice: `${item.price} ${woocommerceOrder.currency || 'EUR'}`,
-          image: item.image?.src || null,
-          sku: item.sku || null,
-          description: item.meta_data?.find((m: any) => m.key === '_product_description')?.value || null,
-          category: null // WooCommerce API doesn't provide category in line_items
-        });
-      });
-    }
-
-    return {
-      number: String(woocommerceOrder.number || woocommerceOrder.id),
-      status: statusText,
-      date: orderDateStr,
-      total: `${woocommerceOrder.total} ${woocommerceOrder.currency || 'EUR'}`,
-      payment: woocommerceOrder.payment_method_title || null,
-      tracking: trackingNumber,
-      delivery: estimatedDelivery,
-      items: items
-    };
-  } catch (error: any) {
-    console.error('[Convert WooCommerce Order] Error:', error);
-    return null;
-  }
 }
 
 // Parse orders from AI response (markdown format) to JSON
@@ -761,11 +664,6 @@ export async function POST(request: NextRequest) {
       return handleCorsWithChatbot(response, request, chatbotId);
     }
 
-    // Optional store connector: only when feature flag + chatbot toggle are on.
-    // Second-platform (legacy) path stays off — one generic connector only.
-    if (!STORE_INTEGRATIONS_ENABLED) {
-      (chatbot as any).woocommerceEnabled = false;
-    }
     // Check chatbot mode
     if (chatbot.mode === 'manual') {
       const response = NextResponse.json(
@@ -1017,218 +915,97 @@ LEAD CAPTURE DETECTION:
 - When you add this tag, continue the conversation naturally. The system will automatically capture the lead information.`
       : '';
 
-    // WooCommerce order tracking (if enabled) - CHECK FIRST before product search
-    // AI will decide if this is an order query
+    // WooCommerce: only when the owner switched on "My store runs on WooCommerce"
+    // for this chatbot and saved credentials. One classifier call decides whether
+    // the message is about an order, a product, or neither.
     let orderContext = '';
-    let isOrderQuery = false;
-    let directOrdersFromWooCommerce: any[] = []; // Store orders converted directly from WooCommerce JSON
-    if (chatbot.woocommerceEnabled && chatbot.woocommerceDomain && chatbot.woocommerceUsername && chatbot.woocommerceAppPassword) {
-      // Use AI to determine if this is an order tracking query
-      try {
-        const orderDetectionPrompt = `Analyze this customer message and determine if it's an order tracking/status inquiry, OR a product return/cancellation request. Return ONLY a JSON object:
-{
-  "isOrderQuery": true/false,
-  "email": "customer@example.com" or null,
-  "orderNumber": "12345" or null
-}
+    const directOrdersFromWooCommerce: StoreOrderCard[] = [];
+    let productContext = '';
+    let directProductsFromAI: StoreProductCard[] = [];
+    let productSearchAttempted = false;
+    let storeUnavailable = false;
+    let storeInstruction = '';
 
-Message: "${message}"
+    const storeRow = !sentimentAnalysis && message
+      ? await prisma.chatbot.findUnique({
+          where: { id: chatbotId },
+          select: {
+            woocommerceEnabled: true,
+            woocommerceDomain: true,
+            woocommerceUsername: true,
+            woocommerceAppPassword: true,
+          },
+        })
+      : null;
+    const wooConfig = storeRow ? wooConfigFromChatbot(storeRow) : null;
 
-Examples:
-- "My order number is 12345" → {"isOrderQuery": true, "email": null, "orderNumber": "12345"}
-- "where is my order" → {"isOrderQuery": true, "email": null, "orderNumber": null}
-- "my orders with test@example.com" → {"isOrderQuery": true, "email": "test@example.com", "orderNumber": null}
-- "2611 testz@gmail.com" → {"isOrderQuery": true, "email": "testz@gmail.com", "orderNumber": "2611"}
-- "I want to return a product" → {"isOrderQuery": true, "email": null, "orderNumber": null}
-- "Cancel my order" → {"isOrderQuery": true, "email": null, "orderNumber": null}
-- "Product return" → {"isOrderQuery": true, "email": null, "orderNumber": null}
-- "Cancel order" → {"isOrderQuery": true, "email": null, "orderNumber": null}
-- "do you have men's coat" → {"isOrderQuery": false, "email": null, "orderNumber": null}
-- "what are your products" → {"isOrderQuery": false, "email": null, "orderNumber": null}
+    if (wooConfig && !isChitchat(message)) {
+      const storeIntent = await classifyStoreIntent(chatClient, getChatModel(), message, validHistory);
 
-Return ONLY the JSON object, nothing else.`;
+      if (storeIntent.intent === "order") {
+        const extractedEmail = storeIntent.email || conversationCustomerEmail?.toLowerCase() || null;
+        const extractedOrderNumber = storeIntent.orderNumber;
 
-        let detectionResult: any = { isOrderQuery: false, email: null, orderNumber: null };
+        // Order numbers are guessable, so lookups are rate limited per visitor.
+        const lookupLimit = extractedEmail || extractedOrderNumber
+          ? await takeRateLimit(rateLimitKey(request, `order-lookup:${chatbotId}`), 8, 10 * 60_000)
+          : { ok: true as const };
 
-        if (chatClient.chat.completions) {
-          const response = await chatClient.chat.completions.create({
-            model: getChatModel(),
-            messages: [
-              { role: "system", content: "You are a JSON extractor. Return only valid JSON." },
-              { role: "user", content: orderDetectionPrompt }
-            ],
-            temperature: 0.3,
-            max_tokens: 150,
-            response_format: { type: "json_object" }
-          });
-          const responseText = response.choices[0]?.message?.content || '{}';
-          detectionResult = JSON.parse(responseText);
-        }
-
-        isOrderQuery = detectionResult.isOrderQuery === true;
-
-        if (isOrderQuery) {
-          console.log('[WooCommerce Order DEBUG] AI detected order query:', detectionResult);
-
-          // Use the email and order number from AI detection, or try direct extraction
-          try {
-            let extractedEmail: string | null = detectionResult.email || null;
-            let extractedOrderNumber: string | null = detectionResult.orderNumber || null;
-
-            // If AI didn't extract, try direct pattern matching as fallback
-            if (!extractedEmail) {
-              const emailMatch = message.match(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/);
-              if (emailMatch) {
-                extractedEmail = emailMatch[0];
-              } else if (conversationCustomerEmail) {
-                extractedEmail = conversationCustomerEmail;
-                console.log('[WooCommerce Order DEBUG] Using email from conversation context:', extractedEmail);
-              }
-            }
-
-            if (!extractedOrderNumber) {
-              const orderNumMatch = message.match(/(?:^|\s)(?:#|wc_order_)?(\d{3,})(?:\s|$)/i);
-              if (orderNumMatch) {
-                extractedOrderNumber = orderNumMatch[1];
-              }
-            }
-
-            // If we found email or order number, use them
-            if (extractedEmail || extractedOrderNumber) {
-              console.log('[WooCommerce Order DEBUG] Using extracted values - Email:', extractedEmail, 'Order Number:', extractedOrderNumber);
-
-              if (extractedOrderNumber && !extractedEmail) {
-                // Order numbers are enumerable — never disclose on the number alone.
-                orderContext = '\n\n=== ORDER TRACKING REQUEST ===\n';
-                orderContext += 'The customer provided an order number, but ownership must be verified.\n';
-                orderContext += 'Politely ask them to confirm the billing email address used for the order.';
-              } else if (extractedOrderNumber) {
-                console.log('[WooCommerce Order DEBUG] Searching by order number:', extractedOrderNumber);
-                const orderResult = await getOrderByNumber(
-                  chatbot.woocommerceDomain,
-                  chatbot.woocommerceUsername,
-                  chatbot.woocommerceAppPassword,
-                  extractedOrderNumber
-                );
-
-                const woocommerceOrder = orderResult?.order;
-                if (woocommerceOrder && verifyOrderOwnership(woocommerceOrder, extractedEmail)) {
-                  // Store order directly in parsedOrders - no need for AI format conversion
-                  console.log('[WooCommerce Order DEBUG] ✅ Order found by number:', woocommerceOrder.number);
-
-                  // Convert WooCommerce order to our format directly
-                  const convertedOrder = convertWooCommerceOrderToOrderFormat(woocommerceOrder);
-                  if (convertedOrder) {
-                    directOrdersFromWooCommerce.push(convertedOrder);
-                    console.log('[WooCommerce Order DEBUG] ✅ Order converted to JSON format, items:', convertedOrder.items?.length || 0);
-                  }
-
-                  // Still provide context to AI for friendly message
-                  orderContext = `\n\n=== ORDER INFORMATION (Order #${woocommerceOrder.number || woocommerceOrder.id}) ===\n`;
-                  orderContext += `Order found. Display a friendly message to the customer.\n`;
-                  orderContext += `=== ORDER INFORMATION ===\n`;
-                } else {
-                  if (woocommerceOrder) {
-                    console.log('[WooCommerce Order DEBUG] Ownership check failed for order:', extractedOrderNumber);
-                    orderContext = '\n\n=== ORDER TRACKING REQUEST ===\n';
-                    orderContext += 'No order matching that number and email combination was found.\n';
-                    orderContext += 'Ask the customer to double-check the order number or the billing email used at checkout.';
-                  } else {
-                    console.log('[WooCommerce Order DEBUG] ❌ Order not found by number:', orderResult?.error);
-                  }
-                }
-              } else if (extractedEmail) {
-                const factors = extractVerificationFactors(message);
-                if (!factors) {
-                  // Email alone is not proof of ownership — list queries need one more factor.
-                  orderContext = '\n\n=== ORDER TRACKING REQUEST ===\n';
-                  orderContext += 'The customer provided only an email address, which is not sufficient to list their orders.\n';
-                  orderContext += 'Ask them to also provide the last 4 digits of the phone number used at checkout, or the billing PIN/postcode.';
-                } else {
-                  console.log('[WooCommerce Order DEBUG] Searching by email with verification factor:', extractedEmail);
-                  const ordersResult = await searchOrdersByEmail(
-                    chatbot.woocommerceDomain,
-                    chatbot.woocommerceUsername,
-                    chatbot.woocommerceAppPassword,
-                    extractedEmail
-                  );
-                  const verifiedOrders = (ordersResult || []).filter((o: any) => verifyOrderOwnership(o, extractedEmail, factors));
-
-                  if (verifiedOrders.length > 0) {
-                    // Convert all orders directly to JSON format
-                    verifiedOrders.forEach((woocommerceOrder) => {
-                      const convertedOrder = convertWooCommerceOrderToOrderFormat(woocommerceOrder);
-                      if (convertedOrder) {
-                        directOrdersFromWooCommerce.push(convertedOrder);
-                      }
-                    });
-
-                    // Still provide context to AI for friendly message
-                    orderContext = `\n\n=== CUSTOMER ORDERS ===\n`;
-                    orderContext += `Found ${verifiedOrders.length} order(s). Display a friendly message to the customer.\n`;
-                    orderContext += `=== ORDER INFORMATION ===\n`;
-                    console.log('[WooCommerce Order DEBUG] ✅ Found', verifiedOrders.length, 'verified orders by email, converted to JSON');
-                  } else {
-                    console.log('[WooCommerce Order DEBUG] ❌ No orders matched email + verification factor');
-                  }
-                }
-              }
+        if (!lookupLimit.ok) {
+          storeInstruction = 'Too many order lookups were tried from this chat in a short time. Do not look up orders now. Ask the customer to try again in a few minutes, or offer to connect them with a person.';
+        } else if (extractedOrderNumber && !extractedEmail) {
+          // Never disclose an order on the number alone.
+          storeInstruction = 'The customer gave an order number. To protect their privacy, politely ask for the billing email address used for that order.';
+        } else if (extractedOrderNumber && extractedEmail) {
+          const { order, error } = await getOrderByNumber(wooConfig, extractedOrderNumber);
+          if (error) {
+            storeUnavailable = true;
+            console.error('[Store] order lookup failed:', error);
+          } else if (order && verifyOrderOwnership(order, extractedEmail)) {
+            directOrdersFromWooCommerce.push(formatOrderForCard(order));
+            orderContext = `\n\n=== ORDER INFORMATION ===\n${formatOrderForAI(order)}\n`;
+          } else {
+            storeInstruction = 'No order matches that order number and billing email. Ask the customer to double-check both, or offer to connect them with a person.';
+          }
+        } else if (extractedEmail) {
+          const factors = extractVerificationFactors(message);
+          if (!factors) {
+            // An email alone is not proof of ownership for listing orders.
+            storeInstruction = 'The customer gave only an email address. Ask for the order number, or for the last 4 digits of the phone number or the PIN code used at checkout.';
+          } else {
+            const { orders, error } = await searchOrdersByEmail(wooConfig, extractedEmail);
+            if (error) {
+              storeUnavailable = true;
+              console.error('[Store] order search failed:', error);
             } else {
-              // No email or order number, but it's an order query
-              // AI should ask for order number or email
-              console.log('[WooCommerce Order DEBUG] Order query but no email/number - AI should ask');
-              orderContext = '\n\n=== ORDER TRACKING REQUEST ===\n';
-              orderContext += 'The customer is asking about their order but did not provide order number or email.\n';
-              orderContext += 'Ask them: "Please provide your order number or email address."\n';
+              const verified = orders.filter((o) => verifyOrderOwnership(o, extractedEmail, factors)).slice(0, 3);
+              if (verified.length > 0) {
+                verified.forEach((o) => directOrdersFromWooCommerce.push(formatOrderForCard(o)));
+                orderContext = `\n\n=== ORDER INFORMATION ===\n${verified.map(formatOrderForAI).join('\n')}\n`;
+              } else {
+                storeInstruction = 'No orders match those details. Ask the customer to check the email and phone digits or PIN, or to share the order number.';
+              }
             }
-          } catch (error: any) {
-            console.error('[WooCommerce Order DEBUG] Error processing order query:', error);
           }
         } else {
-          console.log('[WooCommerce Order DEBUG] AI determined this is NOT an order query');
+          storeInstruction = 'The customer is asking about an order but gave no details. Ask for the order number and the billing email used at checkout.';
         }
-      } catch (error: any) {
-        console.error('[WooCommerce Order DEBUG] Error in AI order detection:', error);
-        // If AI detection fails, default to not being an order query
-        isOrderQuery = false;
+      } else if (storeIntent.intent === "product") {
+        productSearchAttempted = true;
+        const result = await getChatbotProducts(wooConfig, storeIntent.search);
+        if (result.error) {
+          storeUnavailable = true;
+          productSearchAttempted = false;
+          console.error('[Store] product search failed:', result.error);
+        } else if (result.products.length > 0) {
+          directProductsFromAI = result.products;
+          productContext = result.context;
+        }
       }
     }
 
-    // E-commerce product search - ONLY if NOT an order query
-    // AI will analyze the message and extract keyword if it's a product query
-    let productContext = '';
-    let directProductsFromAI: any[] = []; // Store products if AI returns JSON directly
-
-    let productSearchAttempted = false;
-    if (!isOrderQuery) {
-      // Try WooCommerce first if enabled
-      if (chatbot.woocommerceEnabled && chatbot.woocommerceDomain && chatbot.woocommerceUsername && chatbot.woocommerceAppPassword) {
-        productSearchAttempted = true;
-        console.log('[WooCommerce DEBUG] Product search enabled, analyzing message:', message);
-        // AI extracts keyword from user message and searches if it's a product query
-        // Use the platform chat model for keyword extraction
-        // Pass conversation history to help AI detect if this is a follow-up or new product query
-        const productResult = await getChatbotProducts(
-          chatbot.woocommerceDomain,
-          chatbot.woocommerceUsername,
-          chatbot.woocommerceAppPassword,
-          message,
-          chatbot.woocommerceEnabled,
-          chatClient,
-          getChatModel(),
-          undefined, // Gemini instance (not used by stub)
-          validHistory // Pass conversation history for context
-        );
-        productContext = typeof productResult === 'string' ? productResult : productResult.context;
-
-        if (productContext) {
-          console.log('[WooCommerce DEBUG] ✅ Product context generated, length:', productContext.length);
-        } else {
-          console.log('[WooCommerce DEBUG] ❌ No product context - products not found or not a product query');
-        }
-      }
-    } else if (isOrderQuery) {
-      console.log('[E-commerce DEBUG] ⏭️ Skipping product search - order query detected');
+    if (storeUnavailable) {
+      storeInstruction = 'The store could not be reached just now, so live order and product details are not available. Do not guess any order status, price or stock. Apologise briefly and offer to connect the customer with a person.';
     }
 
     // Build Groq messages (optimized)
@@ -1238,109 +1015,18 @@ Return ONLY the JSON object, nothing else.`;
       productWarning = '\n\n⚠️ IMPORTANT: A product search was attempted but NO PRODUCTS WERE FOUND in the store database. DO NOT make up or invent products. Tell the customer that you could not find the product they are looking for, and suggest they try different keywords or contact support for assistance. NEVER recommend products that do not exist in the store.';
     }
 
+    // Product cards are sent to the widget directly; the model only introduces them.
     let productInstruction = '';
-    // CRITICAL: If we have direct products from WooCommerce, skip AI formatting
-    // We'll send products directly to frontend in JSON format
-    const hasDirectProducts = directProductsFromAI && directProductsFromAI.length > 0;
-
-    console.log('[Product Instruction DEBUG] hasDirectProducts:', hasDirectProducts);
-    console.log('[Product Instruction DEBUG] directProductsFromAI count:', directProductsFromAI?.length || 0);
-    console.log('[Product Instruction DEBUG] productContext exists:', !!productContext);
-
-    // If we have direct products, don't send product context to AI - just send a simple message
-    if (hasDirectProducts) {
-      console.log('[Product Instruction DEBUG] ✅ Skipping AI product formatting - using direct products');
-      // Replace product context with simple message
-      productContext = '\n\n✅ Products have been found and will be displayed to the customer automatically. Just provide a friendly 1-2 sentence message like "I found these products for you:" or "Here are the snowboard products:"\n';
-    } else if (productContext && productContext.includes('STORE PRODUCTS')) {
-      productInstruction = '\n\n🚨🚨🚨 CRITICAL: PRODUCTS FOUND - YOU MUST RETURN JSON FORMAT 🚨🚨🚨\n';
-      productInstruction += 'Products have been found in the store database above. Your response MUST be a valid JSON object with this EXACT structure:\n\n';
-      productInstruction += '{\n';
-      productInstruction += '  "message": "Friendly 1-2 sentence message about the products found",\n';
-      productInstruction += '  "products": [\n';
-      productInstruction += '    {\n';
-      productInstruction += '      "name": "EXACT product name from the list above",\n';
-      productInstruction += '      "image": "EXACT image URL from the list above (or "No image" if not available)",\n';
-      productInstruction += '      "price": "EXACT price from the list above",\n';
-      productInstruction += '      "stock": "EXACT stock status from the list above (In Stock or Out of Stock)",\n';
-      productInstruction += '      "description": "Description from the list above (can be shortened to 100 chars max)",\n';
-      productInstruction += '      "link": "EXACT permalink URL from the list above"\n';
-      productInstruction += '    },\n';
-      productInstruction += '    {\n';
-      productInstruction += '      "name": "Second product name from list",\n';
-      productInstruction += '      "image": "Second product image URL",\n';
-      productInstruction += '      "price": "Second product price",\n';
-      productInstruction += '      "stock": "Second product stock status",\n';
-      productInstruction += '      "description": "Second product description",\n';
-      productInstruction += '      "link": "Second product permalink"\n';
-      productInstruction += '    }\n';
-      productInstruction += '  ]\n';
-      productInstruction += '}\n\n';
-      productInstruction += '⚠️ MANDATORY RULES:\n';
-      productInstruction += '1. You MUST return ONLY valid JSON - no markdown, no code blocks, just pure JSON\n';
-      productInstruction += '2. You MUST include ALL products from the list above in the "products" array\n';
-      productInstruction += '3. The "message" field should be a friendly 1-2 sentence introduction\n';
-      productInstruction += '4. Copy EXACT values from the product list above (name, image, price, stock, description, link)\n';
-      productInstruction += '5. DO NOT ask questions - just show the products\n';
-      productInstruction += '6. DO NOT use markdown format [PRODUCT_IMAGE:...] - ONLY JSON\n';
-      productInstruction += '7. The JSON must be valid and parseable - no syntax errors\n';
-      productInstruction += '8. If image is "No image" in the list, use "No image" as the value\n';
-      productInstruction += '9. If price is "0" or empty, use the exact value from the list\n\n';
-      productInstruction += 'EXAMPLE VALID RESPONSE:\n';
-      productInstruction += '{\n';
-      productInstruction += '  "message": "I found these products for you:",\n';
-      productInstruction += '  "products": [\n';
-      productInstruction += '    {\n';
-      productInstruction += '      "name": "Erkek kazak",\n';
-      productInstruction += '      "image": "https://example.com/image.jpg",\n';
-      productInstruction += '      "price": "299.99 TL",\n';
-      productInstruction += '      "stock": "In Stock",\n';
-      productInstruction += '      "description": "High quality men sweater",\n';
-      productInstruction += '      "link": "https://store.com/product/kazak"\n';
-      productInstruction += '    }\n';
-      productInstruction += '  ]\n';
-      productInstruction += '}\n';
+    if (directProductsFromAI.length > 0) {
+      productInstruction = '\n\nThe products above are shown to the customer as cards automatically. Write a friendly 1-2 sentence reply that introduces them. Do not list them again, and do not mention any product that is not in that list.';
     }
 
-    // Order tracking instruction
+    // Order instructions live outside the untrusted ORDERS block so the model follows them.
     let orderInstruction = '';
-    if (orderContext && orderContext.includes('ORDER INFORMATION')) {
-      // Check if we have direct orders from WooCommerce (JSON format - no need for ORDERSTART)
-      if (directOrdersFromWooCommerce.length > 0) {
-        orderInstruction = '\n\n✅ ORDER INFORMATION FOUND - RESPOND FRIENDLY\n';
-        orderInstruction += 'Order information has been found in the database and will be displayed automatically.\n';
-        orderInstruction += 'Your response MUST:\n';
-        orderInstruction += '1. Write a friendly, short message (1-2 sentences) confirming you found the order.\n';
-        orderInstruction += '2. Example: "Hello! I found your order information. Here are the details:"\n';
-        orderInstruction += '3. DO NOT include order details in your text - they will be displayed automatically in a card format.\n';
-        orderInstruction += '4. DO NOT say "Sorry, I cannot respond" - you HAVE the order information.\n';
-        orderInstruction += '5. DO NOT use [ORDERSTART] format - order information is already in JSON format.\n';
-        orderInstruction += '6. Keep your response SHORT and FRIENDLY (1-2 sentences max).\n';
-      } else {
-        // Fallback: Old format with ORDERSTART (for backward compatibility)
-        orderInstruction = '\n\n🚨 CRITICAL: ORDER INFORMATION FOUND - DISPLAY IMMEDIATELY 🚨\n';
-        orderInstruction += 'Order information has been found in the database and is listed above. Your response MUST:\n';
-        orderInstruction += '1. START your response by confirming you found the order (e.g., "I found your order information:" or "Here are your order details:")\n';
-        orderInstruction += '2. IMMEDIATELY display ALL order information from above in the following EXACT structured format:\n\n';
-        orderInstruction += '[ORDERSTART]\n';
-        orderInstruction += 'ORDERNUMBER: Order number from above\n';
-        orderInstruction += 'STATUS: Order status from above\n';
-        orderInstruction += 'DATE: Order date from above\n';
-        orderInstruction += 'TOTAL: Total amount from above\n';
-        orderInstruction += 'PAYMENT: Payment method (if available)\n';
-        orderInstruction += 'TRACKING: Tracking number (if available, or "Not available yet")\n';
-        orderInstruction += 'DELIVERY: Estimated delivery date (if available, or "Will be updated soon")\n';
-        orderInstruction += 'ITEMS:\n';
-        orderInstruction += '- Product Name xQuantity (Total Price)\n';
-        orderInstruction += '[ORDER_END]\n\n';
-        orderInstruction += '3. ⚠️ CRITICAL RULES:\n';
-        orderInstruction += '   - You MUST use [ORDERSTART] and [ORDER_END] tags.\n';
-        orderInstruction += '   - COPY data EXACTLY from the order information above.\n';
-        orderInstruction += '   - DO NOT say "I cannot help" or "I cannot respond".\n';
-        orderInstruction += '4. After the [ORDER_END] block, provide a brief, friendly summary (1-2 sentences).\n';
-      }
-    } else if (orderContext && orderContext.includes('ORDER TRACKING REQUEST')) {
-      orderInstruction = '\n\nThe customer is asking about their order but did not provide order number or email. Ask them politely to provide their order number or email address so you can help them.';
+    if (storeInstruction) {
+      orderInstruction = `\n\nSTORE INSTRUCTION: ${storeInstruction}`;
+    } else if (directOrdersFromWooCommerce.length > 0) {
+      orderInstruction = '\n\nThe verified order details above are shown to the customer as a card automatically. Write a short, friendly reply (1-2 sentences) about the order status using only those facts. Never invent delivery dates or tracking numbers that are not listed.';
     }
 
     const untrustedDataNote = knowledgeContext || productContext || orderContext
