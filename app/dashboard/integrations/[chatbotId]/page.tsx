@@ -3,14 +3,12 @@
 import { alertDialog } from "@/components/ui/app-dialog";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { Check, Copy, Download } from "lucide-react";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { PasswordInput } from "@/components/ui/password-input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Switch } from "@/components/ui/switch";
-import { Field, Panel } from "@/components/console/page";
+import { Panel } from "@/components/console/page";
 import { PremiumProtection } from "@/components/route-protection";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { getAppUrl } from "@/lib/app-url";
@@ -22,7 +20,6 @@ export default function IntegrationsDetailPage() {
 
   const [chatbot, setChatbot] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [widgetTab, setWidgetTab] = useState<string>("html");
 
@@ -49,31 +46,6 @@ export default function IntegrationsDetailPage() {
       router.push("/dashboard/integrations");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      await fetch(`/api/chatbots/${chatbotId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...chatbot,
-          storeConnectorEnabled: !!chatbot.storeConnectorEnabled,
-          storeBaseUrl: chatbot.storeBaseUrl || null,
-          storeApiUsername: chatbot.storeApiUsername || null,
-          storeApiPassword: chatbot.storeApiPassword || null,
-        }),
-      });
-      void alertDialog({ title: "Success", description: "Integration settings saved!", tone: "success" });
-    } catch (error) {
-      console.error("Save error:", error);
-      void alertDialog({ title: "Something went wrong", description: "Save failed!", tone: "error" });
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -133,7 +105,7 @@ export default function IntegrationsDetailPage() {
       <DashboardLayout
         title={`Install ${chatbot.name}`}
         backHref="/dashboard/integrations"
-        description="Add the chat widget to your website and connect your store."
+        description="Add the chat widget to your website."
       >
         <Panel title="Website widget" description="Choose how you want to add the chatbot to your site.">
           <Tabs defaultValue="html" onValueChange={setWidgetTab}>
@@ -222,55 +194,21 @@ export default function IntegrationsDetailPage() {
         </Panel>
 
         <Panel
-          title="Store connection"
-          description="Let the chatbot look up live orders, products and stock from your store's REST API."
+          title="WooCommerce store"
+          description="Order lookups and product search are set up in this chatbot's settings."
           actions={
-            <Switch
-              id="storeConnectorEnabled"
-              aria-label="Enable store connection"
-              checked={!!chatbot.storeConnectorEnabled}
-              onCheckedChange={(checked) => setChatbot((prev: any) => ({ ...prev, storeConnectorEnabled: checked }))}
-            />
-          }
-          footer={
-            <div className="flex justify-end">
-              <Button onClick={handleSave} disabled={saving}>
-                {saving ? "Saving…" : "Save"}
-              </Button>
-            </div>
+            <Button asChild variant="outline">
+              <Link href={`/dashboard/chatbots/${chatbotId}#store`}>
+                {chatbot.storeConnectorEnabled ? "Connected · manage" : "Set up"}
+              </Link>
+            </Button>
           }
         >
-          {chatbot.storeConnectorEnabled ? (
-            <div className="grid gap-4 md:grid-cols-3">
-              <Field label="Store URL" htmlFor="storeBaseUrl">
-                <Input
-                  id="storeBaseUrl"
-                  type="url"
-                  placeholder="https://store.example.com"
-                  value={chatbot.storeBaseUrl || ""}
-                  onChange={(e) => setChatbot({ ...chatbot, storeBaseUrl: e.target.value })}
-                />
-              </Field>
-              <Field label="API username" htmlFor="storeApiUsername">
-                <Input
-                  id="storeApiUsername"
-                  value={chatbot.storeApiUsername || ""}
-                  onChange={(e) => setChatbot({ ...chatbot, storeApiUsername: e.target.value })}
-                  autoComplete="off"
-                />
-              </Field>
-              <Field label="API key" htmlFor="storeApiPassword">
-                <PasswordInput
-                  id="storeApiPassword"
-                  value={chatbot.storeApiPassword || ""}
-                  onChange={(e) => setChatbot({ ...chatbot, storeApiPassword: e.target.value })}
-                  autoComplete="new-password"
-                />
-              </Field>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">Turn on the switch to add your store credentials.</p>
-          )}
+          <p className="text-sm text-muted-foreground">
+            {chatbot.storeConnectorEnabled
+              ? "This chatbot can look up orders and products from your WooCommerce store."
+              : "If your website is a WooCommerce store, turn on \"My business runs on WooCommerce\" in settings."}
+          </p>
         </Panel>
       </DashboardLayout>
     </PremiumProtection>

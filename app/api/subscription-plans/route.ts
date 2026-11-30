@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { bearerAuth, routeError } from "@/lib/api-route";
-import { DEFAULT_SUBSCRIPTION_PLANS, type PlanConfig, type PlanKey } from "@/lib/subscription-plan-defaults";
+import { cleanPlanFeatures, DEFAULT_SUBSCRIPTION_PLANS, type PlanConfig, type PlanKey } from "@/lib/subscription-plan-defaults";
 
 /** Canonical plan keys — any extra or misspelled keys in DB are filtered out. */
 const ALL_PLAN_KEYS: readonly PlanKey[] = [
@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
       merged[key] = {
         ...DEFAULT_SUBSCRIPTION_PLANS[key],
         ...dbEntry,
+        features: cleanPlanFeatures(dbEntry?.features ?? DEFAULT_SUBSCRIPTION_PLANS[key].features),
         limits: {
           ...DEFAULT_SUBSCRIPTION_PLANS[key].limits,
           ...dbEntry?.limits,

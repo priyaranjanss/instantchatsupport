@@ -5,5 +5,8 @@
       "main": true,
       "*": false
     }
-  }
+  },
+  "crons": [
+    { "path": "/api/cron/refresh-knowledge", "schedule": "30 21 * * *" }
+  ]
 }

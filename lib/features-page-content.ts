@@ -87,6 +87,10 @@ export const featureCategories: FeatureCategory[] = [
         description: "Upload PDF, DOCX, TXT, and Markdown files to expand your knowledge base without manual copy-paste.",
       },
       {
+        title: "Web pages stay current",
+        description: "Pages you import by URL are re-read about once a day. When a page changes, its answers are rebuilt automatically.",
+      },
+      {
         title: "Public help center",
         description: "A public help center at /help with categorized articles and search across titles and article text.",
       },
@@ -151,6 +155,10 @@ export const featureCategories: FeatureCategory[] = [
       {
         title: "WordPress plugin export",
         description: "Download a ready-made plugin ZIP per chatbot for quick WordPress installation.",
+      },
+      {
+        title: "WooCommerce orders and products",
+        description: "Run a WooCommerce store? Switch it on in settings and the chatbot looks up a customer's order (after they confirm their billing email) and searches your products, live, with a read-only API key.",
       },
 
     ],
@@ -286,8 +294,8 @@ export const featureCategories: FeatureCategory[] = [
         description: "View chatbots, conversations, AI responses, leads, and messages against your subscription caps.",
       },
       {
-        title: "Enforced plan limits",
-        description: "Automatic middleware prevents overages so billing stays predictable as you scale.",
+        title: "Plan limits that never leave a customer hanging",
+        description: "Limits keep your bill predictable. If a limit is reached, the chatbot takes the visitor's message, hands the chat to you, and emails you, instead of showing an error.",
       },
     ],
   },

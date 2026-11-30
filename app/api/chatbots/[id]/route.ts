@@ -149,7 +149,10 @@ export async function PUT(
           : null
         : chatbot.websiteUrl;
 
-    const { storeConnectorToPrisma, toStoreConnector } = await import("@/lib/store-connector");
+    const { storeConnectorToPrisma, toStoreConnector, validateStoreConnector } = await import("@/lib/store-connector");
+    const { normalizeStoreUrl } = await import("@/lib/woocommerce");
+    const storeError = validateStoreConnector(data);
+    if (storeError) return jsonError(storeError, 400);
     const storeData = storeConnectorToPrisma(data);
 
     let nameUpdate: { name: string } | Record<string, never> = {};
@@ -172,6 +175,13 @@ export async function PUT(
       ...(storeData.woocommerceDomain !== undefined && { woocommerceDomain: storeData.woocommerceDomain }),
       ...(storeData.woocommerceUsername !== undefined && { woocommerceUsername: storeData.woocommerceUsername }),
       ...(storeData.woocommerceAppPassword !== undefined && { woocommerceAppPassword: storeData.woocommerceAppPassword }),
+      // A saved secret never follows a changed store URL or key: the owner re-enters it.
+      ...(storeData.woocommerceAppPassword === undefined &&
+        ((storeData.woocommerceDomain !== undefined &&
+          storeData.woocommerceDomain !== (normalizeStoreUrl(chatbot.woocommerceDomain) ?? null)) ||
+          (storeData.woocommerceUsername !== undefined && storeData.woocommerceUsername !== chatbot.woocommerceUsername)) && {
+          woocommerceAppPassword: null,
+        }),
       ...(storeData.woocommerceEnabled !== undefined && { woocommerceEnabled: storeData.woocommerceEnabled }),
     };
 

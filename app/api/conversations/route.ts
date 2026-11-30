@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/middleware";
 import { handleOptions, handleCors, handleCorsWithChatbot, handleCorsWithKnownChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { checkConversationLimit, checkLeadLimit } from "@/lib/subscription";
+import { OVER_LIMIT_TAG } from "@/lib/handoff";
 import { triggerWorkflows } from "@/lib/workflow/workflow-engine";
 import { jsonError, routeError } from "@/lib/api-route";
 import { createAccessSecret, hashAccessSecret } from "@/lib/access-secret";
@@ -145,23 +146,11 @@ export async function POST(request: NextRequest) {
       return handleCorsWithChatbot(jsonError("Chatbot not found", 404), request, chatbotId);
     }
 
+    // Over the plan's monthly conversations the chat still opens: the visitor is
+    // never shown an error or an upgrade message. The conversation is tagged, and
+    // its first message goes straight to a person (see the AI chat route).
     const limitCheck = await checkConversationLimit(chatbot.userId);
-
-    if (!limitCheck.canCreate) {
-      const response = NextResponse.json(
-        {
-          error: limitCheck.error || "You have reached your monthly conversation limit",
-          limitInfo: {
-            currentCount: limitCheck.currentCount,
-            maxAllowed: limitCheck.maxAllowed,
-            plan: limitCheck.plan,
-            resetDate: limitCheck.resetDate,
-          }
-        },
-        { status: 403 }
-      );
-      return handleCorsWithKnownChatbot(response, request, chatbot);
-    }
+    const overLimit = !limitCheck.canCreate;
 
     // Always create a new conversation
     // Users can have multiple support conversations
@@ -178,6 +167,7 @@ export async function POST(request: NextRequest) {
         visitorEmail,
         visitorIp,
         visitorTokenHash: hashAccessSecret(visitorToken),
+        ...(overLimit ? { tags: [OVER_LIMIT_TAG] } : {}),
         messages: { create: { content: welcomeText, sender: "BOT" } },
       },
     });

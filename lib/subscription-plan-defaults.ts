@@ -29,7 +29,7 @@ export type SubscriptionPlansConfig = Record<PlanKey, PlanConfig>;
 export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
   FREE: {
     price: 0,
-    features: ["1 Chatbot", "50 Conversations/month", "Basic AI"],
+    features: ["1 Chatbot", "50 Conversations/month", "AI replies included"],
     name: "Free",
     description: "Get started with basic features",
     limits: {
@@ -49,7 +49,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
   },
   STARTER: {
     price: 599,
-    features: ["Advanced AI", "Live Support", "Basic Reports"],
+    features: ["AI replies included", "Live Support", "Basic Reports"],
     name: "Starter",
     description: "Great for small businesses",
     limits: {
@@ -69,7 +69,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
   },
   PROFESSIONAL: {
     price: 2999,
-    features: ["Premium AI", "Priority Support", "Advanced Reports", "Custom Training"],
+    features: ["AI replies included", "Priority Support", "Advanced Reports", "Custom Training"],
     name: "Professional",
     description: "For growing teams",
     limits: {
@@ -110,12 +110,27 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
   },
 };
 
+/**
+ * Every plan runs the same AI model, so "Basic / Advanced / Premium AI" labels
+ * (still present in older saved plan settings) are dropped wherever plans are shown.
+ */
+const RETIRED_AI_TIER = /^(basic|advanced|premium)\s+ai$/i;
+export const SAME_AI_FEATURE = "AI replies included";
+
+export function cleanPlanFeatures(features: unknown): string[] {
+  const list = Array.isArray(features) ? features.filter((f): f is string => typeof f === "string") : [];
+  const kept = list.filter((feature) => !RETIRED_AI_TIER.test(feature.trim()));
+  if (kept.length !== list.length && !kept.includes(SAME_AI_FEATURE)) kept.unshift(SAME_AI_FEATURE);
+  return kept;
+}
+
 export function mergeSubscriptionPlans(raw: unknown): SubscriptionPlansConfig {
   const source = raw as Partial<SubscriptionPlansConfig> | null | undefined;
   return (["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"] as const).reduce((acc, key) => {
     acc[key] = {
       ...DEFAULT_SUBSCRIPTION_PLANS[key],
       ...source?.[key],
+      features: cleanPlanFeatures(source?.[key]?.features ?? DEFAULT_SUBSCRIPTION_PLANS[key].features),
       limits: {
         ...DEFAULT_SUBSCRIPTION_PLANS[key].limits,
         ...source?.[key]?.limits,
