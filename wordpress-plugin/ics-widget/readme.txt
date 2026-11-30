@@ -3,7 +3,7 @@ Contributors: instantchatsupport
 Tags: chatbot, live-chat, customer-support, ai, knowledge-base
 Requires at least: 5.0
 Tested up to: 7.1
-Stable tag: 1.1.1
+Stable tag: 1.2.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -65,6 +65,9 @@ The widget sends the chatbot ID and the visitor's chat messages to https://www.i
 
 == Changelog ==
 
+= 1.2.0 =
+* When you publish or update a page, post or product that is one of the chatbot's knowledge sources, the chatbot re-reads it.
+
 = 1.1.1 =
 * Directory-ready readme: service disclosure, five tags, tested up to WordPress 7.1.
 * No public credit link.
@@ -77,6 +80,9 @@ The widget sends the chatbot ID and the visitor's chat messages to https://www.i
 * First release. Widget embed from a chatbot ID.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Your chatbot now picks up page changes as soon as you publish them.
 
 = 1.1.1 =
 Readme and disclosure update. Widget behaviour is unchanged from 1.1.0.

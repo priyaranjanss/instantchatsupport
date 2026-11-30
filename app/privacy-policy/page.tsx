@@ -65,6 +65,7 @@ export default async function PrivacyPolicyPage() {
                   <li><strong>Chat Logs:</strong> We store the content of conversations between your chatbots and your end-users to provide the service and history.</li>
                   <li><strong>Knowledge Base:</strong> Documents, text, and pages you upload. They are stored so replies can retrieve passages from that customer's own content.</li>
                   <li><strong>AI replies:</strong> The visitor message and the retrieved passages are sent to OpenRouter to generate a reply. ICS does not use that data to train an AI model.</li>
+                  <li><strong>WooCommerce store data (only if you connect a store):</strong> When you turn on &ldquo;My business runs on WooCommerce&rdquo;, the chatbot reads orders and products from your store with the API key you provide. An order is shown only to a visitor who gives its billing email (and, to list several orders, the last 4 digits of the phone number or the PIN code). A short summary of that order is sent to the AI provider to write the reply. Order details are fetched live and are not copied into ICS beyond the chat transcript. Your store API secret is stored encrypted.</li>
                   <li><strong>Usage Metrics:</strong> Activity logs, feature usage, and performance metrics.</li>
                 </ul>
 

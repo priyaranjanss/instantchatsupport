@@ -1,5 +1,5 @@
 /** Facts shared by the public legal pages. The contracting name on those pages stays "ICS". */
-export const LEGAL_LAST_UPDATED = "28 November 2026";
+export const LEGAL_LAST_UPDATED = "11 December 2026";
 /** Privacy policy only. Bumped when the processor list changed. */
 export const PRIVACY_LAST_UPDATED = "3 December 2026";
 
