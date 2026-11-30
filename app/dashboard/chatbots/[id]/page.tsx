@@ -100,7 +100,7 @@ export default function ChatbotSettingsPage() {
 
   const handleSave = async () => {
     if (!hasChanges()) return;
-    const storeProblem = wooSettingsProblem(chatbot);
+    const storeProblem = wooSettingsProblem(chatbot, initialChatbot);
     if (storeProblem) {
       void alertDialog({ title: "Store details missing", description: storeProblem, tone: "error" });
       return;

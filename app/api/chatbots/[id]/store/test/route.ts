@@ -34,11 +34,21 @@ export async function POST(
     const baseUrl = normalizeStoreUrl(typed("storeBaseUrl") || chatbot.woocommerceDomain);
     const username = typed("storeApiUsername") || chatbot.woocommerceUsername || "";
     const typedPassword = typed("storeApiPassword");
+    // The saved secret is only ever sent to the saved store with the saved key,
+    // never to a different address typed into the form.
+    const sameStore =
+      baseUrl === normalizeStoreUrl(chatbot.woocommerceDomain) && username === (chatbot.woocommerceUsername || "");
     const password =
-      typedPassword && typedPassword !== "********" ? typedPassword : openSecret(chatbot.woocommerceAppPassword);
+      typedPassword && typedPassword !== "********"
+        ? typedPassword
+        : sameStore
+          ? openSecret(chatbot.woocommerceAppPassword)
+          : null;
 
     if (!baseUrl) return jsonError("Enter your store URL (https://…)", 400);
-    if (!username || !password) return jsonError("Enter the API key and secret", 400);
+    if (!username || !password) {
+      return jsonError(sameStore ? "Enter the API key and secret" : "Enter the consumer secret again for the new store URL or key", 400);
+    }
 
     const result = await wooCheckConnection({ baseUrl, username, password });
     return NextResponse.json(result);

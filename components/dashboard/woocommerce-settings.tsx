@@ -26,11 +26,20 @@ type TestResult = {
 };
 
 /** Returns a message when the toggle is on but the details are incomplete. */
-export function wooSettingsProblem(value: StoreFields): string | null {
+export function wooSettingsProblem(value: StoreFields, saved?: StoreFields | null): string | null {
   if (!value.storeConnectorEnabled) return null;
   if (!value.storeBaseUrl?.trim()) return "Add your store URL, or turn off \"My business runs on WooCommerce\".";
   if (!value.storeApiUsername?.trim()) return "Add your WooCommerce consumer key.";
-  if (!value.storeApiPassword?.trim() && !value.storeApiPasswordSet) return "Add your WooCommerce consumer secret.";
+  const hasNewSecret = !!value.storeApiPassword?.trim();
+  // A saved secret is not reused for a different store URL or key.
+  const storeChanged =
+    (value.storeBaseUrl || "").trim() !== (saved?.storeBaseUrl || "").trim() ||
+    (value.storeApiUsername || "").trim() !== (saved?.storeApiUsername || "").trim();
+  if (!hasNewSecret && (!value.storeApiPasswordSet || storeChanged)) {
+    return storeChanged && value.storeApiPasswordSet
+      ? "You changed the store URL or key. Enter the consumer secret again."
+      : "Add your WooCommerce consumer secret.";
+  }
   return null;
 }
 

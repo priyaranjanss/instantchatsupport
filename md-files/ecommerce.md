@@ -2,6 +2,22 @@
 
 This documentation provides a detailed explanation of all features provided by the chatbot's WooCommerce integration.
 
+## SETUP
+
+1. In WordPress: WooCommerce → Settings → Advanced → REST API → Add key. Permissions: **Read**.
+2. In ICS: Chatbots → (your chatbot) → Settings → **Your store** → turn on **My business runs on WooCommerce**.
+3. Paste the store URL (https only), consumer key and consumer secret, then **Test connection** and **Save**.
+
+Nothing store-related runs while the toggle is off. The consumer secret is stored encrypted
+(`STORE_CREDENTIALS_KEY`, or a key derived from `JWT_SECRET`) and is never sent back to the browser.
+Changing the store URL or key clears the saved secret, so it can never be sent to a different site.
+
+How it works: one small model call sorts each message into order / product / other
+(`classifyStoreIntent` in `lib/store-catalog.ts`); the REST client is `lib/woocommerce.ts`.
+An order is shown only after the visitor gives its billing email (plus the last 4 digits of the
+phone or the PIN code to list several orders). Lookups are rate limited per visitor. If the store
+can't be reached, the bot says so and offers a person instead of guessing.
+
 ---
 
 ## PRODUCT SEARCH FEATURES
