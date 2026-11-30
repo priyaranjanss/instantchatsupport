@@ -3,7 +3,7 @@ Contributors: ICS
 Tags: chatbot, widget, chat, support, customer-service
 Requires at least: 5.0
 Tested up to: 6.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -62,6 +62,9 @@ Currently, the widget appears on all pages. Custom page control will be added in
 
 == Changelog ==
 
+= 1.1.0 =
+* When you publish or update a page, post or product, the chatbot re-reads it if that page is one of its knowledge sources
+
 = 1.0.0 =
 * Initial release
 * Widget integration with Chatbot ID
@@ -70,6 +73,9 @@ Currently, the widget appears on all pages. Custom page control will be added in
 * Bot settings download feature
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Your chatbot now picks up page changes as soon as you publish them.
 
 = 1.0.0 =
 Initial release - install and start using!

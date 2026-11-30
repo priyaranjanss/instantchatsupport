@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { jsonError, routeError } from "@/lib/api-route";
 import { requireAuth } from "@/lib/middleware";
 import { getTokenCount } from "@/lib/token-utils";
-import { htmlToKnowledgeText, cleanExtractedText, chunkKnowledgeDocument } from "@/lib/knowledge-text";
-import { safeFetch, UnsafeUrlError } from "@/lib/safe-fetch";
+import { chunkKnowledgeDocument } from "@/lib/knowledge-text";
+import { fetchWebPageText, KnowledgeIngestError } from "@/lib/knowledge-ingest.server";
 import { rateLimited } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
@@ -18,49 +18,14 @@ export async function POST(req: NextRequest) {
       return jsonError("URL parameter is required", 400);
     }
 
-    let validUrl: URL;
+    let page;
     try {
-      validUrl = new URL(url.startsWith("http") ? url : `https://${url}`);
-    } catch {
-      return jsonError("Invalid URL format provided", 400);
+      page = await fetchWebPageText(url);
+    } catch (error) {
+      if (error instanceof KnowledgeIngestError) return jsonError(error.message, error.status);
+      throw error;
     }
-
-    let res;
-    try {
-      res = await safeFetch(validUrl.toString(), {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-          Accept: "text/html,text/plain;q=0.9,application/json;q=0.8",
-        },
-        timeoutMs: 10_000,
-        maxRedirects: 5,
-      });
-    } catch (fetchError) {
-      if (fetchError instanceof UnsafeUrlError) return jsonError(fetchError.message, 400);
-      console.error("[Parse URL] Fetch failed:", fetchError);
-      return jsonError("Could not reach that URL", 400);
-    }
-
-    if (!res.ok) {
-      return jsonError(`Failed to fetch URL content (Status: ${res.status})`, 400);
-    }
-
-    const contentType = String(res.headers["content-type"] || "");
-    if (!contentType.includes("text/html") && !contentType.includes("text/plain") && !contentType.includes("application/json")) {
-      return jsonError("URL must return HTML or text content", 400);
-    }
-
-    const html = res.text;
-    const extracted = contentType.includes("text/html")
-      ? htmlToKnowledgeText(html)
-      : { title: validUrl.hostname, text: cleanExtractedText(html, "plain") };
-
-    const title = extracted.title || validUrl.hostname;
-    const cleanedText = extracted.text;
-
-    if (!cleanedText || cleanedText.length < 20) {
-      return jsonError("Could not extract readable text content from URL", 400);
-    }
+    const { title, text: cleanedText, sourceUrl } = page;
 
     const tokenCount = getTokenCount(cleanedText);
     const chunks = chunkKnowledgeDocument(cleanedText).map((chunk, index) => ({
@@ -73,7 +38,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       title,
       text: cleanedText,
-      sourceUrl: validUrl.toString(),
+      sourceUrl,
       tokenCount,
       wordCount: cleanedText.split(/\s+/).filter(Boolean).length,
       chunks,

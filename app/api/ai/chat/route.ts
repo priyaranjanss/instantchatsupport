@@ -1167,7 +1167,8 @@ LEAD CAPTURE DETECTION:
 
         const tools: any[] = [];
 
-        const mayReturn = /\b(return|refund|cancel)\b/i.test(typeof message === "string" ? message : "");
+        // Offer the return-ticket tool for return, refund, exchange and damage talk, in English or Hinglish.
+        const mayReturn = /\b(return|returns|returned|refund|refunds|cancel|cancell?ed|cancellation|exchange|replace|replacement|damaged|broken|defective|wrong (item|product|size)|wapas|vapas|badalna|kharab)\b/i.test(typeof message === "string" ? message : "");
         if (!sentimentAnalysis && mayReturn) {
           tools.push({
             type: "function",

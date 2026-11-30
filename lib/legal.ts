@@ -1,5 +1,5 @@
 /** Facts shared by the public legal pages. The contracting name on those pages stays "ICS". */
-export const LEGAL_LAST_UPDATED = "28 November 2026";
+export const LEGAL_LAST_UPDATED = "30 November 2026";
 
 /** Processors the product actually calls. Google Analytics is omitted unless a measurement ID is saved. */
 export const LEGAL_SUBPROCESSORS = [
