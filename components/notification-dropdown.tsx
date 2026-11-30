@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useLiveEvents } from "@/hooks/use-live-events";
 import { Bell, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,6 +38,8 @@ export default function NotificationDropdown({
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
+  const isOpenRef = useRef(false);
+  isOpenRef.current = isOpen;
   const [loading, setLoading] = useState(false);
   const [listLoading, setListLoading] = useState(false);
 
@@ -60,6 +63,16 @@ export default function NotificationDropdown({
       console.error("Failed to fetch notifications:", error);
     }
   };
+
+  // Live badge: the server pushes the unread count as soon as it changes.
+  const live = useLiveEvents(null, {
+    onNotifications: (unread) => {
+      setUnreadCount(unread);
+      if (isOpenRef.current) fetchNotifications();
+    },
+  });
+  const liveRef = useRef(false);
+  liveRef.current = live;
 
   // Fetch unread count (for badge) with AbortController
   const fetchUnreadCount = async (signal?: AbortSignal) => {
@@ -194,19 +207,19 @@ export default function NotificationDropdown({
         fetchUnreadCount(abortController.signal);
         if (!interval) {
           interval = setInterval(() => {
-            if (!document.hidden) {
+            if (!document.hidden && !liveRef.current) {
               fetchUnreadCount(abortController.signal);
             }
-          }, 10000); // 5 saniye yerine 10 saniye
+          }, 10000);
         }
       }
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    // Poll every 10 seconds (reduced from 5 for better performance)
+    // Fallback polling while the live stream is not connected.
     interval = setInterval(() => {
-      if (!document.hidden) {
+      if (!document.hidden && !liveRef.current) {
         fetchUnreadCount(abortController.signal);
       }
     }, 10000);
