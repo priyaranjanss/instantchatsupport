@@ -5607,7 +5607,7 @@
           startPromise = null;
           logErr('Failed to create conversation:', error);
           clearConnectingState();
-          showError('Connection failed. Please try again later.');
+          showError('We couldn\'t start the chat. Please check your connection and try again.');
           throw error;
         });
     }
