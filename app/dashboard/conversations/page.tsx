@@ -18,10 +18,13 @@ import {
   type InboxQueue,
 } from "@/components/inbox/types";
 import { cn } from "@/lib/utils";
+import { useLiveEvents } from "@/hooks/use-live-events";
 
 const PAGE_SIZE = 30;
+// Live updates come over /api/live; polling is the fallback when the stream is down.
 const LIST_POLL_MS = 10_000;
 const MESSAGE_POLL_MS = 5_000;
+const LIVE_SAFETY_POLL_MS = 60_000;
 
 /** Runs `fn` now and every `ms`. By default it pauses while the tab is in the background. */
 function useVisiblePolling(fn: () => void, ms: number, enabled = true, pauseWhenHidden = true) {
@@ -171,7 +174,7 @@ export default function InboxPage() {
   useEffect(() => {
     loadFirstPage("reset");
   }, [loadFirstPage]);
-  useVisiblePolling(() => loadFirstPage("refresh"), LIST_POLL_MS, true, false);
+  // Declared before use below; the live hook needs the selected conversation id.
 
   useEffect(() => {
     const unread = items.filter(isUnread).length;
@@ -228,7 +231,18 @@ export default function InboxPage() {
     setLoadingMessages(true);
     fetchMessages(selectedId).finally(() => setLoadingMessages(false));
   }, [selectedId, fetchMessages]);
-  useVisiblePolling(() => selectedId && fetchMessages(selectedId), MESSAGE_POLL_MS, Boolean(selectedId));
+  const live = useLiveEvents(selectedId, {
+    onInbox: () => loadFirstPage("refresh"),
+    onMessages: (id) => {
+      if (id === selectedId) fetchMessages(id);
+    },
+  });
+  useVisiblePolling(() => loadFirstPage("refresh"), live ? LIVE_SAFETY_POLL_MS : LIST_POLL_MS, true, false);
+  useVisiblePolling(
+    () => selectedId && fetchMessages(selectedId),
+    live ? LIVE_SAFETY_POLL_MS : MESSAGE_POLL_MS,
+    Boolean(selectedId)
+  );
 
   const select = useCallback((conversation: InboxConversation | null) => {
     setSelected(conversation);
