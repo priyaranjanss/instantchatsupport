@@ -357,43 +357,100 @@
     return textarea.value;
   }
 
-  // Simple markdown to HTML converter for bot messages
+  // Same renderer as lib/bot-markdown.ts. Keep the two in step; tests/bot-markdown.test.ts compares them.
   function parseMarkdown(text) {
     if (!text) return '';
-
-    // Decode entities from rich-text sources, then escape everything before adding markup
-    text = escapeHtml(decodeHtmlEntities(text).replace(/\u0000/g, ''));
-
-    // Links first, swapped for placeholders so emphasis rules can't touch URLs
-    const links = [];
-    text = text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (match, label, url) {
-      const raw = decodeHtmlEntities(url);
-      if (!/^https?:\/\//i.test(raw) && raw.charAt(0) !== '/') return label;
-      links.push({ label: label, href: sanitizeUrl(raw) });
-      return '\u0000' + (links.length - 1) + '\u0000';
-    });
-
-    // Bold: **text** or __text__
-    text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    text = text.replace(/__([^_]+)__/g, '<strong>$1</strong>');
-
-    // Italic: *text* or _text_
-    text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-    text = text.replace(/_([^_]+)_/g, '<em>$1</em>');
-
-    text = text.replace(/\u0000(\d+)\u0000/g, function (match, index) {
-      const link = links[Number(index)];
-      return '<a href="' + link.href + '" target="_blank" rel="noopener noreferrer">' + link.label + '</a>';
-    });
-
-    // Line breaks: double newline = paragraph
-    text = text.replace(/\n\n/g, '</p><p>');
-    text = '<p>' + text + '</p>';
-
-    // Single line breaks
-    text = text.replace(/\n/g, '<br>');
-
-    return text;
+    var named = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+    function decodeEntities(value) {
+      return String(value).replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, function (entity, body) {
+        if (body.charAt(0) === '#') {
+          var code = body.charAt(1) === 'x' || body.charAt(1) === 'X'
+            ? parseInt(body.slice(2), 16)
+            : parseInt(body.slice(1), 10);
+          if (!isFinite(code) || code < 0 || code > 0x10ffff) return entity;
+          return String.fromCodePoint(code);
+        }
+        var mapped = named[body.toLowerCase()];
+        return mapped === undefined ? entity : mapped;
+      });
+    }
+    function escapeHtmlText(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function safeHref(url) {
+      var raw = decodeEntities(url).trim();
+      if (raw.indexOf('/') === 0 && raw.indexOf('//') !== 0) {
+        return raw.replace(/'/g, '%27').replace(/"/g, '%22').replace(/</g, '%3C').replace(/>/g, '%3E').replace(/&/g, '&amp;');
+      }
+      try {
+        var parsed = new URL(raw);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+        return parsed.href.replace(/'/g, '%27').replace(/"/g, '%22').replace(/</g, '%3C').replace(/>/g, '%3E').replace(/&/g, '&amp;');
+      } catch (e) {
+        return null;
+      }
+    }
+    function applyInline(value) {
+      var links = [];
+      var inline = value.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (_match, label, url) {
+        var href = safeHref(url);
+        if (!href) return label;
+        links.push({ label: label, href: href });
+        return '\u0000' + (links.length - 1) + '\u0000';
+      });
+      inline = inline.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      inline = inline.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+      inline = inline.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+      inline = inline.replace(/_([^_]+)_/g, '<em>$1</em>');
+      return inline.replace(/\u0000(\d+)\u0000/g, function (_match, index) {
+        var link = links[Number(index)];
+        return '<a href="' + link.href + '" target="_blank" rel="noopener noreferrer">' + link.label + '</a>';
+      });
+    }
+    function bulletItem(line) {
+      var match = line.match(/^[-*•]\s+(.+)$/);
+      return match ? match[1] : null;
+    }
+    function numberedItem(line) {
+      var match = line.match(/^\d+[.)]\s+(.+)$/);
+      return match ? match[1] : null;
+    }
+    var source = escapeHtmlText(decodeEntities(text).replace(/\u0000/g, '')).replace(/\r\n?/g, '\n');
+    var lines = source.split('\n');
+    var html = [];
+    var index = 0;
+    while (index < lines.length) {
+      if (lines[index] === '') {
+        index += 1;
+        continue;
+      }
+      var bullet = bulletItem(lines[index]);
+      var numbered = numberedItem(lines[index]);
+      if (bullet !== null || numbered !== null) {
+        var ordered = numbered !== null;
+        var items = [];
+        while (index < lines.length) {
+          var item = ordered ? numberedItem(lines[index]) : bulletItem(lines[index]);
+          if (item === null) break;
+          items.push('<li>' + applyInline(item) + '</li>');
+          index += 1;
+        }
+        html.push(ordered ? '<ol>' + items.join('') + '</ol>' : '<ul>' + items.join('') + '</ul>');
+        continue;
+      }
+      var paragraph = [];
+      while (index < lines.length && lines[index] !== '' && bulletItem(lines[index]) === null && numberedItem(lines[index]) === null) {
+        paragraph.push(applyInline(lines[index]));
+        index += 1;
+      }
+      html.push('<p>' + paragraph.join('<br>') + '</p>');
+    }
+    return html.join('');
   }
 
   // Generate or get browser session ID
