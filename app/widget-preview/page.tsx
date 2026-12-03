@@ -635,6 +635,13 @@ function WidgetPreviewContent() {
       .ics-message-content em { font-style: italic; }
       .ics-message-content p { margin: 0; padding: 0; }
       .ics-message-content p + p { margin-top: 8px; }
+      .ics-message-content ul, .ics-message-content ol { margin: 6px 0; padding: 0 0 0 1.25em; }
+      .ics-message-content ul { list-style: disc outside; }
+      .ics-message-content ol { list-style: decimal outside; }
+      .ics-message-content li { display: list-item; margin: 0; padding: 0; }
+      .ics-message-content li + li { margin-top: 3px; }
+      .ics-message-content :is(ul, ol):first-child { margin-top: 0; }
+      .ics-message-content :is(ul, ol):last-child { margin-bottom: 0; }
       .ics-reply-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
       .ics-typing-dots { display: flex; gap: 4px; padding: 10px 2px; }
       .ics-typing-dots span {

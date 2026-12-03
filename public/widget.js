@@ -413,11 +413,11 @@
       });
     }
     function bulletItem(line) {
-      var match = line.match(/^[-*•]\s+(.+)$/);
+      var match = line.match(/^ {0,3}[-*+•]\s+(.+)$/);
       return match ? match[1] : null;
     }
     function numberedItem(line) {
-      var match = line.match(/^\d+[.)]\s+(.+)$/);
+      var match = line.match(/^ {0,3}\d+[.)]\s+(.+)$/);
       return match ? match[1] : null;
     }
     var source = escapeHtmlText(decodeEntities(text).replace(/\u0000/g, '')).replace(/\r\n?/g, '\n');
@@ -1229,6 +1229,14 @@
   .ics-message-content em { font-style: italic; }
   .ics-message-content p { margin: 0; padding: 0; }
   .ics-message-content p + p { margin-top: 8px; }
+  .ics-message-content ul,
+  .ics-message-content ol { margin: 6px 0; padding: 0 0 0 1.25em; }
+  .ics-message-content ul { list-style: disc outside; }
+  .ics-message-content ol { list-style: decimal outside; }
+  .ics-message-content li { display: list-item; margin: 0; padding: 0; }
+  .ics-message-content li + li { margin-top: 3px; }
+  .ics-message-content :is(ul, ol):first-child { margin-top: 0; }
+  .ics-message-content :is(ul, ol):last-child { margin-bottom: 0; }
   .ics-message-image {
     max-width: 100%;
     border-radius: var(--ics-r-md);

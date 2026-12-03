@@ -1,7 +1,8 @@
 /**
  * Bot-bubble Markdown. Text is escaped before any tag is added, so the only
  * HTML in the result is the tags this function writes: p, br, ul, ol, li,
- * strong, em, and http(s) or same-site links.
+ * strong, em, and http(s) or same-site links. Keep public/widget.js
+ * parseMarkdown in step; tests/bot-markdown.test.ts compares the two.
  */
 
 const NAMED_ENTITIES: Record<string, string> = {
@@ -78,12 +79,12 @@ function applyInline(value: string): string {
 }
 
 function isBullet(line: string): string | null {
-  const match = line.match(/^[-*•]\s+(.+)$/);
+  const match = line.match(/^ {0,3}[-*+•]\s+(.+)$/);
   return match ? match[1] : null;
 }
 
 function isNumbered(line: string): string | null {
-  const match = line.match(/^\d+[.)]\s+(.+)$/);
+  const match = line.match(/^ {0,3}\d+[.)]\s+(.+)$/);
   return match ? match[1] : null;
 }
 
