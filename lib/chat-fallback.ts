@@ -15,6 +15,17 @@ export const FAST_FREE_MODELS = [
 /** First token budget. Fast models are raced together so a timeout does not stack. */
 export const FIRST_TOKEN_MS = 2200;
 export const ROUTER_FIRST_TOKEN_MS = 3000;
+/** Hard stop for the whole race. The OpenAI SDK otherwise waits 20s per call, and a second try stacked on that. */
+export const OVERALL_FIRST_TOKEN_MS = 8000;
+
+export class FirstTokenTimeout extends Error {
+  attempts: ModelAttempt[];
+  constructor(attempts: ModelAttempt[] = []) {
+    super("first-token-timeout");
+    this.name = "FirstTokenTimeout";
+    this.attempts = attempts;
+  }
+}
 
 export type ModelAttempt = {
   model: string;
@@ -85,21 +96,29 @@ function streamAfter(iterator: AsyncIterator<unknown>, first: IteratorResult<unk
   };
 }
 
+export type StreamChatOptions = { overallMs?: number };
+
 function openModelStream(
   client: ChatClient | any,
   params: ChatRequest,
   model: string,
   budgetMs: number,
-  attempts: ModelAttempt[]
+  attempts: ModelAttempt[],
+  parent?: AbortSignal
 ): { promise: Promise<{ model: string; stream: AsyncIterable<unknown> } | null>; abort: () => void } {
   const controller = new AbortController();
+  if (parent) {
+    if (parent.aborted) controller.abort();
+    else parent.addEventListener("abort", () => controller.abort(), { once: true });
+  }
   const started = Date.now();
   const timer = setTimeout(() => controller.abort(), budgetMs);
   const promise = (async (): Promise<{ model: string; stream: AsyncIterable<unknown> } | null> => {
     try {
       const raw = await client.chat.completions.create(
         { ...params, model, stream: true },
-        { signal: controller.signal }
+        // `timeout` is the SDK timer. Abort alone did not stop a queued OpenRouter socket, which then ran to the 20s client timeout.
+        { signal: controller.signal, timeout: budgetMs }
       );
       const iterator = (raw as AsyncIterable<unknown>)[Symbol.asyncIterator]();
       const remaining = Math.max(1, budgetMs - (Date.now() - started));
@@ -132,10 +151,11 @@ async function raceModelStreams(
   params: ChatRequest,
   models: string[],
   budgetMs: number,
-  attempts: ModelAttempt[]
+  attempts: ModelAttempt[],
+  parent?: AbortSignal
 ): Promise<{ model: string; stream: AsyncIterable<unknown> } | null> {
-  if (models.length === 0) return null;
-  const handles = models.map((model) => openModelStream(client, params, model, budgetMs, attempts));
+  if (models.length === 0 || budgetMs < 200) return null;
+  const handles = models.map((model) => openModelStream(client, params, model, budgetMs, attempts, parent));
   const winner = await new Promise<{ model: string; stream: AsyncIterable<unknown> } | null>((resolve) => {
     let pending = handles.length;
     let settled = false;
@@ -158,30 +178,64 @@ async function raceModelStreams(
 }
 
 /** Streams until some model returns a first chunk inside its budget, then keeps that stream. */
-export async function createStreamingChat(client: ChatClient | any, params: ChatRequest): Promise<OpenedStream> {
-  const models = chatModelCandidates(String(params.model || ""));
+export async function createStreamingChat(
+  client: ChatClient | any,
+  params: ChatRequest,
+  options: StreamChatOptions = {}
+): Promise<OpenedStream> {
+  const overall = options.overallMs ?? OVERALL_FIRST_TOKEN_MS;
   const attempts: ModelAttempt[] = [];
-  const fast = models.filter((model) => model !== OPENROUTER_FREE_ROUTER);
-  const router = models.find((model) => model === OPENROUTER_FREE_ROUTER);
-  const raced = fast.length > 1
-    ? await raceModelStreams(client, params, fast, FIRST_TOKEN_MS, attempts)
-    : null;
-  if (raced) return { ...raced, attempts };
-  const single = fast.length === 1 ? fast[0] : !router ? models[0] : null;
-  if (single && fast.length <= 1) {
-    const opened = await openModelStream(client, params, single, firstTokenBudget(single, models), attempts).promise;
+  const parent = new AbortController();
+  const started = Date.now();
+  const left = () => overall - (Date.now() - started);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let settled = false;
+
+  const run = async (): Promise<OpenedStream> => {
+    const models = chatModelCandidates(String(params.model || ""));
+    const fast = models.filter((model) => model !== OPENROUTER_FREE_ROUTER);
+    const router = models.find((model) => model === OPENROUTER_FREE_ROUTER);
+    const raced = fast.length > 1
+      ? await raceModelStreams(client, params, fast, Math.min(FIRST_TOKEN_MS, Math.max(0, left())), attempts, parent.signal)
+      : null;
+    if (parent.signal.aborted) throw new FirstTokenTimeout(attempts);
+    if (raced) return { ...raced, attempts };
+    const single = fast.length === 1 ? fast[0] : !router ? models[0] : null;
+    if (single && fast.length <= 1 && left() > 200) {
+      const opened = await openModelStream(
+        client,
+        params,
+        single,
+        Math.min(firstTokenBudget(single, models), left()),
+        attempts,
+        parent.signal
+      ).promise;
+      if (opened) return { model: opened.model, stream: opened.stream, attempts };
+    }
+    if (parent.signal.aborted || left() < 400 || !router) throw new FirstTokenTimeout(attempts);
+    const opened = await openModelStream(client, params, router, Math.min(ROUTER_FIRST_TOKEN_MS, left()), attempts, parent.signal).promise;
     if (opened) return { model: opened.model, stream: opened.stream, attempts };
+    throw new FirstTokenTimeout(attempts);
+  };
+
+  try {
+    return await Promise.race([
+      run().then((value) => {
+        settled = true;
+        return value;
+      }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          if (settled) return;
+          parent.abort();
+          reject(new FirstTokenTimeout(attempts));
+        }, overall);
+      }),
+    ]);
+  } finally {
+    settled = true;
+    if (timer) clearTimeout(timer);
   }
-  if (fast.length > 1 && !raced && router) {
-    const opened = await openModelStream(client, params, router, ROUTER_FIRST_TOKEN_MS, attempts).promise;
-    if (opened) return { model: opened.model, stream: opened.stream, attempts };
-    throw new Error(attempts.map((attempt) => `${attempt.model}: ${attempt.reason || "ok"}`).join("; ") || "No chat model responded");
-  }
-  if (router && fast.length === 0) {
-    const opened = await openModelStream(client, params, router, ROUTER_FIRST_TOKEN_MS, attempts).promise;
-    if (opened) return { model: opened.model, stream: opened.stream, attempts };
-  }
-  throw new Error(attempts.map((attempt) => `${attempt.reason || "failed"}`).join("; ") || "No chat model responded");
 }
 
 /** Same model order for callers that still wait for the full JSON body. */
