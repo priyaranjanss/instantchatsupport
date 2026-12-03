@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ICS Widget
  * Description: Easily add ICS chatbot widget to your WordPress site. Just enter your Chatbot ID and the widget will be automatically integrated into your site.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: ICS
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('ICS_VERSION', '1.0.0');
+define('ICS_VERSION', '1.1.0');
 define('ICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('ICS_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -115,6 +115,24 @@ class ICS_Widget {
             'sanitize_callback' => 'rest_sanitize_boolean',
             'default' => true
         ));
+
+        register_setting('ICS_settings', 'ICS_woo_consumer_secret', array(
+            'type' => 'string',
+            'sanitize_callback' => array($this, 'sanitize_consumer_secret'),
+            'default' => ''
+        ));
+    }
+
+    /**
+     * Keep the saved consumer secret when the password field is left blank.
+     */
+    public function sanitize_consumer_secret($value) {
+        $value = is_string($value) ? trim($value) : '';
+        if ($value === '') {
+            $current = get_option('ICS_woo_consumer_secret', '');
+            return is_string($current) ? $current : '';
+        }
+        return $value;
     }
     
     /**
@@ -211,6 +229,31 @@ class ICS_Widget {
                                 </p>
                             </td>
                         </tr>
+                        <tr>
+                            <th scope="row">
+                                <label for="ICS_woo_consumer_secret"><?php _e('WooCommerce consumer secret', 'ICS-widget'); ?></label>
+                            </th>
+                            <td>
+                                <input
+                                    type="password"
+                                    id="ICS_woo_consumer_secret"
+                                    name="ICS_woo_consumer_secret"
+                                    value=""
+                                    class="regular-text"
+                                    autocomplete="new-password"
+                                />
+                                <p class="description">
+                                    <?php
+                                    $secret_saved = get_option('ICS_woo_consumer_secret');
+                                    if (is_string($secret_saved) && $secret_saved !== '') {
+                                        _e('A secret is saved. Leave this blank to keep it. Logged-in customers can then look up their own orders without typing a PIN.', 'ICS-widget');
+                                    } else {
+                                        _e('Paste the same WooCommerce REST consumer secret saved in ICS. It is used only to sign a short-lived token for logged-in customers.', 'ICS-widget');
+                                    }
+                                    ?>
+                                </p>
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
                 
@@ -271,7 +314,12 @@ class ICS_Widget {
         
         // Get API URL
         $api_url = get_option('ICS_api_url', 'https://your-app.com');
-        
+        $visitor_token = $this->visitor_token($chatbot_id);
+
+        if ($visitor_token !== '') {
+            echo '<script>window.ICS_WOO_VISITOR=' . wp_json_encode($visitor_token) . ';</script>';
+        }
+
         // Enqueue widget script
         ?>
         <script>
@@ -283,6 +331,39 @@ class ICS_Widget {
         })();
         </script>
         <?php
+    }
+
+    /**
+     * HMAC token for a logged-in customer. Matches lib/woo-verify.ts.
+     * Payload key order is chatbotId, email, exp. exp is unix seconds, 10 minutes ahead.
+     */
+    private function visitor_token($chatbot_id) {
+        $secret = get_option('ICS_woo_consumer_secret');
+        if (!is_string($secret) || $secret === '' || !is_user_logged_in()) {
+            return '';
+        }
+
+        $user = wp_get_current_user();
+        $email = is_string($user->user_email) ? $user->user_email : '';
+        if (class_exists('WC_Customer')) {
+            $customer = new WC_Customer($user->ID);
+            $billing = $customer->get_billing_email();
+            if (is_string($billing) && $billing !== '') {
+                $email = $billing;
+            }
+        }
+        $email = strtolower(trim($email));
+        if ($email === '' || !is_email($email)) {
+            return '';
+        }
+
+        $payload = rtrim(strtr(base64_encode(wp_json_encode(array(
+            'chatbotId' => $chatbot_id,
+            'email' => $email,
+            'exp' => time() + 600,
+        ))), '+/', '-_'), '=');
+        $sig = rtrim(strtr(base64_encode(hash_hmac('sha256', $payload, $secret, true)), '+/', '-_'), '=');
+        return $payload . '.' . $sig;
     }
     
     /**

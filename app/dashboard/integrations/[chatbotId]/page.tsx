@@ -23,6 +23,7 @@ export default function IntegrationsDetailPage() {
   const [chatbot, setChatbot] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [widgetTab, setWidgetTab] = useState<string>("html");
 
@@ -55,7 +56,7 @@ export default function IntegrationsDetailPage() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      await fetch(`/api/chatbots/${chatbotId}`, {
+      const res = await fetch(`/api/chatbots/${chatbotId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -68,12 +69,35 @@ export default function IntegrationsDetailPage() {
           storeApiPassword: chatbot.storeApiPassword || null,
         }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        void alertDialog({ title: "Couldn't save", description: data.error || "Save failed.", tone: "error" });
+        return;
+      }
+      setChatbot((prev: any) => ({ ...prev, ...data, storeApiPassword: "" }));
       void alertDialog({ title: "Success", description: "Integration settings saved!", tone: "success" });
     } catch (error) {
       console.error("Save error:", error);
       void alertDialog({ title: "Something went wrong", description: "Save failed!", tone: "error" });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const testStore = async () => {
+    setTesting(true);
+    try {
+      const res = await fetch(`/api/chatbots/${chatbotId}/store/test`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      void alertDialog({
+        title: data.ok ? "Store connected" : "Store not connected",
+        description: data.message || data.error || "The store could not be reached.",
+        tone: data.ok ? "success" : "error",
+      });
+    } catch {
+      void alertDialog({ title: "Store not connected", description: "The store could not be reached.", tone: "error" });
+    } finally {
+      setTesting(false);
     }
   };
 
@@ -223,7 +247,7 @@ export default function IntegrationsDetailPage() {
 
         <Panel
           title="Store connection"
-          description="Let the chatbot look up live orders, products and stock from your store's REST API."
+          description="Read-only. An order is shown only after the visitor gives the order number or checkout email, plus the last 4 phone digits or the delivery PIN."
           actions={
             <Switch
               id="storeConnectorEnabled"
@@ -233,7 +257,10 @@ export default function IntegrationsDetailPage() {
             />
           }
           footer={
-            <div className="flex justify-end">
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={testStore} disabled={testing || saving}>
+                {testing ? "Testing…" : "Test connection"}
+              </Button>
               <Button onClick={handleSave} disabled={saving}>
                 {saving ? "Saving…" : "Save"}
               </Button>

@@ -145,13 +145,9 @@ You can add Razorpay later.
 
 ---
 
-## Store Order Lookups (STORE_INTEGRATIONS_ENABLED)
+## Store order lookups
 
-Store order lookups are disabled by default (`STORE_INTEGRATIONS_ENABLED = false` in `app/api/ai/chat/route.ts`). Before re-enabling:
-
-- Every order disclosure must pass `verifyOrderOwnership` in `lib/store-catalog.ts` — the visitor's billing email must match the order, and email-only searches additionally require a second factor (last 4 digits of the phone or the billing PIN/postcode) collected through the chat.
-- The guard is enforced in code, not via prompt instructions; lookups without proof fail closed (no order data reaches the model).
-- Only sanitized summary fields are ever passed back to the AI.
+Each chatbot turns this on under Install & integrations. The connector is read-only (GET, HTTPS, no redirects). An order is shown only after `lib/woo-verify.ts` accepts either the order number or the checkout email, plus the last 4 phone digits or the delivery PIN. A signed-in WordPress customer can skip that with a token from the ICS plugin. Five failed checks in 30 minutes pause lookups. The model never receives an order that failed the check. See `md-files/woocommerce-qa.md`.
 
 ---
 

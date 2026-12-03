@@ -149,7 +149,9 @@ export async function PUT(
           : null
         : chatbot.websiteUrl;
 
-    const { storeConnectorToPrisma, toStoreConnector } = await import("@/lib/store-connector");
+    const { storeConnectorToPrisma, toStoreConnector, validateStoreConnector } = await import("@/lib/store-connector");
+    const storeError = validateStoreConnector(data);
+    if (storeError) return jsonError(storeError, 400);
     const storeData = storeConnectorToPrisma(data);
 
     let nameUpdate: { name: string } | Record<string, never> = {};
