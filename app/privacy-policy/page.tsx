@@ -1,5 +1,5 @@
 import { PageIntro, SiteFrame } from "@/components/site/blocks";
-import { LEGAL_LAST_UPDATED, LEGAL_SUBPROCESSORS } from "@/lib/legal";
+import { PRIVACY_LAST_UPDATED, LEGAL_SUBPROCESSORS } from "@/lib/legal";
 import { siteContact } from "@/lib/site-contact";
 import { pageMetadata } from "@/lib/seo";
 
@@ -15,7 +15,7 @@ export default async function PrivacyPolicyPage() {
 
   return (
     <SiteFrame>
-      <PageIntro eyebrow="Legal" title="Privacy policy" description={`How we collect, use and protect information when you use Instant Chat Support. Last updated ${LEGAL_LAST_UPDATED}.`} />
+      <PageIntro eyebrow="Legal" title="Privacy policy" description={`How we collect, use and protect information when you use Instant Chat Support. Last updated ${PRIVACY_LAST_UPDATED}.`} />
       <div className="site-container grid gap-12 py-16 lg:grid-cols-[220px_1fr]">
         <nav aria-label="Sections" className="hidden lg:block">
           <ul className="sticky top-24 space-y-0.5">
