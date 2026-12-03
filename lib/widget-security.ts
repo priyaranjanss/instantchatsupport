@@ -43,6 +43,10 @@ export async function validateWidgetRequest(
             position: true,
             appearanceSettings: true,
             userId: true, // Required for subscription check
+            woocommerceEnabled: true,
+            woocommerceDomain: true,
+            woocommerceUsername: true,
+            woocommerceAppPassword: true,
           },
         });
 

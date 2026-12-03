@@ -10,6 +10,7 @@
     "start:standalone": "cd .next/standalone && node server.js",
     "lint": "next lint .",
     "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/woo-verify.test.ts tests/woocommerce.test.ts tests/woo-chat.e2e.test.ts",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
@@ -84,9 +85,11 @@
     "@types/react-dom": "18.2.19",
     "autoprefixer": "^10.4.17",
     "baseline-browser-mapping": "^2.9.19",
+    "mongodb-memory-server": "^11.4.0",
     "postcss": "^8.4.35",
     "prisma": "^6.5.0",
     "tailwindcss": "^3.4.1",
+    "tsx": "^4.23.15",
     "typescript": "^5.3.3"
   }
 }

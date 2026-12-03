@@ -3139,6 +3139,9 @@
       stream: true
     };
     Object.keys(body).forEach(function (key) { payload[key] = body[key]; });
+    if (typeof window.ICS_WOO_VISITOR === 'string' && window.ICS_WOO_VISITOR) {
+      payload.wooVisitorToken = String(window.ICS_WOO_VISITOR).slice(0, 2000);
+    }
 
     return fetch(apiUrl + '/api/ai/chat?chatbotId=' + encodeURIComponent(chatbotId), {
       method: 'POST',
