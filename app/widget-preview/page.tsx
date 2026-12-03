@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { resolveChatAccent } from "@/lib/chatbot-defaults";
+import { renderBotMarkdown } from "@/lib/bot-markdown";
 
 
 function slackInitials(name: string) {
@@ -26,72 +27,6 @@ function previewHeaders(): Record<string, string> {
   return { "Content-Type": "application/json" };
 }
 
-function escapePreviewHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function decodePreviewEntities(text: string): string {
-  return text
-    .replace(/&nbsp;/g, " ")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&");
-}
-
-function previewHref(url: string): string {
-  const raw = url.trim();
-  if (raw.startsWith("/") && !raw.startsWith("//")) {
-    return raw
-      .replace(/'/g, "%27")
-      .replace(/"/g, "%22")
-      .replace(/</g, "%3C")
-      .replace(/>/g, "%3E")
-      .replace(/&/g, "&amp;");
-  }
-  try {
-    const parsed = new URL(raw);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "#";
-    return parsed.href
-      .replace(/'/g, "%27")
-      .replace(/"/g, "%22")
-      .replace(/</g, "%3C")
-      .replace(/>/g, "%3E")
-      .replace(/&/g, "&amp;");
-  } catch {
-    return "#";
-  }
-}
-
-/** Same bot-bubble markdown as public/widget.js parseMarkdown. Text is escaped before any tags are added. */
-function renderPreviewMarkdown(input: string): string {
-  if (!input) return "";
-  let text = escapePreviewHtml(decodePreviewEntities(input).replace(/\u0000/g, ""));
-  const links: { label: string; href: string }[] = [];
-  text = text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_match, label: string, url: string) => {
-    const raw = decodePreviewEntities(url);
-    if (!/^https?:\/\//i.test(raw) && raw.charAt(0) !== "/") return label;
-    links.push({ label, href: previewHref(raw) });
-    return `\u0000${links.length - 1}\u0000`;
-  });
-  text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-  text = text.replace(/__([^_]+)__/g, "<strong>$1</strong>");
-  text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-  text = text.replace(/_([^_]+)_/g, "<em>$1</em>");
-  text = text.replace(/\u0000(\d+)\u0000/g, (_match, index: string) => {
-    const link = links[Number(index)];
-    return `<a href="${link.href}" target="_blank" rel="noopener noreferrer">${link.label}</a>`;
-  });
-  text = text.replace(/\n\n/g, "</p><p>");
-  text = `<p>${text}</p>`;
-  return text.replace(/\n/g, "<br>");
-}
 
 function suggestionList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -1018,7 +953,7 @@ function WidgetPreviewContent() {
                         ) : (
                           <div
                             className="ics-message-content"
-                            dangerouslySetInnerHTML={{ __html: renderPreviewMarkdown(msg.content) }}
+                            dangerouslySetInnerHTML={{ __html: renderBotMarkdown(msg.content) }}
                           />
                         )}
                         {!isUser && msg.options && msg.options.length > 0 ? (
