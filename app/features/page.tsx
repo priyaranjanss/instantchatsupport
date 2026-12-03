@@ -16,7 +16,6 @@ export const metadata = pageMetadata({
 
 export default async function FeaturesPage() {
   const site = await getPublicSite();
-  const total = featureCategories.reduce((sum, category) => sum + category.features.length, 0);
 
   return (
     <SiteFrame>
@@ -27,7 +26,7 @@ export default async function FeaturesPage() {
             Everything your support team needs, <span className="text-gradient">in one place</span>
           </>
         }
-        description={`${featureCategories.length} areas and ${total} capabilities, from AI answers and a shared inbox to lead capture, ticketing and billing.`}
+        description="AI answers, a shared inbox, lead capture, ticketing and billing."
         actions={
           <>
             <Button asChild size="lg">

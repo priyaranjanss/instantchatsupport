@@ -337,7 +337,7 @@ export const featureCategories: FeatureCategory[] = [
       },
       {
         title: "Secure authentication",
-        description: "Register, login, email verification, and password reset with role-based access for admins and super-admins.",
+        description: "Register, log in, verify your email, and reset your password. Each workspace has one owner account.",
       },
       {
         title: "Account suspension controls",
