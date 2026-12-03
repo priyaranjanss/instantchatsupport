@@ -29,7 +29,7 @@ export type SubscriptionPlansConfig = Record<PlanKey, PlanConfig>;
 export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
   FREE: {
     price: 0,
-    features: ["1 Chatbot", "50 Conversations/month", "Basic AI"],
+    features: ["1 Chatbot", "50 Conversations/month", "Same workspace AI model"],
     name: "Free",
     description: "Get started with basic features",
     limits: {
@@ -49,7 +49,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
   },
   STARTER: {
     price: 599,
-    features: ["Advanced AI", "Live Support", "Basic Reports"],
+    features: ["Same workspace AI model", "Live Support", "Basic Reports"],
     name: "Starter",
     description: "Great for small businesses",
     limits: {
@@ -69,7 +69,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
   },
   PROFESSIONAL: {
     price: 2999,
-    features: ["Premium AI", "Priority Support", "Advanced Reports", "Custom Training"],
+    features: ["Same workspace AI model", "Advanced Reports"],
     name: "Professional",
     description: "For growing teams",
     limits: {
@@ -89,7 +89,7 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
   },
   ENTERPRISE: {
     price: 6999,
-    features: ["Custom model on request", "VIP Support", "API access on request", "Custom integration on request"],
+    features: ["Same workspace AI model", "Custom model on request", "Priority support on request", "Custom training on request", "API access on request", "Custom integration on request"],
     name: "Enterprise",
     description: "For large organizations",
     limits: {
@@ -110,12 +110,41 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlansConfig = {
   },
 };
 
+const RETIRED_AI_TIER = /^(basic|advanced|premium)\s+ai$/i;
+export const SAME_WORKSPACE_MODEL = "Same workspace AI model";
+
+/** Saved plan rows can still say Basic/Advanced/Premium AI. Every plan uses one model. */
+export function cleanPlanFeatures(features: unknown, planKey?: string): string[] {
+  const list = Array.isArray(features) ? features.filter((feature): feature is string => typeof feature === "string") : [];
+  const kept: string[] = [];
+  for (const feature of list) {
+    const trimmed = feature.trim();
+    if (RETIRED_AI_TIER.test(trimmed) || trimmed === SAME_WORKSPACE_MODEL) continue;
+    if (/^priority support$/i.test(trimmed)) {
+      if (planKey === "ENTERPRISE") kept.push("Priority support on request");
+      continue;
+    }
+    if (/^custom training$/i.test(trimmed)) {
+      if (planKey === "ENTERPRISE") kept.push("Custom training on request");
+      continue;
+    }
+    kept.push(trimmed);
+  }
+  kept.unshift(SAME_WORKSPACE_MODEL);
+  if (planKey === "ENTERPRISE") {
+    if (!kept.some((feature) => /^priority support on request$/i.test(feature))) kept.push("Priority support on request");
+    if (!kept.some((feature) => /^custom training on request$/i.test(feature))) kept.push("Custom training on request");
+  }
+  return kept;
+}
+
 export function mergeSubscriptionPlans(raw: unknown): SubscriptionPlansConfig {
   const source = raw as Partial<SubscriptionPlansConfig> | null | undefined;
   return (["FREE", "STARTER", "PROFESSIONAL", "ENTERPRISE"] as const).reduce((acc, key) => {
     acc[key] = {
       ...DEFAULT_SUBSCRIPTION_PLANS[key],
       ...source?.[key],
+      features: cleanPlanFeatures(source?.[key]?.features ?? DEFAULT_SUBSCRIPTION_PLANS[key].features, key),
       limits: {
         ...DEFAULT_SUBSCRIPTION_PLANS[key].limits,
         ...source?.[key]?.limits,

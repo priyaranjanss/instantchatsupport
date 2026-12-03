@@ -2,7 +2,7 @@ import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getCachedSiteSettings } from "@/lib/site-settings.server";
 import { getServerPlanCatalog } from "@/lib/plan-pricing";
-import { DEFAULT_SUBSCRIPTION_PLANS, type PlanKey } from "@/lib/subscription-plan-defaults";
+import { cleanPlanFeatures, DEFAULT_SUBSCRIPTION_PLANS, type PlanKey } from "@/lib/subscription-plan-defaults";
 import type { PricingPlanConfig } from "@/lib/pricing-utils";
 
 /*
@@ -64,11 +64,14 @@ export async function getPublicPlans(): Promise<PricingPlanConfig[]> {
       price: plan.price,
       description: plan.description || null,
       limits: plan.limits || null,
-      features: (plan.features || []).map((feature) => {
-        if (feature === "Custom AI Model") return "Custom model on request";
-        if (feature === "API Access") return "API access on request";
-        return feature;
-      }),
+      features: cleanPlanFeatures(
+        (plan.features || []).map((feature) => {
+          if (feature === "Custom AI Model") return "Custom model on request";
+          if (feature === "API Access") return "API access on request";
+          return feature;
+        }),
+        key
+      ),
       popular: plan.popular || false,
       badge: plan.badge || null,
       isCustom: plan.isCustom || false,
