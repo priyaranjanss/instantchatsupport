@@ -64,7 +64,6 @@
   let selectedFile = null; // Store selected file
   let emojiPickerOpen = false;
   let menuOpen = false;
-  let ecommerceQuickRepliesEnabled = false; // Ecommerce quick replies disabled by default
   let conversations = []; // Array to store multiple conversations
   let currentView = 'list'; // 'list' or 'chat'
   let browserId = null; // Unique browser session ID
@@ -296,8 +295,6 @@
     container.appendChild(fragment);
     store.rendered = rows.length;
     container.scrollTop = container.scrollHeight;
-
-    if (ecommerceQuickRepliesEnabled) addQuickReplies();
   }
 
   // A bubble that exists only in the browser (welcome text, system notices,
@@ -1240,11 +1237,12 @@
   }
 
   /* —— Quick replies —— */
-  .ics-quick-replies {
+  .ics-quick-replies,
+  .ics-reply-options {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin: 4px 0 12px;
+    margin: 8px 0 0;
   }
   .ics-quick-reply,
   .ics-quick-reply-btn {
@@ -3084,11 +3082,12 @@
           continue;
         } else if (evt.type === 'delta' && evt.text) {
           state.text = (state.text || '') + evt.text;
-          paintStreamBubble(state, state.text);
+          paintStreamBubble(state, replyTextOnly(state.text));
         } else if (evt.type === 'done') {
           donePayload = evt;
-          const finalText = evt.cleanText || state.text || '';
+          const finalText = replyTextOnly(evt.cleanText || state.text || '');
           if (finalText) paintStreamBubble(state, finalText);
+          attachReplyOptions(state.id, evt.suggestions);
           if (state.id && store.byId[state.id]) {
             forgetPending(state.id);
             store.byId[state.id].content = finalText;
@@ -4960,87 +4959,45 @@
     attachSlackShell(messageDiv, sender, contentDiv, messagesContainer, createdAt);
     messagesContainer.appendChild(messageDiv);
 
-    // Quick replies belong to the live transcript only, and only once per bot
-    // turn — renderTranscript() adds them after a batch rebuild.
     if (sender === 'bot' && !store.batch && messagesContainer === getElement('ics-messages')) {
-      if (ecommerceQuickRepliesEnabled) addQuickReplies();
       scrollToBottom(messagesContainer);
     }
 
     return messageDiv;
   }
 
-  // Add quick reply buttons
-  function addQuickReplies() {
-    // Check if ecommerce quick replies are enabled
-    if (!ecommerceQuickRepliesEnabled) {
-      log('ICS Widget: Ecommerce quick replies disabled, skipping...');
-      return;
-    }
+  function replyTextOnly(text) {
+    const source = String(text || '');
+    const at = source.indexOf('[[options]]');
+    return at >= 0 ? source.slice(0, at).replace(/\s+$/, '') : source;
+  }
 
-    log('ICS Widget: Adding quick reply buttons...');
-    const messagesContainer = getElement('ics-messages');
-    if (!messagesContainer) {
-      logErr('ICS Widget: Messages container not found for quick replies');
-      return;
-    }
-
-    // Remove existing quick replies first
-    const existingQuickReplies = getElement('ics-quick-replies');
-    if (existingQuickReplies) {
-      existingQuickReplies.remove();
-    }
-
-    const quickRepliesDiv = document.createElement('div');
-    quickRepliesDiv.id = 'ics-quick-replies';
-    quickRepliesDiv.className = 'ics-quick-replies';
-
-    const quickReplies = [
-      { emoji: '💬', text: 'I have a question' },
-      { emoji: '📚', text: 'Tell me more about your services' },
-      { emoji: '🆘', text: 'I need help' },
-      { emoji: '↩️', text: 'Contact support' }
-    ];
-
-    const config = chatbotConfig || {};
-
-    quickReplies.forEach(reply => {
+  function attachReplyOptions(messageId, suggestions) {
+    if (!messageId || !suggestions || !suggestions.length) return;
+    const node = messageNode(messageId);
+    if (!node || node.querySelector('.ics-reply-options')) return;
+    const bar = document.createElement('div');
+    bar.className = 'ics-reply-options';
+    suggestions.slice(0, 3).forEach(function (label) {
+      const text = String(label || '').trim();
+      if (!text) return;
       const button = document.createElement('button');
+      button.type = 'button';
       button.className = 'ics-quick-reply-btn';
-      button.innerHTML = reply.emoji + ' ' + reply.text;
-
-      button.onclick = function () {
-        // Remove quick reply buttons when one is clicked
-        const existingQuickReplies = getElement('ics-quick-replies');
-        if (existingQuickReplies) {
-          existingQuickReplies.remove();
-        }
-
-        if (reply.placeholder) {
-          // For "I'm looking for:", focus input and add placeholder text
-          const input = getElement('ics-input');
-          if (input) {
-            input.value = reply.text;
-            input.focus();
-            // Move cursor to end
-            input.setSelectionRange(input.value.length, input.value.length);
-          }
-        } else {
-          // Send the message directly
-          const input = getElement('ics-input');
-          if (input) {
-            input.value = reply.text;
-            sendMessage();
-          }
-        }
-      };
-
-      quickRepliesDiv.appendChild(button);
+      button.textContent = text;
+      button.addEventListener('click', function () {
+        if (bar.getAttribute('data-used') === '1') return;
+        bar.setAttribute('data-used', '1');
+        bar.remove();
+        sendMessage(text);
+      });
+      bar.appendChild(button);
     });
-
-    messagesContainer.appendChild(quickRepliesDiv);
-    messagesContainer.scrollTop = messagesContainer.scrollHeight;
-    log('ICS Widget: Quick reply buttons added successfully');
+    if (!bar.childNodes.length) return;
+    const body = node.querySelector('.ics-message-body') || node;
+    body.appendChild(bar);
+    const container = messagesEl();
+    if (container) scrollToBottom(container, false);
   }
 
   // Show typing indicator

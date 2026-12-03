@@ -93,6 +93,13 @@ function renderPreviewMarkdown(input: string): string {
   return text.replace(/\n/g, "<br>");
 }
 
+function suggestionList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+    .slice(0, 3);
+}
+
 async function readPreviewChat(res: Response, onDelta: (text: string) => void) {
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
@@ -100,7 +107,7 @@ async function readPreviewChat(res: Response, onDelta: (text: string) => void) {
   }
   const type = res.headers.get("content-type") || "";
   if (!type.includes("text/event-stream") || !res.body) {
-    const data = await res.json().catch(() => ({} as { cleanText?: string; response?: string }));
+    const data = await res.json().catch(() => ({} as { cleanText?: string; response?: string; suggestions?: string[] }));
     const reply = (data.cleanText || data.response || "").trim();
     if (reply) onDelta(reply);
     return data;
@@ -120,7 +127,7 @@ async function readPreviewChat(res: Response, onDelta: (text: string) => void) {
       buffer = buffer.slice(split + 2);
       for (const line of block.split("\n")) {
         if (!line.startsWith("data:")) continue;
-        let evt: { type?: string; text?: string; cleanText?: string; response?: string; error?: string };
+        let evt: { type?: string; text?: string; cleanText?: string; response?: string; error?: string; suggestions?: string[] };
         try {
           evt = JSON.parse(line.slice(5).trim());
         } catch {
@@ -128,10 +135,13 @@ async function readPreviewChat(res: Response, onDelta: (text: string) => void) {
         }
         if (evt.type === "delta" && evt.text) {
           acc += evt.text;
-          onDelta(acc);
+          const marker = acc.indexOf("[[options]]");
+          onDelta(marker >= 0 ? acc.slice(0, marker).trimEnd() : acc);
         } else if (evt.type === "done") {
           done = evt;
-          if (evt.cleanText) onDelta(evt.cleanText);
+          const shown = evt.cleanText || acc;
+          const marker = shown.indexOf("[[options]]");
+          onDelta(marker >= 0 ? shown.slice(0, marker).trimEnd() : shown);
         } else if (evt.type === "error") {
           throw new Error(evt.error || "AI response failed");
         }
@@ -151,7 +161,7 @@ function WidgetPreviewContent() {
   const [isOpen, setIsOpen] = useState(false);
   const [currentView, setCurrentView] = useState<'conversation-list' | 'chat' | 'user-form'>('conversation-list');
   const [userInfo, setUserInfo] = useState<{ name: string; email: string } | null>(null);
-  const [messages, setMessages] = useState<{ type: string; content: string }[]>([]);
+  const [messages, setMessages] = useState<{ type: string; content: string; options?: string[] }[]>([]);
   const [isSending, setIsSending] = useState(false);
 
   const toggleChat = () => {
@@ -214,13 +224,18 @@ function WidgetPreviewContent() {
           (typeof data.cleanText === 'string' && data.cleanText.trim()) ||
           (typeof data.response === 'string' && data.response.trim()) ||
           '';
-        if (!reply) {
-          setMessages((prev) => {
-            const next = prev.slice();
-            next[next.length - 1] = { type: 'bot', content: 'Sorry, I could not generate a preview reply just now. Please try again.' };
-            return next;
-          });
-        }
+        const options = suggestionList(data.suggestions);
+        setMessages((prev) => {
+          const next = prev.slice();
+          const last = next[next.length - 1];
+          if (last?.type !== 'bot') return next;
+          next[next.length - 1] = {
+            ...last,
+            content: reply || 'Sorry, I could not generate a preview reply just now. Please try again.',
+            options: reply ? options : [],
+          };
+          return next;
+        });
       } catch {
         setMessages((prev) => [
           ...prev,
@@ -236,13 +251,15 @@ function WidgetPreviewContent() {
     }
   };
 
-  const handleSendMessage = async () => {
-    const input = document.getElementById('ics-input') as HTMLTextAreaElement;
-    if (!input || !input.value.trim() || isSending) return;
+  const handleSendMessage = async (preset?: string) => {
+    const input = document.getElementById('ics-input') as HTMLTextAreaElement | null;
+    const messageText = typeof preset === "string" ? preset.trim() : input?.value.trim() || "";
+    if (!messageText || isSending) return;
 
-    const messageText = input.value.trim();
-    input.value = '';
-    input.style.height = 'auto';
+    if (input && typeof preset !== "string") {
+      input.value = '';
+      input.style.height = 'auto';
+    }
 
     const history = messages.map((msg) => ({
       role: msg.type === 'user' ? 'user' : 'assistant',
@@ -277,13 +294,18 @@ function WidgetPreviewContent() {
         (typeof data.cleanText === 'string' && data.cleanText.trim()) ||
         (typeof data.response === 'string' && data.response.trim()) ||
         '';
-      if (!reply) {
-        setMessages((prev) => {
-          const next = prev.slice();
-          next[next.length - 1] = { type: 'bot', content: 'Sorry, I could not generate a preview reply just now. Please try again.' };
-          return next;
-        });
-      }
+      const options = suggestionList(data.suggestions);
+      setMessages((prev) => {
+        const next = prev.slice();
+        const last = next[next.length - 1];
+        if (last?.type !== 'bot') return next;
+        next[next.length - 1] = {
+          ...last,
+          content: reply || 'Sorry, I could not generate a preview reply just now. Please try again.',
+          options: reply ? options : [],
+        };
+        return next;
+      });
     } catch {
       setMessages((prev) => [
         ...prev,
@@ -678,6 +700,18 @@ function WidgetPreviewContent() {
       .ics-message-content em { font-style: italic; }
       .ics-message-content p { margin: 0; padding: 0; }
       .ics-message-content p + p { margin-top: 8px; }
+      .ics-reply-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .ics-quick-reply-btn {
+        border: 1px solid var(--ics-line);
+        border-radius: 999px;
+        background: var(--ics-surface);
+        color: var(--ics-ink-2);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 7px 12px;
+        cursor: pointer;
+      }
 
       #ics-input-area {
         flex-shrink: 0;
@@ -987,6 +1021,25 @@ function WidgetPreviewContent() {
                             dangerouslySetInnerHTML={{ __html: renderPreviewMarkdown(msg.content) }}
                           />
                         )}
+                        {!isUser && msg.options && msg.options.length > 0 ? (
+                          <div className="ics-reply-options">
+                            {msg.options.map((option) => (
+                              <button
+                                key={option}
+                                type="button"
+                                className="ics-quick-reply-btn"
+                                onClick={() => {
+                                  setMessages((prev) => prev.map((item, itemIndex) => (
+                                    itemIndex === index ? { ...item, options: [] } : item
+                                  )));
+                                  void handleSendMessage(option);
+                                }}
+                              >
+                                {option}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
                       </div>
                     </div>
                   );
@@ -1026,7 +1079,7 @@ function WidgetPreviewContent() {
                     </button>
                   </div>
                 </div>
-                <button id="ics-send-btn" type="button" title="Send message" onClick={handleSendMessage} disabled={isSending}>
+                <button id="ics-send-btn" type="button" title="Send message" onClick={() => void handleSendMessage()} disabled={isSending}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                     <polyline points="12 5 19 12 12 19"></polyline>
