@@ -92,7 +92,9 @@ export default async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/api/:path*",
+    // /api/ai/chat is left out. Middleware on a route handler buffers the body,
+    // so Netlify delivered the first token and the finished reply together.
+    "/api/((?!ai/chat$).*)",
     "/onboarding",
     "/onboarding/:path*",
     "/dashboard",

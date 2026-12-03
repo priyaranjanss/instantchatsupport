@@ -3,7 +3,7 @@
  * The previous chain waited FIRST_TOKEN_MS (2.5s) on each failed model before
  * starting the next, so three misses cost about 7.5s before the router.
  */
-import { createStreamingChat, FAST_FREE_MODELS } from "../lib/chat-fallback.ts";
+import { createStreamingChat, FAST_FREE_MODELS, FirstTokenTimeout } from "../lib/chat-fallback.ts";
 
 function sleep(ms, signal) {
   return new Promise((resolve, reject) => {
@@ -65,5 +65,19 @@ if (raced.ms > 1500) {
 }
 if (quick.ms > 800) {
   console.error("A fast model did not win quickly");
+  process.exit(1);
+}
+
+const capStarted = Date.now();
+let capped = false;
+try {
+  await createStreamingChat(client({ "meta-llama/llama-3.2-3b-instruct:free": 20000, "google/gemma-2-9b-it:free": 20000, "mistralai/mistral-7b-instruct:free": 20000, "openrouter/free": 20000 }), { model: "openrouter/free", messages: [] }, { overallMs: 700 });
+} catch (error) {
+  capped = error instanceof FirstTokenTimeout;
+}
+const capMs = Date.now() - capStarted;
+console.log(JSON.stringify({ capMs, capped }));
+if (!capped || capMs > 1500) {
+  console.error("Overall first-token cap did not fire");
   process.exit(1);
 }
