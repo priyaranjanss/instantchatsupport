@@ -64,7 +64,7 @@ export function LeadTableView({ leads, selectedLeadId, onSelectLead, onUpdateSta
                 className="w-36"
               />
             </TD>
-            <TD className="text-right tabular-nums">{lead.value ? formatLeadValue(lead.value) : "—"}</TD>
+            <TD className="text-right tabular-nums">{formatLeadValue(lead.value)}</TD>
             <TD className="max-w-[12rem] truncate text-muted-foreground">{lead.chatbot?.name || "—"}</TD>
             <TD className="whitespace-nowrap text-right text-muted-foreground">{formatRelative(lead.createdAt)}</TD>
             <TD className="text-right">

@@ -15,6 +15,7 @@ import {
   formatNumber,
 } from "@/components/console/page";
 import { cn } from "@/lib/utils";
+import { formatInr } from "@/lib/money";
 
 export default function AnalyticsPage() {
   const [timeRange, setTimeRange] = useState("30");
@@ -87,14 +88,7 @@ export default function AnalyticsPage() {
     return `${(seconds / 3600).toFixed(1)}h`;
   };
 
-  const formatCurrency = (val?: number) => {
-    if (!val) return "$0";
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
+  const formatCurrency = formatInr;
 
   const calculateChange = (current: number, previous: number): number => {
     if (previous === 0) return current > 0 ? 100 : 0;

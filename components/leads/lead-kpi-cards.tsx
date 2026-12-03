@@ -3,9 +3,9 @@
 import { Gauge, Trophy, Users, Wallet } from "lucide-react";
 import { LeadStats } from "@/types/lead";
 import { StatStrip, formatNumber } from "@/components/console/page";
+import { formatInr } from "@/lib/money";
 
-export const formatLeadValue = (value?: number) =>
-  `₹${Math.round(value ?? 0).toLocaleString("en-IN")}`;
+export const formatLeadValue = formatInr;
 
 export function LeadKpiCards({
   stats,
