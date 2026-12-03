@@ -75,7 +75,7 @@ export function LeadKanbanBoard({ leads, selectedLeadId, onSelectLead, onUpdateS
                     </p>
                     <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
                       <span className="truncate">{lead.chatbot?.name}</span>
-                      {lead.value ? <span className="font-medium tabular-nums text-foreground">{formatLeadValue(lead.value)}</span> : null}
+                      <span className="font-medium tabular-nums text-foreground">{formatLeadValue(lead.value)}</span>
                     </div>
                   </button>
                 ))

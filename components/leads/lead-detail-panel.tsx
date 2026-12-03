@@ -89,7 +89,7 @@ export function LeadDetailPanel({
         <div className="bg-white px-5 py-3">
           <p className="text-xs text-muted-foreground">Value · probability</p>
           <p className="mt-2 text-sm font-medium tabular-nums">
-            {lead.value ? formatLeadValue(lead.value) : "—"} · {lead.probability ? `${lead.probability}%` : "—"}
+            {formatLeadValue(lead.value)} · {lead.probability ? `${lead.probability}%` : "—"}
           </p>
         </div>
       </div>

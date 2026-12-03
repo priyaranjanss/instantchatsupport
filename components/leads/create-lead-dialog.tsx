@@ -192,7 +192,7 @@ export function CreateLeadDialog({
 
               {/* Est. Value */}
               <div>
-                <Label className="mb-1.5 block">Est. Deal Value ($)</Label>
+                <Label className="mb-1.5 block">Est. deal value (₹)</Label>
                 <div className="relative">
                   <Input
                     type="number"

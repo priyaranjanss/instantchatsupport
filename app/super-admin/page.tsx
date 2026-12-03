@@ -16,6 +16,7 @@ import {
   formatRelative,
   toTitle,
 } from "@/components/console/page";
+import { formatInr } from "@/lib/money";
 
 type Stats = {
   totalAccounts: number;
@@ -31,9 +32,6 @@ type Stats = {
   recentUsers: Array<{ id: string; email: string; name: string; plan: string; status: string | null; createdAt: string }>;
   recentTransactions: Array<{ id: string; userEmail: string; userName: string; plan: string; price: number; createdAt: string }>;
 };
-
-const inr = (value: number) =>
-  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value || 0);
 
 export default function SuperAdminDashboardPage() {
   const [stats, setStats] = useState<Stats | null>(null);
@@ -62,8 +60,8 @@ export default function SuperAdminDashboardPage() {
         items={[
           {
             label: "Revenue, last 30 days",
-            value: inr(stats?.revenueLast30Days ?? 0),
-            hint: `${inr(stats?.revenue ?? 0)} all time`,
+            value: formatInr(stats?.revenueLast30Days ?? 0),
+            hint: `${formatInr(stats?.revenue ?? 0)} all time`,
             icon: IndianRupee,
           },
           {
@@ -146,7 +144,7 @@ export default function SuperAdminDashboardPage() {
                     <TD>
                       <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium">{toTitle(payment.plan)}</span>
                     </TD>
-                    <TD className="text-right font-medium tabular-nums">{inr(payment.price)}</TD>
+                    <TD className="text-right font-medium tabular-nums">{formatInr(payment.price)}</TD>
                     <TD className="whitespace-nowrap text-right text-muted-foreground">{formatRelative(payment.createdAt)}</TD>
                   </TR>
                 ))}
