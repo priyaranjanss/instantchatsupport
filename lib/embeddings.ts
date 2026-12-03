@@ -226,14 +226,46 @@ export async function createEmbedding(text: string, maxRetries: number = 3): Pro
 
 // Instruction-tuned embedders expect queries (not documents) to carry a task prefix.
 const QUERY_INSTRUCTION_MODELS = /qwen3-embedding|gte-qwen/i;
+const QUERY_EMBED_TIMEOUT_MS = 1500;
+const QUERY_CACHE_MS = 10 * 60 * 1000;
+const QUERY_CACHE_MAX = 200;
+const queryEmbeddingCache = new Map<string, { at: number; vector: number[] }>();
+
+export function withDeadline<T>(work: Promise<T>, ms: number, label = "timed out"): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(label)), ms);
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
 
 export async function createQueryEmbedding(query: string): Promise<number[]> {
-  if (QUERY_INSTRUCTION_MODELS.test(getEmbeddingConfig().model || "")) {
-    return createEmbedding(
-      `Instruct: Given a customer support question, retrieve knowledge base passages that answer it\nQuery: ${query}`
-    );
+  const key = query.trim().toLowerCase().replace(/\s+/g, " ").slice(0, 500);
+  const hit = queryEmbeddingCache.get(key);
+  if (hit && Date.now() - hit.at < QUERY_CACHE_MS) {
+    queryEmbeddingCache.delete(key);
+    queryEmbeddingCache.set(key, hit);
+    return hit.vector;
   }
-  return createEmbedding(query);
+  const text = QUERY_INSTRUCTION_MODELS.test(getEmbeddingConfig().model || "")
+    ? `Instruct: Given a customer support question, retrieve knowledge base passages that answer it\nQuery: ${query}`
+    : query;
+  const vector = await withDeadline(createEmbedding(text, 1), QUERY_EMBED_TIMEOUT_MS, "embedding timeout");
+  queryEmbeddingCache.set(key, { at: Date.now(), vector });
+  while (queryEmbeddingCache.size > QUERY_CACHE_MAX) {
+    const oldest = queryEmbeddingCache.keys().next().value;
+    if (oldest === undefined) break;
+    queryEmbeddingCache.delete(oldest);
+  }
+  return vector;
 }
 
 function canBatchEmbeddings(): boolean {

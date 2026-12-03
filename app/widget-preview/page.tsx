@@ -636,6 +636,17 @@ function WidgetPreviewContent() {
       .ics-message-content p { margin: 0; padding: 0; }
       .ics-message-content p + p { margin-top: 8px; }
       .ics-reply-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .ics-typing-dots { display: flex; gap: 4px; padding: 10px 2px; }
+      .ics-typing-dots span {
+        width: 6px; height: 6px; border-radius: 999px; background: var(--ics-muted, #94a3b8);
+        animation: icsTyping 1.2s ease-in-out infinite;
+      }
+      .ics-typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+      .ics-typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+      @keyframes icsTyping {
+        0%, 80%, 100% { opacity: 0.35; }
+        40% { opacity: 1; }
+      }
       .ics-quick-reply-btn {
         border: 1px solid var(--ics-line);
         border-radius: 999px;
@@ -950,11 +961,19 @@ function WidgetPreviewContent() {
                         </div>
                         {isUser ? (
                           <div className="ics-message-content">{msg.content}</div>
-                        ) : (
+                        ) : msg.content ? (
                           <div
                             className="ics-message-content"
                             dangerouslySetInnerHTML={{ __html: renderBotMarkdown(msg.content) }}
                           />
+                        ) : isSending ? (
+                          <div className="ics-typing-dots" aria-label="The assistant is typing">
+                            <span />
+                            <span />
+                            <span />
+                          </div>
+                        ) : (
+                          <div className="ics-message-content" />
                         )}
                         {!isUser && msg.options && msg.options.length > 0 ? (
                           <div className="ics-reply-options">
