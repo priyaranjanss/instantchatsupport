@@ -6,7 +6,7 @@ const AUTH_PATH_PREFIXES = [
   "/forgot-password",
   "/reset-password",
   "/verify-email",
-  "/verification",
+  "/confirm-email",
 ];
 
 const APP_PATH_PREFIXES = ["/dashboard", "/super-admin", "/onboarding"];

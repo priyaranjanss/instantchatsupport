@@ -199,7 +199,7 @@ export async function sendVerificationEmail(
   name: string | null,
   token: string
 ): Promise<EmailSendResult> {
-  const verificationUrl = `${getAppUrl()}/verification?token=${token}`;
+  const verificationUrl = `${getAppUrl()}/confirm-email?token=${token}`;
   const siteName = "ICS";
 
   const transporter = createTransporter();
