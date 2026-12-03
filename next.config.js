@@ -33,6 +33,8 @@ const nextConfig = {
       { source: '/index', destination: '/', permanent: true },
       { source: '/ai-chatbot-pricing-india', destination: '/chatbot-cost-in-india', permanent: true },
       { source: '/admin', destination: '/super-admin', permanent: true },
+      // Old email-confirmation path (blocked by Chrome Safe Browsing). Query string is kept.
+      { source: '/verification', destination: '/confirm-email', permanent: true },
       { source: '/admin/users', destination: '/super-admin/admins', permanent: true },
       { source: '/admin/users/:path*', destination: '/super-admin/admins/:path*', permanent: true },
       { source: '/admin/:path*', destination: '/super-admin/:path*', permanent: true },
@@ -115,7 +117,7 @@ const nextConfig = {
         headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
       },
       {
-        source: '/verification',
+        source: '/confirm-email',
         headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
       },
       {
