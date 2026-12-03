@@ -69,7 +69,7 @@ export const InboxList = forwardRef<
   searchRef
 ) {
   const sentinel = useRef<HTMLLIElement>(null);
-  useRelativeClock();
+  const now = useRelativeClock();
 
   // Load the next page when the end of the list scrolls into view.
   useEffect(() => {
@@ -252,6 +252,7 @@ export const InboxList = forwardRef<
             {items.map((conversation) => (
               <InboxRow
                 key={conversation.id}
+                now={now}
                 conversation={conversation}
                 selected={conversation.id === selectedId}
                 onSelect={() => onSelect(conversation)}
@@ -278,10 +279,12 @@ export const InboxList = forwardRef<
 
 function InboxRow({
   conversation,
+  now,
   selected,
   onSelect,
 }: {
   conversation: InboxConversation;
+  now: number;
   selected: boolean;
   onSelect: () => void;
 }) {
@@ -317,7 +320,9 @@ function InboxRow({
               <span className="truncate">{visitorName(conversation)}</span>
               {unread ? <span className="sr-only">Unread</span> : null}
             </span>
-            <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{formatRelative(conversation.updatedAt)}</span>
+            <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+              {formatRelative(conversation.messages?.[0]?.createdAt || conversation.createdAt, now)}
+            </span>
           </span>
           <span className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
             {last?.fileName ? <Paperclip className="h-3 w-3 shrink-0" /> : null}

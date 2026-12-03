@@ -458,18 +458,19 @@ export function Avatar({ name, className }: { name?: string | null; className?: 
   );
 }
 
-/** Re-render relative labels such as "Just now" once a minute. */
+/** Re-render relative labels such as "Just now" once a minute. Returns the clock so each row can depend on it. */
 export function useRelativeClock() {
-  const [, setTick] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setTick((tick) => tick + 1), 60_000);
+    const id = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(id);
   }, []);
+  return now;
 }
 
-export function formatRelative(date?: string | Date | null) {
+export function formatRelative(date?: string | Date | null, now = Date.now()) {
   if (!date) return "—";
-  const diff = Math.floor((Date.now() - new Date(date).getTime()) / 60000);
+  const diff = Math.floor((now - new Date(date).getTime()) / 60000);
   if (diff < 1) return "Just now";
   if (diff < 60) return `${diff}m ago`;
   const hours = Math.floor(diff / 60);

@@ -5,13 +5,13 @@ import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, DetailList, EmptyState, Field, Panel, StatusBadge } from "@/components/console/page";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { formatDistanceToNow, format } from "date-fns";
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import DashboardLayout from "@/components/dashboard-layout";
 import { PremiumProtection } from "@/components/route-protection";
 import { SlackMessageThread, SlackChatMessage } from "@/components/chat/slack-message-thread";
+import { loadVisitorTicket } from "@/lib/visitor-ticket-cache";
 
 export default function TicketDetailPage() {
     const params = useParams();
@@ -26,28 +26,21 @@ export default function TicketDetailPage() {
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        fetchTicket();
-    }, [ticketId]);
+        let cancelled = false;
+        setLoading(true);
+        loadVisitorTicket(chatbotId, ticketId).then((data) => {
+            if (cancelled) return;
+            setTicket(data);
+            setLoading(false);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [chatbotId, ticketId]);
 
     useEffect(() => {
         if (ticket) scrollToBottom();
     }, [ticket?.messages]);
-
-    const fetchTicket = async () => {
-        try {
-            const res = await fetch(
-                `/api/chatbots/${chatbotId}/tickets/${ticketId}`
-            );
-            if (res.ok) {
-                const data = await res.json();
-                setTicket(data);
-            }
-        } catch (error) {
-            console.error("Failed to fetch ticket:", error);
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -136,8 +129,24 @@ export default function TicketDetailPage() {
     if (loading) {
         return (
             <PremiumProtection>
-                <DashboardLayout title="Ticket" backHref={`/dashboard/chatbots/${chatbotId}/tickets`}>
-                    <LoadingSpinner label="Loading ticket…" />
+                <DashboardLayout
+                    fullHeight
+                    title="Ticket"
+                    backHref={`/dashboard/chatbots/${chatbotId}/tickets`}
+                    description="Loading the conversation…"
+                >
+                    <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+                        <section className="console-panel min-h-[320px] space-y-3 p-4" aria-busy="true" aria-label="Loading messages">
+                            <div className="h-16 w-2/3 animate-pulse rounded-2xl bg-muted" />
+                            <div className="ml-auto h-12 w-1/2 animate-pulse rounded-2xl bg-muted" />
+                            <div className="h-20 w-3/5 animate-pulse rounded-2xl bg-muted" />
+                        </section>
+                        <aside className="console-panel space-y-3 p-4" aria-busy="true" aria-label="Loading ticket details">
+                            <div className="h-4 w-24 animate-pulse rounded bg-muted" />
+                            <div className="h-10 w-full animate-pulse rounded bg-muted" />
+                            <div className="h-10 w-full animate-pulse rounded bg-muted" />
+                        </aside>
+                    </div>
                 </DashboardLayout>
             </PremiumProtection>
         );
