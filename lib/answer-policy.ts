@@ -61,5 +61,8 @@ export function knowledgeAnswerDirective(input: {
         ? "Be warm. Business facts still have to match the uploaded knowledge, and you must not contradict it."
         : "Be polite and brief. Business facts come from the uploaded knowledge.";
 
-  return `\n\n${place} ${voice}`;
+  const faithful =
+    "Do not add a number, time period, fee, or condition the uploaded knowledge does not state. If it says \"within 7 days\", do not say \"7 business days\" and do not add an approval step.";
+
+  return `\n\n${place} ${voice} ${faithful}`;
 }

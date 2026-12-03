@@ -10,7 +10,7 @@
     "start:standalone": "cd .next/standalone && node server.js",
     "lint": "next lint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/woo-verify.test.ts tests/woocommerce.test.ts tests/woo-chat.e2e.test.ts tests/reply-options.test.ts tests/bot-markdown.test.ts tests/chat-sse.test.ts",
+    "test": "node --import tsx --test tests/woo-verify.test.ts tests/woocommerce.test.ts tests/woo-chat.e2e.test.ts tests/reply-options.test.ts tests/bot-markdown.test.ts tests/chat-sse.test.ts tests/answer-policy.test.ts",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
