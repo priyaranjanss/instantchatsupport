@@ -36,7 +36,6 @@ export default function LeadsPage() {
 
   useEffect(() => {
     fetchLeads();
-    fetchStats();
     fetchChatbots();
   }, [statusFilter, searchTerm, chatbotFilter]);
 
@@ -59,15 +58,11 @@ export default function LeadsPage() {
 
       if (response.ok) {
         const data = await response.json();
-        setLeads(data);
-        // Stage values are only complete when the list isn't filtered by stage.
-        if (statusFilter === "ALL" && !searchTerm && chatbotFilter === "ALL" && Array.isArray(data)) {
-          setStageValues(
-            data.reduce((acc: Record<string, number>, lead: Lead) => {
-              acc[lead.status] = (acc[lead.status] || 0) + (lead.value || 0);
-              return acc;
-            }, {})
-          );
+        const rows: Lead[] = Array.isArray(data) ? data : [];
+        setLeads(rows);
+        // Totals come from this same list, so the cards cannot show 0 while the table has rows.
+        if (statusFilter === "ALL" && !searchTerm && chatbotFilter === "ALL") {
+          applyLeadSummary(rows);
         }
         const requestedId = new URLSearchParams(window.location.search).get("id");
         const requested = requestedId && Array.isArray(data) ? data.find((lead: Lead) => lead.id === requestedId) : null;
@@ -100,14 +95,46 @@ export default function LeadsPage() {
     }
   };
 
+  const applyLeadSummary = (rows: Lead[]) => {
+    const statusBreakdown: Record<string, number> = {
+      NEW: 0, CONTACTED: 0, QUALIFIED: 0, NEGOTIATING: 0, WON: 0, LOST: 0,
+    };
+    let totalValue = 0;
+    let weightedValue = 0;
+    let confidence = 0;
+    const stageValuesNext: Record<string, number> = {};
+    for (const lead of rows) {
+      const status = (lead.status || "NEW").toUpperCase();
+      const bucket = status in statusBreakdown ? status : "NEW";
+      statusBreakdown[bucket] += 1;
+      const value = lead.value || 0;
+      totalValue += value;
+      weightedValue += value * ((lead.probability || 0) / 100);
+      confidence += lead.probability || 0;
+      stageValuesNext[bucket] = (stageValuesNext[bucket] || 0) + value;
+    }
+    const wonLeads = statusBreakdown.WON;
+    setStageValues(stageValuesNext);
+    setStats({
+      totalLeads: rows.length,
+      newLeads: statusBreakdown.NEW,
+      qualifiedLeads: statusBreakdown.QUALIFIED,
+      wonLeads,
+      lostLeads: statusBreakdown.LOST,
+      totalValue,
+      weightedValue,
+      conversionRate: rows.length ? ((wonLeads / rows.length) * 100).toFixed(2) : "0",
+      avgConfidence: rows.length ? Math.round(confidence / rows.length) : 0,
+      statusBreakdown,
+    });
+  };
+
   const fetchStats = async () => {
     try {
-      const response = await fetch("/api/leads/stats");
-
-      if (response.ok) {
-        const data = await response.json();
-        setStats(data);
-      }
+      const response = await fetch("/api/leads");
+      if (!response.ok) return;
+      const data = await response.json();
+      if (Array.isArray(data)) applyLeadSummary(data);
     } catch (error) {
       console.error("Failed to fetch stats:", error);
     }

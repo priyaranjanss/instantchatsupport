@@ -19,7 +19,10 @@ export async function GET(request: NextRequest) {
     });
 
     const byStatus = (status: string) =>
-      leads.filter((l) => l.status === status).length;
+      leads.filter((l) => {
+        const value = (l.status || "NEW").toUpperCase();
+        return value === status || (status === "NEW" && !["NEW", "CONTACTED", "QUALIFIED", "NEGOTIATING", "WON", "LOST"].includes(value));
+      }).length;
     const bySource = (source: string) =>
       leads.filter((l) => l.source === source).length;
 

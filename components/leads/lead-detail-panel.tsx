@@ -153,7 +153,7 @@ export function LeadDetailPanel({
         </TabsContent>
 
         <TabsContent value="notes" className="scroll-thin mt-0 min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-          <Field label="Deal value (USD)" htmlFor="lead-value">
+          <Field label="Deal value (₹)" htmlFor="lead-value">
             <Input
               id="lead-value"
               type="number"

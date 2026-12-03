@@ -5,7 +5,7 @@ import { LeadStats } from "@/types/lead";
 import { StatStrip, formatNumber } from "@/components/console/page";
 
 export const formatLeadValue = (value?: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value ?? 0);
+  `₹${Math.round(value ?? 0).toLocaleString("en-IN")}`;
 
 export function LeadKpiCards({
   stats,
