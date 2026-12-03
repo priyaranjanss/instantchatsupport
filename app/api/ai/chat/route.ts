@@ -4,6 +4,7 @@ import { handleOptions, handleCors, handleCorsWithChatbot, handleCorsWithKnownCh
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { checkAiResponseLimit, checkMessageLimit } from "@/lib/subscription";
 import { resolveStoreTurn } from "@/lib/woo-chat";
+import { openFlushedChatSse, relayResponseToSse, type ChatSse } from "@/lib/chat-sse";
 import { replyOptionsDirective, takeReplyOptions } from "@/lib/reply-options";
 import { getChatClient, getChatModel } from "@/lib/ai-config";
 import { createBlockingChat, createStreamingChat, FirstTokenTimeout, OVERALL_FIRST_TOKEN_MS } from "@/lib/chat-fallback";
@@ -606,6 +607,27 @@ export async function POST(request: NextRequest) {
       return handleCorsWithChatbot(response, request, chatbotId);
     }
 
+    const liveStream = raw.stream === true && !sentimentAnalysis ? openFlushedChatSse(request, chatbot) : null;
+    if (liveStream) {
+      void finishChat(liveStream)
+        .then(async (produced) => {
+          if (produced) await relayResponseToSse(liveStream, produced);
+        })
+        .catch((error) => {
+          console.error("AI chat stream error:", error);
+          try {
+            liveStream.send({ type: "error", error: "AI response could not be retrieved. Please try again later." });
+          } catch {
+            // The client already went away.
+          }
+        })
+        .finally(() => liveStream.close());
+      return liveStream.response;
+    }
+    return await finishChat(null);
+
+    async function finishChat(sse: ChatSse | null): Promise<Response | undefined> {
+    if (!chatbotId) return;
     stages.securityMs = Date.now() - chatStarted;
     // Retrieval overlaps the quota and conversation checks. A tiny knowledge base
     // is still an embedding call, so it should not wait behind those reads.
@@ -614,8 +636,8 @@ export async function POST(request: NextRequest) {
       !sentimentAnalysis && message && needsKnowledgeRetrieval(message)
         ? import("@/lib/rag").then(async ({ retrieveForAnswer, buildKnowledgeContext }) => {
             const pack = await retrieveForAnswer(chatbotId, message, {
-              topK: 6,
-              expandNeighbors: true,
+              topK: 4,
+              expandNeighbors: false,
               history: [],
             });
             return { pack, buildKnowledgeContext };
@@ -1111,17 +1133,8 @@ LEAD CAPTURE DETECTION:
         }
 
         const wantStream = raw.stream === true && !sentimentAnalysis;
-        if (wantStream) {
-          const encoder = new TextEncoder();
-          // Writes happen inside start() so the runtime pulls each chunk while the
-          // function is still running. A detached writer was flushed only on close.
-          const readable = new ReadableStream<Uint8Array>({
-            async start(controller) {
-          const send = (obj: unknown) => {
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
-          };
-          controller.enqueue(encoder.encode(`: ${" ".repeat(2048)}\n\n`));
-          send({ type: "ready" });
+        if (wantStream && sse) {
+          const send = (obj: unknown) => sse.send(obj);
           const llmStarted = Date.now();
             try {
               type StreamPart = {
@@ -1396,25 +1409,8 @@ LEAD CAPTURE DETECTION:
               } catch {
                 // The client may already have gone away.
               }
-            } finally {
-              try {
-                controller.close();
-              } catch {
-                // Already closed.
-              }
             }
-            },
-          });
-
-          const headers = new Headers({
-            "Content-Type": "text/event-stream; charset=utf-8",
-            "Cache-Control": "no-cache, no-store, no-transform",
-            "X-Accel-Buffering": "no",
-          });
-          for (const [key, value] of Object.entries(getCorsHeadersForKnownChatbot(request, chatbot))) {
-            headers.set(key, value);
-          }
-          return new Response(readable, { headers });
+          return;
         }
 
         const llmClock = Date.now();
@@ -1789,6 +1785,7 @@ LEAD CAPTURE DETECTION:
       ...(pdfTruncationWarning ? { pdfWarning: pdfTruncationWarning } : {}),
     });
     return handleCorsWithChatbot(response, request, chatbotId);
+    }
   } catch (error: any) {
     if (error instanceof SyntaxError) {
       return handleCors(NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }));
