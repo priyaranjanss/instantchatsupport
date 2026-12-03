@@ -4,6 +4,7 @@ import { handleOptions, handleCors, handleCorsWithChatbot, handleCorsWithKnownCh
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { checkAiResponseLimit, checkMessageLimit } from "@/lib/subscription";
 import { resolveStoreTurn } from "@/lib/woo-chat";
+import { replyOptionsDirective, takeReplyOptions } from "@/lib/reply-options";
 import { getChatClient, getChatModel } from "@/lib/ai-config";
 import { createBlockingChat, createStreamingChat, FirstTokenTimeout, OVERALL_FIRST_TOKEN_MS } from "@/lib/chat-fallback";
 import {
@@ -967,7 +968,7 @@ LEAD CAPTURE DETECTION:
 
     const systemPrompt = sentimentAnalysis
       ? "You are a sentiment analysis tool. Respond ONLY with JSON."
-      : (chatbot.aiInstructions || "You are a helpful customer support assistant.") + untrustedDataNote + wrapUntrusted("KNOWLEDGE", knowledgeContext) + knowledgeStyleDirective + wrapUntrusted("PRODUCTS", productContext) + productWarning + productInstruction + wrapUntrusted("ORDERS", orderContext) + orderInstruction + conversationEndingInstruction;
+      : (chatbot.aiInstructions || "You are a helpful customer support assistant.") + untrustedDataNote + wrapUntrusted("KNOWLEDGE", knowledgeContext) + knowledgeStyleDirective + wrapUntrusted("PRODUCTS", productContext) + productWarning + productInstruction + wrapUntrusted("ORDERS", orderContext) + orderInstruction + conversationEndingInstruction + replyOptionsDirective();
 
     const groqMessages: any[] = [
       {
@@ -1304,6 +1305,9 @@ LEAD CAPTURE DETECTION:
                   ? "I've asked a person on the team to take this chat."
                   : "I couldn't finish an answer for that. Please ask again, or say you'd like to talk to a person.";
               }
+              const presented = takeReplyOptions(clean);
+              clean = presented.text || clean;
+              const suggestions = presented.text ? presented.options : [];
               let messageId: string | null = null;
               if (conversationId) {
                 const botMsg = await prisma.message.create({
@@ -1333,6 +1337,7 @@ LEAD CAPTURE DETECTION:
                 leadCaptured,
                 products,
                 orders,
+                suggestions,
                 messageId,
               });
             } catch (error) {
@@ -1721,6 +1726,11 @@ LEAD CAPTURE DETECTION:
         ? "I've asked a person on the team to take this chat."
         : "I couldn't finish an answer for that. Please ask again, or say you'd like to talk to a person.";
     const finalCleanText = (parsedOrders.cleanText && parsedOrders.cleanText.trim()) || finalResponseText;
+    const presented = sentimentAnalysis
+      ? { text: finalCleanText, options: [] as string[] }
+      : takeReplyOptions(finalCleanText);
+    const shownText = presented.text || finalCleanText;
+    const suggestions = presented.text ? presented.options : [];
 
     // Save bot message to DB so widget doesn't need to POST sender="BOT" (which returns 403)
     let savedBotMessageId: string | null = null;
@@ -1729,7 +1739,7 @@ LEAD CAPTURE DETECTION:
         const botMsg = await prisma.message.create({
           data: {
             conversationId,
-            content: finalCleanText || finalResponseText,
+            content: shownText,
             sender: "BOT",
           },
         });
@@ -1763,13 +1773,14 @@ LEAD CAPTURE DETECTION:
     }));
 
     const response = NextResponse.json({
-      response: finalResponseText,
+      response: shownText,
       conversationEnded,
       humanAgentRequested,
       leadCaptured,
       products: parsedProducts.products || [],
       orders: parsedOrders.orders || [],
-      cleanText: finalCleanText, // Text without product/order blocks
+      cleanText: shownText,
+      suggestions,
       messageId: savedBotMessageId,
       ...(pdfTruncationWarning ? { pdfWarning: pdfTruncationWarning } : {}),
     });
