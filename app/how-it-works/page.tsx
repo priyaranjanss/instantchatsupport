@@ -21,13 +21,17 @@ export default async function HowItWorksPage() {
   return (
     <SiteFrame>
       <PageIntro
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "How it works", path: "/how-it-works" },
+        ]}
         eyebrow="How it works"
         title={
           <>
-            Five phases from sign-up to a support desk that <span className="text-gradient">runs itself</span>
+            From sign-up to a chatbot that <span className="text-gradient">answers from your content</span>
           </>
         }
-        description="No machine-learning experience needed. Each phase below maps to a screen in your dashboard."
+        description="You add pages and documents. You do not train a model. Each step below is a screen in the dashboard."
         actions={
           <Button asChild size="lg">
             <Link href="/register">Start phase one</Link>

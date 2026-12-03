@@ -6,8 +6,9 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      // Private app areas. Account and checkout pages carry noindex instead, so crawlers can read that tag.
-      disallow: ["/dashboard", "/super-admin", "/api/"],
+      // Googlebot, Bingbot, OAI-SearchBot, and PerplexityBot use this same group.
+      // Do not add a stricter user-agent rule for them. Private areas stay disallowed.
+      disallow: ["/dashboard", "/super-admin", "/api/", "/payment", "/widget-preview"],
     },
     sitemap: `${siteOrigin()}/sitemap.xml`,
   };

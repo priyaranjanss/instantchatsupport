@@ -27,8 +27,9 @@ Research date: 28 Nov 2026.
 | customer support software for small business (india), customer service software, ai customer support, how to automate customer support | salesforce, zapier, zendesk, capterra.in roundups | `/customer-support-software` (hub) |
 | chatbot for lead generation, lead generation chatbot for website | salesforce, botpress, landbot, roundup posts | covered on `/enquiry-management` and `/features#leads`; a dedicated page is a possible next step |
 | chatbot human handoff | sendbird, fin.ai, kommunicate, njin | covered on `/live-chat`; a dedicated page is a possible next step |
-| tawk to alternative, tidio alternative, intercom / zendesk / freshdesk / crisp / chatbase alternatives | Vendor "alternative" pages (kayako, crisp, zoho, chatway) | **Not built.** Needs comparisons checked against each competitor's own site |
-| ai chatbot for real estate / hotels / restaurants / hospital / coaching, chatbot for school website | Niche vendors and roundup posts | Anchors on `/use-cases` today. Possible dedicated pages for real estate and education |
+| tidio alternative in india, intercom alternative in india, freshchat alternative, wati alternative, crisp alternative | Vendor "alternative" pages | `/alternatives` and `/alternatives/tidio`, `/intercom`, `/freshchat`, `/wati`, `/crisp`. Prices dated 3 December 2026. |
+| woocommerce chatbot india, shopify chatbot | Plugin roundups | `/woocommerce-chatbot`. No order lookup. |
+| chatbot for school website, coaching institute chatbot, ai chatbot for real estate india | Niche vendors and roundup posts | `/industries/education` and `/industries/real-estate` |
 
 ## Searched, but not worth targeting
 - **"chatbot for college enquiry":** the results are student projects (GitHub repos, IEEE papers, project reports), so there are no buyers to win here.
@@ -46,3 +47,6 @@ Research date: 28 Nov 2026.
    - Product Hunt, Capterra India, SoftwareSuggest, Techjockey, G2.
    - The founder's LinkedIn and X profiles.
    - The WordPress.org plugin directory, if the plugin can be listed there.
+7. After the December 2026 pages ship, also request indexing for `/woocommerce-chatbot`, `/alternatives`, `/alternatives/tidio`, `/alternatives/intercom`, `/alternatives/freshchat`, `/alternatives/wati`, `/alternatives/crisp`, `/industries/education`, `/industries/real-estate`, and `/about`.
+8. Create a Google Business Profile for the Bengaluru contact only if the business can verify the address. Do not invent a street address.
+9. hreflang `en-IN` is in the page metadata. There is no second language to translate.

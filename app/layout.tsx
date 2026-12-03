@@ -13,11 +13,15 @@ import { OG_IMAGE, SITE_NAME, siteOrigin } from "@/lib/seo";
 const geist = Geist({
   subsets: ["latin"],
   variable: "--font-sans",
+  display: "swap",
+  adjustFontFallback: true,
 });
 
 const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
+  display: "swap",
+  adjustFontFallback: true,
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -98,24 +102,26 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth" className={`${geist.variable} ${geistMono.variable}`}>
+    <html lang="en-IN" suppressHydrationWarning data-scroll-behavior="smooth" className={`${geist.variable} ${geistMono.variable}`}>
       <head>
-        {settings.googleAnalyticsId && (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${settings.googleAnalyticsId}`}
-              strategy="afterInteractive"
-            />
-            <Script id="google-analytics" strategy="afterInteractive">
-              {`
+        {(() => {
+          const raw = process.env.NEXT_PUBLIC_GA_ID || settings.googleAnalyticsId || "";
+          const gaId = /^G-[A-Z0-9]+$/i.test(raw) ? raw : "";
+          if (!gaId) return null;
+          return (
+            <>
+              <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
+              <Script id="google-analytics" strategy="afterInteractive">
+                {`
                 window.dataLayer = window.dataLayer || [];
                 function gtag(){dataLayer.push(arguments);}
                 gtag('js', new Date());
-                gtag('config', '${settings.googleAnalyticsId}');
+                gtag('config', '${gaId}');
               `}
-            </Script>
-          </>
-        )}
+              </Script>
+            </>
+          );
+        })()}
       </head>
       <body
         className={`${geist.className} bg-background`}

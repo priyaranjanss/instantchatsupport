@@ -11,6 +11,7 @@ import AuthShell, { RegisterAside } from "@/components/auth/auth-shell";
 import { Field } from "@/components/console/page";
 import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
 import { requestJson } from "@/lib/api-errors";
+import { trackEvent } from "@/lib/ga";
 
 function RegisterPageContent() {
   useRedirectIfAuthenticated();
@@ -50,6 +51,7 @@ function RegisterPageContent() {
       return;
     }
 
+    trackEvent("signup");
     // A real route change: the URL and the screen move together, and refresh keeps the state.
     router.push(
       `/register/check-email?email=${encodeURIComponent(email)}&sent=${data?.emailSent === false ? "0" : "1"}`

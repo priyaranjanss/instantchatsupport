@@ -10,7 +10,7 @@ export const metadata = pageMetadata({
   path: "/use-cases",
   title: "AI Chatbot Use Cases by Industry",
   description:
-    "How online stores, SaaS teams, schools, clinics, agencies, and finance teams use an AI chatbot to answer customers, deflect repeat questions, and capture leads.",
+    "How Indian shops, schools, clinics, and agencies use a website chatbot to answer repeat questions and capture leads.",
 });
 
 export default async function UseCasesPage() {
@@ -19,13 +19,13 @@ export default async function UseCasesPage() {
   return (
     <SiteFrame>
       <PageIntro
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "Use cases", path: "/use-cases" },
+        ]}
         eyebrow="Use cases"
-        title={
-          <>
-            How teams put Instant Chat Support <span className="text-gradient">to work</span>
-          </>
-        }
-        description={`${useCases.length} industries, one platform. Jump to the one closest to yours.`}
+        title="Where a small team uses it"
+        description="Same product. The difference is the pages you add. Longer guides: schools, coaching, and real-estate project sites."
       />
 
       <div className="sticky top-16 z-30 border-b border-border bg-white/90 backdrop-blur">
@@ -65,6 +65,19 @@ export default async function UseCasesPage() {
           );
         })}
       </div>
+
+      <section className="border-t border-border">
+        <div className="site-container grid gap-4 py-10 sm:grid-cols-2">
+          <Link href="/industries/education" className="rounded-lg border border-border p-5">
+            <h2 className="text-base font-semibold">Schools and coaching institutes</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">Fee and admission questions from your own pages. Not a student portal.</p>
+          </Link>
+          <Link href="/industries/real-estate" className="rounded-lg border border-border p-5">
+            <h2 className="text-base font-semibold">Real-estate project sites</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">Brochure answers and site-visit leads. No portal sync.</p>
+          </Link>
+        </div>
+      </section>
 
       <section className="border-t border-border bg-canvas">
         <div className="site-container flex flex-col items-start justify-between gap-4 py-10 sm:flex-row sm:items-center">

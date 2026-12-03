@@ -12,6 +12,7 @@ const COLUMNS = [
       { href: "/use-cases", label: "Use cases" },
       { href: "/integrations", label: "Integrations" },
       { href: "/pricing", label: "Pricing" },
+      { href: "/about", label: "About" },
     ],
   },
   {
@@ -19,11 +20,16 @@ const COLUMNS = [
     links: [
       { href: "/customer-support-software", label: "Customer support software" },
       { href: "/live-chat", label: "Live chat for websites" },
+      { href: "/woocommerce-chatbot", label: "WooCommerce chatbot" },
       { href: "/help-desk-ticketing", label: "Help desk ticketing" },
       { href: "/enquiry-management", label: "Enquiry management" },
       { href: "/ai-chatbot-trained-on-your-data", label: "Train a chatbot on your data" },
       { href: "/integrations/wordpress", label: "WordPress chatbot plugin" },
       { href: "/chatbot-cost-in-india", label: "Chatbot cost in India" },
+      { href: "/alternatives", label: "Compare alternatives" },
+      { href: "/whatsapp", label: "No WhatsApp" },
+      { href: "/industries/education", label: "Schools and coaching" },
+      { href: "/industries/real-estate", label: "Real estate" },
     ],
   },
   {
@@ -62,7 +68,7 @@ export default function SiteFooter({ site }: { site: PublicSite }) {
         <div className="max-w-sm">
           <SiteLogo inverted />
           <p className="mt-4 text-sm leading-6 text-white/60">
-            {site.description || "AI chatbots, a shared inbox and lead capture for customer support teams."}
+            {site.description || "A website chatbot for small businesses in India. Answers from your content, then a person can take over."}
           </p>
           <dl className="mt-6 space-y-1.5 text-sm">
             {siteContact.email ? (

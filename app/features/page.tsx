@@ -9,9 +9,9 @@ export const revalidate = 300;
 export const metadata = pageMetadata({
   path: "/features",
   absoluteTitle: true,
-  title: "AI Chatbot Features: Knowledge Base, Inbox, Handoff & Leads",
+  title: "AI Chatbot Features: Knowledge Base, Inbox, Handoff and Leads",
   description:
-    "Train an AI chatbot on PDFs, text, and web pages, answer with hybrid search, hand chats to a person from a shared inbox, and capture leads and tickets. Every feature, explained.",
+    "Train an AI chatbot on PDFs and web pages, hand chats to a person, and capture leads and tickets. Built for small businesses in India, with prices in rupees.",
 });
 
 export default async function FeaturesPage() {
@@ -20,13 +20,17 @@ export default async function FeaturesPage() {
   return (
     <SiteFrame>
       <PageIntro
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "Features", path: "/features" },
+        ]}
         eyebrow="Features"
         title={
           <>
-            Everything your support team needs, <span className="text-gradient">in one place</span>
+            What the product does <span className="text-gradient">today</span>
           </>
         }
-        description="AI answers, a shared inbox, lead capture, ticketing and billing."
+        description="AI answers from your content, a shared inbox, leads, tickets, and rupee billing. Nothing on this page is a roadmap item."
         actions={
           <>
             <Button asChild size="lg">

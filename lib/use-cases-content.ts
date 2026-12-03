@@ -31,7 +31,7 @@ export const useCases: UseCase[] = [
     id: "ecommerce",
     title: "E-Commerce & Retail",
     description:
-      "Answer product and order questions from the content you upload, and let the assistant open a return ticket when a shopper asks.",
+      "Answer product and policy questions from the pages you add. A person handles anything that needs the order database.",
     icon: ShoppingCart,
     accent: "text-brand-orange",
     iconColor: "text-brand-orange",
@@ -46,12 +46,12 @@ export const useCases: UseCase[] = [
         description: "The assistant answers product questions from the knowledge base you provide, rather than from a live store catalog.",
       },
       {
-        title: "Automated return requests",
-        description: "Visitors initiate returns directly in the widget — the AI creates a support ticket and sends a confirmation email automatically.",
+        title: "Return questions",
+        description: "The assistant explains the return policy you wrote. It does not start a return or look up the order.",
       },
       {
-        title: "Cart and checkout assistance",
-        description: "Help shoppers complete purchases by answering last-minute questions about sizing, compatibility, or shipping costs in real time.",
+        title: "Questions before checkout",
+        description: "Answer sizing, delivery, and payment questions from your own pages while the shopper is still on the site.",
       },
       {
         title: "Post-purchase support",
@@ -178,8 +178,8 @@ export const useCases: UseCase[] = [
         description: "The assistant keeps answering from your published content when staff are offline. It does not show a scheduled out-of-office message or open a ticket on a timer.",
       },
       {
-        title: "Symptom triage guidance",
-        description: "Direct patients to the right care pathway — urgent care, GP, or self-help resources — based on their described symptoms.",
+        title: "Not a diagnosis tool",
+        description: "The assistant repeats your published clinic pages. It does not assess symptoms or give medical advice.",
       },
       {
         title: "Lead capture for private clinics",

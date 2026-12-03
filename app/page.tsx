@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, Check, Globe, LayoutTemplate } from "lucide-react";
+import { ArrowRight, Check, Globe, LayoutTemplate, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CtaBand, FaqList, PricingGrid, Section, SiteFrame } from "@/components/site/blocks";
 import HeroDemo from "@/components/site/hero-demo";
@@ -9,9 +9,9 @@ import { useCases } from "@/lib/use-cases-content";
 import { getPublicPlans, getPublicSite } from "@/lib/public-data.server";
 import { formatPrice } from "@/lib/pricing-utils";
 import { stripHtml } from "@/lib/safe-html";
-import { siteContact, siteSocial } from "@/lib/site-contact";
+import { siteContact } from "@/lib/site-contact";
 import { JsonLd } from "@/components/site/json-ld";
-import { SITE_NAME, absoluteUrl, faqJsonLd, pageMetadata, siteOrigin } from "@/lib/seo";
+import { faqJsonLd, pageMetadata, softwareApplicationJsonLd } from "@/lib/seo";
 import { faqContent } from "@/lib/faq-content";
 import { SOLUTION_LINKS } from "@/components/site/landing";
 
@@ -19,9 +19,9 @@ export const revalidate = 300;
 export const metadata = pageMetadata({
   path: "/",
   absoluteTitle: true,
-  title: "AI Chatbot for Your Website | Instant Chat Support",
+  title: "AI Chatbot for Your Website in India | Instant Chat Support",
   description:
-    "Put an AI chatbot trained on your PDFs and web pages on your site in minutes, with a shared inbox for human handoff, lead capture, and ticketing. Free plan, INR pricing.",
+    "AI chatbot for websites in India. It answers from your own pages and documents, hands the chat to a person, and installs on WordPress or WooCommerce. Free plan. Prices in rupees.",
 });
 
 const CHANNELS: { title: string; href?: string; body: string; icon: typeof Globe }[] = [
@@ -38,9 +38,10 @@ const CHANNELS: { title: string; href?: string; body: string; icon: typeof Globe
     icon: LayoutTemplate,
   },
   {
-    title: "Help center",
-    body: "Public articles at /help, grouped by category, with search.",
-    icon: BookOpen,
+    title: "WooCommerce store",
+    href: "/woocommerce-chatbot",
+    body: "The same WordPress plugin adds the chat widget to the store.",
+    icon: ShoppingBag,
   },
 ];
 
@@ -53,52 +54,9 @@ export default async function HomePage() {
   const heroDescription =
     hero?.enabled !== false && hero?.description
       ? hero.description
-      : "Train an AI assistant on your own content, put it on your website in minutes, and step in from a shared inbox whenever a customer needs a person.";
+      : "It answers from your own pages and documents, then a person can take over. Free to start. Plans are in rupees. The app and your account data run in Mumbai.";
 
-  const origin = siteOrigin();
-  const structuredData = [
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "@id": `${origin}/#organization`,
-      name: SITE_NAME,
-      url: absoluteUrl("/"),
-      logo: absoluteUrl("/favicon/web-app-manifest-512x512.png"),
-      ...(siteContact.email ? { email: siteContact.email } : {}),
-      ...(siteSocial.length ? { sameAs: siteSocial.map((profile) => profile.url) } : {}),
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      "@id": `${origin}/#website`,
-      name: SITE_NAME,
-      url: absoluteUrl("/"),
-      publisher: { "@id": `${origin}/#organization` },
-      inLanguage: "en-IN",
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      name: SITE_NAME,
-      url: absoluteUrl("/"),
-      applicationCategory: "BusinessApplication",
-      applicationSubCategory: "AI chatbot and customer support software",
-      operatingSystem: "Web",
-      description:
-        "AI chatbot trained on your own content, with an embeddable website widget, a WordPress plugin, shared inbox, human handoff, lead capture, and ticketing.",
-      publisher: { "@id": `${origin}/#organization` },
-      offers: plans
-        .filter((plan) => !plan.isCustom)
-        .map((plan) => ({
-          "@type": "Offer",
-          name: plan.name,
-          price: String(plan.price),
-          priceCurrency: "INR",
-          url: absoluteUrl("/pricing"),
-        })),
-    },
-    faqJsonLd(faqContent.items),
-  ];
+  const structuredData = [softwareApplicationJsonLd(plans), faqJsonLd(faqContent.items)];
 
   return (
     <SiteFrame>
@@ -112,12 +70,12 @@ export default async function HomePage() {
               className="eyebrow inline-flex items-center gap-2 rounded-md border border-primary-yellow/30 bg-white/5 px-2.5 py-1 text-primary-yellow"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-primary-yellow" />
-              AI customer support platform
+              For shops and small teams in India
             </p>
             <h1 className="mt-5 text-4xl font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.06]">
               {heroTitle ?? (
                 <>
-                  Answer every customer instantly, with an AI chatbot that knows{" "}
+                  An AI chatbot for your website that knows{" "}
                   <span className="text-gradient">your business</span>.
                 </>
               )}
@@ -138,9 +96,10 @@ export default async function HomePage() {
             </div>
             <ul data-reveal="4" className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/70">
               {[
-                site.trialEnabled ? `${site.trialDays}-day free trial` : "Free plan available",
-                "No credit card to start",
-                lowestPaid ? `Paid plans from ₹${formatPrice(lowestPaid.price)}/month` : "Live in under 10 minutes",
+                site.trialEnabled ? `${site.trialDays}-day trial, no card` : "Free plan, no card",
+                lowestPaid ? `From ₹${formatPrice(lowestPaid.price)}/month` : "Billed in rupees",
+                "App and data in Mumbai",
+                "WordPress plugin, no API key",
               ].map((item) => (
                 <li key={item} className="flex items-center gap-2">
                   <span className="grid h-4 w-4 place-items-center rounded-full bg-primary-yellow text-navy">
@@ -188,8 +147,8 @@ export default async function HomePage() {
       <Section
         tone="muted"
         eyebrow="Platform"
-        title="One workspace for automated and human support"
-        description="Everything below ships in the product today, from the knowledge base to billing."
+        title="AI answers first. A person steps in when needed."
+        description="Everything below is in the product today."
         action={
           <Button asChild variant="outline" className="bg-white">
             <Link href="/features">All features</Link>
@@ -229,7 +188,7 @@ export default async function HomePage() {
       <Section
         tone="navy"
         eyebrow="How it works"
-        title="From sign-up to first answered question"
+        title="From sign-up to the first answer"
         action={
           <Button asChild variant="outline-dark">
             <Link href="/how-it-works">Full walkthrough</Link>
@@ -252,7 +211,7 @@ export default async function HomePage() {
       {/* Use cases */}
       <Section
         eyebrow="Use cases"
-        title="Built for teams that answer the same questions every day"
+        title="For teams who answer the same questions every day"
         action={
           <Button asChild variant="outline">
             <Link href="/use-cases">Explore use cases</Link>
@@ -284,8 +243,8 @@ export default async function HomePage() {
       <Section
         tone="muted"
         eyebrow="Solutions"
-        title="Customer support, live chat and enquiries in one tool"
-        description="Pick the job you need done first. Every one of these runs in the same workspace."
+        title="Pick the job you need done first"
+        description="Every one of these runs in the same workspace."
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {SOLUTION_LINKS.map((link) => (
@@ -305,8 +264,8 @@ export default async function HomePage() {
       <Section
         id="pricing"
         eyebrow="Pricing"
-        title="Simple monthly plans"
-        description="Prices are billed in INR through Razorpay. Change or cancel any time from your settings."
+        title="Simple monthly prices in rupees"
+        description="You pay the price shown, through Razorpay. Change or cancel from settings."
       >
         <PricingGrid site={site} />
       </Section>

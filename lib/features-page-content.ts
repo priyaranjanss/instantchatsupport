@@ -31,8 +31,8 @@ export type FeatureCategory = {
 export const featureCategories: FeatureCategory[] = [
   {
     id: "ai-chatbots",
-    title: "AI-Powered Chatbots",
-    description: "Deploy intelligent assistants that understand context and respond in your brand voice.",
+    title: "AI chatbots",
+    description: "One assistant per site. It answers from the content you add, then a person can take over.",
     icon: Bot,
     accent: "text-brand-violet",
     iconColor: "text-brand-violet",
@@ -63,8 +63,8 @@ export const featureCategories: FeatureCategory[] = [
   },
   {
     id: "knowledge-base",
-    title: "Knowledge Base & RAG",
-    description: "Ground every answer in your own content with semantic search and automatic indexing.",
+    title: "Your content",
+    description: "Answers come from the pages, PDFs, and notes you add. They are not looked up on the open web.",
     icon: BookOpen,
     accent: "text-brand-blue",
     iconColor: "text-brand-blue",
@@ -87,19 +87,15 @@ export const featureCategories: FeatureCategory[] = [
         description: "Upload PDF, DOCX, TXT, and Markdown files to expand your knowledge base without manual copy-paste.",
       },
       {
-        title: "Public help center",
-        description: "A public help center at /help with categorized articles and search across titles and article text.",
-      },
-      {
-        title: "Knowledge analytics",
-        description: "Monitor how your knowledge base is used and which topics drive the most support volume.",
+        title: "Test search",
+        description: "Type a question and see which passages the assistant would use, before a customer asks.",
       },
     ],
   },
   {
     id: "widget",
-    title: "Embeddable Chat Widget",
-    description: "Add live AI support to any website with a lightweight script and a polished visitor experience.",
+    title: "Chat widget",
+    description: "A chat button for any website. It loads after the page, so it does not block the first paint.",
     icon: MessageSquare,
     accent: "text-brand-teal",
     iconColor: "text-brand-teal",
@@ -118,10 +114,6 @@ export const featureCategories: FeatureCategory[] = [
         description: "Returning visitors can browse and continue past chats without starting over.",
       },
       {
-        title: "File attachments",
-        description: "Let customers share screenshots, invoices, or documents directly in the chat window.",
-      },
-      {
         title: "Emoji picker",
         description: "A familiar messaging UI with an emoji picker, so visitors can reply the way they would anywhere else.",
       },
@@ -138,7 +130,7 @@ export const featureCategories: FeatureCategory[] = [
   {
     id: "customization",
     title: "Widget on your site",
-    description: "Install a ready-made chat window, write the greeting visitors see, and publish it with a script tag or WordPress.",
+    description: "Write the greeting, then publish with a script tag or the WordPress plugin. WooCommerce stores use that same plugin.",
     icon: Palette,
     accent: "text-brand-purple",
     iconColor: "text-brand-purple",
@@ -157,8 +149,8 @@ export const featureCategories: FeatureCategory[] = [
   },
   {
     id: "inbox",
-    title: "Agent Inbox & Conversations",
-    description: "Give your team a unified workspace to monitor, reply, and resolve customer chats.",
+    title: "Shared inbox",
+    description: "Every website chat in one place. A person can take over, and hand the thread back to the AI.",
     icon: Inbox,
     accent: "text-brand-teal",
     iconColor: "text-brand-teal",
@@ -181,10 +173,6 @@ export const featureCategories: FeatureCategory[] = [
         description: "The inbox composer has a Quick replies control with greeting, support, and closing snippets.",
       },
       {
-        title: "Agent file attachments",
-        description: "Send files, links, and resources from the inbox during live support sessions.",
-      },
-      {
         title: "Visitor ratings",
         description: "Visitors rate a chat from the widget. The score is shown on the conversation in the inbox.",
       },
@@ -196,8 +184,8 @@ export const featureCategories: FeatureCategory[] = [
   },
   {
     id: "leads",
-    title: "Lead Management",
-    description: "Capture and nurture prospects surfaced from every support conversation.",
+    title: "Leads",
+    description: "Names and numbers from a chat are saved as leads you can filter and export.",
     icon: Users,
     accent: "text-brand-cyan-dark",
     iconColor: "text-brand-cyan",
@@ -231,8 +219,8 @@ export const featureCategories: FeatureCategory[] = [
   },
   {
     id: "ticketing",
-    title: "Support Ticketing",
-    description: "Handle platform support and end-customer tickets without leaving the ecosystem.",
+    title: "Tickets",
+    description: "A visitor can open a ticket from the widget and track it later with an access code.",
     icon: Ticket,
     accent: "text-brand-amber-dark",
     iconColor: "text-brand-orange",
@@ -258,8 +246,8 @@ export const featureCategories: FeatureCategory[] = [
   },
   {
     id: "analytics",
-    title: "Analytics & Usage",
-    description: "Measure performance, satisfaction, and plan consumption with actionable dashboards.",
+    title: "Reports",
+    description: "See volume, ratings, peak hours, and how much of the plan you have used.",
     icon: BarChart3,
     accent: "text-brand-blue",
     iconColor: "text-brand-blue",
@@ -293,16 +281,16 @@ export const featureCategories: FeatureCategory[] = [
   },
   {
     id: "billing",
-    title: "Billing & Subscriptions",
-    description: "Flexible plans, trials, and payment options to grow from startup to enterprise.",
+    title: "Billing",
+    description: "Free plan, then flat monthly prices in rupees. Checkout is Razorpay. You pay the price shown.",
     icon: CreditCard,
     accent: "text-brand-amber-dark",
     iconColor: "text-brand-orange",
     badgeClass: "border-brand-orange/50 bg-brand-orange/5",
     features: [
       {
-        title: "Tiered subscription plans",
-        description: "Starter, Professional, and Enterprise tiers with configurable limits and feature sets.",
+        title: "Four plans",
+        description: "Free, Starter at ₹599, Professional at ₹2,999, and Enterprise at ₹6,999 a month. Limits are on the pricing page.",
       },
       {
         title: "Razorpay checkout",
@@ -324,8 +312,8 @@ export const featureCategories: FeatureCategory[] = [
   },
   {
     id: "security",
-    title: "Security & Account",
-    description: "Enterprise-ready controls to protect your data, widget, and team access.",
+    title: "Account and access",
+    description: "Email login, and a widget that only runs on the sites you allow.",
     icon: Shield,
     accent: "text-brand-pink",
     iconColor: "text-brand-pink",
@@ -340,20 +328,8 @@ export const featureCategories: FeatureCategory[] = [
         description: "Register, log in, verify your email, and reset your password. Each workspace has one owner account.",
       },
       {
-        title: "Account suspension controls",
-        description: "Super-admins can suspend admin accounts when policy or billing issues require intervention.",
-      },
-      {
         title: "In-app notifications",
-        description: "Real-time alerts for new leads, messages, conversations, and tickets in the dashboard header.",
-      },
-      {
-        title: "Super-admin broadcast messaging",
-        description: "Send announcements to all or selected admins with a template library and variable support.",
-      },
-      {
-        title: "Customizable site branding",
-        description: "Configure site name, logo, SEO metadata, and contact details from the super-admin settings panel.",
+        description: "The dashboard bell flags new leads, messages, conversations, and tickets.",
       },
     ],
   },

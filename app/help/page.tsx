@@ -24,6 +24,10 @@ export default async function HelpPage({ searchParams }: { searchParams: Promise
   return (
     <SiteFrame>
       <PageIntro
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "Help", path: "/help" },
+        ]}
         eyebrow="Help center"
         title="How Instant Chat Support works"
         description="Install the widget, train the bot, hand a chat to a person, and manage tickets and billing."

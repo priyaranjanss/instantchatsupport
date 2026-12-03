@@ -5,16 +5,19 @@ import { siteContact } from "@/lib/site-contact";
 import Link from "next/link";
 import { JsonLd } from "@/components/site/json-ld";
 import { billingFaq } from "@/lib/faq-content";
-import { faqJsonLd } from "@/lib/seo";
-import { pageMetadata } from "@/lib/seo";
+import { faqJsonLd, pageMetadata, softwareApplicationJsonLd } from "@/lib/seo";
 
 export const revalidate = 300;
-export const metadata = pageMetadata({
-  path: "/pricing",
-  title: "AI Chatbot Pricing in INR",
-  description:
-    "Free plan for one chatbot, then paid plans billed monthly in rupees with GST included and a GST invoice. Compare chatbots, conversations, AI responses, and lead limits.",
-});
+
+export async function generateMetadata() {
+  const plans = await getPublicPlans();
+  const paid = plans.filter((plan) => plan.price > 0 && !plan.isCustom).map((plan) => `₹${formatPrice(plan.price)}`);
+  return pageMetadata({
+    path: "/pricing",
+    title: "Chatbot Price in India",
+    description: `Chatbot price in India: a free plan, then ${paid.join(", ")} a month. You pay the rupee price shown. A GSTIN invoice splits GST out of that amount.`,
+  });
+}
 
 const LIMIT_ROWS = [
   { key: "maxChatbots", label: "Chatbots" },
@@ -29,18 +32,18 @@ export default async function PricingPage() {
 
   return (
     <SiteFrame>
-      <JsonLd data={faqJsonLd(billingFaq)} />
+      <JsonLd data={[softwareApplicationJsonLd(plans), faqJsonLd(billingFaq)]} />
       <PageIntro
         breadcrumbs={[
           { name: "Home", path: "/" },
           { name: "Pricing", path: "/pricing" },
         ]}
         eyebrow="Pricing"
-        title="Plans that grow with your support volume"
+        title="Chatbot price in India"
         description={
           site.trialEnabled
-            ? `Every paid plan starts with a ${site.trialDays}-day free trial. Billed monthly in INR, cancel any time.`
-            : "Billed monthly in INR. Upgrade, downgrade or cancel any time from your settings."
+            ? `A free plan, then flat monthly prices in rupees. Paid plans include a ${site.trialDays}-day trial. No card to start.`
+            : "A free plan, then flat monthly prices in rupees. Upgrade or cancel from settings."
         }
       />
 
@@ -100,9 +103,13 @@ export default async function PricingPage() {
         <p className="mt-10 text-sm text-muted-foreground">
           Comparing tools? See{" "}
           <Link href="/chatbot-cost-in-india" className="text-blue-600 hover:underline">
-            how AI chatbot prices compare in India
+            chatbot cost in India
+          </Link>{" "}
+          or the{" "}
+          <Link href="/alternatives" className="text-blue-600 hover:underline">
+            Tidio, Intercom, Freshchat, Wati, and Crisp pages
           </Link>
-          , including which tools bill in USD and charge for AI separately.
+          . Competitor prices are dated and linked.
         </p>
       </Section>
 

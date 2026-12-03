@@ -1,9 +1,11 @@
 <?php
 /**
- * Plugin Name: ICS Widget
- * Description: Easily add ICS chatbot widget to your WordPress site. Just enter your Chatbot ID and the widget will be automatically integrated into your site.
- * Version: 1.1.0
- * Author: ICS
+ * Plugin Name: Instant Chat Support – AI Chatbot
+ * Description: Add an AI chatbot to WordPress. Messages are sent to Instant Chat Support (instantchatsupport.com). You need an account there. No credit link is added to the public site.
+ * Version: 1.1.1
+ * Author: Instant Chat Support
+ * Requires at least: 5.0
+ * Requires PHP: 7.4
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  */
@@ -14,7 +16,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('ICS_VERSION', '1.1.0');
+define('ICS_VERSION', '1.1.1');
 define('ICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('ICS_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -74,7 +76,7 @@ class ICS_Widget {
         // Add settings link to plugin page
         add_filter('plugin_action_links_' . plugin_basename(__FILE__), array($this, 'add_settings_link'));
         
-        // Enqueue widget script
+        // The public footer only loads the chat widget. It does not print a credit link.
         add_action('wp_footer', array($this, 'enqueue_widget'));
         
         // Handle bot settings download

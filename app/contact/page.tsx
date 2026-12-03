@@ -59,13 +59,13 @@ export default async function ContactPage() {
   return (
     <SiteFrame>
       <PageIntro
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "Contact", path: "/contact" },
+        ]}
         eyebrow="Contact"
-        title={
-          <>
-            Talk to the people <span className="text-gradient">behind the product</span>
-          </>
-        }
-        description="Questions about plans, a custom setup or your account? Send us a message and a person will get back to you."
+        title="Talk to a person"
+        description="Questions about plans, setup, or your account? Send a message. We reply by email, usually within one business day."
       />
 
       <div className="bg-canvas">

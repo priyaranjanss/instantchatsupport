@@ -6,86 +6,17 @@ import { formatLimit, formatPrice } from "@/lib/pricing-utils";
 import { faqJsonLd, pageMetadata } from "@/lib/seo";
 import { JsonLd } from "@/components/site/json-ld";
 import CostCalculator from "@/components/site/cost-calculator";
+import { COMPETITORS, PRICE_CHECK } from "@/lib/alternative-pages";
 import { siteContact } from "@/lib/site-contact";
 
 export const revalidate = 300;
 export const metadata = pageMetadata({
   path: "/chatbot-cost-in-india",
   absoluteTitle: true,
-  title: "Chatbot Cost in India (2026): Monthly Prices + Calculator",
+  title: "Chatbot Cost in India (2026): Prices and a Calculator",
   description:
-    "How much a chatbot costs in India per month: build vs. subscribe, listed prices for Tidio, Chatbase, Intercom, Crisp, Wati and others in ₹ and $, hidden costs, and a free calculator.",
+    "What a chatbot costs in India per month: a free plan and rupee prices, plus dated prices for Tidio, Intercom, Freshchat, Crisp, Wati, and others.",
 });
-
-/** Last date the listed competitor prices were checked against each vendor's own pricing page. */
-const CHECKED_ON = "28 November 2026";
-
-const COMPETITORS = [
-  {
-    name: "Tidio",
-    currency: "USD",
-    free: "Yes, with 50 human-handled conversations and a one-time allowance of 50 AI conversations",
-    entry: "Starter $33/month; Growth from $63; Plus from $300",
-    note: "The free plan's AI allowance does not renew monthly.",
-    source: "https://www.tidio.com/pricing/",
-  },
-  {
-    name: "Chatbase",
-    currency: "USD",
-    free: "No free plan; 7-day trial",
-    entry: "Hobby $22–32/month; Basic $84–120; Business $280–400 (lower figure with annual billing)",
-    note: "Has no free plan.",
-    source: "https://www.chatbase.co/pricing",
-  },
-  {
-    name: "Intercom (Fin)",
-    currency: "USD",
-    free: "No free plan; 14-day trial",
-    entry: "Essential $19/seat/month; Advanced $85; Expert $132",
-    note: "The Fin AI agent is charged on top: $0.99 per resolved conversation.",
-    source: "https://www.intercom.com/pricing",
-  },
-  {
-    name: "Crisp",
-    currency: "USD",
-    free: "Yes, 2 seats with no AI",
-    entry: "Mini $45/month; Essentials $95; Plus $295",
-    note: "AI features start on paid plans.",
-    source: "https://crisp.chat/en/pricing/",
-  },
-  {
-    name: "Botpress",
-    currency: "USD",
-    free: "Yes, about 100 conversations",
-    entry: "Plus $150/month; Team $750",
-    note: "A developer-oriented bot builder.",
-    source: "https://botpress.com/pricing",
-  },
-  {
-    name: "SiteGPT",
-    currency: "USD",
-    free: "No free plan",
-    entry: "$39–259/month on annual billing",
-    note: "WhatsApp is a paid add-on.",
-    source: "https://sitegpt.ai/pricing",
-  },
-  {
-    name: "CustomGPT",
-    currency: "USD",
-    free: "No free plan; 7-day trial with a card",
-    entry: "$99/month; $499/month",
-    note: "Trial needs a card.",
-    source: "https://customgpt.ai/pricing/",
-  },
-  {
-    name: "Wati",
-    currency: "INR",
-    free: "Trial only",
-    entry: "Growth ₹2,699/month; Pro ₹5,799; Business ₹16,799 (billed quarterly)",
-    note: "WhatsApp-first. Human handoff starts on Pro, and WhatsApp conversation charges are extra.",
-    source: "https://www.wati.io/pricing/",
-  },
-];
 
 const COST_FAQ = [
   {
@@ -156,7 +87,7 @@ export default async function ChatbotPricingIndiaPage() {
             How much does a chatbot cost <span className="text-gradient">in India?</span>
           </>
         }
-        description={`Most website chatbot tools are priced in US dollars, charge for AI on top of the plan, and send invoices without an Indian GSTIN. This guide lists what each tool publishes, in its own currency, as checked on ${CHECKED_ON}, and the costs to check before you choose.`}
+        description={`Most website chatbot tools list prices in US dollars. This guide copies what each vendor publishes, in their currency. Tidio, Intercom, Freshchat, Crisp, and Wati were re-read on ${PRICE_CHECK.recent}. Older rows say so.`}
         actions={
           <>
             <Button asChild size="lg">
@@ -188,7 +119,7 @@ export default async function ChatbotPricingIndiaPage() {
                 {index < paid.length - 1 ? ", " : ""}
               </span>
             ))}
-            . Prices are in rupees, include GST, and come with an Indian GST invoice. AI usage is included in each plan&apos;s limits.
+            . You pay that rupee price through Razorpay. AI replies count against the plan limits. There is no per-resolution fee.
           </p>
         </div>
       </Section>
@@ -210,10 +141,10 @@ export default async function ChatbotPricingIndiaPage() {
         tone="muted"
         eyebrow="Compared"
         title="Listed prices of popular AI chatbot tools"
-        description={`Taken from each vendor's own pricing page on ${CHECKED_ON}. Prices are shown in the vendor's currency and exclude taxes unless the vendor says otherwise. Vendors change prices often, so follow the source link before you buy.`}
+        description="Each row links to the vendor's pricing page. Prices exclude tax unless that page says otherwise. Vendors change them, so open the source before you buy."
       >
         <div className="overflow-x-auto rounded-lg border border-border bg-white">
-          <table className="w-full min-w-[860px] text-left text-sm">
+          <table className="w-full min-w-[980px] text-left text-sm">
             <thead>
               <tr className="border-b border-border">
                 <th scope="col" className="px-5 py-4 font-semibold">Tool</th>
@@ -221,6 +152,7 @@ export default async function ChatbotPricingIndiaPage() {
                 <th scope="col" className="px-5 py-4 font-semibold">Free option</th>
                 <th scope="col" className="px-5 py-4 font-semibold">Listed plans</th>
                 <th scope="col" className="px-5 py-4 font-semibold">Worth knowing</th>
+                <th scope="col" className="px-5 py-4 font-semibold">Checked</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -231,7 +163,8 @@ export default async function ChatbotPricingIndiaPage() {
                 <td className="px-5 py-3.5">
                   {paid.map((plan) => `${plan.name} ₹${formatPrice(plan.price)}/month`).join("; ")}
                 </td>
-                <td className="px-5 py-3.5">GST included, GST invoice, Razorpay checkout. AI usage included in plan limits.</td>
+                <td className="px-5 py-3.5">You pay the listed rupee price. A GSTIN invoice splits GST out of it. AI replies sit inside the plan limits.</td>
+                <td className="px-5 py-3.5 text-muted-foreground">{PRICE_CHECK.recent}</td>
               </tr>
               {COMPETITORS.map((tool) => (
                 <tr key={tool.name}>
@@ -244,6 +177,7 @@ export default async function ChatbotPricingIndiaPage() {
                   <td className="px-5 py-3.5">{tool.free}</td>
                   <td className="px-5 py-3.5">{tool.entry}</td>
                   <td className="px-5 py-3.5 text-muted-foreground">{tool.note}</td>
+                  <td className="px-5 py-3.5 text-muted-foreground">{tool.checked}</td>
                 </tr>
               ))}
             </tbody>
@@ -288,9 +222,13 @@ export default async function ChatbotPricingIndiaPage() {
           </table>
         </div>
         <p className="mt-4 text-sm text-muted-foreground">
-          Every limit, side by side, is on the{" "}
+          Every limit is on the{" "}
           <Link href="/pricing" className="text-blue-600 hover:underline">
             pricing page
+          </Link>
+          . Page-by-page comparisons:{" "}
+          <Link href="/alternatives" className="text-blue-600 hover:underline">
+            Tidio, Intercom, Freshchat, Wati, and Crisp
           </Link>
           .
         </p>

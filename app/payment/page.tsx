@@ -283,6 +283,8 @@ function PaymentContent() {
               throw new Error(errData.error || "Payment verification failed");
             }
 
+            const { trackEvent } = await import("@/lib/ga");
+            trackEvent("upgrade");
             router.push("/dashboard/settings");
           } catch (err: any) {
             console.error("Payment verification error:", err);

@@ -16,14 +16,41 @@ import {
 } from "@/lib/public-data.server";
 import { cn } from "@/lib/utils";
 import { JsonLd } from "@/components/site/json-ld";
-import { breadcrumbJsonLd } from "@/lib/seo";
+import { SITE_NAME, absoluteUrl, breadcrumbJsonLd, siteOrigin } from "@/lib/seo";
+import { siteContact } from "@/lib/site-contact";
 
 /* Public-site layout blocks (server components). */
 
 export async function SiteFrame({ children }: { children: ReactNode }) {
   const site = await getPublicSite();
+  const origin = siteOrigin();
+  const siteJsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "@id": `${origin}/#organization`,
+      name: SITE_NAME,
+      url: absoluteUrl("/"),
+      logo: absoluteUrl("/favicon/web-app-manifest-512x512.png"),
+      ...(siteContact.email ? { email: siteContact.email } : {}),
+      areaServed: { "@type": "Country", name: "India" },
+      // TODO(owner): street address. Do not invent one.
+      // TODO(owner): +91 company phone. Do not reuse a personal number here.
+      // TODO(owner): company social profiles (LinkedIn, X, YouTube). Do not list personal profiles.
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "@id": `${origin}/#website`,
+      name: SITE_NAME,
+      url: absoluteUrl("/"),
+      publisher: { "@id": `${origin}/#organization` },
+      inLanguage: "en-IN",
+    },
+  ];
   return (
     <div className="flex min-h-screen flex-col bg-white">
+      <JsonLd data={siteJsonLd} />
       <RevealRoot />
       <SiteHeader />
       <main className="flex-1">{children}</main>
@@ -39,6 +66,7 @@ export function PageIntro({
   actions,
   align = "left",
   breadcrumbs,
+  note,
 }: {
   breadcrumbs?: { name: string; path: string }[];
   eyebrow?: string;
@@ -46,6 +74,7 @@ export function PageIntro({
   description?: ReactNode;
   actions?: ReactNode;
   align?: "left" | "center";
+  note?: string;
 }) {
   return (
     <section className="site-glow">
@@ -89,6 +118,7 @@ export function PageIntro({
               {description}
             </p>
           ) : null}
+          {note ? <p className="mt-4 text-sm text-white/60">{note}</p> : null}
           {actions ? (
             <div data-reveal="3" className={cn("mt-8 flex flex-wrap gap-3", align === "center" && "justify-center")}>
               {actions}
@@ -244,7 +274,7 @@ export function FaqList({
 }
 
 export function CtaBand({
-  title = "Put your support on autopilot",
+  title = "Start with a free chatbot",
   description,
   trialDays,
   trialEnabled,

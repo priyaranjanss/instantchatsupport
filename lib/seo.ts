@@ -50,7 +50,11 @@ export function pageMetadata({ path, title, description, absoluteTitle, noindex 
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description,
-    alternates: { canonical: path },
+    alternates: {
+      canonical: path,
+      // One English site aimed at India. hreflang points this URL at itself.
+      languages: { "en-IN": path, "x-default": path },
+    },
     openGraph: {
       type: "website",
       siteName: SITE_NAME,
@@ -90,6 +94,57 @@ export function breadcrumbJsonLd(items: { name: string; path: string }[]) {
       name: item.name,
       item: absoluteUrl(item.path),
     })),
+  };
+}
+
+export function softwareApplicationJsonLd(
+  plans: { name: string; price: number; isCustom?: boolean }[]
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "@id": `${siteOrigin()}/#software`,
+    name: SITE_NAME,
+    url: absoluteUrl("/"),
+    applicationCategory: "BusinessApplication",
+    applicationSubCategory: "AI chatbot and customer support software",
+    operatingSystem: "Web",
+    inLanguage: "en-IN",
+    description:
+      "AI chatbot trained on your own pages and documents, with a website widget, a WordPress plugin, a shared inbox, human handoff, lead capture, and ticketing. Plans are billed in INR.",
+    publisher: { "@id": `${siteOrigin()}/#organization` },
+    offers: plans
+      .filter((plan) => !plan.isCustom)
+      .map((plan) => ({
+        "@type": "Offer",
+        name: plan.name,
+        price: String(plan.price),
+        priceCurrency: "INR",
+        url: absoluteUrl("/pricing"),
+      })),
+  };
+}
+
+export function webPageJsonLd(input: {
+  path: string;
+  name: string;
+  description: string;
+  dateModified: string;
+  datePublished?: string;
+  type?: "WebPage" | "Article";
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": input.type ?? "WebPage",
+    "@id": `${absoluteUrl(input.path)}#webpage`,
+    url: absoluteUrl(input.path),
+    name: input.name,
+    description: input.description,
+    inLanguage: "en-IN",
+    dateModified: input.dateModified,
+    datePublished: input.datePublished ?? input.dateModified,
+    isPartOf: { "@id": `${siteOrigin()}/#website` },
+    publisher: { "@id": `${siteOrigin()}/#organization` },
   };
 }
 

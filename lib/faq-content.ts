@@ -27,9 +27,8 @@ export const faqContent = {
         "Copy the one-line script from your chatbot's settings and paste it before the closing </body> tag. On WordPress, download the ready-made plugin for that chatbot and activate it instead.",
     },
     {
-      question: "Which languages does the chatbot reply in?",
-      answer:
-        "The assistant can reply in the visitor's language when the AI model supports it. There is no separate translation setting, and the dashboard itself is in English.",
+      question: "Which language is the product in?",
+      answer: "The site and the dashboard are in English.",
     },
     {
       question: "Is there a free plan or a free trial?",
@@ -47,9 +46,24 @@ export const faqContent = {
         "We usually reply within 24 hours on business days. Enterprise customers can ask for priority support on request.",
     },
     {
+      question: "Does it work on WooCommerce, and can it see orders?",
+      answer:
+        "Yes, the WordPress plugin runs on a WooCommerce site, and a Shopify store can use the script tag. The assistant cannot look up live orders, stock, or carts.",
+    },
+    {
+      question: "Do you have WhatsApp?",
+      answer:
+        "No. This is a website chat widget. If customers reach you on WhatsApp, you need a WhatsApp product as well.",
+    },
+    {
+      question: "Where is the product hosted?",
+      answer:
+        "The app runs in Mumbai, and account data is stored in Mumbai. Chat replies are generated through OpenRouter, which is not an India-only service.",
+    },
+    {
       question: "Do you offer custom integrations?",
       answer:
-        "WordPress installation is included: each chatbot can download a plugin. Other integrations can be discussed with the team. There is no self-serve API or live store connector in the product today.",
+        "WordPress installation is included. There is no self-serve API and no live store connector in the product today. Other work can be discussed from the contact page.",
     },
   ] satisfies FaqItem[],
 };
@@ -59,7 +73,7 @@ export const billingFaq: FaqItem[] = [
   {
     question: "Are prices in rupees?",
     answer:
-      "Yes. Every plan is priced and charged in Indian rupees (INR). GST applies as described in the terms of service, and your invoice shows the tax.",
+      "Yes. Every plan is listed and charged in Indian rupees through Razorpay. You pay the price shown. If you add a GSTIN, the invoice splits GST out of that amount.",
   },
   {
     question: "Can I get a GST invoice and claim input tax credit?",

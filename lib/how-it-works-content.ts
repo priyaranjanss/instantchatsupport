@@ -39,9 +39,8 @@ export const howItWorksPhases: WorkPhase[] = [
   {
     id: "setup",
     phase: "Phase 1",
-    title: "Create Your Account & Pick a Plan",
-    description:
-      "Getting started takes under two minutes. Sign up, choose the plan that fits your scale, and you are inside the dashboard before your coffee cools.",
+    title: "Create an account",
+    description: "Sign up with email, pick Free or a paid plan in rupees, and open the dashboard.",
     icon: UserPlus,
     accent: "text-brand-violet",
     iconColor: "text-brand-violet",
@@ -82,9 +81,8 @@ export const howItWorksPhases: WorkPhase[] = [
   {
     id: "build",
     phase: "Phase 2",
-    title: "Build & Train Your Chatbot",
-    description:
-      "Create a chatbot, feed it your content, and configure how it should behave. No machine learning expertise required — the platform handles embeddings, indexing, and retrieval automatically.",
+    title: "Add what the bot should know",
+    description: "You do not train a model. You add pages, PDFs, and short answers. The product indexes them.",
     icon: Bot,
     accent: "text-brand-blue",
     iconColor: "text-brand-blue",
@@ -139,9 +137,8 @@ export const howItWorksPhases: WorkPhase[] = [
   {
     id: "deploy",
     phase: "Phase 3",
-    title: "Deploy to Your Website",
-    description:
-      "Embed the chat widget on any site with a single line of JavaScript. WordPress users get a dedicated integration path with zero manual coding.",
+    title: "Put it on your site",
+    description: "Paste one script, or upload the WordPress plugin. WooCommerce stores use that plugin. It does not read live orders.",
     icon: Code2,
     accent: "text-brand-teal",
     iconColor: "text-brand-teal",
@@ -158,7 +155,7 @@ export const howItWorksPhases: WorkPhase[] = [
         badgeClass: "border-brand-emerald/50 bg-brand-emerald/5",
         details: [
           "One-line JavaScript embed with your unique chatbot ID",
-          "The widget script loads asynchronously",
+          "The widget script loads after the page",
           "Domain & CORS restrictions keep the widget on approved sites only",
         ],
       },
@@ -180,9 +177,8 @@ export const howItWorksPhases: WorkPhase[] = [
   {
     id: "engage",
     phase: "Phase 4",
-    title: "Engage Visitors & Capture Leads",
-    description:
-      "From the moment a visitor opens the widget, the AI is working — answering questions, collecting contact details, identifying buying intent, and routing complex issues to your team.",
+    title: "Answer, then hand off",
+    description: "The assistant replies from your content. A person takes the chat when the visitor asks for one.",
     icon: MessageCircle,
     accent: "text-brand-purple",
     iconColor: "text-brand-purple",
@@ -199,7 +195,7 @@ export const howItWorksPhases: WorkPhase[] = [
         badgeClass: "border-brand-purple/50 bg-brand-purple/5",
         details: [
           "Semantic RAG retrieval — answers grounded in your content",
-          "File attachments, emoji, and speech-to-text for visitors",
+          "Emoji picker and speech-to-text in supported browsers",
         ],
       },
       {
@@ -229,7 +225,7 @@ export const howItWorksPhases: WorkPhase[] = [
         details: [
           "Live inbox with real-time conversation updates",
           "Per-conversation AI toggle for seamless human handoff",
-          "Quick replies in the inbox composer, file attachments, and human takeover",
+          "Quick replies in the inbox, and human takeover on every plan",
         ],
       },
     ],
@@ -237,9 +233,8 @@ export const howItWorksPhases: WorkPhase[] = [
   {
     id: "optimize",
     phase: "Phase 5",
-    title: "Measure, Optimize & Scale",
-    description:
-      "Every conversation feeds a reporting layer that tells you what is working, where visitors drop off, and how your team is performing — so you can keep improving without guesswork.",
+    title: "See what people ask",
+    description: "Reports show volume, ratings, and peak hours. When a reply is wrong, edit the source and save.",
     icon: BarChart3,
     accent: "text-brand-cyan",
     iconColor: "text-brand-cyan",
@@ -270,9 +265,9 @@ export const howItWorksPhases: WorkPhase[] = [
         iconColor: "text-brand-cyan",
         badgeClass: "border-brand-cyan/50 bg-brand-cyan/5",
         details: [
-          "Identify top unanswered questions from analytics",
-          "Instant re-embedding on knowledge base updates",
-          "Knowledge usage analytics to prioritize content efforts",
+          "Top questions show on the analytics page",
+          "Saving an entry re-indexes it",
+          "There is no separate knowledge-usage report",
         ],
       },
       {

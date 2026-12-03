@@ -4,6 +4,7 @@ import { alertDialog } from "@/components/ui/app-dialog";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Check, Copy, Download } from "lucide-react";
+import { trackEvent } from "@/lib/ga";
 import DashboardLayout from "@/components/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -103,6 +104,7 @@ export default function IntegrationsDetailPage() {
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText(widgetCode);
+    trackEvent("widget_installed", { method: "script" });
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -144,6 +146,7 @@ export default function IntegrationsDetailPage() {
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
+      trackEvent("widget_installed", { method: "wordpress_plugin" });
     } catch (error) {
       console.error("Download error:", error);
       void alertDialog({ title: "Something went wrong", description: "Failed to download plugin", tone: "error" });

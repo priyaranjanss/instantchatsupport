@@ -67,14 +67,8 @@ export async function GET(
             `add_option('ICS_chatbot_id', '${id}');`
           );
           // Replace API URL with app base URL
-          modifiedContent = modifiedContent.replace(
-            /add_option\('ICS_api_url', 'https:\/\/your-app\.com'\);/g,
-            `add_option('ICS_api_url', '${appBaseUrl}');`
-          );
-          modifiedContent = modifiedContent.replace(
-            /'https:\/\/your-app\.com'/g,
-            `'${appBaseUrl}'`
-          );
+          modifiedContent = modifiedContent.replaceAll("https://your-app.com", appBaseUrl);
+          modifiedContent = modifiedContent.replaceAll("https://www.instantchatsupport.com", appBaseUrl);
           zipfile.addBuffer(Buffer.from(modifiedContent), `ics-widget/${file}`);
         } else {
           zipfile.addBuffer(Buffer.from(fileContent), `ics-widget/${file}`);

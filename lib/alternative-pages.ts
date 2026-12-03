@@ -1,0 +1,315 @@
+/**
+ * Competitor facts for public comparison pages.
+ * Prices are copied from each vendor's own pricing page on the date in `checked`.
+ * Do not invent a figure. If a page shows a promotion, say so.
+ */
+
+export const PRICE_CHECK = {
+  recent: "3 December 2026",
+  earlier: "28 November 2026",
+} as const;
+
+export type CompetitorRow = {
+  name: string;
+  currency: string;
+  free: string;
+  entry: string;
+  note: string;
+  source: string;
+  /** When this row was last read from the vendor's page. */
+  checked: string;
+};
+
+export const COMPETITORS: CompetitorRow[] = [
+  {
+    name: "Tidio",
+    currency: "USD",
+    free: "Yes. 50 team conversations and 100 Flows visitors renew monthly. 50 Lyro AI conversations are one-time and do not renew.",
+    entry:
+      "With Lyro AI: Starter $39/month or $390/year (the annual toggle shows about $33/month). Growth from $75/month or $750/year for 100 conversations. Plus from $300/month.",
+    note: "Lyro and your team share one conversation limit on the AI plans. WhatsApp and social inboxes are included. Billed in US dollars.",
+    source: "https://www.tidio.com/pricing/",
+    checked: PRICE_CHECK.recent,
+  },
+  {
+    name: "Intercom (Fin)",
+    currency: "USD",
+    free: "No free plan. A trial is offered.",
+    entry:
+      "On 3 December 2026 the pricing page showed Essential at $29/seat/month, crossed to $19 for new customers on annual billing, Advanced at $85, and Expert at $132. Fin is $0.99 per outcome on top.",
+    note: "The seat price and the AI outcome price are separate. Promotional seat prices change. Confirm the figure at checkout.",
+    source: "https://www.intercom.com/pricing",
+    checked: PRICE_CHECK.recent,
+  },
+  {
+    name: "Freshchat",
+    currency: "USD",
+    free: "Yes, up to 10 agents. Freddy AI Agent is not on the free plan.",
+    entry:
+      "Growth $19, Pro $49, Enterprise $79 per agent per month, billed annually. Freddy AI Agent is $49 per 100 sessions.",
+    note: "The public pricing page lists US dollars and says offline payments follow USD pricing. Paid plans include 500 Freddy sessions once per account. WhatsApp is on paid plans.",
+    source: "https://www.freshworks.com/live-chat-software/pricing/",
+    checked: PRICE_CHECK.recent,
+  },
+  {
+    name: "Crisp",
+    currency: "USD",
+    free: "Yes. 2 seats, and no Hugo AI credits.",
+    entry: "Mini $45/month (4 seats, $5 of AI credit). Essentials $95 (10 seats, $25). Plus $295 (20+ seats, $75).",
+    note: "When the included AI credit runs out, Hugo stops unless pay-as-you-go is turned on. Billed in US dollars.",
+    source: "https://crisp.chat/en/pricing/",
+    checked: PRICE_CHECK.recent,
+  },
+  {
+    name: "Wati",
+    currency: "USD on the page we opened; INR has been shown to visitors in India",
+    free: "7-day trial. No free plan was listed.",
+    entry:
+      "On 3 December 2026 the public page listed Growth at $59, Pro at $119, and Business at $279 per month, billed annually. An India view on 21 November 2026 showed rupee prices instead (Growth ₹2,699/month on quarterly billing).",
+    note: "WhatsApp Business API product. Template and session message charges are extra. The currency on the page depends on where you open it. Confirm it before you pay.",
+    source: "https://www.wati.io/pricing/",
+    checked: PRICE_CHECK.recent,
+  },
+  {
+    name: "Chatbase",
+    currency: "USD",
+    free: "No free plan; 7-day trial",
+    entry: "Hobby $22–32/month; Basic $84–120; Business $280–400 (lower figure with annual billing)",
+    note: "No free plan. Last read on 28 November 2026.",
+    source: "https://www.chatbase.co/pricing",
+    checked: PRICE_CHECK.earlier,
+  },
+  {
+    name: "Botpress",
+    currency: "USD",
+    free: "Yes, about 100 conversations",
+    entry: "Plus $150/month; Team $750",
+    note: "A developer-oriented bot builder. Last read on 28 November 2026.",
+    source: "https://botpress.com/pricing",
+    checked: PRICE_CHECK.earlier,
+  },
+  {
+    name: "SiteGPT",
+    currency: "USD",
+    free: "No free plan",
+    entry: "$39–259/month on annual billing",
+    note: "WhatsApp is a paid add-on. Last read on 28 November 2026.",
+    source: "https://sitegpt.ai/pricing",
+    checked: PRICE_CHECK.earlier,
+  },
+  {
+    name: "CustomGPT",
+    currency: "USD",
+    free: "No free plan; 7-day trial with a card",
+    entry: "$99/month; $499/month",
+    note: "The trial asks for a card. Last read on 28 November 2026.",
+    source: "https://customgpt.ai/pricing/",
+    checked: PRICE_CHECK.earlier,
+  },
+];
+
+export type AlternativePageData = {
+  slug: string;
+  name: string;
+  /** Primary search phrase, used once in the title and H1. */
+  keyword: string;
+  metaTitle: string;
+  metaDescription: string;
+  eyebrow: string;
+  headline: string;
+  description: string;
+  answerTitle: string;
+  paragraphs: string[];
+  cards: { title: string; body: string }[];
+  columns: [string, string, string];
+  rows: [string, string, string][];
+  stayIf: { title: string; body: string }[];
+  faq: { question: string; answer: string }[];
+  related: string[];
+  /** One paragraph. Not a slogan. */
+  verdict: string;
+};
+
+export const ALTERNATIVES: AlternativePageData[] = [
+  {
+    slug: "tidio",
+    name: "Tidio",
+    keyword: "Tidio alternative in India",
+    metaTitle: "Tidio Alternative in India | Instant Chat Support",
+    metaDescription:
+      "A Tidio alternative for Indian shops: an AI chatbot trained on your site, human handoff, a free plan, and monthly prices in rupees. Tidio prices checked 3 December 2026.",
+    eyebrow: "Tidio alternative",
+    headline: "A Tidio alternative in India, billed in rupees",
+    description:
+      "Tidio is a capable live-chat tool with Lyro AI, WhatsApp, and social inboxes. It bills in US dollars, and the free plan's AI allowance does not renew. Instant Chat Support is a website chatbot with a free plan and flat monthly prices in INR.",
+    answerTitle: "What to compare before you leave Tidio",
+    paragraphs: [
+      "Tidio's public pricing page, read on 3 December 2026, bills in US dollars. With Lyro AI, Starter is $39 a month or $390 a year, and Growth starts at $75 a month for 100 conversations. The free plan includes 50 team conversations that renew, plus 50 Lyro conversations that do not.",
+      "That is a good fit if you want WhatsApp, Instagram, and Messenger in the same inbox. Instant Chat Support does not have those channels. It puts an AI chatbot on your website, answers from the pages and files you add, and lets a person take over from one inbox.",
+      "Our prices are a free plan and flat monthly amounts in rupees, shown on the pricing page. AI replies count against the plan limits. There is no separate per-resolution charge.",
+    ],
+    cards: [
+      { title: "Answers from your content", body: "Add pages, PDFs, or short answers. The assistant uses those, not a general guess about your shop." },
+      { title: "A person can take over", body: "When a visitor asks for someone, the chat sits in Needs a person until an agent takes it." },
+      { title: "Rupee billing", body: "Checkout is Razorpay. You are not paying a dollar plan on an Indian card." },
+      { title: "WordPress install", body: "Upload one plugin on a WordPress site, including a store that also runs WooCommerce. The plugin only adds the chat widget." },
+      { title: "No WhatsApp", body: "If WhatsApp is the channel you need, stay with a tool that has it. We only do website chat." },
+    ],
+    columns: ["", "Tidio", "Instant Chat Support"],
+    rows: [
+      ["Billing", "US dollars", "Indian rupees, via Razorpay"],
+      ["Free AI", "50 Lyro conversations, once", "Free plan renews: 50 conversations and 200 AI replies a month"],
+      ["Paid AI", "Shared conversation quota, from $39/month with Lyro", "Included in the plan limits. See the pricing page for the rupee amount."],
+      ["Channels", "Website, email, WhatsApp, Instagram, Messenger", "Website widget and WordPress plugin only"],
+      ["Human handoff", "Yes", "Yes, from the shared inbox"],
+      ["Store orders", "Shopify actions on Growth", "Not available"],
+    ],
+    stayIf: [
+      { title: "You need WhatsApp or Instagram", body: "Tidio connects those inboxes. We do not. Do not switch if that is how customers reach you." },
+      { title: "You want Shopify actions", body: "Tidio Growth lists native Shopify actions. We do not look up orders, carts, or stock." },
+      { title: "Your team is already trained on Tidio", body: "Moving inboxes has a cost. Switch only if dollar billing or the one-time AI allowance is the problem." },
+    ],
+    faq: [
+      {
+        question: "Is Instant Chat Support a full Tidio replacement?",
+        answer:
+          "For website chat, yes: AI answers, a shared inbox, leads, and tickets. It is not a replacement for Tidio's WhatsApp, Instagram, or Messenger channels.",
+      },
+      {
+        question: "How much does Tidio cost in India?",
+        answer:
+          "Tidio lists prices in US dollars. On 3 December 2026, Starter with Lyro was $39 a month or $390 a year, and Growth started at $75 a month. An Indian card usually pays forex charges on top. Check tidio.com/pricing before you buy.",
+      },
+      {
+        question: "Does the free plan include AI every month?",
+        answer:
+          "On Instant Chat Support, the free plan includes 200 AI replies a month and the allowance renews. On Tidio's free plan, the 50 Lyro conversations are a one-time allowance.",
+      },
+    ],
+    related: ["/chatbot-cost-in-india", "/pricing", "/live-chat", "/integrations/wordpress"],
+    verdict:
+      "Choose Tidio if you need WhatsApp, Instagram, or Messenger in the same inbox. Choose Instant Chat Support if the questions arrive on your website and you want a free plan with renewing AI replies, billed in rupees, with no separate AI meter. Checked against Tidio's pricing page on 3 December 2026.",
+  },
+  {
+    slug: "intercom",
+    name: "Intercom",
+    keyword: "Intercom alternative in India",
+    metaTitle: "Intercom Alternative in India | Instant Chat Support",
+    metaDescription:
+      "An Intercom alternative for small Indian teams: one monthly price in rupees, AI included in the plan, and human handoff. Intercom seat and Fin prices checked 3 December 2026.",
+    eyebrow: "Intercom alternative",
+    headline: "An Intercom alternative in India for small teams",
+    description:
+      "Intercom with Fin is built for larger support teams. You pay per seat, in dollars, and Fin adds $0.99 per outcome. Instant Chat Support is a simpler website chatbot with a free plan and a flat monthly price in INR.",
+    answerTitle: "Seat price is not the whole Intercom bill",
+    paragraphs: [
+      "Intercom's pricing page, read on 3 December 2026, showed Essential at $29 per seat per month, with a new-customer annual offer of $19, Advanced at $85, and Expert at $132. Fin AI Agent is $0.99 per outcome on every plan. There is no free plan.",
+      "That product has workflows, multiple inboxes, and a deep help center. A two-person shop in India rarely needs that, and the dollar invoice plus per-outcome AI makes the monthly bill hard to predict.",
+      "Instant Chat Support charges one plan price in rupees. The current figures are on the pricing page. You pay the price shown through Razorpay.",
+    ],
+    cards: [
+      { title: "One price, not per seat", body: "The plan covers the workspace. You are not adding a seat fee for each person who opens the inbox." },
+      { title: "AI inside the plan", body: "Replies count against a monthly limit. There is no $0.99 charge each time the assistant resolves a chat." },
+      { title: "Your own answers", body: "Train it on your shipping page, price list, or PDFs. It does not browse the open web for you." },
+      { title: "Handoff is included", body: "An agent takes over in the same thread and can hand the chat back to the AI." },
+      { title: "Less to configure", body: "Add content, paste one script or install the WordPress plugin, and the widget is on the site." },
+      { title: "What we do not have", body: "No Fin procedures, no Salesforce, no multi-inbox routing, and no WhatsApp." },
+    ],
+    columns: ["", "Intercom + Fin", "Instant Chat Support"],
+    rows: [
+      ["Billing", "USD, per seat, plus $0.99 per Fin outcome", "INR, one monthly plan, AI inside the limits"],
+      ["Free plan", "No", "Yes, one chatbot"],
+      ["Best fit", "Larger support teams", "A small team answering website questions"],
+      ["Human handoff", "Yes", "Yes"],
+      ["GST invoice", "A foreign invoice", "Indian invoice when you add a GSTIN"],
+      ["Setup", "Channels, workflows, and seats", "Content, then one script or a plugin"],
+    ],
+    stayIf: [
+      { title: "You already run Intercom workflows", body: "Fin procedures, round-robin, and several inboxes are not in this product." },
+      { title: "You need a sales bot that qualifies leads the Intercom way", body: "We capture a lead from the chat. We do not run Intercom's qualification pricing." },
+      { title: "Your team is bigger than a handful of people", body: "Per-seat tools start to make sense when many agents need assignment rules. We are aimed at small teams." },
+    ],
+    faq: [
+      {
+        question: "Is Fin cheaper than a flat plan?",
+        answer:
+          "It depends on volume. Fin is $0.99 per outcome, on top of the seat price, as listed on 3 December 2026. A flat plan is easier to budget when most questions are repeats from your own pages.",
+      },
+      {
+        question: "Can I move Intercom conversations here?",
+        answer: "There is no Intercom import. You would add your help content again and start new chats on the website widget.",
+      },
+      {
+        question: "Do you charge per agent?",
+        answer: "No. Each plan has a monthly price in rupees and limits on chatbots, conversations, AI replies, and leads.",
+      },
+    ],
+    related: ["/pricing", "/customer-support-software", "/chatbot-cost-in-india", "/features"],
+    verdict:
+      "Stay on Intercom if you already run Fin workflows, several inboxes, or a larger support team. Move the website widget to Instant Chat Support if you want one monthly rupee price and AI replies inside that price, instead of a per-seat fee plus $0.99 per Fin outcome. Seat prices on Intercom's page included a new-customer discount on 3 December 2026, so confirm them before you buy.",
+  },
+  {
+    slug: "freshchat",
+    name: "Freshchat",
+    keyword: "Freshchat alternative in India",
+    metaTitle: "Freshchat Alternative in India | Instant Chat Support",
+    metaDescription:
+      "A Freshchat alternative for Indian small businesses: website AI chat, human handoff, and a flat rupee plan. Freshchat's public prices checked 3 December 2026.",
+    eyebrow: "Freshchat alternative",
+    headline: "A Freshchat alternative in India with AI in the plan",
+    description:
+      "Freshchat has a free agent plan and bills paid plans per agent. Freddy, its AI agent, is a separate session pack. Instant Chat Support includes AI replies in a flat monthly price in rupees, for website chat only.",
+    answerTitle: "Freshchat's free plan is not an AI plan",
+    paragraphs: [
+      "Freshworks' pricing page, read on 3 December 2026, lists a free Freshchat plan for up to 10 agents. Freddy AI Agent is not on that plan. Growth is $19 per agent per month billed annually, Pro is $49, and Enterprise is $79. Freddy sessions are $49 per 100, after 500 sessions once per paid account.",
+      "The same page lists prices in US dollars and says offline payments follow USD pricing. WhatsApp and other messengers are on the paid plans.",
+      "If your customers write on your website, a flat rupee plan is simpler. The current prices are on the pricing page. We do not offer WhatsApp.",
+    ],
+    cards: [
+      { title: "AI on the free plan", body: "One chatbot, 50 conversations, and 200 AI replies a month. The allowance renews." },
+      { title: "No per-agent fee", body: "A second person can use the inbox without a new seat charge. Limits are on volume, not seats." },
+      { title: "Your pages, not a blank bot", body: "Import a URL or upload a PDF. Answers stay on that content." },
+      { title: "Tickets from the chat", body: "A visitor can open a ticket and track it with an access code." },
+      { title: "Install on WordPress", body: "The plugin works on a WooCommerce site. It does not read live orders." },
+      { title: "No omnichannel inbox", body: "Freshchat connects email, WhatsApp, and social apps. This product is the website widget." },
+    ],
+    columns: ["", "Freshchat", "Instant Chat Support"],
+    rows: [
+      ["Public list price", "USD per agent, from $19/month annually", "INR per workspace. Current prices are on the pricing page."],
+      ["Free plan", "Up to 10 agents, no Freddy", "1 chatbot, AI replies included"],
+      ["AI billing", "$49 per 100 Freddy sessions", "Included up to the plan's monthly AI limit"],
+      ["WhatsApp", "On paid plans", "Not available"],
+      ["Human handoff", "Yes", "Yes"],
+      ["Website install", "Chat widget", "Script tag or WordPress plugin"],
+    ],
+    stayIf: [
+      { title: "You need WhatsApp inside Freshworks", body: "Freshchat's paid plans include WhatsApp and other messengers. We do not." },
+      { title: "You want many free agent seats and no AI", body: "The free Freshchat plan is a better human-only inbox for a large team." },
+      { title: "You already pay for Freshdesk", body: "Staying in one Freshworks account can matter more than the chat price." },
+    ],
+    faq: [
+      {
+        question: "Does Freshchat bill in rupees?",
+        answer:
+          "The public pricing page we read on 3 December 2026 showed US dollars, and its FAQ says offline payments follow USD pricing. Check the currency at your own checkout. Our plans are listed and charged in INR.",
+      },
+      {
+        question: "Is Freddy included in Freshchat's price?",
+        answer:
+          "Not fully. Paid plans include 500 Freddy sessions once per account. After that, Freshworks lists $49 per 100 sessions.",
+      },
+      {
+        question: "Can this replace Freshchat on my website?",
+        answer:
+          "For the website widget, yes. For WhatsApp and a shared social inbox, no.",
+      },
+    ],
+    related: ["/pricing", "/live-chat", "/chatbot-cost-in-india", "/integrations/wordpress"],
+    verdict:
+      "Keep Freshchat if you want WhatsApp inside Freshworks, or a free inbox for many agents and no AI. Use Instant Chat Support when you want AI replies on the website inside a flat rupee plan, including on the free plan. Freshchat's public page listed US dollars on 3 December 2026.",
+  },
+];
+
+export function getAlternative(slug: string) {
+  return ALTERNATIVES.find((page) => page.slug === slug) ?? null;
+}

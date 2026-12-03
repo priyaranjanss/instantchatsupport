@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { CtaBand, FaqList, PageIntro, Section, SiteFrame } from "@/components/site/blocks";
 import { JsonLd } from "@/components/site/json-ld";
 import { getPublicSite } from "@/lib/public-data.server";
-import { faqJsonLd } from "@/lib/seo";
+import { faqJsonLd, webPageJsonLd } from "@/lib/seo";
 import { siteContact } from "@/lib/site-contact";
 
 /* Shared layout for search landing pages (live chat, ticketing, enquiries, …). Content lives in each page. */
@@ -27,6 +27,8 @@ export type LandingContent = {
   extra?: ReactNode;
   faq: { title: string; items: { question: string; answer: string }[] };
   related: LandingLink[];
+  /** Shown under the intro. Use a calendar date, not "recently". */
+  lastVerified?: string;
 };
 
 export async function LandingPage({ content }: { content: LandingContent }) {
@@ -35,7 +37,18 @@ export async function LandingPage({ content }: { content: LandingContent }) {
 
   return (
     <SiteFrame>
-      <JsonLd data={faqJsonLd(content.faq.items)} />
+      <JsonLd
+        data={[
+          faqJsonLd(content.faq.items),
+          webPageJsonLd({
+            path: content.path,
+            name: content.breadcrumb,
+            description: content.description,
+            dateModified: content.lastVerified ?? "2026-12-03",
+            type: "Article",
+          }),
+        ]}
+      />
       <PageIntro
         breadcrumbs={[
           { name: "Home", path: "/" },
@@ -44,6 +57,7 @@ export async function LandingPage({ content }: { content: LandingContent }) {
         eyebrow={content.eyebrow}
         title={content.title}
         description={content.description}
+        note={content.lastVerified ? `Last verified: ${content.lastVerified}` : undefined}
         actions={
           <>
             <Button asChild size="lg">
@@ -146,18 +160,31 @@ export async function LandingPage({ content }: { content: LandingContent }) {
 
 /** Links shared by every landing page; each page filters out itself. */
 export const SOLUTION_LINKS: LandingLink[] = [
-  { href: "/customer-support-software", label: "Customer support software", body: "AI answers, live chat, tickets and leads in one place for small teams." },
-  { href: "/live-chat", label: "Live chat for your website", body: "A chat widget where AI replies first and your team takes over." },
-  { href: "/help-desk-ticketing", label: "Help desk ticketing", body: "Turn chats and complaints into tickets customers can track." },
-  { href: "/enquiry-management", label: "Website enquiry management", body: "Capture every website enquiry as a lead with the full conversation." },
-  { href: "/ai-chatbot-trained-on-your-data", label: "Train a chatbot on your own data", body: "Answer from your PDFs, pages and FAQs, not the open internet." },
-  { href: "/chatbot-cost-in-india", label: "Chatbot cost in India", body: "Monthly prices compared in ₹ and $, plus a cost calculator." },
-  { href: "/integrations", label: "Add a chatbot to any website", body: "One script tag for HTML, Wix, Shopify, Webflow and more." },
-  { href: "/integrations/wordpress", label: "WordPress chatbot plugin", body: "Install with a ready-made plugin. No API key needed." },
+  { href: "/customer-support-software", label: "Customer support software", body: "AI answers, a shared inbox, tickets, and leads for a small team in India." },
+  { href: "/live-chat", label: "Live chat for your website", body: "A chat button where AI replies first and a person can take over." },
+  { href: "/woocommerce-chatbot", label: "WooCommerce and Shopify", body: "Install the WordPress plugin, or paste one script on Shopify. The widget answers from pages you add." },
+  { href: "/help-desk-ticketing", label: "Help desk ticketing", body: "Turn a chat into a ticket the customer can track." },
+  { href: "/enquiry-management", label: "Website enquiry management", body: "Save each website enquiry as a lead, with the chat attached." },
+  { href: "/ai-chatbot-trained-on-your-data", label: "Train a chatbot on your data", body: "Answers come from your PDFs, pages, and FAQs." },
+  { href: "/chatbot-cost-in-india", label: "Chatbot cost in India", body: "Monthly prices in ₹ and $, with the date each price was checked." },
+  { href: "/alternatives", label: "Tidio, Intercom, and other alternatives", body: "A fair comparison for Indian businesses. Prices are dated and linked." },
+  { href: "/integrations", label: "Add a chatbot to any website", body: "One script for HTML, Wix, Shopify, Webflow, and more." },
+  { href: "/integrations/wordpress", label: "WordPress chatbot plugin", body: "Upload one plugin. No API key." },
+];
+
+const EXTRA_LINKS: LandingLink[] = [
+  { href: "/pricing", label: "Pricing", body: "Free plan, then monthly prices in rupees." },
+  { href: "/features", label: "Features", body: "What the product includes today." },
+  { href: "/use-cases", label: "Use cases", body: "Shops, schools, clinics, and agencies." },
+  { href: "/alternatives", label: "All comparisons", body: "Tidio, Intercom, Freshchat, Wati, and Crisp." },
+  { href: "/about", label: "About", body: "Who runs the product, and where the app is hosted." },
+  { href: "/industries/education", label: "Schools and coaching", body: "Admission and fee questions from your own pages." },
+  { href: "/industries/real-estate", label: "Real estate sites", body: "Project questions and site-visit leads." },
 ];
 
 export function pickLinks(...hrefs: string[]): LandingLink[] {
+  const all = [...SOLUTION_LINKS, ...EXTRA_LINKS];
   return hrefs
-    .map((href) => SOLUTION_LINKS.find((link) => link.href === href))
+    .map((href) => all.find((link) => link.href === href))
     .filter((link): link is LandingLink => Boolean(link));
 }

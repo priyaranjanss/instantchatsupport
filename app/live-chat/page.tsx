@@ -5,9 +5,9 @@ export const revalidate = 300;
 export const metadata = pageMetadata({
   path: "/live-chat",
   absoluteTitle: true,
-  title: "Free Live Chat for Website with AI | Instant Chat Support",
+  title: "Live Chat Software for Websites in India | Instant Chat Support",
   description:
-    "Add a live chat widget to your website for free. AI answers common questions instantly from your own content, and your team takes over any chat from a shared inbox. Priced in INR.",
+    "Live chat software for websites in India. AI answers from your own content, a person can take over, and you can start on the free plan. Paid plans are in rupees.",
 });
 
 const content: LandingContent = {
@@ -16,7 +16,7 @@ const content: LandingContent = {
   eyebrow: "Live chat software",
   title: (
     <>
-      Live chat for your website, <span className="text-gradient">with AI that replies first</span>
+      Live chat software for your website, <span className="text-gradient">with AI that replies first</span>
     </>
   ),
   description:
@@ -36,7 +36,7 @@ const content: LandingContent = {
       { title: "Instant answers", body: "Replies come from your knowledge base straight away, at any hour." },
       { title: "A real person when needed", body: "Visitors can ask for a human. You get a notification, and an agent replies in the same chat window." },
       { title: "Pre-chat form", body: "Optionally ask for a name and email before the first message, so you know who you're talking to." },
-      { title: "File sharing", body: "Visitors can attach screenshots, invoices, or documents, and agents can send files back." },
+      { title: "Speech on a phone", body: "The widget fits a phone screen. Visitors can dictate a message in browsers that support speech-to-text." },
       { title: "Visitor ratings", body: "Visitors rate the chat from the widget, and the score shows on the conversation in your inbox." },
       { title: "Chat history", body: "Returning visitors can open a past conversation and continue it instead of starting over." },
     ],

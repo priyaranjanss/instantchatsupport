@@ -21,6 +21,7 @@ import { takeRateLimit } from "@/lib/rate-limit";
 import { parsePdfBuffer } from "@/lib/parse-pdf";
 import { requireAuth } from "@/lib/middleware";
 import { isChitchat } from "@/lib/rag-rank";
+import { recordFirstAiAnswer } from "@/lib/ga-server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -1313,6 +1314,7 @@ LEAD CAPTURE DETECTION:
                 const botMsg = await prisma.message.create({
                   data: { conversationId, content: clean, sender: "BOT" },
                 });
+                void recordFirstAiAnswer(conversationId);
                 messageId = botMsg.id;
                 await prisma.conversation.update({
                   where: { id: conversationId },
@@ -1362,6 +1364,7 @@ LEAD CAPTURE DETECTION:
                     const botMsg = await prisma.message.create({
                       data: { conversationId, content: clean, sender: "BOT" },
                     });
+                    void recordFirstAiAnswer(conversationId);
                     messageId = botMsg.id;
                     await prisma.conversation.update({
                       where: { id: conversationId },
@@ -1744,6 +1747,7 @@ LEAD CAPTURE DETECTION:
           },
         });
         savedBotMessageId = botMsg.id;
+        void recordFirstAiAnswer(conversationId);
         await prisma.conversation.update({
           where: { id: conversationId },
           data: { updatedAt: new Date() },
@@ -1821,6 +1825,7 @@ LEAD CAPTURE DETECTION:
                 sender: "BOT",
               },
             });
+            void recordFirstAiAnswer(errConversationId);
             await prisma.conversation.update({
               where: { id: errConversationId },
               data: { updatedAt: new Date() },
