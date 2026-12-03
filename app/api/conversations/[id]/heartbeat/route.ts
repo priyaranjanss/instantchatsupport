@@ -58,10 +58,10 @@ export async function POST(
       return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
     }
 
-    // Update lastSeenAt
+    // Presence only. Keep updatedAt so a live visitor does not pin the inbox row at "Just now".
     await prisma.conversation.update({
       where: { id: id },
-      data: { lastSeenAt: new Date() },
+      data: { lastSeenAt: new Date(), updatedAt: conversation.updatedAt },
     });
 
     const response = NextResponse.json({ success: true });

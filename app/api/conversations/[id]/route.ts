@@ -124,7 +124,7 @@ export async function PATCH(
         ...(takeOver ? { assignedAgentId: userId } : {}),
         ...(body.assignedAgentId === null && !takeOver ? { assignedAgentId: null } : {}),
         ...(typeof body.agentReadAt === "string" && !Number.isNaN(Date.parse(body.agentReadAt))
-          ? { agentReadAt: new Date(body.agentReadAt) }
+          ? { agentReadAt: new Date(body.agentReadAt), updatedAt: conversation.updatedAt }
           : {}),
       },
       include: {

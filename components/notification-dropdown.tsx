@@ -11,6 +11,7 @@ import {
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { VISITOR_TICKET_TITLE } from "@/lib/notification-titles";
+import { loadVisitorTicket } from "@/lib/visitor-ticket-cache";
 
 interface Notification {
   id: string;
@@ -53,6 +54,7 @@ export default function NotificationDropdown({
         rows.forEach((notification: Notification) => {
           if (notification.chatbotId && notification.ticketId) {
             router.prefetch(`/dashboard/chatbots/${notification.chatbotId}/tickets/${notification.ticketId}`);
+            loadVisitorTicket(notification.chatbotId, notification.ticketId);
           }
         });
       }

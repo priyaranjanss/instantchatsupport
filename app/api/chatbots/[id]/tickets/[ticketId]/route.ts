@@ -12,21 +12,26 @@ export async function GET(
         const user = await requireAuth(req as any);
         const { ticketId, id: chatbotId } = await params;
 
-        const ticket = await prisma.chatbotTicket.findUnique({
-            where: { id: ticketId },
-            include: {
+        const ticket = await prisma.chatbotTicket.findFirst({
+            where: { id: ticketId, chatbotId, chatbot: { userId: user.userId } },
+            select: {
+                id: true,
+                subject: true,
+                description: true,
+                status: true,
+                priority: true,
+                name: true,
+                email: true,
+                department: true,
+                createdAt: true,
                 messages: {
                     orderBy: { createdAt: "asc" },
+                    select: { id: true, content: true, isSupport: true, createdAt: true },
                 },
-                chatbot: {
-                    select: { userId: true }
-                }
             },
         });
 
-        if (!ticket || ticket.chatbot.userId !== user.userId) {
-            return jsonError("Ticket not found or unauthorized", 404);
-        }
+        if (!ticket) return jsonError("Ticket not found or unauthorized", 404);
 
         return NextResponse.json(ticket);
     } catch (error) {
