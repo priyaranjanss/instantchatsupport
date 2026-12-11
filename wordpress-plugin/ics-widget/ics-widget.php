@@ -19,11 +19,13 @@ if (!defined('ABSPATH')) {
 
 define('ICS_VERSION', '1.3.0');
 define('ICS_DEFAULT_SERVICE_URL', 'https://www.instantchatsupport.com');
+define('ICS_ROLE', 'ics_order_assistant');
+define('ICS_ROLE_VERSION', '1');
 
 /**
  * Loads the Instant Chat Support widget and tells the service when pages change.
  * Options (all removed by uninstall.php): ICS_chatbot_id, ICS_api_url, ICS_enabled,
- * ICS_woo_consumer_secret.
+ * ICS_woo_consumer_secret, ICS_role_version. Also adds the "ICS order assistant" role.
  */
 class ICS_Widget {
 
@@ -42,11 +44,40 @@ class ICS_Widget {
         if (get_option('ICS_enabled', null) === null) {
             add_option('ICS_enabled', true);
         }
+        self::ensure_role();
+    }
+
+    /**
+     * A role for the WordPress user whose Application Password Instant Chat Support
+     * uses. It can read products and read and edit orders (status, shipping address,
+     * order fields, private notes). It cannot create or delete orders, issue refunds,
+     * touch products, customers, coupons, settings or plugins.
+     */
+    public static function ensure_role() {
+        if (get_option('ICS_role_version') === ICS_ROLE_VERSION && get_role(ICS_ROLE)) {
+            return;
+        }
+        remove_role(ICS_ROLE);
+        add_role(ICS_ROLE, __('ICS order assistant', 'ics-widget'), array(
+            'read'                       => true,
+            'read_product'               => true,
+            'read_private_products'      => true,
+            'read_shop_order'            => true,
+            'read_private_shop_orders'   => true,
+            'edit_shop_order'            => true,
+            'edit_shop_orders'           => true,
+            'edit_others_shop_orders'    => true,
+            'edit_published_shop_orders' => true,
+            'edit_private_shop_orders'   => true,
+        ));
+        update_option('ICS_role_version', ICS_ROLE_VERSION, false);
     }
 
     public function init() {
         add_action('admin_menu', array($this, 'add_admin_menu'));
         add_action('admin_init', array($this, 'register_settings'));
+        // Plugin updates do not run the activation hook; keep the role current.
+        add_action('admin_init', array('ICS_Widget', 'ensure_role'));
         add_filter('plugin_action_links_' . plugin_basename(__FILE__), array($this, 'add_settings_link'));
 
         // Public pages: a tiny inline loader. widget.js itself is fetched only after the
@@ -254,6 +285,11 @@ class ICS_Widget {
 
                 <?php submit_button(__('Save', 'ics-widget')); ?>
             </form>
+
+            <div class="card" style="max-width: 800px;">
+                <h2><?php esc_html_e('Store connection user', 'ics-widget'); ?></h2>
+                <p><?php esc_html_e('For order look-ups (and store actions, if your shop is in the pilot), create a separate WordPress user with the "ICS order assistant" role, then create an Application Password for it under Users → Profile. That role can read products and read and edit orders, nothing else.', 'ics-widget'); ?></p>
+            </div>
 
             <div class="card" style="max-width: 800px;">
                 <h2><?php esc_html_e('What happens when you publish', 'ics-widget'); ?></h2>

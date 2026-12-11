@@ -285,6 +285,15 @@ export default function IntegrationsDetailPage() {
           </Tabs>
         </Panel>
 
+        {chatbot.actionsPilot ? (
+          <p className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+            This chatbot is in the store actions pilot.{" "}
+            <a className="font-medium underline underline-offset-2" href={`/dashboard/actions/${chatbotId}`}>
+              Set up store actions
+            </a>
+          </p>
+        ) : null}
+
         <Panel
           title="Store connection"
           description="Read-only. An order is shown only after the visitor gives the order number or checkout email, plus the last 4 phone digits or the delivery PIN."

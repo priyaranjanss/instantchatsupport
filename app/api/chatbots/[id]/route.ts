@@ -11,7 +11,7 @@ import { DEFAULT_CHATBOT_APPEARANCE, normalizeChatbotName, resolveChatAccent } f
 
 const DASHBOARD_FIELDS = [
   "id", "name", "websiteUrl", "welcomeMessage", "aiEnabled",
-  "aiInstructions", "mode", "responseStyle", "isActive", "domains", "syncNewPages",
+  "aiInstructions", "mode", "responseStyle", "isActive", "domains", "syncNewPages", "actionsPilot",
   "createdAt", "updatedAt",
 ] as const;
 
@@ -67,7 +67,7 @@ export async function GET(
         const chatbot = await prisma.chatbot.findFirst({
           where: { id, userId: user.userId },
           select: {
-            id: true, name: true, websiteUrl: true, welcomeMessage: true, aiEnabled: true, syncNewPages: true,
+            id: true, name: true, websiteUrl: true, welcomeMessage: true, aiEnabled: true, syncNewPages: true, actionsPilot: true,
             aiInstructions: true, mode: true, responseStyle: true, isActive: true, domains: true,
             woocommerceDomain: true, woocommerceUsername: true, woocommerceAppPassword: true,
             woocommerceEnabled: true, primaryColor: true, position: true, appearanceSettings: true,

@@ -10,9 +10,11 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 }
 
 function ics_widget_delete_options() {
-    foreach (array('ICS_chatbot_id', 'ICS_api_url', 'ICS_enabled', 'ICS_woo_consumer_secret') as $option) {
+    foreach (array('ICS_chatbot_id', 'ICS_api_url', 'ICS_enabled', 'ICS_woo_consumer_secret', 'ICS_role_version') as $option) {
         delete_option($option);
     }
+    // Users who had the role keep their account but lose its capabilities.
+    remove_role('ics_order_assistant');
 }
 
 if (is_multisite()) {

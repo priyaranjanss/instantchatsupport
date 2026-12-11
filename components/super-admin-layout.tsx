@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { LayoutDashboard, Building2, ShieldCheck, Megaphone, LifeBuoy, Settings, Undo2, Clock } from "lucide-react";
+import { LayoutDashboard, Building2, ShieldCheck, Megaphone, LifeBuoy, Settings, Undo2, Clock, Wrench } from "lucide-react";
 import Shell, { ShellLoading, type ShellNavSection } from "@/components/console/shell";
 import { PageContainer } from "@/components/console/page";
 import { isSuperAdmin } from "@/lib/roles";
@@ -39,6 +39,7 @@ const sections: ShellNavSection[] = [
       { href: "/super-admin/notifications", label: "Announcements", icon: Megaphone },
       { href: "/super-admin/refunds", label: "Refunds", icon: Undo2 },
       { href: "/super-admin/support-promise", label: "Support promise", icon: Clock },
+      { href: "/super-admin/actions-pilot", label: "Store actions pilot", icon: Wrench },
     ],
   },
   { label: "System", items: [{ href: "/super-admin/settings", label: "Settings", icon: Settings }] },
