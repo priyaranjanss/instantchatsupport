@@ -59,6 +59,11 @@ export default function LimitsPage() {
 
   useEffect(() => {
     fetchLimits();
+    // Live: the numbers move as chats happen, so re-read every 30 s while visible.
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") fetchLimits();
+    }, 30_000);
+    return () => clearInterval(timer);
   }, []);
 
   const fetchLimits = async () => {
@@ -90,7 +95,7 @@ export default function LimitsPage() {
     ? [
         { icon: Bot, label: "Chatbots", current: limits.chatbot.current, max: limits.chatbot.max, ok: limits.chatbot.canCreate, pct: limits.chatbot.percentage, reset: null as string | null, note: "Total" },
         { icon: MessagesSquare, label: "Conversations", current: limits.conversation.current, max: limits.conversation.max, ok: limits.conversation.canCreate, pct: limits.conversation.percentage, reset: limits.conversation.resetDate, note: "Per month" },
-        { icon: Sparkles, label: "AI responses", current: limits.aiResponse.current, max: limits.aiResponse.max, ok: limits.aiResponse.canSend, pct: limits.aiResponse.percentage, reset: limits.aiResponse.resetDate, note: "Per month" },
+        { icon: Sparkles, label: "AI replies", current: limits.aiResponse.current, max: limits.aiResponse.max, ok: limits.aiResponse.canSend, pct: limits.aiResponse.percentage, reset: limits.aiResponse.resetDate, note: "Per month" },
         { icon: UserPlus, label: "Leads", current: limits.lead.current, max: limits.lead.max, ok: limits.lead.canCreate, pct: limits.lead.percentage, reset: limits.lead.resetDate, note: "Per month" },
         { icon: MessageSquare, label: "Messages per conversation", current: limits.message.current, max: limits.message.max, ok: true, pct: 0, reset: null as string | null, note: "Per conversation" },
       ]
@@ -123,6 +128,19 @@ export default function LimitsPage() {
                 <StatusBadge status={limits.plan.hasAccess ? "ACTIVE" : "INACTIVE"} label={limits.plan.hasAccess ? "Active" : "No access"} />
               </div>
               <p className="text-sm text-muted-foreground">Monthly quotas reset automatically on the dates below.</p>
+            </div>
+
+            <div className="console-panel px-4 py-3.5 text-sm">
+              <p className="font-medium">What counts, and what happens at a limit</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+                <li>AI is included in your plan. Nothing is charged per reply, per action or per resolution.</li>
+                <li>Free: the welcome message, replies to a plain greeting or thanks, handoff notices and error notices.</li>
+                <li>A chat only counts once the visitor writes in it. Chats opened and left empty are free.</li>
+                <li>
+                  At any limit your chatbot never goes silent. It takes the visitor&apos;s details and hands the chat
+                  to your inbox, and you get a notification and an email. You are also told at 80%.
+                </li>
+              </ul>
             </div>
 
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">

@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { BILLABLE_BOT_MESSAGE, COUNTED_CONVERSATION } from "@/lib/billing-rules";
 import { effectivePlanFromSubscription, ensureFreeSubscription } from "./subscription-access";
 
 type Plan = "FREE" | "STARTER" | "PROFESSIONAL" | "ENTERPRISE";
@@ -229,7 +230,7 @@ export async function checkConversationLimit(userId: string): Promise<{
     (limits) => limits.maxConversationsPerMonth,
     (id, gte, lte) =>
       prisma.conversation.count({
-        where: { chatbot: { userId: id }, createdAt: { gte, lte } },
+        where: { chatbot: { userId: id }, createdAt: { gte, lte }, ...COUNTED_CONVERSATION },
       }),
     (max) =>
       `You have reached your monthly conversation limit. Maximum ${max} conversations can be created.`,
@@ -254,7 +255,7 @@ export async function checkAiResponseLimit(userId: string): Promise<{
     (id, gte, lte) =>
       prisma.message.count({
         where: {
-          sender: "BOT",
+          ...BILLABLE_BOT_MESSAGE,
           conversation: { chatbot: { userId: id } },
           createdAt: { gte, lte },
         },

@@ -786,7 +786,7 @@ export async function sendHandoffAlertEmail(options: {
   chatbotName: string;
   visitorName: string | null;
   lastMessage: string | null;
-  reason: "requested" | "ai_limit" | "conversation_limit";
+  reason: "requested" | "ai_limit" | "conversation_limit" | "message_limit";
   conversationId: string;
 }): Promise<EmailSendResult> {
   const transporter = createTransporter();
@@ -805,7 +805,9 @@ export async function sendHandoffAlertEmail(options: {
       ? `${visitor} asked to talk to a person.`
       : options.reason === "ai_limit"
         ? `${visitor} is waiting for a reply. Your plan's AI replies for this month are used up, so the chatbot handed the chat to you.`
-        : `${visitor} started a new chat. Your plan's conversations for this month are used up, so the chatbot took their message and handed the chat to you.`;
+        : options.reason === "message_limit"
+          ? `${visitor} has written more messages than your plan allows in one chat, so the chatbot handed the chat to you.`
+          : `${visitor} started a new chat. Your plan's conversations for this month are used up, so the chatbot took their message and handed the chat to you.`;
 
   const html = buildEmailHtml({
     siteName,
@@ -829,6 +831,50 @@ export async function sendHandoffAlertEmail(options: {
     return { sent: true };
   } catch (error) {
     console.error("Failed to send handoff alert email:", error);
+    return { sent: false };
+  }
+}
+
+export async function sendUsageAlertEmail(options: {
+  to: string;
+  ownerName: string | null;
+  meterLabel: string;
+  used: number;
+  max: number;
+  threshold: number;
+}): Promise<EmailSendResult> {
+  const transporter = createTransporter();
+  if (!transporter) return { sent: false };
+
+  const siteName = "ICS";
+  const atLimit = options.threshold >= 100;
+  const usageUrl = `${getAppUrl()}/dashboard/limits`;
+  const used = options.used.toLocaleString("en-IN");
+  const max = options.max.toLocaleString("en-IN");
+  const title = atLimit
+    ? `Your ${options.meterLabel} for this month are used up`
+    : `You have used ${options.threshold}% of this month's ${options.meterLabel}`;
+  const html = buildEmailHtml({
+    siteName,
+    preheader: `${used} of ${max} ${options.meterLabel} used`,
+    badge: "Usage",
+    title: escapeHtml(title),
+    greeting: `Hello ${escapeHtml(options.ownerName || "there")},`,
+    bodyParagraphs: [
+      escapeHtml(`${used} of ${max} ${options.meterLabel} are used this month.`),
+      atLimit
+        ? "Your chatbot does not go silent. From now until the 1st, it takes each visitor's details and hands the chat to your inbox, so you can reply yourself."
+        : "Nothing is charged extra and nothing switches off. If you reach the limit, chats are handed to you instead of the chatbot answering.",
+    ],
+    cta: { label: "See usage", url: usageUrl },
+    recipientEmail: options.to,
+  });
+
+  try {
+    await transporter.sendMail({ from: getFromAddress(siteName), to: options.to, subject: title, html });
+    return { sent: true };
+  } catch (error) {
+    console.error("Failed to send usage alert email:", error);
     return { sent: false };
   }
 }

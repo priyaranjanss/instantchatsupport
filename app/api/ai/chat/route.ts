@@ -7,6 +7,8 @@ import { resolveStoreTurn } from "@/lib/woo-chat";
 import { openFlushedChatSse, relayResponseToSse, type ChatSse } from "@/lib/chat-sse";
 import { replyOptionsDirective, takeReplyOptions } from "@/lib/reply-options";
 import { handOffToHuman, OVER_LIMIT_TAG, replyWithoutAi } from "@/lib/handoff";
+import { isGreetingOnly } from "@/lib/billing-rules";
+import { alertIfThresholdCrossed } from "@/lib/usage-alerts";
 import { getChatClient, getChatModel } from "@/lib/ai-config";
 import { createBlockingChat, createStreamingChat, FirstTokenTimeout, OVERALL_FIRST_TOKEN_MS } from "@/lib/chat-fallback";
 import {
@@ -747,7 +749,24 @@ export async function POST(request: NextRequest) {
       return handleCorsWithChatbot(response, request, chatbotId);
     }
 
-    if (msgLimit && !msgLimit.canSend) {
+    // A reply to a bare greeting or thanks is free: it never counts against the
+    // plan's AI replies. Every other AI answer counts once, and crossing 80% or
+    // 100% of the month's replies tells the owner once (lib/usage-alerts.ts).
+    const replyIsBillable = !isGreetingOnly(message);
+    const noteBilledReply = () => {
+      if (!replyIsBillable || isPreview || aiLimitCheck.maxAllowed <= 0) return;
+      void alertIfThresholdCrossed(
+        chatbot.userId,
+        "ai_replies",
+        aiLimitCheck.currentCount,
+        aiLimitCheck.currentCount + 1,
+        aiLimitCheck.maxAllowed
+      ).catch(() => undefined);
+    };
+
+    // Past the plan's messages per chat, a real visitor chat goes to a person below.
+    const messageLimitReached = !!msgLimit && !msgLimit.canSend;
+    if (messageLimitReached && sentimentAnalysis) {
         return handleCorsWithChatbot(
           NextResponse.json(
             { error: msgLimit.error || "Message limit reached for this conversation" },
@@ -800,13 +819,13 @@ export async function POST(request: NextRequest) {
       conversationCustomerEmail = conversation.visitorEmail || '';
 
       const overConversationLimit = conversation.tags?.includes(OVER_LIMIT_TAG) ?? false;
-      if ((aiLimitReached || overConversationLimit) && !sentimentAnalysis) {
+      if ((aiLimitReached || overConversationLimit || messageLimitReached) && !sentimentAnalysis) {
         return handleCorsWithChatbot(
           await replyWithoutAi(
             conversationId,
             conversation,
             message,
-            overConversationLimit ? "conversation_limit" : "ai_limit"
+            overConversationLimit ? "conversation_limit" : aiLimitReached ? "ai_limit" : "message_limit"
           ),
           request,
           chatbotId
@@ -1334,8 +1353,9 @@ LEAD CAPTURE DETECTION:
               let messageId: string | null = null;
               if (conversationId) {
                 const botMsg = await prisma.message.create({
-                  data: { conversationId, content: clean, sender: "BOT" },
+                  data: { conversationId, content: clean, sender: "BOT", billable: replyIsBillable },
                 });
+                if (replyIsBillable) noteBilledReply();
                 void recordFirstAiAnswer(conversationId);
                 messageId = botMsg.id;
                 await prisma.conversation.update({
@@ -1383,8 +1403,9 @@ LEAD CAPTURE DETECTION:
                   }
                   let messageId: string | null = null;
                   if (conversationId) {
+                    // Served when the model timed out: not an AI answer, so it is free.
                     const botMsg = await prisma.message.create({
-                      data: { conversationId, content: clean, sender: "BOT" },
+                      data: { conversationId, content: clean, sender: "BOT", billable: false },
                     });
                     void recordFirstAiAnswer(conversationId);
                     messageId = botMsg.id;
@@ -1721,8 +1742,10 @@ LEAD CAPTURE DETECTION:
             conversationId,
             content: shownText,
             sender: "BOT",
+            billable: replyIsBillable,
           },
         });
+        if (replyIsBillable) noteBilledReply();
         savedBotMessageId = botMsg.id;
         void recordFirstAiAnswer(conversationId);
         await prisma.conversation.update({
@@ -1801,6 +1824,7 @@ LEAD CAPTURE DETECTION:
                 conversationId: errConversationId,
                 content: errorContent,
                 sender: "BOT",
+                billable: false,
               },
             });
             void recordFirstAiAnswer(errConversationId);

@@ -5,12 +5,13 @@ import { sendHandoffAlertEmail } from "@/lib/email";
 /** Tag on conversations opened after the plan's monthly conversations ran out. */
 export const OVER_LIMIT_TAG = "over-plan-limit";
 
-export type HandoffReason = "requested" | "ai_limit" | "conversation_limit";
+export type HandoffReason = "requested" | "ai_limit" | "conversation_limit" | "message_limit";
 
 const TITLES: Record<HandoffReason, string> = {
   requested: "Human Agent Requested",
   ai_limit: "Chat waiting: AI replies used up",
   conversation_limit: "Chat waiting: conversations used up",
+  message_limit: "Chat waiting: long chat handed to you",
 };
 
 /**
@@ -50,7 +51,9 @@ export async function handOffToHuman(
       ? `Customer "${visitor}" requested to speak with a human agent in ${chatbotName}`
       : reason === "ai_limit"
         ? `"${visitor}" is waiting in ${chatbotName}. Your AI replies for this month are used up, so this chat needs a person.`
-        : `"${visitor}" started a chat in ${chatbotName}. Your conversations for this month are used up, so this chat needs a person.`;
+        : reason === "message_limit"
+          ? `"${visitor}" is waiting in ${chatbotName}. The chat passed your plan's messages per conversation, so it needs a person.`
+          : `"${visitor}" started a chat in ${chatbotName}. Your conversations for this month are used up, so this chat needs a person.`;
 
   await prisma.notification
     .create({
@@ -129,7 +132,7 @@ export async function replyWithoutAi(
 
 async function saveBotReply(conversationId: string, text: string, handedOff: boolean): Promise<NextResponse> {
   const saved = await prisma.message
-    .create({ data: { conversationId, content: text, sender: "BOT" } })
+    .create({ data: { conversationId, content: text, sender: "BOT", billable: false } })
     .catch(() => null);
   return NextResponse.json({
     response: text,

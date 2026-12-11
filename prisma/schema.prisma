@@ -187,6 +187,9 @@ model Conversation {
   lastSeenAt         DateTime?
   agentReadAt        DateTime?
   visitorTokenHash   String?
+  /// Set when the visitor sends their first message. A chat a visitor opened but
+  /// never wrote in has none and does not count against the monthly conversation limit.
+  firstVisitorMessageAt DateTime?
   assignedAgent      User?                @relation(fields: [assignedAgentId], references: [id])
   chatbot         Chatbot              @relation(fields: [chatbotId], references: [id], onDelete: Cascade)
   lead            Lead?
@@ -208,6 +211,10 @@ model Message {
   fileName       String?
   fileType       String?
   fileSize       Int?
+  /// false for bot messages that are not AI answers (welcome text, greetings,
+  /// handoff notices, errors). Those never count against the AI reply limit.
+  /// Missing on older rows, which count.
+  billable       Boolean?
   createdAt      DateTime      @default(now())
   conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
@@ -456,6 +463,19 @@ model Invoice {
   @@map("invoices")
 }
 
+/// One row per usage warning sent, so an owner is told once per meter, threshold and month.
+model UsageAlert {
+  id        String   @id @default(cuid()) @map("_id")
+  userId    String
+  meter     String
+  threshold Int
+  period    String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, meter, threshold, period])
+  @@map("usage_alerts")
+}
+
 model InvoiceCounter {
   id     String @id @default(cuid()) @map("_id")
   series String @default("")
@@ -552,6 +572,7 @@ enum MessageSender {
 }
 
 enum NotificationType {
+  USAGE_ALERT
   NEW_LEAD
   NEW_CONVERSATION
   NEW_MESSAGE
