@@ -12,6 +12,8 @@ export interface InboxConversation {
   priority: string;
   aiEnabled: boolean;
   assignedAgentId?: string | null;
+  handoffReason?: string | null;
+  handoffSummary?: string | null;
   isResolved?: boolean;
   notes?: string | null;
   tags?: string[];

@@ -22,6 +22,14 @@ const QUICK_REPLIES = [
   { group: "Closing", texts: ["Glad I could help! Let us know if you need anything else.", "Have a wonderful day!"] },
 ];
 
+const HANDOFF_REASON_LABELS: Record<string, string> = {
+  requested: "Visitor asked for a person",
+  ai_limit: "AI replies used up for the month",
+  conversation_limit: "Conversations used up for the month",
+  message_limit: "Chat passed the plan's message limit",
+  ai_unavailable: "The AI could not answer in time",
+};
+
 export function InboxThread({
   conversation,
   messages,
@@ -215,6 +223,16 @@ export function InboxThread({
           </button>
         </div>
       </header>
+
+      {/* Handover note: why the chat came to a person and what it is about */}
+      {conversation.handoffSummary && !closed && !takenOver ? (
+        <div className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+          <p className="font-semibold">
+            {HANDOFF_REASON_LABELS[conversation.handoffReason || ""] || "Needs a person"} · AI summary
+          </p>
+          <p className="mt-0.5 whitespace-pre-line">{conversation.handoffSummary}</p>
+        </div>
+      ) : null}
 
       {/* Transcript */}
       <div ref={scrollRef} className="scroll-thin min-h-0 flex-1 overflow-y-auto bg-slate-50/70">

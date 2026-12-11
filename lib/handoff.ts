@@ -1,3 +1,4 @@
+import { summarizeHandoff } from "@/lib/handoff-summary.server";
 import { after, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendHandoffAlertEmail } from "@/lib/email";
@@ -42,9 +43,25 @@ export async function handOffToHuman(
   // Only one request flips the status; a racing second request sees count 0.
   const flipped = await prisma.conversation.updateMany({
     where: { id: conversationId, status: { not: "WAITING_FOR_HUMAN" } },
-    data: { status: "WAITING_FOR_HUMAN", assignedAgentId: null, handoffAt: new Date(), ringCount: 0, lastRungAt: new Date() },
+    data: {
+      status: "WAITING_FOR_HUMAN",
+      assignedAgentId: null,
+      handoffAt: new Date(),
+      ringCount: 0,
+      lastRungAt: new Date(),
+      handoffReason: reason,
+      handoffSummary: null,
+    },
   });
   if (flipped.count === 0) return false;
+
+  // A short summary for whoever picks the chat up, written after the response.
+  const summarize = () => summarizeHandoff(conversationId).then(() => undefined).catch(() => undefined);
+  try {
+    after(summarize);
+  } catch {
+    void summarize();
+  }
 
   const visitor = conversation.visitorName || "Guest";
   const chatbotName = conversation.chatbot.name;
