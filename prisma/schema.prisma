@@ -326,6 +326,8 @@ model SiteSettings {
   trialEnabled         Boolean  @default(true)
   trialReminderDays    Int?     @default(3)
   trialReminderEnabled Boolean  @default(true)
+  /// Published support promise (lib/support-promise.ts). Hidden until set and enabled.
+  supportPromise       Json?
 
   @@map("site_settings")
 }

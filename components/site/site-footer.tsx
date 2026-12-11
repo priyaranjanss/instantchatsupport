@@ -59,8 +59,16 @@ const COLUMNS = [
   },
 ];
 
-export default function SiteFooter({ site }: { site: PublicSite }) {
+export default function SiteFooter({ site, hasSupportPromise = false }: { site: PublicSite; hasSupportPromise?: boolean }) {
   const year = new Date().getFullYear();
+  // The support promise link only appears once real hours are published.
+  const columns = hasSupportPromise
+    ? COLUMNS.map((column) =>
+        column.title === "Support"
+          ? { ...column, links: [...column.links, { href: "/support-promise", label: "Support promise" }] }
+          : column
+      )
+    : COLUMNS;
 
   return (
     <footer className="bg-navy text-white">
@@ -95,7 +103,7 @@ export default function SiteFooter({ site }: { site: PublicSite }) {
         </div>
 
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
-          {COLUMNS.map((column) => (
+          {columns.map((column) => (
             <div key={column.title}>
               <p className="text-sm font-medium text-white">{column.title}</p>
               <ul className="mt-3 space-y-2">

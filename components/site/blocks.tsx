@@ -1,3 +1,4 @@
+import { getSupportPromise } from "@/lib/support-promise.server";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/site/site-header";
@@ -22,7 +23,7 @@ import { siteContact } from "@/lib/site-contact";
 /* Public-site layout blocks (server components). */
 
 export async function SiteFrame({ children }: { children: ReactNode }) {
-  const site = await getPublicSite();
+  const [site, supportPromise] = await Promise.all([getPublicSite(), getSupportPromise()]);
   const origin = siteOrigin();
   const siteJsonLd = [
     {
@@ -54,7 +55,7 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
       <RevealRoot />
       <SiteHeader />
       <main className="flex-1">{children}</main>
-      <SiteFooter site={site} />
+      <SiteFooter site={site} hasSupportPromise={Boolean(supportPromise)} />
     </div>
   );
 }
