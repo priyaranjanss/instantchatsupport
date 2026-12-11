@@ -17,6 +17,7 @@ import {
   Gauge,
   Receipt,
   Settings,
+  HelpCircle,
 } from "lucide-react";
 import Shell, { ShellLoading, type ShellNavSection } from "@/components/console/shell";
 import { PageContainer } from "@/components/console/page";
@@ -129,6 +130,7 @@ export default function DashboardLayout({
       items: [
         { href: "/dashboard/chatbots", label: "Chatbots", icon: Bot },
         { href: "/dashboard/training", label: "Knowledge base", icon: BookOpen },
+        { href: "/dashboard/unanswered", label: "Unanswered questions", icon: HelpCircle },
         { href: "/dashboard/integrations", label: "Install & integrations", icon: Plug },
         ...(plugins.workflows ? [{ href: "/dashboard/workflows", label: "Workflows", icon: Workflow }] : []),
       ],
