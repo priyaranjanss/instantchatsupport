@@ -18,7 +18,7 @@ const content: LandingContent = {
   eyebrow: "Online stores",
   title: "A WooCommerce chatbot for stores in India",
     description:
-    "Shoppers ask about delivery, size, and returns before they pay. The assistant answers from the pages you add. On WooCommerce you install the WordPress plugin. On Shopify you paste one script.",
+    "Shoppers ask about delivery, size, returns and \"where is my order\". The assistant answers from your pages, finds products, and shows a shopper their own order once they confirm who they are. On WooCommerce you install the WordPress plugin. On Shopify you paste one script.",
   answer: {
     title: "What a store chatbot can honestly do",
     paragraphs: [
@@ -33,8 +33,8 @@ const content: LandingContent = {
     items: [
       { title: "Delivery and returns", body: "Put the policy in the knowledge base. The bot repeats that policy, not a guessed courier status." },
       { title: "Product questions", body: "Import a product page by URL, or upload a catalogue PDF." },
-      { title: "A person can join", body: "Your team takes over a chat from the inbox when a shopper asks for someone." },
-      { title: "Leads from the chat", body: "A shopper who shares a phone number can be saved as a lead." },
+      { title: "Order status in the chat", body: "On WooCommerce, a shopper gives the order number and the last 4 digits of their phone, and sees their order." },
+      { title: "A person can join", body: "Shoppers tap \"Talk to a person\" or type it in Hinglish. Your phone rings until someone replies." },
       { title: "WooCommerce install", body: "Plugins → Add New → Upload Plugin. The ZIP already has your chatbot ID." },
       { title: "Shopify install", body: "Paste the script above </body> in theme.liquid. That is the whole integration." },
     ],
