@@ -19,7 +19,7 @@ export const faqContent = {
     {
       question: "What happens when the AI can't answer?",
       answer:
-        "A person can take over. Conversations land in your inbox, where you can reply directly and turn the AI off for that conversation. Visitors can also open a ticket from the widget and track it later.",
+        "The chat goes to your inbox and your phone rings. Customers can also tap \"Talk to a person\" at any time. You see a short summary, reply, and can save your reply as the bot's answer for next time.",
     },
     {
       question: "How do I add the chat widget to my website?",
@@ -38,17 +38,17 @@ export const faqContent = {
     {
       question: "Can I change my plan after signing up?",
       answer:
-        "Yes. Upgrade, downgrade, or cancel from the billing settings in your dashboard. Your chatbots, conversations, and leads stay where they are.",
+        "Yes. Upgrade, downgrade, or cancel from settings. If you cancel today, the unused days are refunded. You can download all your data at any time.",
     },
     {
       question: "How quickly do you respond to support requests?",
       answer:
-        "We usually reply within 24 hours on business days. Enterprise customers can ask for priority support on request.",
+        "Submit a ticket from the Help page or email us. If we have published a support promise, it lists our reply hours in IST.",
     },
     {
       question: "Does it work on WooCommerce, and can it see orders?",
       answer:
-        "Yes, the WordPress plugin runs on a WooCommerce site, and a Shopify store can use the script tag. The assistant cannot look up live orders, stock, or carts.",
+        "Yes. The WordPress plugin runs on a WooCommerce site. Connect the store and the chatbot searches your products and shows a customer their own order once they confirm who they are. A Shopify store can use the script tag, without the order look-up.",
     },
     {
       question: "Do you have WhatsApp?",
@@ -63,13 +63,18 @@ export const faqContent = {
     {
       question: "Do you offer custom integrations?",
       answer:
-        "WordPress installation is included. There is no self-serve API and no live store connector in the product today. Other work can be discussed from the contact page.",
+        "The WordPress plugin and the WooCommerce connection are included. There is no self-serve API today. Other work can be discussed from the contact page.",
     },
   ] satisfies FaqItem[],
 };
 
 /** Questions specific to paying in India. Shown on the pricing page. */
 export const billingFaq: FaqItem[] = [
+  {
+    question: "Can I cancel and get my money back?",
+    answer:
+      "Yes. Cancel in one click from settings. If you end the plan today, the unused days are refunded to the card or UPI you paid with, usually within 5 to 7 working days, with a GST credit note.",
+  },
   {
     question: "Are prices in rupees?",
     answer:
@@ -88,11 +93,11 @@ export const billingFaq: FaqItem[] = [
   {
     question: "What counts as a conversation?",
     answer:
-      "Each chat a visitor starts with your chatbot counts as one conversation, however many messages it has, up to your plan's per-conversation message limit. The pricing table lists each plan's monthly conversation, AI response, and lead limits.",
+      "A chat counts once the visitor writes a message, so people who open the chat and leave are free. Greetings like \"hi\" or \"thanks\" do not use an AI reply. The table above lists each plan's monthly limits.",
   },
   {
     question: "What happens if I reach my plan's limit?",
     answer:
-      "Limits are enforced per month, and you can see your usage on the Limits page in your dashboard. Upgrade at any time to raise them. Usage counts reset on the 1st of each calendar month.",
+      "Nothing breaks. You get an email at 80% and 100%, and after that new chats come to you instead of the AI, so no customer sees an error. Usage resets on the 1st of each month, or upgrade any time.",
   },
 ];

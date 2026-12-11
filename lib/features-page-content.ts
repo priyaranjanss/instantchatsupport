@@ -55,6 +55,10 @@ export const featureCategories: FeatureCategory[] = [
         description: "Define system prompts and behavior rules so every bot follows your policies and tone of voice.",
       },
       {
+        title: "Clearly labelled AI",
+        description: "Every bot reply carries an AI tag, and the chat header says whether the AI or a person is answering.",
+      },
+      {
         title: "Per-conversation AI toggle",
         description: "Agents can turn AI on or off for any live thread when a human needs to take over.",
       },
@@ -70,6 +74,18 @@ export const featureCategories: FeatureCategory[] = [
     iconColor: "text-brand-blue",
     badgeClass: "border-brand-blue/50 bg-brand-blue/5",
     features: [
+      {
+        title: "Answers show their source",
+        description: "Under each answer the customer sees which of your documents it came from, such as \"From: Shipping policy\".",
+      },
+      {
+        title: "Fix an answer in one tap",
+        description: "Under your own reply in the inbox, tap \"Save as the bot's answer\". Next time the bot answers that way.",
+      },
+      {
+        title: "Unanswered questions list",
+        description: "Questions the bot could not answer, grouped and counted. Type the answer once and it is fixed.",
+      },
       {
         title: "Structured knowledge entries",
         description: "Organize articles by title, category, and content — editable from the dashboard or per-bot training pages.",
@@ -145,12 +161,12 @@ export const featureCategories: FeatureCategory[] = [
         description: "Write the first message visitors see when they open the chat.",
       },
       {
-        title: "WordPress plugin export",
-        description: "Download a ready-made plugin ZIP per chatbot for quick WordPress installation.",
+        title: "Free WordPress plugin",
+        description: "Paste your chatbot ID and save. No API key. The chat loads after your page, the bot re-reads a page when you update it, and uninstalling removes every setting.",
       },
       {
         title: "WooCommerce orders and products",
-        description: "Run a WooCommerce store? Switch it on in settings and the chatbot looks up a customer's order (after they confirm their billing email) and searches your products, live, with a read-only API key.",
+        description: "Switch on the store connection and the chatbot searches your products and shows a customer their order, after they give the order number or email plus the last 4 digits of their phone or their PIN code.",
       },
 
     ],
@@ -165,8 +181,20 @@ export const featureCategories: FeatureCategory[] = [
     badgeClass: "border-brand-emerald/50 bg-brand-emerald/5",
     features: [
       {
+        title: "\"Talk to a person\" button",
+        description: "Always visible in the chat. Customers can also just type it, in English, Hinglish (\"agent se baat karao\") or Hindi.",
+      },
+      {
+        title: "Phone alerts that keep ringing",
+        description: "Add the inbox to your phone's home screen. When a customer is waiting, it rings, and rings again about every minute until someone replies.",
+      },
+      {
+        title: "Handover summary",
+        description: "When a chat comes to you, a 3-line summary at the top says what the customer wants and what the bot already told them.",
+      },
+      {
         title: "Live and history views",
-        description: "Switch between active conversations and archived threads with automatic refresh while the page is open.",
+        description: "New messages appear the moment they arrive, without reloading. Past chats stay in history.",
       },
       {
         title: "Human agent replies",
@@ -299,6 +327,22 @@ export const featureCategories: FeatureCategory[] = [
       {
         title: "Four plans",
         description: "Free, Starter at ₹599, Professional at ₹2,999, and Enterprise at ₹6,999 a month. Limits are on the pricing page.",
+      },
+      {
+        title: "Greetings and unfinished chats are free",
+        description: "\"Hi\" and \"thanks\" do not use an AI reply, and a chat only counts once the customer writes something.",
+      },
+      {
+        title: "Usage meter and alerts",
+        description: "See \"320/500 AI replies\" at the top of the dashboard, with a warning email at 80% and 100%.",
+      },
+      {
+        title: "Cancel in one click, unused days refunded",
+        description: "End the plan today and the unused days are refunded to your card or UPI, with a GST credit note. Or keep it until the period ends.",
+      },
+      {
+        title: "Take all your data with you",
+        description: "Download your chatbots, knowledge, chats, leads and tickets as one file, whenever you like.",
       },
       {
         title: "Razorpay checkout",

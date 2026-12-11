@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { CtaBand, FaqList, PricingGrid, Section, SiteFrame } from "@/components/site/blocks";
 import HeroDemo from "@/components/site/hero-demo";
 import { featureCategories } from "@/lib/features-page-content";
+import { sitePromises } from "@/lib/site-promises";
 import { howItWorksPhases } from "@/lib/how-it-works-content";
 import { useCases } from "@/lib/use-cases-content";
 import { getPublicPlans, getPublicSite } from "@/lib/public-data.server";
@@ -98,7 +99,7 @@ export default async function HomePage() {
               {[
                 site.trialEnabled ? `${site.trialDays}-day trial, no card` : "Free plan, no card",
                 lowestPaid ? `From ₹${formatPrice(lowestPaid.price)}/month` : "Billed in rupees",
-                "App and data in Mumbai",
+                "Cancel any time, unused days refunded",
                 "WordPress plugin, no API key",
               ].map((item) => (
                 <li key={item} className="flex items-center gap-2">
@@ -142,6 +143,29 @@ export default async function HomePage() {
           })}
         </div>
       </section>
+
+      {/* Why shops pick ICS */}
+      <Section
+        eyebrow="Why shops pick us"
+        title="Built for how small shops in India actually work"
+      >
+        <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+          {sitePromises.map((item, index) => {
+            const Icon = item.icon;
+            return (
+              <Link key={item.title} href={item.href} data-reveal={index % 3} className="group flex items-start gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-blue-50 text-blue-600">
+                  <Icon className="h-[18px] w-[18px]" />
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold group-hover:text-blue-700">{item.title}</span>
+                  <span className="mt-1 block text-sm leading-6 text-muted-foreground">{item.body}</span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </Section>
 
       {/* Features */}
       <Section
@@ -265,7 +289,7 @@ export default async function HomePage() {
         id="pricing"
         eyebrow="Pricing"
         title="Simple monthly prices in rupees"
-        description="You pay the price shown, through Razorpay. Change or cancel from settings."
+        description="You pay the price shown, through Razorpay. Cancel in one click and get the unused days back."
       >
         <PricingGrid site={site} />
       </Section>

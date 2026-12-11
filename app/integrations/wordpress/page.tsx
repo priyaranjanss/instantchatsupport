@@ -30,7 +30,7 @@ const STEPS = [
   },
   {
     title: "Check it on your site",
-    body: "The widget is enabled on activation and appears on every page. Settings → ICS lets you switch it off or change the chatbot ID later.",
+    body: "The chat button appears on every page. Settings → Instant Chat Support lets you switch it off or change the chatbot ID later.",
   },
 ];
 
@@ -56,6 +56,16 @@ const COMPARISON = [
     ours: "Inbox with human takeover, tickets, and lead capture",
   },
   {
+    label: "Page speed",
+    byok: "Often loads its scripts with the page",
+    ours: "Loads after your page, so it does not slow the first view",
+  },
+  {
+    label: "When you edit a page",
+    byok: "Re-import or re-train by hand",
+    ours: "The bot re-reads the page as soon as you update it",
+  },
+  {
     label: "Billing",
     byok: "Plugin licence plus usage-based AI charges, usually in USD",
     ours: "One monthly plan in INR, with a free plan to start",
@@ -78,6 +88,16 @@ const FAQ = [
       "Yes. Import a page by its URL and its text is added to the chatbot's knowledge base. You can also upload PDFs, such as price lists or policies, and add your own question-and-answer entries.",
   },
   {
+    question: "Does the chatbot learn when I change a page?",
+    answer:
+      "Yes. When you update a page the bot already uses, the plugin tells us and the bot re-reads it. Delete a page and it is removed from the bot's knowledge. You can also have new pages added automatically from your dashboard.",
+  },
+  {
+    question: "Will it slow down my site?",
+    answer:
+      "No. The chat script loads after your page has finished loading, or when the visitor first scrolls or taps.",
+  },
+  {
     question: "Can I show the chatbot on only some pages?",
     answer:
       "Not yet. The plugin shows the widget on every page of the site. If you need it on specific pages only, use the script snippet and add it where you want it.",
@@ -90,7 +110,7 @@ const FAQ = [
   {
     question: "Is the plugin in the WordPress.org directory?",
     answer:
-      "No. You download it from your dashboard, because each download is set up for one of your chatbots. Install it with Plugins → Add New → Upload Plugin.",
+      "Not yet. For now, download it from your dashboard, where it comes with your chatbot ID filled in, and install it with Plugins → Add New → Upload Plugin.",
   },
 ];
 
