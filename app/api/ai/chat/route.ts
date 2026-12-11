@@ -1,3 +1,4 @@
+import { asksForPerson } from "@/lib/escape-words";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handleOptions, handleCors, handleCorsWithChatbot, handleCorsWithKnownChatbot, getCorsHeadersForKnownChatbot, handleOptionsWithChatbot } from "@/lib/cors";
@@ -43,9 +44,6 @@ const MAX_MESSAGE_LENGTH = 4000;
 
 const chatClient = getChatClient();
 
-// A visitor asking for a person, in English or Hinglish ("kisi insaan se baat karni hai").
-const ASKS_FOR_PERSON =
-  /\b(talk|speak|chat|connect)\b[\s\S]{0,40}\b(human|person|agent|someone|representative)\b|\b(human agent|real person|live agent|customer care)\b|\b(insaan|insan|banda|agent|executive|kisi)\b[\s\S]{0,30}\bbaat\b/i;
 
 // Control tags the response parsers act on — if a visitor (or text inside an
 // uploaded PDF/image caption) emits them, they can fake a role switch, close
@@ -856,7 +854,7 @@ export async function POST(request: NextRequest) {
         retrievalMode === "factual" &&
         replyIsBillable &&
         typeof message === "string" &&
-        !ASKS_FOR_PERSON.test(message) &&
+        !asksForPerson(message) &&
         (retrievalConfidence === "none" || noAnswer);
       if (gap) void recordUnanswered(chatbotId, conversationId || null, message);
       return handedOver || noAnswer ? [] : pickAnswerSources(retrievedResults, retrievalConfidence, retrievalMode);
@@ -1325,7 +1323,7 @@ LEAD CAPTURE DETECTION:
               } else {
                 clean = clean.trim();
               }
-              if (/\[\s*human_agent_requested\s*\]/i.test(clean) || (typeof message === "string" && ASKS_FOR_PERSON.test(message))) {
+              if (/\[\s*human_agent_requested\s*\]/i.test(clean) || asksForPerson(message)) {
                 humanAgentRequested = true;
                 clean = clean.replace(/\[\s*human_agent_requested\s*\]/gi, "").trim();
                 if (conversationId) {
@@ -1619,7 +1617,7 @@ LEAD CAPTURE DETECTION:
     // Check for human agent request. The model tag is easy to miss (casing, spaces),
     // and a visitor who asks for a person should land in Needs a person either way.
     const handoffTag = /\[\s*human_agent_requested\s*\]/gi;
-    const visitorAskedForPerson = typeof message === "string" && ASKS_FOR_PERSON.test(message);
+    const visitorAskedForPerson = asksForPerson(message);
     if (!sentimentAnalysis && (handoffTag.test(aiResponse || "") || visitorAskedForPerson)) {
       humanAgentRequested = true;
       handoffTag.lastIndex = 0;

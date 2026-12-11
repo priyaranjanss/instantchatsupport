@@ -173,6 +173,8 @@ export async function GET(
         status: conversation.status,
         rating: conversation.rating,
         aiEnabled: conversation.aiEnabled,
+        // A person has picked the chat up: the widget hides "Talk to a person".
+        humanJoined: Boolean(conversation.assignedAgentId),
       },
       ...(cursorMode
         ? {
@@ -261,6 +263,7 @@ export async function POST(
     }
 
     const chatbotId = conversation.chatbotId;
+    let agentUserId: string | null = null;
 
     if (sender === "AGENT") {
       // Authentication required for AGENT messages
@@ -280,6 +283,7 @@ export async function POST(
       if (conversation.chatbot.userId !== user.userId) {
         return handleCorsWithKnownChatbot(jsonError("Forbidden", 403), request, conversation.chatbot);
       }
+      agentUserId = user.userId;
     } else {
       const { response: securityResponse } = await validateWidgetRequestWithResponse(
         request,
@@ -382,10 +386,17 @@ export async function POST(
       }),
     ]);
 
-    if (sender === "AGENT" && conversation.handoffAt) {
-      // A person answered: stop ringing their phone for this chat.
+    if (sender === "AGENT" && (conversation.handoffAt || !conversation.assignedAgentId)) {
+      // A person answered: stop ringing their phone for this chat, and mark the
+      // chat as theirs so the visitor sees that a person has joined.
       await prisma.conversation
-        .update({ where: { id }, data: { handoffAt: null } })
+        .update({
+          where: { id },
+          data: {
+            handoffAt: null,
+            ...(!conversation.assignedAgentId && agentUserId ? { assignedAgentId: agentUserId } : {}),
+          },
+        })
         .catch(() => null);
     }
 

@@ -171,6 +171,10 @@ model Conversation {
   id              String               @id @default(cuid()) @map("_id")
   chatbotId       String
   assignedAgentId String?
+  /// Why the chat went to a person (lib/handoff.ts HandoffReason) and a short
+  /// AI summary for whoever picks it up.
+  handoffReason   String?
+  handoffSummary  String?
   visitorName     String?
   visitorEmail    String?
   visitorIp       String?

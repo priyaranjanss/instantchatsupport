@@ -4,6 +4,7 @@ import { handleCors, handleOptions, handleCorsWithChatbot, handleOptionsWithChat
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { jsonError } from "@/lib/api-route";
 import { getVisitorToken, secretsMatch } from "@/lib/access-secret";
+import { handOffToHuman } from "@/lib/handoff";
 
 // OPTIONS handler for CORS
     export async function OPTIONS(
@@ -59,6 +60,35 @@ export async function PATCH(
 
     if (!secretsMatch(getVisitorToken(request), conversation.visitorTokenHash)) {
       return handleCorsWithChatbot(jsonError("Forbidden", 403), request, chatbotId);
+    }
+
+    // "Talk to a person": hand the chat to the team straight away, whatever the AI is doing.
+    if (body?.handoff === true) {
+      if (conversation.status === "CLOSED" || conversation.status === "RESOLVED") {
+        return handleCorsWithChatbot(jsonError("This conversation has ended", 409), request, chatbotId);
+      }
+      const lastVisitorMessage = await prisma.message.findFirst({
+        where: { conversationId: id, sender: "USER" },
+        orderBy: { createdAt: "desc" },
+        select: { content: true },
+      });
+      const started = await handOffToHuman(id, "requested", lastVisitorMessage?.content ?? null);
+      if (started) {
+        await prisma.message.create({
+          data: {
+            conversationId: id,
+            sender: "BOT",
+            billable: false,
+            content:
+              "I've asked a person from our team to join. They'll reply here, and you can keep typing in the meantime.",
+          },
+        });
+      }
+      return handleCorsWithChatbot(
+        NextResponse.json({ success: true, alreadyWaiting: !started }),
+        request,
+        chatbotId
+      );
     }
 
     // Visitors can end their conversation, reopen an ended one, and rate it.

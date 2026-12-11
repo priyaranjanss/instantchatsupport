@@ -1209,6 +1209,39 @@
     color: var(--ics-faint);
   }
   .ics-message.user .ics-message-author { display: none; }
+  .ics-ai-tag {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--ics-line);
+    color: var(--ics-muted);
+    margin-right: 6px;
+  }
+  #ics-human-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--ics-muted);
+  }
+  #ics-human-bar.ics-show { display: flex; }
+  #ics-human-btn {
+    flex-shrink: 0;
+    font: inherit;
+    font-weight: 600;
+    color: var(--ics-text, #111827);
+    background: transparent;
+    border: 1px solid var(--ics-line);
+    border-radius: 999px;
+    padding: 5px 12px;
+    cursor: pointer;
+  }
+  #ics-human-btn:hover { background: var(--ics-input-bg); }
+  #ics-human-btn:disabled { opacity: 0.6; cursor: default; }
   .ics-message-time {
     font-size: 11px;
     color: var(--ics-faint);
@@ -2133,6 +2166,10 @@
         </div>
         
         <div id="ics-input-area" style="display: none;">
+          <div id="ics-human-bar" role="region" aria-label="Talk to a person">
+            <span id="ics-human-note">You're chatting with an AI assistant.</span>
+            <button id="ics-human-btn" type="button">Talk to a person</button>
+          </div>
           <div id="ics-input-container">
             <textarea id="ics-input" placeholder="Write a message" rows="1"></textarea>
             <div id="ics-input-footer">
@@ -2326,6 +2363,8 @@
     // Event listeners
     button.addEventListener('click', toggleChat);
     closeBtn.addEventListener('click', toggleChat);
+    const humanBtn = getElement('ics-human-btn');
+    if (humanBtn) humanBtn.addEventListener('click', requestPerson);
     sendBtn.addEventListener('click', function () {
       // Don't send if button is disabled (conversation closed)
       if (this.disabled) {
@@ -2837,7 +2876,10 @@
   function applyTranscriptPayload(data) {
     const messages = Array.isArray(data.messages) ? data.messages : [];
 
-    if (data.conversation) conversationState = data.conversation;
+    if (data.conversation) {
+      conversationState = data.conversation;
+      updateHumanBar(data.conversation.status);
+    }
     store.conversationId = conversationId;
     if (typeof data.nextCursor === 'string' && data.nextCursor) store.cursor = data.nextCursor;
     else if (!store.cursor && messages.length) {
@@ -3141,6 +3183,8 @@
   function applyAiReplyFlags(data) {
     if (data.humanAgentRequested) {
       updateConversationInList({ id: conversationId, status: 'WAITING_FOR_HUMAN' });
+      conversationState = Object.assign({}, conversationState || {}, { id: conversationId, status: 'WAITING_FOR_HUMAN' });
+      updateHumanBar('WAITING_FOR_HUMAN');
       // The model reply is already painted. A second local acknowledgement
       // stacked on top of it and the two bubbles overlapped.
       var ack = ((data.cleanText || data.response || '') + '').trim();
@@ -3685,6 +3729,60 @@
 
       hideRatingFooter();
     }
+    updateHumanBar(status);
+  }
+
+  // "Talk to a person" is on screen for the whole chat, not only when the AI
+  // gives up. Hidden once a person has been asked for or has joined.
+  function updateHumanBar(status) {
+    const bar = getElement('ics-human-bar');
+    const note = getElement('ics-human-note');
+    const btn = getElement('ics-human-btn');
+    const headerStatus = getElement('ics-status');
+    if (!bar) return;
+    const st = status || (conversationState && conversationState.status) || 'OPEN';
+    const ended = st === 'CLOSED' || st === 'RESOLVED';
+    const joined = !!(conversationState && conversationState.humanJoined);
+    const waiting = st === 'WAITING_FOR_HUMAN';
+    const aiOn = !conversationState || conversationState.aiEnabled !== false;
+
+    if (headerStatus) {
+      headerStatus.textContent = joined ? 'A person from our team is here'
+        : waiting ? 'Waiting for a person to join'
+        : aiOn ? 'AI assistant · a person can join'
+        : 'Online';
+    }
+    if (!conversationId || ended || joined || waiting || !aiOn) {
+      bar.classList.remove('ics-show');
+      return;
+    }
+    if (note) note.textContent = "You're chatting with an AI assistant.";
+    if (btn) { btn.disabled = false; btn.textContent = 'Talk to a person'; }
+    bar.classList.add('ics-show');
+  }
+
+  function requestPerson() {
+    const btn = getElement('ics-human-btn');
+    if (!conversationId || (btn && btn.disabled)) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'Asking…'; }
+    fetch(apiUrl + '/api/conversations/' + conversationId + '/widget', {
+      method: 'PATCH',
+      headers: visitorHeaders(),
+      body: JSON.stringify({ handoff: true }),
+    })
+      .then(function (res) { return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok, data: data }; }); })
+      .then(function (result) {
+        if (!result.ok) throw new Error((result.data && result.data.error) || 'failed');
+        conversationState = Object.assign({}, conversationState || {}, { id: conversationId, status: 'WAITING_FOR_HUMAN' });
+        updateConversationInList({ id: conversationId, status: 'WAITING_FOR_HUMAN' });
+        updateHumanBar('WAITING_FOR_HUMAN');
+        // The notice is saved on the server; fetch it now rather than at the next poll.
+        fetchTranscript();
+        startMessagePolling();
+      })
+      .catch(function () {
+        if (btn) { btn.disabled = false; btn.textContent = 'Try again'; }
+      });
   }
 
   // Show back button
@@ -4735,7 +4833,7 @@
       return (userInfo && userInfo.name) ? userInfo.name : 'You';
     }
     if (sender === 'agent') {
-      return 'Human Agent';
+      return 'Team member';
     }
     return (chatbotConfig && chatbotConfig.name) ? chatbotConfig.name : 'AI Assistant';
   }
@@ -4786,6 +4884,14 @@
     timeEl.className = 'ics-message-time';
     timeEl.textContent = formatMessageTime(createdAt);
 
+    if (sender === 'bot') {
+      // Visitors are always told when they are talking to the AI.
+      const aiTag = document.createElement('span');
+      aiTag.className = 'ics-ai-tag';
+      aiTag.textContent = 'AI';
+      aiTag.title = 'Answer written by an AI assistant';
+      meta.appendChild(aiTag);
+    }
     meta.appendChild(authorEl);
     meta.appendChild(timeEl);
     body.appendChild(contentDiv);

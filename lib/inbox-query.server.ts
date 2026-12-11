@@ -95,6 +95,8 @@ export async function listInbox(userId: string, params: URLSearchParams) {
         priority: true,
         aiEnabled: true,
         assignedAgentId: true,
+        handoffReason: true,
+        handoffSummary: true,
         isResolved: true,
         notes: true,
         tags: true,
