@@ -1,11 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handleOptions, handleCors, handleCorsWithChatbot, handleCorsWithKnownChatbot, handleOptionsWithChatbot } from "@/lib/cors";
 import { bearerAuth, jsonError } from "@/lib/api-route";
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { getVisitorToken, hasConversationCredential, secretsMatch } from "@/lib/access-secret";
 import { getTokenFromRequest } from "@/lib/auth-cookie";
-import { checkMessageLimit } from "@/lib/subscription";
+import { checkConversationLimit, checkMessageLimit } from "@/lib/subscription";
+import { alertIfThresholdCrossed } from "@/lib/usage-alerts";
 import { rateLimited } from "@/lib/rate-limit";
 import { canonicalUploadUrl, signUploadUrl } from "@/lib/upload-sign";
 
@@ -345,9 +346,18 @@ export async function POST(
       return handleCorsWithKnownChatbot(response, request, conversation.chatbot);
     }
 
-    if (!messageLimit.canSend) {
+    // The plan's messages-per-chat cap never blocks the owner's own replies, and it
+    // never silences a visitor: their message is kept, and the AI chat route hands
+    // the chat to a person and tells the visitor so (lib/handoff.ts).
+    // Only a chat far past the cap (twice it) is refused, to stop a flood.
+    const isVisitor = sender === "USER";
+    const overMessageLimit = isVisitor && !messageLimit.canSend;
+    if (
+      overMessageLimit &&
+      (messageLimit.maxAllowed <= 0 || messageLimit.currentCount >= messageLimit.maxAllowed * 2)
+    ) {
       return handleCorsWithKnownChatbot(
-        jsonError(messageLimit.error || "Message limit reached for this conversation", 403),
+        jsonError("This chat is waiting for a person. Please wait for a reply.", 429),
         request,
         conversation.chatbot
       );
@@ -371,6 +381,27 @@ export async function POST(
         data: { updatedAt: new Date() },
       }),
     ]);
+
+    if (isVisitor) {
+      if (!conversation.firstVisitorMessageAt) {
+        // First visitor message: from now on this chat counts toward the monthly limit.
+        const marked = await prisma.conversation
+          .updateMany({
+            where: { id, firstVisitorMessageAt: null },
+            data: { firstVisitorMessageAt: message.createdAt },
+          })
+          .catch(() => ({ count: 0 }));
+        if (marked.count === 1) {
+          const ownerId = conversation.chatbot.userId;
+          after(async () => {
+            const usage = await checkConversationLimit(ownerId).catch(() => null);
+            if (usage && usage.maxAllowed > 0) {
+              await alertIfThresholdCrossed(ownerId, "conversations", usage.currentCount - 1, usage.currentCount, usage.maxAllowed);
+            }
+          });
+        }
+      }
+    }
 
     const response = NextResponse.json(withSignedFile(message));
     return handleCorsWithKnownChatbot(response, request, conversation.chatbot);

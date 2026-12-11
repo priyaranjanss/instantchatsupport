@@ -34,6 +34,8 @@ export async function sendMessage(
                 conversationId: convId,
                 content: String(message || "Automated message").slice(0, 5000),
                 sender: "BOT",
+                // A workflow's fixed text is not an AI answer, so it never counts.
+                billable: false,
             },
         });
 

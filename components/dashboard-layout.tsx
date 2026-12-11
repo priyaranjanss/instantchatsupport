@@ -26,6 +26,7 @@ import { isSuperAdmin } from "@/lib/roles";
 import { fetchSession, clearSessionCache } from "@/lib/client-auth";
 import { toTitle } from "@/components/console/page";
 import { cn } from "@/lib/utils";
+import { useUsageMeter } from "@/hooks/use-usage-meter";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -107,6 +108,8 @@ export default function DashboardLayout({
       .then((data) => data && setPlugins(data))
       .catch(() => {});
   }, []);
+
+  const usage = useUsageMeter(Boolean(user) && !subscriptionLoading && subscription.hasAccess);
 
   if (!user || subscriptionLoading) return <ShellLoading />;
 
@@ -193,6 +196,21 @@ export default function DashboardLayout({
           )}
         >
           <span className="font-medium">{planLabel} plan</span>
+          {usage && usage.max > 0 ? (
+            <span
+              className={cn(
+                "tabular-nums text-xs",
+                usage.percentage >= 100
+                  ? "font-medium text-red-700"
+                  : usage.percentage >= 80
+                    ? "font-medium text-amber-800"
+                    : "text-muted-foreground"
+              )}
+              title="AI replies used this month. Greetings and handoff notices are free."
+            >
+              {usage.used.toLocaleString("en-IN")}/{usage.max.toLocaleString("en-IN")} AI replies
+            </span>
+          ) : null}
           {subscription.isTrial ? (
             <span className="rounded bg-primary-yellow/25 px-1.5 py-0.5 text-[11px] font-medium leading-none text-navy">
               Trial

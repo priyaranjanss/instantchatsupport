@@ -168,7 +168,7 @@ export async function POST(request: NextRequest) {
         visitorIp,
         visitorTokenHash: hashAccessSecret(visitorToken),
         ...(overLimit ? { tags: [OVER_LIMIT_TAG] } : {}),
-        messages: { create: { content: welcomeText, sender: "BOT" } },
+        messages: { create: { content: welcomeText, sender: "BOT", billable: false } },
       },
     });
 

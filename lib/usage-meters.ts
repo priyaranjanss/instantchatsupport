@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSubscriptionState, ensureFreeSubscription } from "@/lib/subscription-access";
 import { getPlanLimits, type PlanLimits } from "@/lib/subscription";
+import { BILLABLE_BOT_MESSAGE, COUNTED_CONVERSATION } from "@/lib/billing-rules";
 
 /**
  * Usage page snapshot.
@@ -87,7 +88,7 @@ export async function getUsageSnapshot(userId: string): Promise<UsageSnapshot> {
     chatbotIds.length === 0
       ? Promise.resolve(0)
       : prisma.conversation.count({
-          where: { chatbotId: { in: chatbotIds }, createdAt: createdThisMonth },
+          where: { chatbotId: { in: chatbotIds }, createdAt: createdThisMonth, ...COUNTED_CONVERSATION },
         }),
     prisma.lead.count({
       where: { userId, createdAt: createdThisMonth },
@@ -96,7 +97,7 @@ export async function getUsageSnapshot(userId: string): Promise<UsageSnapshot> {
       ? Promise.resolve(0)
       : prisma.message.count({
           where: {
-            sender: "BOT",
+            ...BILLABLE_BOT_MESSAGE,
             createdAt: createdThisMonth,
             conversation: tenantConversations,
           },
