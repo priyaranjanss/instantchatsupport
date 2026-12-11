@@ -22,7 +22,9 @@ export interface WooOrder {
   currency?: string;
   date_created?: string;
   total?: string;
+  payment_method?: string;
   payment_method_title?: string;
+  shipping?: Record<string, string> | null;
   billing?: { email?: string; phone?: string; postcode?: string };
   line_items?: Array<{
     name?: string;

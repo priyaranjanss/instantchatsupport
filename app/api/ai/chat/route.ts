@@ -5,6 +5,8 @@ import { handleOptions, handleCors, handleCorsWithChatbot, handleCorsWithKnownCh
 import { validateWidgetRequestWithResponse } from "@/lib/widget-security";
 import { checkAiResponseLimit, checkMessageLimit } from "@/lib/subscription";
 import { resolveStoreTurn } from "@/lib/woo-chat";
+import { detectActionIntent } from "@/lib/store-actions";
+import { ActionError, proposeAction } from "@/lib/store-actions.server";
 import { openFlushedChatSse, relayResponseToSse, type ChatSse } from "@/lib/chat-sse";
 import { replyOptionsDirective, takeReplyOptions } from "@/lib/reply-options";
 import { handOffToHuman, OVER_LIMIT_TAG, replyWithoutAi } from "@/lib/handoff";
@@ -1041,8 +1043,42 @@ LEAD CAPTURE DETECTION:
       productContext = "\n\nProducts from the store are shown to the customer as cards. Write one short friendly sentence and do not invent products, prices, or stock.\n";
     }
     let orderInstruction = "";
+    // Store actions (pilot): a verified buyer's request for one order goes to the
+    // owner for approval. The visitor is told it was sent, never that it is done.
+    let actionNote = "";
+    if (
+      !sentimentAnalysis &&
+      !isPreview &&
+      (chatbot as { actionsPilot?: boolean }).actionsPilot &&
+      directOrdersFromWooCommerce.length === 1 &&
+      typeof message === "string"
+    ) {
+      const intent = detectActionIntent(message);
+      if (intent) {
+        try {
+          const proposed = await proposeAction({
+            chatbotId,
+            action: intent,
+            orderNumber: directOrdersFromWooCommerce[0].number,
+            conversationId: conversationId ?? null,
+            requestedBy: "visitor",
+          });
+          if (!proposed.dryRun) {
+            actionNote = proposed.existing
+              ? " The visitor already asked for this; the shop has the request. Say it is with the shop and has not been done yet."
+              : " The visitor's request was sent to the shop for approval. Say the shop will confirm it shortly. Do NOT say it is done.";
+          }
+        } catch (error) {
+          // Switched off, not allowed for this order, or the store is unreachable: a person handles it.
+          actionNote =
+            error instanceof ActionError && error.status === 409
+              ? ` This request cannot be done automatically: ${error.message} Offer to connect them with a person.`
+              : "";
+        }
+      }
+    }
     if (directOrdersFromWooCommerce.length > 0) {
-      orderInstruction = "\n\nVerified orders are listed above and will be shown as cards. Write one short friendly sentence. Do not add a delivery date, address, phone, email, amount, or any other order that is not in that list.\n";
+      orderInstruction = "\n\nVerified orders are listed above and will be shown as cards. Write one short friendly sentence. Do not add a delivery date, address, phone, email, amount, or any other order that is not in that list." + actionNote + "\n";
     } else if (storeVisitorMessage) {
       orderInstruction = `\n\nSay this to the visitor, and do not add an order number, amount, address, or status of your own: ${storeVisitorMessage}\n`;
     }

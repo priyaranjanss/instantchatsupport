@@ -86,6 +86,8 @@ model Chatbot {
   websiteUrl                   String?
   /// WordPress plugin: add a newly published page on this site to the knowledge base.
   syncNewPages                 Boolean         @default(false)
+  /// Store actions pilot (super admin switches it on per chatbot).
+  actionsPilot                 Boolean         @default(false)
   welcomeMessage               String          @default("Hello! How can I help you?")
   primaryColor                 String          @default("#436CF4")
   position                     String          @default("bottom-right")
@@ -664,6 +666,7 @@ enum NotificationType {
   TICKET_MESSAGE
   TICKET_STATUS_CHANGE
   TICKET_ASSIGNED
+  ACTION_REQUEST
 }
 
 enum ConversationStatus {
@@ -724,4 +727,58 @@ enum TicketCategory {
   BUG_REPORT
   GENERAL
   OTHER
+}
+
+
+enum ActionStatus {
+  PROPOSED
+  REJECTED
+  EXECUTING
+  EXECUTED
+  FAILED
+  UNDOING
+  UNDONE
+}
+
+/// Per chatbot and action: "off" or "ask" (Ask me first). No action runs on its own.
+model ActionPolicy {
+  id        String   @id @default(cuid()) @map("_id")
+  chatbotId String
+  action    String
+  mode      String   @default("off")
+  updatedAt DateTime @updatedAt
+
+  @@unique([chatbotId, action])
+  @@map("action_policies")
+}
+
+/// One requested store action; also the action log.
+model ActionRequest {
+  id             String       @id @default(cuid()) @map("_id")
+  chatbotId      String
+  conversationId String?
+  action         String
+  orderId        String
+  orderNumber    String
+  params         Json?
+  /// Same chatbot + action + order + params share a key: a repeat never runs twice.
+  idempotencyKey String       @unique
+  status         ActionStatus @default(PROPOSED)
+  summary        String
+  /// Dry-run preview at proposal time.
+  preview        Json?
+  /// Exact values before and after execution, used for undo.
+  before         Json?
+  after          Json?
+  error          String?
+  requestedBy    String
+  decidedById    String?
+  decidedAt      DateTime?
+  executedAt     DateTime?
+  undoneAt       DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([chatbotId, status, createdAt])
+  @@map("action_requests")
 }

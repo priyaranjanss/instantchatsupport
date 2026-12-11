@@ -36,7 +36,9 @@ There is no API key to paste. The assistant runs on Instant Chat Support, and us
 
 **Stays up to date.** When you publish, update or remove a page, post or product, the plugin tells Instant Chat Support, which re-reads that page if it is one of the chatbot's sources. You can also have new pages added automatically; switch that on in your Instant Chat Support dashboard.
 
-**Clean uninstall.** Deleting the plugin removes every setting it stored, on every site of a multisite network.
+**A narrow store user.** The plugin adds an "ICS order assistant" role. Give it to the WordPress user whose Application Password you use for the store connection: it can read products and read and edit orders, and nothing else.
+
+**Clean uninstall.** Deleting the plugin removes every setting it stored and the role, on every site of a multisite network.
 
 == External services ==
 
@@ -96,6 +98,7 @@ All of the plugin's settings in WordPress. Your chatbot, its knowledge and its c
 * Deleting the plugin removes all of its settings, including on multisite.
 * Simpler settings page; the service address moved under Advanced and must be https.
 * Removed the "Download bot settings" button.
+* Adds an "ICS order assistant" role for the store connection user: read products, read and edit orders, nothing else. Removed on uninstall.
 
 = 1.2.0 =
 * When you publish or update a page, post or product that is one of the chatbot's knowledge sources, the chatbot re-reads it.

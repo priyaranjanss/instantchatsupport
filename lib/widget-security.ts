@@ -47,6 +47,7 @@ export async function validateWidgetRequest(
             woocommerceDomain: true,
             woocommerceUsername: true,
             woocommerceAppPassword: true,
+            actionsPilot: true,
           },
         });
 
