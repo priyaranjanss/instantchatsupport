@@ -75,6 +75,17 @@ export async function allocateInvoiceNumber(date = new Date()): Promise<string> 
   return `ICS/${series}/${String(counter.seq).padStart(4, "0")}`;
 }
 
+/** ICS-CN/2026-27/0001 — credit notes for refunds, in their own series. */
+export async function allocateCreditNoteNumber(date = new Date()): Promise<string> {
+  const series = fiscalYearSeries(date);
+  const counter = await prisma.invoiceCounter.upsert({
+    where: { series: `CN-${series}` },
+    update: { seq: { increment: 1 } },
+    create: { series: `CN-${series}`, seq: 1 },
+  });
+  return `ICS-CN/${series}/${String(counter.seq).padStart(4, "0")}`;
+}
+
 export interface InvoiceSourcePayment {
   id: string;
   userId: string | null;

@@ -386,14 +386,57 @@ function SettingsContent() {
   };
 
   const handleCancelSubscription = async () => {
-    const confirmed = await confirmDialog({
-      title: "Cancel subscription?",
-      description: "Your access continues until the end of the current billing period.",
-      confirmText: "Cancel subscription",
-      cancelText: "Keep subscription",
-      tone: "destructive",
-    });
-    if (!confirmed) return;
+    // One click, no retention maze: show what comes back, then cancel.
+    let refundPaise = 0;
+    let refundText = "";
+    try {
+      const preview = await fetch("/api/cancel-subscription", { cache: "no-store" });
+      if (preview.ok) {
+        const data = await preview.json();
+        refundPaise = Number(data.refundPaise) || 0;
+        refundText = data.refundText || "";
+      }
+    } catch {
+      // The cancel itself still works without the preview.
+    }
+
+    const untilText = subscription.currentPeriodEnd
+      ? new Date(subscription.currentPeriodEnd).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })
+      : null;
+    let mode: "refund_now" | "period_end" = "period_end";
+    if (refundPaise > 0) {
+      const refundNow = await confirmDialog({
+        title: "Cancel your plan?",
+        description: `Your plan ends today and ${refundText} for the unused days goes back to the card or UPI account you paid with. You will not be charged again.${untilText ? ` If you'd rather keep using it until ${untilText} with no refund, choose "Keep it until then".` : ""}`,
+        confirmText: `Cancel and refund ${refundText}`,
+        cancelText: untilText ? "Keep it until then" : "Keep my plan",
+        tone: "destructive",
+      });
+      if (refundNow) {
+        mode = "refund_now";
+      } else {
+        if (!untilText) return;
+        const atEnd = await confirmDialog({
+          title: "Cancel at the end of the period?",
+          description: `Your plan stays active until ${untilText}, then ends. No refund, and you will not be charged again.`,
+          confirmText: "Cancel at period end",
+          cancelText: "Keep my plan",
+          tone: "destructive",
+        });
+        if (!atEnd) return;
+      }
+    } else {
+      const confirmed = await confirmDialog({
+        title: "Cancel your plan?",
+        description: untilText
+          ? `Your plan stays active until ${untilText}, then ends. You will not be charged again.`
+          : "Your plan ends. You will not be charged again.",
+        confirmText: "Cancel plan",
+        cancelText: "Keep my plan",
+        tone: "destructive",
+      });
+      if (!confirmed) return;
+    }
 
     try {
       const res = await fetch("/api/cancel-subscription", {
@@ -401,14 +444,23 @@ function SettingsContent() {
         headers: {
           "Content-Type": "application/json",
         },
+        body: JSON.stringify({ mode }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to cancel subscription");
 
-      if (res.ok) {
-        void alertDialog({ title: "Notice", description: "Subscription canceled. Access continues until end of billing period.", tone: "default" });
-        await refreshSubscription();
-      } else {
-        throw new Error("Failed to cancel subscription");
-      }
+      const sent = Number(data.refundedPaise) || 0;
+      const pending = Number(data.pendingRefundPaise) || 0;
+      const description =
+        mode === "refund_now"
+          ? pending > 0
+            ? `Your plan has ended. Part of the refund (${data.refundText}) could not be sent automatically. Our team has been alerted and will send it. You'll get an email.`
+            : sent > 0
+              ? `Your plan has ended and ${data.refundText} is on its way back to you. Banks usually show it within 5 to 7 working days. We've emailed you the details.`
+              : "Your plan has ended. You will not be charged again."
+          : `Cancelled. Your plan stays active until ${untilText ?? "the end of the period"}.`;
+      void alertDialog({ title: "Plan cancelled", description, tone: "default" });
+      await refreshSubscription();
     } catch (error) {
       console.error("Cancel subscription error:", error);
       void alertDialog({ title: "Something went wrong", description: "Failed to cancel subscription. Please try again.", tone: "error" });
@@ -455,7 +507,7 @@ function SettingsContent() {
                   ) : null}
                   {subscription.hasAccess && hasPaidBillingPlan && subscription.status !== "CANCELED" ? (
                     <Button variant="outline-dark" size="sm" onClick={handleCancelSubscription}>
-                      Cancel subscription
+                      Cancel plan
                     </Button>
                   ) : null}
                 </div>

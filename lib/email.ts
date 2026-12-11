@@ -878,3 +878,62 @@ export async function sendUsageAlertEmail(options: {
     return { sent: false };
   }
 }
+
+export async function sendCancellationEmail(options: {
+  to: string;
+  name: string | null;
+  accessUntil: Date | null;
+  refundedPaise: number;
+  pendingPaise: number;
+  creditNotes: string[];
+}): Promise<EmailSendResult> {
+  const transporter = createTransporter();
+  if (!transporter) return { sent: false };
+
+  const siteName = "ICS";
+  const rupees = (paise: number) =>
+    `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const until = options.accessUntil
+    ? options.accessUntil.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })
+    : null;
+  const paragraphs = [
+    options.refundedPaise > 0 || options.pendingPaise > 0
+      ? "Your plan has ended today. You will not be charged again."
+      : until
+        ? `Your plan stays active until ${until}. You will not be charged again.`
+        : "Your plan is cancelled. You will not be charged again.",
+  ];
+  if (options.refundedPaise > 0) {
+    paragraphs.push(
+      `We have refunded ${rupees(options.refundedPaise)} for the unused days to the card or UPI account you paid with. Banks usually show it within 5 to 7 working days.`
+    );
+  }
+  if (options.pendingPaise > 0) {
+    paragraphs.push(
+      `${rupees(options.pendingPaise)} could not be refunded automatically. Our team has been alerted and will send it; you do not need to do anything.`
+    );
+  }
+  if (options.creditNotes.length > 0) {
+    paragraphs.push(`GST credit note${options.creditNotes.length > 1 ? "s" : ""}: ${options.creditNotes.join(", ")}.`);
+  }
+  paragraphs.push("Your chatbots, chats and leads stay in your account. You can download all of it from Settings at any time.");
+
+  const html = buildEmailHtml({
+    siteName,
+    preheader: "Your plan is cancelled",
+    badge: "Billing",
+    title: "Your plan is cancelled",
+    greeting: `Hello ${escapeHtml(options.name || "there")},`,
+    bodyParagraphs: paragraphs.map((text) => escapeHtml(text)),
+    cta: { label: "Download your data", url: `${getAppUrl()}/dashboard/settings` },
+    recipientEmail: options.to,
+  });
+
+  try {
+    await transporter.sendMail({ from: getFromAddress(siteName), to: options.to, subject: "Your ICS plan is cancelled", html });
+    return { sent: true };
+  } catch (error) {
+    console.error("Failed to send cancellation email:", error);
+    return { sent: false };
+  }
+}

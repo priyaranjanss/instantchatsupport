@@ -463,6 +463,34 @@ model Invoice {
   @@map("invoices")
 }
 
+/// A pro-rata refund of the unused part of one payment, made when a plan is
+/// cancelled. One per payment, so a retried cancel never refunds twice. The GST
+/// in the refund is split like the invoice, and a credit note number is issued
+/// once Razorpay accepts the refund.
+model Refund {
+  id                String    @id @default(cuid()) @map("_id")
+  userId            String?
+  paymentId         String    @unique
+  razorpayPaymentId String
+  razorpayRefundId  String?
+  amountPaise       Int
+  taxPaise          Int       @default(0)
+  cgstPaise         Int       @default(0)
+  sgstPaise         Int       @default(0)
+  igstPaise         Int       @default(0)
+  supplyType        String?
+  creditNoteNumber  String?
+  unusedFrom        DateTime
+  status            String    @default("PENDING") // PENDING | PROCESSED | FAILED
+  error             String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@map("refunds")
+}
+
 /// One row per usage warning sent, so an owner is told once per meter, threshold and month.
 model UsageAlert {
   id        String   @id @default(cuid()) @map("_id")

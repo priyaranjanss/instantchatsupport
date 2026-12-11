@@ -24,7 +24,24 @@ export default function RefundPolicyPage() {
           This page states the same rule as <Link href="/terms-of-service#cancellation">section 4.3 of the terms of service</Link>.
         </p>
         <p>
-          You may cancel a paid subscription at any time. Cancellation takes effect at the end of the current monthly billing period. There are no refunds for a partial month or for unused time on a plan.
+          You may cancel a paid plan at any time from Settings, in one step. Plans do not renew by themselves, so nothing
+          is charged after you cancel.
+        </p>
+        <p>When you cancel, you choose how the plan ends:</p>
+        <ul>
+          <li>
+            <strong>End now, with a refund.</strong> The plan ends at once. We refund the unused days of what you paid,
+            pro rata by time, to the card or UPI account you paid with. A period you paid for in advance is refunded in
+            full. Banks usually show the refund within 5 to 7 working days.
+          </li>
+          <li>
+            <strong>End at the end of the period.</strong> The plan stays active until the end of the period you paid
+            for, then ends. There is no refund in this case.
+          </li>
+        </ul>
+        <p>
+          Each refund comes with a GST credit note. Amounts under ₹1 cannot be refunded through the payment gateway and
+          are not refunded. If a refund cannot be sent automatically, we send it by hand and email you when it is done.
         </p>
         <p>
           The 14-day trial does not require a card and is not charged when it ends, so there is nothing to refund from a trial.
