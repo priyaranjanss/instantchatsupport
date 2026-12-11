@@ -175,7 +175,29 @@ Recommended: use an Atlas replica-set connection string (`mongodb+srv://...`).
 
 `/api/cron/refresh-knowledge` re-reads every knowledge source that was added from a web page (about once a day each) and rebuilds its passages when the page changed. On Vercel it is already scheduled in `vercel.json`; Vercel sends `CRON_SECRET` as the bearer token when that variable is set.
 
-On Vercel, add a `vercel.json` cron entry for the trial job too. Invoices for a payment are generated automatically when the payment is verified — no cron needed.
+On Vercel both daily jobs are in `vercel.json`. Invoices for a payment are generated automatically when the payment is verified — no cron needed.
+
+### Missed-chat alerts (every minute)
+
+`/api/cron/missed-chats` rings the owner's phone again, about once a minute, for every chat that is waiting for a person and that nobody has picked up (up to 10 rings, for at most 6 hours). The first ring happens at handoff; this job sends the repeats and the "missed chat" bell entry.
+
+It must run **every minute**. Vercel's Hobby plan does not allow a 1-minute cron (a deploy with one fails), so it is not in `vercel.json`. Use an external pinger instead, for example [cron-job.org](https://cron-job.org) (free):
+
+- URL: `https://your-domain.com/api/cron/missed-chats`
+- Schedule: every minute
+- Request header: `Authorization: Bearer <your CRON_SECRET>`
+
+On a VPS:
+
+```cron
+* * * * * curl -s -H "Authorization: Bearer $CRON_SECRET" https://your-domain.com/api/cron/missed-chats
+```
+
+Calling it more often is harmless. On Vercel Pro you can add `{ "path": "/api/cron/missed-chats", "schedule": "* * * * *" }` to `vercel.json` instead.
+
+### Phone alerts (web push)
+
+Generate keys once with `npm run push:keys` and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`. Owners then turn alerts on from the inbox ("Ring this device when a chat waits") and can install the inbox as a phone app. On iPhone, alerts need the app installed from Safari (Share, then Add to Home Screen; iOS 16.4 or later).
 
 ## Payment Data Retention
 

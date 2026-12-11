@@ -19,6 +19,7 @@ import {
 } from "@/components/inbox/types";
 import { cn } from "@/lib/utils";
 import { useLiveEvents } from "@/hooks/use-live-events";
+import { PhoneAlerts } from "@/components/inbox/phone-alerts";
 
 const PAGE_SIZE = 30;
 // Live updates come over /api/live; polling is the fallback when the stream is down.
@@ -406,6 +407,7 @@ export default function InboxPage() {
   return (
     <PremiumProtection>
       <DashboardLayout title="Inbox" description="Every visitor conversation, live and past." fullHeight>
+        <PhoneAlerts waitingCount={counts.human ?? 0} />
         <div
           className={cn(
             // The single phone column must be minmax(0,1fr): an implicit auto column grows to the widest

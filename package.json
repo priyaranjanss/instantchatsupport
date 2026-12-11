@@ -16,7 +16,8 @@
     "db:generate": "prisma generate",
     "seed:super-admin": "node scripts/seed-super-admin.js",
     "set:enterprise": "node scripts/set-enterprise.js",
-    "package": "npm run build:standalone && tar -czf ics-standalone.tar.gz .next/standalone .next/static public prisma node_modules/.prisma node_modules/@prisma package.json .env.example README.md"
+    "package": "npm run build:standalone && tar -czf ics-standalone.tar.gz .next/standalone .next/static public prisma node_modules/.prisma node_modules/@prisma package.json .env.example README.md",
+    "push:keys": "node -e \"const k=require('web-push').generateVAPIDKeys();console.log('VAPID_PUBLIC_KEY='+k.publicKey+'\\\\nVAPID_PRIVATE_KEY='+k.privateKey)\""
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -40,6 +41,7 @@
     "@radix-ui/react-toast": "^1.1.5",
     "@radix-ui/react-tooltip": "^1.0.7",
     "@tailwindcss/typography": "^0.5.19",
+    "@types/web-push": "^3.6.4",
     "@types/yazl": "^3.3.0",
     "@vercel/blob": "^2.9.0",
     "@xyflow/react": "^12.10.0",
@@ -72,6 +74,7 @@
     "tailwind-merge": "^2.2.1",
     "tinymce": "^8.3.2",
     "uuid": "^13.0.0",
+    "web-push": "^3.6.7",
     "yazl": "^3.3.1",
     "zod": "^3.22.4"
   },

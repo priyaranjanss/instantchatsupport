@@ -1396,10 +1396,8 @@ LEAD CAPTURE DETECTION:
                     : "I couldn't get an answer in time. I'll ask a person on the team to take this chat.";
                   const humanAgentRequested = !knowledgeSnippet;
                   if (humanAgentRequested && conversationId) {
-                    await prisma.conversation.update({
-                      where: { id: conversationId },
-                      data: { status: "WAITING_FOR_HUMAN", assignedAgentId: null },
-                    }).catch(() => {});
+                    // Same path as every other handoff: owner alert, email, phone ring.
+                    await handOffToHuman(conversationId, "ai_unavailable", message).catch(() => false);
                   }
                   let messageId: string | null = null;
                   if (conversationId) {

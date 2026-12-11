@@ -786,7 +786,7 @@ export async function sendHandoffAlertEmail(options: {
   chatbotName: string;
   visitorName: string | null;
   lastMessage: string | null;
-  reason: "requested" | "ai_limit" | "conversation_limit" | "message_limit";
+  reason: "requested" | "ai_limit" | "conversation_limit" | "message_limit" | "ai_unavailable";
   conversationId: string;
 }): Promise<EmailSendResult> {
   const transporter = createTransporter();
@@ -807,6 +807,8 @@ export async function sendHandoffAlertEmail(options: {
         ? `${visitor} is waiting for a reply. Your plan's AI replies for this month are used up, so the chatbot handed the chat to you.`
         : options.reason === "message_limit"
           ? `${visitor} has written more messages than your plan allows in one chat, so the chatbot handed the chat to you.`
+          : options.reason === "ai_unavailable"
+            ? `${visitor} is waiting. The AI could not answer in time, so the chatbot handed the chat to you.`
           : `${visitor} started a new chat. Your plan's conversations for this month are used up, so the chatbot took their message and handed the chat to you.`;
 
   const html = buildEmailHtml({

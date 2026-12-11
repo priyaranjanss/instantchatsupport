@@ -1,17 +1,19 @@
 import { after, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendHandoffAlertEmail } from "@/lib/email";
+import { sendPush } from "@/lib/push.server";
 
 /** Tag on conversations opened after the plan's monthly conversations ran out. */
 export const OVER_LIMIT_TAG = "over-plan-limit";
 
-export type HandoffReason = "requested" | "ai_limit" | "conversation_limit" | "message_limit";
+export type HandoffReason = "requested" | "ai_limit" | "conversation_limit" | "message_limit" | "ai_unavailable";
 
 const TITLES: Record<HandoffReason, string> = {
   requested: "Human Agent Requested",
   ai_limit: "Chat waiting: AI replies used up",
   conversation_limit: "Chat waiting: conversations used up",
   message_limit: "Chat waiting: long chat handed to you",
+  ai_unavailable: "Chat waiting: the AI could not answer in time",
 };
 
 /**
@@ -40,7 +42,7 @@ export async function handOffToHuman(
   // Only one request flips the status; a racing second request sees count 0.
   const flipped = await prisma.conversation.updateMany({
     where: { id: conversationId, status: { not: "WAITING_FOR_HUMAN" } },
-    data: { status: "WAITING_FOR_HUMAN", assignedAgentId: null },
+    data: { status: "WAITING_FOR_HUMAN", assignedAgentId: null, handoffAt: new Date(), ringCount: 0, lastRungAt: new Date() },
   });
   if (flipped.count === 0) return false;
 
@@ -53,6 +55,8 @@ export async function handOffToHuman(
         ? `"${visitor}" is waiting in ${chatbotName}. Your AI replies for this month are used up, so this chat needs a person.`
         : reason === "message_limit"
           ? `"${visitor}" is waiting in ${chatbotName}. The chat passed your plan's messages per conversation, so it needs a person.`
+          : reason === "ai_unavailable"
+            ? `"${visitor}" is waiting in ${chatbotName}. The AI could not answer in time, so this chat needs a person.`
           : `"${visitor}" started a chat in ${chatbotName}. Your conversations for this month are used up, so this chat needs a person.`;
 
   await prisma.notification
@@ -66,6 +70,17 @@ export async function handOffToHuman(
       },
     })
     .catch((error) => console.error("Handoff notification failed:", error));
+
+  // Phone first: the installed inbox app (or any browser with alerts on) rings now,
+  // and again every minute until someone picks the chat up (app/api/cron/missed-chats).
+  await sendPush([conversation.chatbot.userId], {
+    title: `${visitor} is waiting`,
+    body: lastMessage ? lastMessage.slice(0, 140) : `A chat in ${chatbotName} needs a person.`,
+    url: `/dashboard/conversations?id=${encodeURIComponent(conversationId)}`,
+    tag: `chat-${conversationId}`,
+    requireInteraction: true,
+    renotify: true,
+  }).catch(() => 0);
 
   const owner = conversation.chatbot.user;
   if (owner?.email) {
@@ -102,7 +117,7 @@ export async function replyWithoutAi(
   conversationId: string,
   conversation: { status: string; visitorEmail: string | null },
   message: string,
-  reason: Exclude<HandoffReason, "requested">
+  reason: Exclude<HandoffReason, "requested" | "ai_unavailable">
 ): Promise<NextResponse> {
   let visitorEmail = conversation.visitorEmail;
   const typedEmail = typeof message === "string" ? message.match(EMAIL_RE)?.[0] : null;

@@ -382,6 +382,13 @@ export async function POST(
       }),
     ]);
 
+    if (sender === "AGENT" && conversation.handoffAt) {
+      // A person answered: stop ringing their phone for this chat.
+      await prisma.conversation
+        .update({ where: { id }, data: { handoffAt: null } })
+        .catch(() => null);
+    }
+
     if (isVisitor) {
       if (!conversation.firstVisitorMessageAt) {
         // First visitor message: from now on this chat counts toward the monthly limit.
