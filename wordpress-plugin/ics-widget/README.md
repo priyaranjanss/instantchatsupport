@@ -1,67 +1,21 @@
-# ICS Widget WordPress Plugin
+# Instant Chat Support – WordPress plugin
 
-Easily add ICS chatbot widget to your WordPress site.
+Source of the plugin shipped two ways:
 
-## Installation
+* **Dashboard ZIP**: `GET /api/chatbots/[id]/wordpress-plugin` zips this folder with the chatbot ID and this deployment's URL filled in.
+* **WordPress.org directory copy**: this folder as it is. The owner pastes the chatbot ID; the service defaults to https://www.instantchatsupport.com.
 
-1. Copy the `ICS-widget` folder to WordPress's `wp-content/plugins/` directory
-2. Log in to WordPress admin panel
-3. Go to the **Plugins** page
-4. Find the **ICS Widget** plugin and click the **Activate** button
-5. Go to **Settings > ICS** page
-6. Enter your Chatbot ID and save
+`readme.txt` is the directory readme (keep `Stable tag` equal to the `Version` header and `ICS_VERSION`).
 
-## Usage
+## What it does
 
-### How to Find Chatbot ID?
+* Settings → Instant Chat Support: chatbot ID, show/hide, optional WooCommerce consumer secret (signs a 10-minute token for logged-in customers, see `lib/woo-verify.ts`), service address under Advanced (https only).
+* Public pages: an inline loader fetches `widget.js` after `load` when the browser is idle (4 s cap) or on first scroll/tap/key.
+* Publish, update, unpublish and delete of viewable post types ping `POST /api/public/knowledge-refresh` with `{chatbotId, url, event}` (non-blocking).
+* `uninstall.php` deletes the four options on every site.
 
-1. Log in to your ICS dashboard
-2. Go to **Dashboard > Chatbots** page
-3. Click the **Settings** button next to the chatbot you want to add the widget to
-4. Go to the **Widget** tab
-5. Copy the Chatbot ID (example: `cmhpc3ehw00052u1rjbyfdqdq`)
+## Submitting to WordPress.org (manual)
 
-### Plugin Settings
-
-From the **Settings > ICS** page:
-
-- **Enable Widget**: Check this to display the widget on your site
-- **Chatbot ID**: Enter the Chatbot ID you got from your ICS dashboard
-- **API URL**: The URL of your ICS application (you don't need to change the default value)
-
-### Download Bot Settings
-
-You can download your bot settings as a JSON file from the settings page. This is useful for:
-- Backing up your bot configuration
-- Migrating settings to another chatbot
-- Sharing settings with your team
-
-### Manual Installation (As ZIP)
-
-1. Compress the `ICS-widget` folder as ZIP
-2. In WordPress admin panel, go to **Plugins > Add New > Upload Plugin**
-3. Select the ZIP file and upload
-4. Activate the plugin
-
-## Features
-
-- ✅ Easy installation - just enter Chatbot ID
-- ✅ Automatic widget integration
-- ✅ Easy management from admin panel
-- ✅ Automatic display on all pages
-- ✅ Mobile responsive
-- ✅ Customizable API URL
-- ✅ Download bot settings as JSON
-
-## Requirements
-
-- WordPress 5.0 or higher
-- PHP 7.4 or higher
-
-## Support
-
-For questions: support@your-app.com
-
-## License
-
-GPL v2 or later
+1. Run the Plugin Check plugin on a test site with this folder installed and fix anything it reports.
+2. Zip the `ics-widget` folder and submit it at https://wordpress.org/plugins/developers/add/ from the company's wordpress.org account (`Contributors:` in readme.txt must match that account).
+3. After approval, commit this folder to the SVN `trunk/`, copy it to `tags/1.3.0/`, and add banner/icon images under `assets/`.

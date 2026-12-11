@@ -54,6 +54,25 @@ export default function IntegrationsDetailPage() {
     }
   };
 
+  const [syncSaving, setSyncSaving] = useState(false);
+  const toggleSyncNewPages = async (checked: boolean) => {
+    setSyncSaving(true);
+    setChatbot((prev: any) => ({ ...prev, syncNewPages: checked }));
+    try {
+      const res = await fetch(`/api/chatbots/${chatbotId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ syncNewPages: checked }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || "Could not save");
+    } catch (error: any) {
+      setChatbot((prev: any) => ({ ...prev, syncNewPages: !checked }));
+      void alertDialog({ title: "Could not save", description: error.message, tone: "error" });
+    } finally {
+      setSyncSaving(false);
+    }
+  };
+
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -244,6 +263,24 @@ export default function IntegrationsDetailPage() {
                       <span>Activate the plugin. The widget appears on every page.</span>
                     </li>
               </ol>
+              <div className="flex items-start justify-between gap-4 rounded-lg border border-border p-4">
+                <div>
+                  <label htmlFor="syncNewPages" className="text-sm font-medium">
+                    Add new pages when you publish them
+                  </label>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    With the plugin installed, pages you already added are re-read whenever you update them, and removed
+                    when you delete them. Turn this on to also add each new page or product you publish on{" "}
+                    {chatbot.websiteUrl ? <strong>{chatbot.websiteUrl}</strong> : "your website (set it in the chatbot settings)"}.
+                  </p>
+                </div>
+                <Switch
+                  id="syncNewPages"
+                  checked={!!chatbot.syncNewPages}
+                  disabled={syncSaving}
+                  onCheckedChange={toggleSyncNewPages}
+                />
+              </div>
             </TabsContent>
           </Tabs>
         </Panel>

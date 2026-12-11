@@ -3,7 +3,7 @@ Contributors: instantchatsupport
 Tags: chatbot, live-chat, customer-support, ai, knowledge-base
 Requires at least: 5.0
 Tested up to: 7.1
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -27,19 +27,35 @@ Visitors type on your pages. The assistant answers from the content you added in
 **What you do:**
 
 1. Create a chatbot at Instant Chat Support and add your pages or PDFs.
-2. Download the plugin ZIP from your dashboard, or install this directory copy and paste the chatbot ID.
-3. Activate it. The widget loads on your pages.
+2. Install this plugin and paste the chatbot ID under Settings → Instant Chat Support. (A ZIP downloaded from your dashboard already has the ID filled in.)
+3. Save. The chat button appears on your pages.
 
-There is no OpenAI API key to paste. The assistant runs on Instant Chat Support, and usage counts against your plan there.
+There is no API key to paste. The assistant runs on Instant Chat Support, and usage counts against your plan there.
+
+**Light on your pages.** The plugin prints a few lines of inline script. The chat widget itself is fetched only after your page has finished loading and the browser is idle, or when the visitor first scrolls, taps or types, so it does not slow down your page's first paint.
+
+**Stays up to date.** When you publish, update or remove a page, post or product, the plugin tells Instant Chat Support, which re-reads that page if it is one of the chatbot's sources. You can also have new pages added automatically; switch that on in your Instant Chat Support dashboard.
+
+**Clean uninstall.** Deleting the plugin removes every setting it stored, on every site of a multisite network.
+
+== External services ==
+
+This plugin connects to Instant Chat Support (https://www.instantchatsupport.com), a hosted chat service. It is needed to show the chat and answer visitors.
+
+* **On your public pages**, once the page has loaded, the visitor's browser downloads `widget.js` from instantchatsupport.com. When a visitor opens the chat, their messages, the chatbot ID and the page address are sent to instantchatsupport.com and answered there.
+* **For logged-in WooCommerce customers**, only if you saved a consumer secret: a short-lived signed token holding the chatbot ID and the customer's billing email is added to the page so the chat can show that customer their own orders.
+* **When you publish, update, unpublish or delete** a public page, post or product, your server sends the chatbot ID, the page's public address and the event (publish or unpublish) to instantchatsupport.com. No page content, user data or credentials are sent; the service reads the public page itself.
+
+Terms of service: https://www.instantchatsupport.com/terms-of-service
+Privacy policy: https://www.instantchatsupport.com/privacy-policy
 
 == Installation ==
 
 1. In WordPress, open Plugins → Add New → Upload Plugin and choose the ZIP. Or install from the directory once it is listed.
 2. Activate **Instant Chat Support – AI Chatbot**.
-3. Open Settings → ICS.
+3. Open Settings → Instant Chat Support.
 4. Paste the chatbot ID from your Instant Chat Support dashboard. A ZIP downloaded from that dashboard already has the ID filled in.
-5. Leave the service URL as https://www.instantchatsupport.com unless you were given a different host.
-6. Save. Open your site and confirm the chat button.
+5. Save. Open your site, scroll or wait a moment, and confirm the chat button.
 
 == Frequently Asked Questions ==
 
@@ -61,9 +77,25 @@ No.
 
 = Which data is sent to Instant Chat Support? =
 
-The widget sends the chatbot ID and the visitor's chat messages to https://www.instantchatsupport.com. See the privacy policy linked above.
+See "External services" above.
+
+= Will it slow my site down? =
+
+The widget is loaded after your page, when the browser is idle or on the visitor's first interaction. Nothing blocks rendering.
+
+= What does uninstalling remove? =
+
+All of the plugin's settings in WordPress. Your chatbot, its knowledge and its chats stay in your Instant Chat Support account until you delete them there.
 
 == Changelog ==
+
+= 1.3.0 =
+* The chat widget now loads after the page, when the browser is idle or on first interaction.
+* Unpublished or deleted pages are removed from the chatbot's sources once they stop loading.
+* New pages can be added automatically (switch on in your Instant Chat Support dashboard).
+* Deleting the plugin removes all of its settings, including on multisite.
+* Simpler settings page; the service address moved under Advanced and must be https.
+* Removed the "Download bot settings" button.
 
 = 1.2.0 =
 * When you publish or update a page, post or product that is one of the chatbot's knowledge sources, the chatbot re-reads it.
@@ -80,6 +112,9 @@ The widget sends the chatbot ID and the visitor's chat messages to https://www.i
 * First release. Widget embed from a chatbot ID.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Faster pages: the chat widget now loads after your page. Settings moved to Settings → Instant Chat Support.
 
 = 1.2.0 =
 Your chatbot now picks up page changes as soon as you publish them.

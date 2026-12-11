@@ -11,7 +11,7 @@ import { DEFAULT_CHATBOT_APPEARANCE, normalizeChatbotName, resolveChatAccent } f
 
 const DASHBOARD_FIELDS = [
   "id", "name", "websiteUrl", "welcomeMessage", "aiEnabled",
-  "aiInstructions", "mode", "responseStyle", "isActive", "domains",
+  "aiInstructions", "mode", "responseStyle", "isActive", "domains", "syncNewPages",
   "createdAt", "updatedAt",
 ] as const;
 
@@ -67,7 +67,7 @@ export async function GET(
         const chatbot = await prisma.chatbot.findFirst({
           where: { id, userId: user.userId },
           select: {
-            id: true, name: true, websiteUrl: true, welcomeMessage: true, aiEnabled: true,
+            id: true, name: true, websiteUrl: true, welcomeMessage: true, aiEnabled: true, syncNewPages: true,
             aiInstructions: true, mode: true, responseStyle: true, isActive: true, domains: true,
             woocommerceDomain: true, woocommerceUsername: true, woocommerceAppPassword: true,
             woocommerceEnabled: true, primaryColor: true, position: true, appearanceSettings: true,
@@ -170,6 +170,7 @@ export async function PUT(
       ...(data.mode !== undefined && { mode: data.mode as string }),
       ...(data.responseStyle !== undefined && { responseStyle: data.responseStyle as string }),
       ...(data.isActive !== undefined && { isActive: data.isActive as boolean }),
+      ...(typeof data.syncNewPages === "boolean" && { syncNewPages: data.syncNewPages }),
       ...((data.websiteUrl !== undefined || data.domains !== undefined) && { domains: domainsForWebsite(websiteUrl) }),
       ...(storeData.woocommerceDomain !== undefined && { woocommerceDomain: storeData.woocommerceDomain }),
       ...(storeData.woocommerceUsername !== undefined && { woocommerceUsername: storeData.woocommerceUsername }),

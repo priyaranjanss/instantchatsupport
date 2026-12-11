@@ -84,6 +84,8 @@ model Chatbot {
   userId                       String
   name                         String
   websiteUrl                   String?
+  /// WordPress plugin: add a newly published page on this site to the knowledge base.
+  syncNewPages                 Boolean         @default(false)
   welcomeMessage               String          @default("Hello! How can I help you?")
   primaryColor                 String          @default("#436CF4")
   position                     String          @default("bottom-right")
