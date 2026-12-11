@@ -71,7 +71,7 @@ export default async function TermsOfServicePage() {
                 </p>
                 <h3 id="cancellation">4.3 Cancellation</h3>
                 <p>
-                  You may cancel your subscription at any time. Your cancellation will take effect at the end of the current billing period. There are no refunds for partial months or unused services. The same rule is set out on the <Link href="/refund-policy">refund policy</Link>.
+                  You may cancel your subscription at any time from Settings, in one step. Plans do not renew by themselves, so nothing is charged after you cancel. You choose how the plan ends: it ends at once and we refund the unused days of what you paid, pro rata, to the card or UPI account you paid with; or it stays active to the end of the period you paid for, with no refund. Each refund comes with a GST credit note. The same rule is set out on the <Link href="/refund-policy">refund policy</Link>.
                 </p>
               </section>
 

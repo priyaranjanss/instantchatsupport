@@ -67,9 +67,12 @@ export async function GET(request: NextRequest) {
       const settings = await prisma.siteSettings.findFirst();
       const reminderEnabled = settings?.trialReminderEnabled ?? true;
       const reminderDays = Math.max(1, settings?.trialReminderDays ?? 3);
+      // A paid plan never renews by itself. Its owner hears 7 days ahead, so the
+      // end of a period is never a surprise; trials use the super-admin setting.
+      const PAID_REMINDER_DAYS = 7;
 
       if (reminderEnabled) {
-        const windowEnd = new Date(now.getTime() + reminderDays * DAY_MS);
+        const windowEnd = new Date(now.getTime() + Math.max(reminderDays, PAID_REMINDER_DAYS) * DAY_MS);
         const upcoming = await prisma.subscription.findMany({
           where: {
             currentPeriodEnd: { gt: now, lte: windowEnd },
@@ -82,6 +85,8 @@ export async function GET(request: NextRequest) {
           if (!sub.currentPeriodEnd) continue;
           if (sub.status !== "TRIALING" && !isPaidPlan(sub.plan)) continue;
           if (sub.lastReminderPeriodEnd?.getTime() === sub.currentPeriodEnd.getTime()) continue;
+          const leadDays = sub.status === "TRIALING" ? reminderDays : PAID_REMINDER_DAYS;
+          if (sub.currentPeriodEnd.getTime() > now.getTime() + leadDays * DAY_MS) continue;
 
           const daysLeft = Math.max(1, Math.ceil((sub.currentPeriodEnd.getTime() - now.getTime()) / DAY_MS));
           try {
