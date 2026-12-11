@@ -49,6 +49,7 @@ export async function GET(
     // Read plugin files and add to ZIP
     const pluginFiles = [
       "ics-widget.php",
+      "uninstall.php",
       "readme.txt",
       "README.md",
     ];
