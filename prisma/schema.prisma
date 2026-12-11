@@ -221,6 +221,10 @@ model Message {
   /// handoff notices, errors). Those never count against the AI reply limit.
   /// Missing on older rows, which count.
   billable       Boolean?
+  /// Knowledge documents an AI answer was drawn from: [{ title, url }].
+  sources        Json?
+  /// Set when the owner saved this reply as one of the bot's answers.
+  taughtAt       DateTime?
   createdAt      DateTime      @default(now())
   conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
@@ -495,6 +499,26 @@ model Refund {
   @@index([userId])
   @@index([status])
   @@map("refunds")
+}
+
+/// A visitor question the knowledge base could not answer. Repeats of the same
+/// question (same normalised key) are counted on one row. Answering it in the
+/// dashboard adds the answer to the knowledge base and closes the row.
+model UnansweredQuestion {
+  id              String    @id @default(cuid()) @map("_id")
+  chatbotId       String
+  key             String
+  question        String
+  count           Int       @default(1)
+  conversationId  String?
+  status          String    @default("OPEN") // OPEN | ANSWERED | DISMISSED
+  answeredEntryId String?
+  firstAskedAt    DateTime  @default(now())
+  lastAskedAt     DateTime  @default(now())
+
+  @@unique([chatbotId, key])
+  @@index([chatbotId, status, lastAskedAt])
+  @@map("unanswered_questions")
 }
 
 /// A browser or installed phone app that receives push alerts for a user.

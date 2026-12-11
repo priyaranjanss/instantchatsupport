@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { ArrowLeft, Bot, Check, Hand, MessageSquareText, Paperclip, PanelRight, RotateCcw, SendHorizontal, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowLeft, BookPlus, Bot, Check, Hand, MessageSquareText, Paperclip, PanelRight, RotateCcw, SendHorizontal, X } from "lucide-react";
 import { Avatar, formatRelative } from "@/components/console/page";
 import { Button } from "@/components/ui/button";
 import {
@@ -73,15 +73,56 @@ export function InboxThread({
     node.style.height = `${Math.min(node.scrollHeight, 160)}px`;
   }, [draft]);
 
-  const bubbles: ChatBubbleMessage[] = messages.map((msg) => ({
-    id: msg.id,
-    side: msg.sender === "USER" ? "visitor" : msg.sender === "AGENT" ? "agent" : "ai",
-    author: msg.sender === "USER" ? name : msg.sender === "AGENT" ? "You" : "AI assistant",
-    content: msg.content || "",
-    createdAt: msg.createdAt,
-    fileUrl: msg.fileUrl,
-    fileName: msg.fileName,
-  }));
+  // One-tap fix: a good team reply becomes the bot's answer to the question before it.
+  const [teach, setTeach] = useState<Record<string, "saving" | "saved" | "error">>({});
+  const saveAsAnswer = async (messageId: string) => {
+    setTeach((state) => ({ ...state, [messageId]: "saving" }));
+    try {
+      const response = await fetch(`/api/chatbots/${encodeURIComponent(conversation.chatbotId)}/teach`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messageId }),
+      });
+      setTeach((state) => ({ ...state, [messageId]: response.ok ? "saved" : "error" }));
+    } catch {
+      setTeach((state) => ({ ...state, [messageId]: "error" }));
+    }
+  };
+
+  const bubbles: ChatBubbleMessage[] = messages.map((msg, index) => {
+    const isAgent = msg.sender === "AGENT";
+    const hasQuestion = isAgent && messages.slice(0, index).some((earlier) => earlier.sender === "USER" && earlier.content);
+    const state = msg.taughtAt ? "saved" : teach[msg.id];
+    return {
+      id: msg.id,
+      side: msg.sender === "USER" ? "visitor" : isAgent ? "agent" : "ai",
+      author: msg.sender === "USER" ? name : isAgent ? "You" : "AI assistant",
+      content: msg.content || "",
+      createdAt: msg.createdAt,
+      fileUrl: msg.fileUrl,
+      fileName: msg.fileName,
+      sources: Array.isArray(msg.sources) ? msg.sources : null,
+      footer:
+        hasQuestion && msg.content && !String(msg.id).startsWith("local") ? (
+          state === "saved" ? (
+            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700">
+              <Check className="h-3 w-3" aria-hidden /> The bot now gives this answer
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => saveAsAnswer(msg.id)}
+              disabled={state === "saving"}
+              className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground disabled:opacity-60"
+              title="Add the visitor's question and this reply to the knowledge base"
+            >
+              <BookPlus className="h-3 w-3" aria-hidden />
+              {state === "saving" ? "Saving…" : state === "error" ? "Could not save. Try again" : "Save as the bot's answer"}
+            </button>
+          )
+        ) : null,
+    };
+  });
 
   const canSend = Boolean(draft.trim() || file) && !sending;
 

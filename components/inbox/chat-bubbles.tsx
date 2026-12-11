@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Bot, Paperclip } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -15,6 +16,10 @@ export interface ChatBubbleMessage {
   createdAt?: string;
   fileUrl?: string | null;
   fileName?: string | null;
+  /** Knowledge documents an AI answer was drawn from. */
+  sources?: Array<{ title: string; url: string | null }> | null;
+  /** Extra control under the bubble (e.g. "Save as the bot's answer"). */
+  footer?: ReactNode;
 }
 
 const GROUP_GAP_MS = 5 * 60 * 1000;
@@ -151,6 +156,27 @@ export function ChatBubbles({ messages }: { messages: ChatBubbleMessage[] }) {
                   ) : null}
                 </div>
 
+                {message.side === "ai" && message.sources && message.sources.length > 0 ? (
+                  <p className="mt-1 max-w-full truncate px-1 text-[11px] text-muted-foreground">
+                    From:{" "}
+                    {message.sources.map((source, i) => {
+                      const link = safeHref(source.url);
+                      return (
+                        <span key={`${source.title}-${i}`}>
+                          {i > 0 ? " · " : ""}
+                          {link ? (
+                            <a href={link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                              {source.title}
+                            </a>
+                          ) : (
+                            source.title
+                          )}
+                        </span>
+                      );
+                    })}
+                  </p>
+                ) : null}
+                {message.footer ? <div className="mt-1 px-1">{message.footer}</div> : null}
                 {!sameAsNext ? (
                   <p className={cn("mt-1 flex items-center gap-1 px-1 text-[11px] text-muted-foreground", ours && "flex-row-reverse")}>
                     {message.side === "ai" ? <Bot className="h-3 w-3" aria-hidden /> : null}

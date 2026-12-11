@@ -29,6 +29,7 @@ export interface RAGResult {
   similarity: number;
   chunkIndex: number | null;
   metadata: any;
+  sourceUrl?: string | null;
 }
 
 export type RetrievalPack = {
@@ -44,6 +45,7 @@ type KnowledgeRow = {
   category: string | null;
   chunkIndex: number | null;
   metadata: any;
+  sourceUrl: string | null;
   embedding: number[];
   lexical: LexicalDoc;
   searchText: string;
@@ -140,6 +142,7 @@ async function loadKnowledgeEntries(chatbotId: string): Promise<CacheEntry> {
         category: true,
         chunkIndex: true,
         metadata: true,
+        sourceUrl: true,
         embedding: true,
       },
       orderBy: { id: "asc" },
@@ -201,6 +204,7 @@ function toResult(entry: KnowledgeRow, similarity: number): RAGResult {
     category: entry.category,
     chunkIndex: entry.chunkIndex,
     metadata: entry.metadata,
+    sourceUrl: entry.sourceUrl,
     similarity,
   };
 }

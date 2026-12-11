@@ -117,16 +117,52 @@
   // Paint one store row. Always passes the row id, so every node is addressable.
   function renderMessageRow(msg, target) {
     const sender = senderClass(msg.sender);
+    let node;
     if (sender === 'bot' && ((msg.products && msg.products.length) || (msg.orders && msg.orders.length))) {
-      return addMessageWithStructuredData(
+      node = addMessageWithStructuredData(
         msg.content || '', sender, fullFileUrl(msg), msg.fileName || null, msg.fileType || null,
         msg.id, msg.products || [], msg.orders || [], msg.createdAt, target
       );
+    } else {
+      node = addMessage(
+        msg.content || '', sender, fullFileUrl(msg), msg.fileName || null, msg.fileType || null,
+        msg.id, msg.createdAt, target
+      );
     }
-    return addMessage(
-      msg.content || '', sender, fullFileUrl(msg), msg.fileName || null, msg.fileType || null,
-      msg.id, msg.createdAt, target
-    );
+    if (sender === 'bot' && msg.sources) attachSourcesToNode(node, msg.sources);
+    return node;
+  }
+
+  // "From: Shipping policy" under an answer, so a visitor (and the owner) can see
+  // where it came from. Links only to http(s) pages; titles are set as text.
+  function attachSourcesToNode(node, sources) {
+    if (!node || !Array.isArray(sources) || !sources.length) return;
+    if (node.querySelector && node.querySelector('.ics-sources')) return;
+    const line = document.createElement('div');
+    line.className = 'ics-sources';
+    const label = document.createElement('span');
+    label.textContent = 'From: ';
+    line.appendChild(label);
+    sources.slice(0, 2).forEach(function (source, index) {
+      if (!source || !source.title) return;
+      if (index > 0) line.appendChild(document.createTextNode(' · '));
+      const url = typeof source.url === 'string' && /^https?:\/\//i.test(source.url) ? source.url : null;
+      const item = document.createElement(url ? 'a' : 'span');
+      item.textContent = String(source.title).slice(0, 120);
+      if (url) {
+        item.href = url;
+        item.target = '_blank';
+        item.rel = 'noopener noreferrer';
+      }
+      line.appendChild(item);
+    });
+    const body = (node.querySelector && node.querySelector('.ics-message-body')) || node;
+    body.appendChild(line);
+  }
+
+  function attachSources(messageId, sources) {
+    if (!messageId) return;
+    attachSourcesToNode(messageNode(messageId), sources);
   }
 
   function messagesEl() {
@@ -1299,6 +1335,19 @@
     color: #991B1B;
     font-size: 13px;
     border-radius: var(--ics-r-sm);
+  }
+
+  /* —— Answer sources —— */
+  .ics-sources {
+    margin: 6px 0 0;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--ics-muted, #6b7280);
+  }
+  .ics-sources a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 
   /* —— Quick replies —— */
@@ -3053,7 +3102,8 @@
       content: content,
       createdAt: new Date().toISOString(),
       products: products,
-      orders: orders
+      orders: orders,
+      sources: Array.isArray(data.sources) ? data.sources : null
     };
 
     if (serverId) {
@@ -3153,6 +3203,8 @@
           const finalText = replyTextOnly(evt.cleanText || state.text || '');
           if (finalText) paintStreamBubble(state, finalText);
           attachReplyOptions(state.id, evt.suggestions);
+          attachSources(state.id, evt.sources);
+          if (state.id && store.byId[state.id] && Array.isArray(evt.sources)) store.byId[state.id].sources = evt.sources;
           if (state.id && store.byId[state.id]) {
             forgetPending(state.id);
             store.byId[state.id].content = finalText;

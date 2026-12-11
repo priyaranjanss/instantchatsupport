@@ -8,6 +8,8 @@ import { openFlushedChatSse, relayResponseToSse, type ChatSse } from "@/lib/chat
 import { replyOptionsDirective, takeReplyOptions } from "@/lib/reply-options";
 import { handOffToHuman, OVER_LIMIT_TAG, replyWithoutAi } from "@/lib/handoff";
 import { isGreetingOnly } from "@/lib/billing-rules";
+import { looksUnanswered, pickAnswerSources, type AnswerSource } from "@/lib/answer-sources";
+import { recordUnanswered } from "@/lib/unanswered.server";
 import { alertIfThresholdCrossed } from "@/lib/usage-alerts";
 import { getChatClient, getChatModel } from "@/lib/ai-config";
 import { createBlockingChat, createStreamingChat, FirstTokenTimeout, OVERALL_FIRST_TOKEN_MS } from "@/lib/chat-fallback";
@@ -841,6 +843,24 @@ export async function POST(request: NextRequest) {
     let knowledgeStyleDirective = '';
     let retrievalMode: "chitchat" | "factual" = "factual";
     let retrievalConfidence: "high" | "medium" | "low" | "none" = "none";
+    let retrievedResults: Array<{ title: string; sourceUrl?: string | null; metadata?: any }> = [];
+
+    // Every answer drawn from the knowledge base names its documents. A reply that
+    // hands over or says "I don't know" names none, and its question is queued for
+    // the owner to answer once (Knowledge base > Unanswered).
+    const finishReply = (text: string, handedOver: boolean): AnswerSource[] => {
+      const noAnswer = looksUnanswered(text);
+      const gap =
+        !sentimentAnalysis &&
+        !isPreview &&
+        retrievalMode === "factual" &&
+        replyIsBillable &&
+        typeof message === "string" &&
+        !ASKS_FOR_PERSON.test(message) &&
+        (retrievalConfidence === "none" || noAnswer);
+      if (gap) void recordUnanswered(chatbotId, conversationId || null, message);
+      return handedOver || noAnswer ? [] : pickAnswerSources(retrievedResults, retrievalConfidence, retrievalMode);
+    };
 
     if (!sentimentAnalysis) {
       const previewHistory = isPreview && Array.isArray(history)
@@ -902,6 +922,7 @@ export async function POST(request: NextRequest) {
         const style = normalizeResponseStyle((chatbot as { responseStyle?: string }).responseStyle);
         retrievalMode = pack.mode;
         retrievalConfidence = pack.confidence;
+        retrievedResults = pack.results;
 
         const kbCount =
           pack.mode === "chitchat"
@@ -1350,10 +1371,17 @@ LEAD CAPTURE DETECTION:
               const presented = takeReplyOptions(clean);
               clean = presented.text || clean;
               const suggestions = presented.text ? presented.options : [];
+              const sources = finishReply(clean, humanAgentRequested);
               let messageId: string | null = null;
               if (conversationId) {
                 const botMsg = await prisma.message.create({
-                  data: { conversationId, content: clean, sender: "BOT", billable: replyIsBillable },
+                  data: {
+                    conversationId,
+                    content: clean,
+                    sender: "BOT",
+                    billable: replyIsBillable,
+                    ...(sources.length ? { sources } : {}),
+                  },
                 });
                 if (replyIsBillable) noteBilledReply();
                 void recordFirstAiAnswer(conversationId);
@@ -1382,6 +1410,7 @@ LEAD CAPTURE DETECTION:
                 products,
                 orders,
                 suggestions,
+                sources,
                 messageId,
               });
             } catch (error) {
@@ -1730,6 +1759,7 @@ LEAD CAPTURE DETECTION:
       : takeReplyOptions(finalCleanText);
     const shownText = presented.text || finalCleanText;
     const suggestions = presented.text ? presented.options : [];
+    const sources = sentimentAnalysis ? [] : finishReply(shownText, humanAgentRequested);
 
     // Save bot message to DB so widget doesn't need to POST sender="BOT" (which returns 403)
     let savedBotMessageId: string | null = null;
@@ -1741,6 +1771,7 @@ LEAD CAPTURE DETECTION:
             content: shownText,
             sender: "BOT",
             billable: replyIsBillable,
+            ...(sources.length ? { sources } : {}),
           },
         });
         if (replyIsBillable) noteBilledReply();
@@ -1783,6 +1814,7 @@ LEAD CAPTURE DETECTION:
       orders: parsedOrders.orders || [],
       cleanText: shownText,
       suggestions,
+      sources,
       messageId: savedBotMessageId,
       ...(pdfTruncationWarning ? { pdfWarning: pdfTruncationWarning } : {}),
     });
