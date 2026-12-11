@@ -190,6 +190,11 @@ model Conversation {
   /// Set when the visitor sends their first message. A chat a visitor opened but
   /// never wrote in has none and does not count against the monthly conversation limit.
   firstVisitorMessageAt DateTime?
+  /// When the chat last went to the human queue. With ringCount and lastRungAt
+  /// it drives the repeated phone alert for a chat nobody has picked up.
+  handoffAt             DateTime?
+  ringCount             Int?
+  lastRungAt            DateTime?
   assignedAgent      User?                @relation(fields: [assignedAgentId], references: [id])
   chatbot         Chatbot              @relation(fields: [chatbotId], references: [id], onDelete: Cascade)
   lead            Lead?
@@ -199,6 +204,7 @@ model Conversation {
   // Inbox: newest activity first, optionally narrowed to a status queue.
   @@index([chatbotId, updatedAt])
   @@index([chatbotId, status, updatedAt])
+  @@index([status, handoffAt])
   @@map("conversations")
 }
 
@@ -489,6 +495,22 @@ model Refund {
   @@index([userId])
   @@index([status])
   @@map("refunds")
+}
+
+/// A browser or installed phone app that receives push alerts for a user.
+model PushSubscription {
+  id          String    @id @default(cuid()) @map("_id")
+  userId      String
+  endpoint    String    @unique
+  p256dh      String
+  auth        String
+  userAgent   String?
+  lastOkAt    DateTime?
+  failures    Int       @default(0)
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }
 
 /// One row per usage warning sent, so an owner is told once per meter, threshold and month.
