@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Instant Chat Support – AI Chatbot
  * Description: Add an AI chatbot to WordPress. Messages are sent to Instant Chat Support (instantchatsupport.com). You need an account there. No credit link is added to the public site.
- * Version: 1.1.1
+ * Version: 1.2.0
  * Author: Instant Chat Support
  * Requires at least: 5.0
  * Requires PHP: 7.4
@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('ICS_VERSION', '1.1.1');
+define('ICS_VERSION', '1.2.0');
 define('ICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('ICS_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -81,6 +81,35 @@ class ICS_Widget {
         
         // Handle bot settings download
         add_action('admin_post_ICS_download_settings', array($this, 'download_bot_settings'));
+
+        // Tell ICS when a page, post or product is published or updated, so the
+        // chatbot re-reads it if that page is one of its knowledge sources.
+        add_action('transition_post_status', array($this, 'notify_content_changed'), 10, 3);
+    }
+
+    /**
+     * Non-blocking ping to ICS after a publish or update. ICS ignores pages that
+     * are not knowledge sources for this chatbot, so nothing private is sent.
+     */
+    public function notify_content_changed($new_status, $old_status, $post) {
+        if ($new_status !== 'publish' || wp_is_post_revision($post) || wp_is_post_autosave($post)) {
+            return;
+        }
+        if (!is_post_type_viewable(get_post_type($post))) {
+            return;
+        }
+        $chatbot_id = get_option('ICS_chatbot_id');
+        $api_url = get_option('ICS_api_url', '');
+        $permalink = get_permalink($post);
+        if (empty($chatbot_id) || empty($api_url) || empty($permalink)) {
+            return;
+        }
+        wp_remote_post(untrailingslashit($api_url) . '/api/public/knowledge-refresh', array(
+            'blocking' => false,
+            'timeout'  => 2,
+            'headers'  => array('Content-Type' => 'application/json'),
+            'body'     => wp_json_encode(array('chatbotId' => $chatbot_id, 'url' => $permalink)),
+        ));
     }
     
     /**

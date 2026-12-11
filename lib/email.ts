@@ -778,3 +778,57 @@ function escapeHtml(unsafe: string) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
 }
+
+// Owner alert: a chat needs a person (customer asked, or the plan's AI replies ran out).
+export async function sendHandoffAlertEmail(options: {
+  to: string;
+  ownerName: string | null;
+  chatbotName: string;
+  visitorName: string | null;
+  lastMessage: string | null;
+  reason: "requested" | "ai_limit" | "conversation_limit";
+  conversationId: string;
+}): Promise<EmailSendResult> {
+  const transporter = createTransporter();
+  if (!transporter) {
+    if (process.env.NODE_ENV !== "production") {
+      console.log(`[dev] Handoff alert for ${options.to}: ${options.chatbotName} / ${options.conversationId}`);
+    }
+    return { sent: false };
+  }
+
+  const siteName = "ICS";
+  const inboxUrl = `${getAppUrl()}/dashboard/conversations?id=${encodeURIComponent(options.conversationId)}`;
+  const visitor = options.visitorName || "A visitor";
+  const reasonText =
+    options.reason === "requested"
+      ? `${visitor} asked to talk to a person.`
+      : options.reason === "ai_limit"
+        ? `${visitor} is waiting for a reply. Your plan's AI replies for this month are used up, so the chatbot handed the chat to you.`
+        : `${visitor} started a new chat. Your plan's conversations for this month are used up, so the chatbot took their message and handed the chat to you.`;
+
+  const html = buildEmailHtml({
+    siteName,
+    preheader: `${visitor} is waiting in ${options.chatbotName}`,
+    badge: "Chat waiting",
+    title: `A customer is waiting in ${escapeHtml(options.chatbotName)}`,
+    greeting: `Hello ${escapeHtml(options.ownerName || "there")},`,
+    bodyParagraphs: [escapeHtml(reasonText), "Reply from your inbox and the customer sees it in the chat."],
+    ...(options.lastMessage ? { quote: escapeHtml(options.lastMessage.slice(0, 500)) } : {}),
+    cta: { label: "Open the chat", url: inboxUrl },
+    recipientEmail: options.to,
+  });
+
+  try {
+    await transporter.sendMail({
+      from: getFromAddress(siteName),
+      to: options.to,
+      subject: `${visitor} is waiting for a reply - ${options.chatbotName}`,
+      html,
+    });
+    return { sent: true };
+  } catch (error) {
+    console.error("Failed to send handoff alert email:", error);
+    return { sent: false };
+  }
+}

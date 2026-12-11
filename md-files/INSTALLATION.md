@@ -170,9 +170,12 @@ Recommended: use an Atlas replica-set connection string (`mongodb+srv://...`).
 ```cron
 # crontab -e (self-hosted VPS)
 0 6 * * * curl -s -H "Authorization: Bearer $CRON_SECRET" https://your-domain.com/api/cron/check-trial-expiry
+0 3 * * * curl -s -H "Authorization: Bearer $CRON_SECRET" https://your-domain.com/api/cron/refresh-knowledge
 ```
 
-On Vercel, add a `vercel.json` cron entry hitting the same URL. Invoices for a payment are generated automatically when the payment is verified — no cron needed.
+`/api/cron/refresh-knowledge` re-reads every knowledge source that was added from a web page (about once a day each) and rebuilds its passages when the page changed. On Vercel it is already scheduled in `vercel.json`; Vercel sends `CRON_SECRET` as the bearer token when that variable is set.
+
+On Vercel, add a `vercel.json` cron entry for the trial job too. Invoices for a payment are generated automatically when the payment is verified — no cron needed.
 
 ## Payment Data Retention
 

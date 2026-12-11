@@ -67,7 +67,7 @@ export default async function TermsOfServicePage() {
                 </p>
                 <h3>4.2 Free Trial</h3>
                 <p>
-                  A new account can start a 14-day free trial. No card is required, and the trial does not charge you when it ends. Plan prices are in Indian rupees (INR) and GST is added where it applies. To keep paid features after the trial, you choose a paid plan and pay for it. Otherwise the account stays on the free plan or is paused.
+                  A new account can start a 14-day free trial. No card is required, and the trial does not charge you when it ends. Plan prices are in Indian rupees (INR) and already include 18% GST. Every payment comes with a GST invoice, and you can add your GSTIN to claim input tax credit. To keep paid features after the trial, you choose a paid plan and pay for it. Otherwise the account stays on the free plan or is paused.
                 </p>
                 <h3 id="cancellation">4.3 Cancellation</h3>
                 <p>

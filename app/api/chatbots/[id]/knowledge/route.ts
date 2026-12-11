@@ -19,6 +19,7 @@ import {
 import { criticalNeedles } from "@/lib/rag-rank";
 import { jsonError, routeError } from "@/lib/api-route";
 import { invalidateRagCache } from "@/lib/rag";
+import { ingestKnowledgeDocument, KnowledgeIngestError } from "@/lib/knowledge-ingest.server";
 
 const findOwnedChatbot = (id: string, userId: string) =>
   prisma.chatbot.findFirst({ where: { id, userId } });
@@ -73,99 +74,13 @@ export async function POST(
 
     if (!chatbot) return jsonError("Chatbot not found", 404);
 
-    const embeddingProvider = getEmbeddingProvider();
-    console.log(`[Knowledge Base] Creating entry with ${embeddingProvider} embeddings`);
-
-    const sourceType = data.sourceType || data.metadata?.sourceType || "text";
-    const cleanedContent = cleanExtractedText(
-      data.content,
-      sourceType === "csv" ? "csv" : sourceType === "pdf" ? "pdf" : sourceType === "web" ? "html" : "plain"
-    ) || String(data.content || "").trim();
-
-    if (!cleanedContent) return jsonError("Content is required", 400);
-
-    const maxTokensPerChunk = RAG_CHUNK_TOKENS;
-    const overlapTokens = RAG_CHUNK_OVERLAP;
-    const totalTokens = getTokenCount(cleanedContent);
-    console.log(`[Knowledge Base] Content has ${totalTokens} tokens`);
-
-    const knowledgeChunks = chunkKnowledgeDocument(cleanedContent, maxTokensPerChunk, overlapTokens);
-    console.log(`[Knowledge Base] Content split into ${knowledgeChunks.length} chunk(s) (${maxTokensPerChunk} tokens/chunk, ${overlapTokens} overlap)`);
-
-    const entries = [];
-    const failedChunks: { index: number; error: string | null }[] = [];
-    const docId = data.docId || data.metadata?.docId || `doc_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const embeddingVersion = getEmbeddingVersion();
-    const texts = knowledgeChunks.map((chunk) =>
-      buildEmbeddingText({
-        title: data.title,
-        content: chunk.content,
-        category: data.category || null,
-        heading: chunk.heading,
-        sourceType,
-      })
-    );
-    const vectors = await createEmbeddings(texts);
-
-    for (let i = 0; i < knowledgeChunks.length; i++) {
-      const chunk = knowledgeChunks[i];
-      const embedding = vectors[i];
-      if (!embedding) {
-        failedChunks.push({
-          index: i + 1,
-          error: "Embedding failed. The passage was saved and can be reindexed.",
-        });
-      }
-
-      const metadataObj = {
-        ...(data.metadata || {}),
-        sourceType,
-        fileName: data.fileName || data.metadata?.fileName || null,
-        fileType: data.fileType || data.metadata?.fileType || null,
-        docId: docId,
-        parentTitle: data.title,
-        heading: chunk.heading,
-        embedding_model: embedding ? embeddingProvider : null,
-        embedding_version: embedding ? embeddingVersion : null,
-        embedding_status: embedding ? "ready" : "pending",
-        embedding_error: embedding ? null : "Embedding failed. Reindex to retry.",
-        embedding_created_at: embedding ? new Date().toISOString() : null,
-        content_hash: createHash("sha256").update(chunk.content).digest("hex").slice(0, 20),
-        exact_tokens: criticalNeedles(chunk.content).slice(0, 24),
-        chunk_total: knowledgeChunks.length > 1 ? knowledgeChunks.length : null,
-        chunk_tokens: getTokenCount(chunk.content),
-        chunk_max_tokens: maxTokensPerChunk,
-        chunk_overlap_tokens: overlapTokens,
-        content_length: chunk.content.length,
-      };
-
-      const createdEntry = await prisma.knowledgeBase.create({
-        data: {
-          chatbotId: id,
-          title: knowledgeChunks.length > 1 ? `${data.title} (Part ${i + 1}/${knowledgeChunks.length})` : data.title,
-          content: chunk.content,
-          category: data.category || null,
-          isActive: data.isActive !== undefined ? data.isActive : true,
-          embedding: embedding || [],
-          chunkIndex: knowledgeChunks.length > 1 ? i : null,
-          sourceUrl: data.sourceUrl || null,
-          metadata: metadataObj,
-        },
-      });
-
-      entries.push(createdEntry);
+    let entries;
+    try {
+      ({ entries } = await ingestKnowledgeDocument(id, data));
+    } catch (error) {
+      if (error instanceof KnowledgeIngestError) return jsonError(error.message, error.status);
+      throw error;
     }
-
-    if (entries.length === 0) {
-      return jsonError("Failed to store knowledge base chunks.", 500);
-    }
-
-    console.log(`[Knowledge Base] Created ${entries.length}/${knowledgeChunks.length} knowledge base entry(ies)`);
-    if (failedChunks.length > 0) {
-      console.warn(`[Knowledge Base] Saved ${failedChunks.length} chunk(s) without embeddings. Reindex to retry:`, failedChunks);
-    }
-
-    invalidateRagCache(id);
 
     // Return first entry if single, or all entries if chunked
     return NextResponse.json(entries.length === 1 ? entries[0] : { entries, chunked: true, count: entries.length });
