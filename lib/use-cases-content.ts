@@ -31,31 +31,31 @@ export const useCases: UseCase[] = [
     id: "ecommerce",
     title: "E-Commerce & Retail",
     description:
-      "Answer product and policy questions from the pages you add. A person handles anything that needs the order database.",
+      "Answer product and policy questions from the pages you add. On WooCommerce, a shopper can see their own order after they confirm who they are.",
     icon: ShoppingCart,
     accent: "text-brand-orange",
     iconColor: "text-brand-orange",
     badgeClass: "border-brand-orange/50 bg-brand-orange/5",
     items: [
       {
-        title: "Order questions from your content",
-        description: "Answer shipping and delivery questions from the pages and documents you train the assistant on. Live store lookups are not part of the product today.",
+        title: "Order status on WooCommerce",
+        description: "With the store connection on, a shopper gives the order number or checkout email, plus the last 4 digits of their phone or their delivery PIN, and sees their order. Shopify stores get answers from your content only.",
       },
       {
         title: "Product questions in chat",
-        description: "The assistant answers product questions from the knowledge base you provide, rather than from a live store catalog.",
+        description: "The assistant answers product questions from the pages and catalogue PDFs you add. On WooCommerce it can also find products in the store.",
       },
       {
         title: "Return questions",
-        description: "The assistant explains the return policy you wrote. It does not start a return or look up the order.",
+        description: "The assistant explains the return policy you wrote. A person handles the return itself.",
       },
       {
         title: "Questions before checkout",
         description: "Answer sizing, delivery, and payment questions from your own pages while the shopper is still on the site.",
       },
       {
-        title: "Post-purchase support",
-        description: "Reduce churn with proactive support for warranty questions, exchange requests, and product usage guidance after delivery.",
+        title: "After delivery",
+        description: "Answer warranty, exchange, and how-to-use questions from your own pages, and hand the chat to a person when it needs one.",
       },
     ],
   },
@@ -83,7 +83,7 @@ export const useCases: UseCase[] = [
       },
       {
         title: "Bug and feedback collection",
-        description: "Let users report issues through the chat widget and auto-create categorised support tickets with priority tagging.",
+        description: "Visitors can open a ticket from the chat and track it with an access code.",
       },
       {
         title: "Multi-product support",
@@ -118,8 +118,8 @@ export const useCases: UseCase[] = [
         description: "The assistant can reply in the visitor's language when the model supports it. There is no separate translation setting.",
       },
       {
-        title: "Staff knowledge base",
-        description: "Give faculty and admin staff a private internal bot trained on HR policies, procedures, and operational guides.",
+        title: "A second chatbot for staff",
+        description: "Paid plans include more than one chatbot, so staff questions can have their own knowledge base. Lock it to your own domain.",
       },
     ],
   },
@@ -139,7 +139,7 @@ export const useCases: UseCase[] = [
       },
       {
         title: "IT helpdesk automation",
-        description: "Handle password resets, software access requests, and device setup guides via an internal chatbot before tickets reach IT.",
+        description: "Answer how-to questions from your IT guides. The assistant cannot reset passwords or grant access; a person does that.",
       },
       {
         title: "Procurement and process guides",
@@ -147,7 +147,7 @@ export const useCases: UseCase[] = [
       },
       {
         title: "Domain-restricted deployment",
-        description: "Lock the widget to internal domains and corporate networks using CORS and domain restrictions for secure internal use.",
+        description: "Set the chatbot's website and the widget only runs on that domain and its subdomains.",
       },
       {
         title: "A chatbot per department",
@@ -159,7 +159,7 @@ export const useCases: UseCase[] = [
     id: "healthcare",
     title: "Healthcare & Wellness",
     description:
-      "Provide patients and clients with fast, accurate information while keeping sensitive interactions private and compliant.",
+      "Answer timing, fee, and service questions from your published pages. It is not a medical tool, so keep patient records out of it.",
     icon: Stethoscope,
     accent: "text-brand-teal",
     iconColor: "text-brand-teal",
@@ -211,7 +211,7 @@ export const useCases: UseCase[] = [
       },
       {
         title: "Lead capture for client campaigns",
-        description: "Configure pre-chat forms and AI lead extraction to feed client CRMs with qualified prospects from every website visit.",
+        description: "Pre-chat forms and AI lead extraction save names and numbers as leads. Export them as CSV for the client's CRM or sheet.",
       },
       {
         title: "Recurring value for retainers",
@@ -251,7 +251,7 @@ export const useCases: UseCase[] = [
     id: "fintech",
     title: "Fintech & Financial Services",
     description:
-      "Automate routine customer queries, capture qualified leads, and keep sensitive data protected with domain-level security controls.",
+      "Answer routine questions from your published documents, capture leads, and lock the widget to your own domain.",
     icon: Banknote,
     accent: "text-brand-amber-dark",
     iconColor: "text-brand-orange",
@@ -263,11 +263,11 @@ export const useCases: UseCase[] = [
       },
       {
         title: "Lead qualification for advisors",
-        description: "Capture investor or customer details with pre-chat forms and AI intent detection before routing to a financial advisor.",
+        description: "Capture customer details with a pre-chat form and AI lead extraction, then hand the chat to an advisor.",
       },
       {
         title: "Secure domain restrictions",
-        description: "Lock the widget to your verified domains using CORS restrictions so the bot cannot be embedded on unauthorised sites.",
+        description: "Set the chatbot's website and the widget will not load on other sites.",
       },
       {
         title: "Knowledge-base-only replies",
@@ -275,7 +275,7 @@ export const useCases: UseCase[] = [
       },
       {
         title: "Support ticket escalation",
-        description: "Route sensitive account issues to your support team via structured tickets with priority, category, and full chat context.",
+        description: "Move account questions to a ticket your team handles, with the chat attached. Never ask for passwords or full card numbers in chat.",
       },
     ],
   },

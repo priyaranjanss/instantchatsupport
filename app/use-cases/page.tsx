@@ -76,6 +76,14 @@ export default async function UseCasesPage() {
             <h2 className="text-base font-semibold">Real-estate project sites</h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">Brochure answers and site-visit leads. No portal sync.</p>
           </Link>
+          <Link href="/industries/clinics" className="rounded-lg border border-border p-5">
+            <h2 className="text-base font-semibold">Clinic and hospital websites</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">Timings, doctors, and fees from your pages. Not a medical tool.</p>
+          </Link>
+          <Link href="/industries/agencies" className="rounded-lg border border-border p-5">
+            <h2 className="text-base font-semibold">Web design agencies</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">One chatbot per client site, with a WordPress plugin for each.</p>
+          </Link>
         </div>
       </section>
 
