@@ -138,6 +138,8 @@ export type AlternativePageData = {
   related: string[];
   /** One paragraph. Not a slogan. */
   verdict: string;
+  /** Date this page's facts were last checked. Defaults to PRICE_CHECK.recent. */
+  lastVerified?: string;
 };
 
 export const ALTERNATIVES: AlternativePageData[] = [
@@ -172,7 +174,7 @@ export const ALTERNATIVES: AlternativePageData[] = [
       ["Paid AI", "Shared conversation quota, from $39/month with Lyro", "Included in the plan limits. See the pricing page for the rupee amount."],
       ["Channels", "Website, email, WhatsApp, Instagram, Messenger", "Website widget and WordPress plugin only"],
       ["Human handoff", "Yes", "Yes, from the shared inbox"],
-      ["Store orders", "Shopify actions on Growth", "Not available"],
+      ["Store orders", "Shopify actions on Growth", "WooCommerce order lookup after the shopper confirms who they are. Not on Shopify."],
     ],
     stayIf: [
       { title: "You need WhatsApp or Instagram", body: "Tidio connects those inboxes. We do not. Do not switch if that is how customers reach you." },
@@ -277,7 +279,7 @@ export const ALTERNATIVES: AlternativePageData[] = [
     ],
     cards: [
       { title: "AI on the free plan", body: "One chatbot, 50 conversations, and 200 AI replies a month. The allowance renews." },
-      { title: "No per-agent fee", body: "A second person can use the inbox without a new seat charge. Limits are on volume, not seats." },
+      { title: "No per-agent fee", body: "Plans are priced per workspace, with limits on chatbots, conversations, and AI replies. There is one login per workspace, not separate staff seats." },
       { title: "Your pages, not a blank bot", body: "Import a URL or upload a PDF. Answers stay on that content." },
       { title: "Tickets from the chat", body: "A visitor can open a ticket and track it with an access code." },
       { title: "Install on WordPress", body: "The plugin works on a WooCommerce site and can show a shopper their own order after they confirm who they are." },
@@ -320,6 +322,7 @@ export const ALTERNATIVES: AlternativePageData[] = [
   },
   {
     slug: "zoho-salesiq",
+    lastVerified: "14 December 2026",
     name: "Zoho SalesIQ",
     keyword: "Zoho SalesIQ alternative in India",
     metaTitle: "Zoho SalesIQ Alternative in India | Instant Chat Support",

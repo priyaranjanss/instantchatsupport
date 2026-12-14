@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { LandingPage, pickLinks, type LandingContent } from "@/components/site/landing";
-import { ALTERNATIVES, getAlternative } from "@/lib/alternative-pages";
+import { ALTERNATIVES, PRICE_CHECK, getAlternative } from "@/lib/alternative-pages";
 import { pageMetadata } from "@/lib/seo";
 
 export const revalidate = 300;
@@ -32,7 +32,7 @@ export default async function AlternativePage({ params }: { params: Promise<{ sl
     eyebrow: page.eyebrow,
     title: page.headline,
     description: page.description,
-    lastVerified: "3 December 2026",
+    lastVerified: page.lastVerified ?? PRICE_CHECK.recent,
     answer: { title: page.answerTitle, paragraphs: page.paragraphs },
     cards: {
       eyebrow: "On this product",
