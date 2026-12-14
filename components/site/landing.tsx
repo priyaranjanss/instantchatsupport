@@ -176,10 +176,12 @@ const EXTRA_LINKS: LandingLink[] = [
   { href: "/pricing", label: "Pricing", body: "Free plan, then monthly prices in rupees." },
   { href: "/features", label: "Features", body: "What the product includes today." },
   { href: "/use-cases", label: "Use cases", body: "Shops, schools, clinics, and agencies." },
-  { href: "/alternatives", label: "All comparisons", body: "Tidio, Intercom, Freshchat, Wati, and Crisp." },
+  { href: "/alternatives", label: "All comparisons", body: "Tidio, Intercom, Freshchat, Zoho SalesIQ, Wati, and Crisp." },
   { href: "/about", label: "About", body: "Who runs the product, and where the app is hosted." },
   { href: "/industries/education", label: "Schools and coaching", body: "Admission and fee questions from your own pages." },
   { href: "/industries/real-estate", label: "Real estate sites", body: "Project questions and site-visit leads." },
+  { href: "/industries/clinics", label: "Clinic websites", body: "Timings, doctors, and fees from your own pages." },
+  { href: "/industries/agencies", label: "Web design agencies", body: "One chatbot per client site, from one account." },
 ];
 
 export function pickLinks(...hrefs: string[]): LandingLink[] {

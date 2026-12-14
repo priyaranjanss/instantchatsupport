@@ -107,7 +107,7 @@ export default async function PricingPage() {
           </Link>{" "}
           or the{" "}
           <Link href="/alternatives" className="text-blue-600 hover:underline">
-            Tidio, Intercom, Freshchat, Wati, and Crisp pages
+            Tidio, Intercom, Freshchat, Zoho SalesIQ, Wati, and Crisp pages
           </Link>
           . Competitor prices are dated and linked.
         </p>

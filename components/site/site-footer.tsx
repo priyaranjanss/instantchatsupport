@@ -30,6 +30,8 @@ const COLUMNS = [
       { href: "/whatsapp", label: "No WhatsApp" },
       { href: "/industries/education", label: "Schools and coaching" },
       { href: "/industries/real-estate", label: "Real estate" },
+      { href: "/industries/clinics", label: "Clinics" },
+      { href: "/industries/agencies", label: "Agencies" },
     ],
   },
   {

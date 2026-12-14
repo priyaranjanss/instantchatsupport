@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LandingPage, pickLinks, type LandingContent } from "@/components/site/landing";
-import { ALTERNATIVES, PRICE_CHECK } from "@/lib/alternative-pages";
+import { ALTERNATIVES } from "@/lib/alternative-pages";
 import { getPublicPlans } from "@/lib/public-data.server";
 import { formatPrice } from "@/lib/pricing-utils";
 import { pageMetadata } from "@/lib/seo";
@@ -11,7 +11,7 @@ export const metadata = pageMetadata({
   absoluteTitle: true,
   title: "Chatbot Alternatives for Businesses in India",
   description:
-    "Fair comparisons of Tidio, Intercom, Freshchat, Wati, and Crisp for Indian small businesses. Prices are dated, linked, and shown in the vendor's currency.",
+    "Fair comparisons of Tidio, Intercom, Freshchat, Zoho SalesIQ, Wati, and Crisp for Indian small businesses. Prices are dated, linked, and shown in the vendor's currency.",
 });
 
 const content: LandingContent = {
@@ -19,7 +19,7 @@ const content: LandingContent = {
   breadcrumb: "Alternatives",
   eyebrow: "Comparisons",
   title: "Chatbot alternatives for businesses in India",
-  description: `Tidio, Intercom, Freshchat, Crisp, and Wati are popular. Most bill in dollars, and some charge for AI on top of the plan. These pages say what each tool publishes, and where Instant Chat Support is a fit. Prices were checked on ${PRICE_CHECK.recent}.`,
+  description: `Tidio, Intercom, Freshchat, Zoho SalesIQ, Crisp, and Wati are popular. Most bill in dollars, and some charge for AI on top of the plan or keep it for a higher tier. These pages say what each tool publishes, and where Instant Chat Support is a fit. Each page dates the prices it quotes.`,
   answer: {
     title: "How to read these comparisons",
     paragraphs: [

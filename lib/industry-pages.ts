@@ -108,6 +108,98 @@ export const INDUSTRIES: IndustryPageData[] = [
     ],
     related: ["/enquiry-management", "/ai-chatbot-trained-on-your-data", "/pricing", "/use-cases"],
   },
+  {
+    slug: "agencies",
+    metaTitle: "AI Chatbot for Web Design Agencies in India",
+    metaDescription:
+      "Run a separate AI chatbot for each client site from one account. Download a WordPress plugin per chatbot, no API key. Plans in rupees, from ₹599 a month for 3 chatbots.",
+    breadcrumb: "Agencies",
+    eyebrow: "Agencies and freelancers",
+    headline: "An AI chatbot you can add to every client site",
+    description:
+      "Clients ask for a chatbot as part of a new website. Create one chatbot per client, add that client's pages, and install it with the WordPress plugin or one script. You manage them all from one account.",
+    answerTitle: "What an agency gets, and what it does not",
+    paragraphs: [
+      "Each chatbot has its own knowledge base, greeting, inbox, and leads. The WordPress plugin you download for a chatbot already carries that chatbot's ID, so the client site needs no API key and no settings page.",
+      "The number of chatbots depends on the plan: 1 on Free, 3 on Starter at ₹599 a month, 10 on Professional at ₹2,999, and unlimited on Enterprise at ₹6,999. You pay one bill in rupees through Razorpay.",
+      "There is no reseller or white-label program, and no separate login for each client. One email signs in to the workspace. You can export a client's leads as CSV and send them on.",
+    ],
+    cards: [
+      { title: "One chatbot per client", body: "Each client gets their own pages, greeting, inbox, and lead list." },
+      { title: "Plugin per chatbot", body: "Download the ZIP from Integrations, upload it in WordPress, and activate it. No API key." },
+      { title: "Any other site", body: "Wix, Shopify, Webflow, or hand-written HTML take one script tag above the closing body tag." },
+      { title: "Leads to hand over", body: "Names and numbers from chats are saved as leads. Export them as CSV for the client." },
+      { title: "WooCommerce clients", body: "With the store connection on, a shopper can see their own order after confirming who they are." },
+      { title: "No client logins", body: "There are no staff or client accounts. One email runs the workspace." },
+    ],
+    steps: [
+      { title: "Start on the free plan", body: "Build the first client's chatbot and show it to them before you pay." },
+      { title: "Add the client's pages", body: "Paste page URLs or upload their brochure and FAQ PDFs." },
+      { title: "Install it on the client site", body: "WordPress plugin, or one script for any other builder." },
+      { title: "Move up a plan as you add clients", body: "Starter covers 3 chatbots, Professional 10." },
+    ],
+    faq: [
+      {
+        question: "Can I resell it under my agency's name?",
+        answer: "There is no reseller or white-label program. You can include setup and content updates in your own service fee.",
+      },
+      {
+        question: "Can each client log in to see their chats?",
+        answer: "No. One email signs in to the workspace, and there are no separate client logins. You can export a chatbot's leads as CSV.",
+      },
+      {
+        question: "How many client sites can I run?",
+        answer: "One chatbot per site. Free has 1, Starter (₹599 a month) has 3, Professional (₹2,999) has 10, and Enterprise (₹6,999) has no chatbot limit.",
+      },
+    ],
+    related: ["/integrations/wordpress", "/integrations", "/pricing", "/use-cases"],
+  },
+  {
+    slug: "clinics",
+    metaTitle: "AI Chatbot for Clinic and Hospital Websites in India",
+    metaDescription:
+      "A website chatbot for clinics in India. It answers timing, doctor, fee, and location questions from your own pages, saves callback requests, and hands the chat to your front desk.",
+    breadcrumb: "Clinics",
+    eyebrow: "Clinics and hospitals",
+    headline: "A chatbot for a clinic website",
+    description:
+      "Patients ask the same things before they call: OPD timings, which doctor sits on which day, consultation fees, and how to reach you. Put those answers on your site, and the assistant replies from them. Your front desk takes over when someone needs a person.",
+    answerTitle: "A front-desk helper, not a medical tool",
+    paragraphs: [
+      "Add your timings page, doctor list, fee sheet, and directions. The assistant answers from that content. Set the answer style to knowledge-base-only to keep it on what you wrote.",
+      "It does not book appointments in a calendar, connect to a hospital system, or look at reports. It does not assess symptoms or give medical advice. When a patient asks about their own health, hand the chat to a person.",
+      "Chat messages are sent to an AI model provider to write the replies, as the privacy policy explains. Do not upload patient records to the knowledge base, and ask patients not to share reports in the chat.",
+    ],
+    cards: [
+      { title: "Timings and doctors", body: "OPD hours, doctor days, and holiday closures, taken from the pages you add." },
+      { title: "Fees and services", body: "Consultation fees and the services you list. Nothing it was not given." },
+      { title: "Callback requests", body: "Name and phone are saved as a lead, with the chat attached, so the desk can call back." },
+      { title: "Front desk joins", body: "The patient taps Talk to a person, and your phone keeps ringing until someone replies." },
+      { title: "One bot per branch", body: "Paid plans include more than one chatbot, so each branch can have its own timings." },
+      { title: "No booking or records", body: "It cannot book a slot, see a report, or read a hospital system." },
+    ],
+    steps: [
+      { title: "Write down what patients ask", body: "Timings, doctors, fees, parking, and what to bring." },
+      { title: "Add it to one chatbot", body: "Paste the page URL or upload a short PDF." },
+      { title: "Put the widget on the site", body: "WordPress plugin, or one script in the footer." },
+      { title: "Read the first week of chats", body: "Fix any wrong answer at its source, and add what was missing." },
+    ],
+    faq: [
+      {
+        question: "Can it book appointments?",
+        answer: "No. It answers questions and saves a callback request as a lead. Booking stays with your front desk or your existing booking page.",
+      },
+      {
+        question: "Will it give medical advice?",
+        answer: "It should not. It answers from the pages you add, and a patient asking about symptoms should be handed to a person. Read a few chats after you launch.",
+      },
+      {
+        question: "What does it cost?",
+        answer: "The free plan includes one chatbot, 50 conversations a month, and 200 AI replies. Starter is ₹599 a month, Professional ₹2,999, Enterprise ₹6,999.",
+      },
+    ],
+    related: ["/enquiry-management", "/live-chat", "/pricing", "/use-cases"],
+  },
 ];
 
 export function getIndustry(slug: string) {

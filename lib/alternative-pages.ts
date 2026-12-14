@@ -71,6 +71,16 @@ export const COMPETITORS: CompetitorRow[] = [
     checked: PRICE_CHECK.recent,
   },
   {
+    name: "Zoho SalesIQ",
+    currency: "USD on the page we opened; the page also offers INR",
+    free: "Yes. 3 operators and 100 operator chats a month. No chatbot is listed on the free plan.",
+    entry:
+      "Basic $7, Professional $12.75, Enterprise $20 per operator per month, billed annually, plus local taxes. Answer Bot, the generative AI bot that answers from your articles, is listed on Enterprise.",
+    note: "Priced per operator. Basic includes 1 chatbot, Professional 5, Enterprise 10. WhatsApp and social channels start on Basic. Read on 14 December 2026.",
+    source: "https://www.zoho.com/salesiq/pricing.html",
+    checked: "14 December 2026",
+  },
+  {
     name: "Chatbase",
     currency: "USD",
     free: "No free plan; 7-day trial",
@@ -307,6 +317,66 @@ export const ALTERNATIVES: AlternativePageData[] = [
     related: ["/pricing", "/live-chat", "/chatbot-cost-in-india", "/integrations/wordpress"],
     verdict:
       "Keep Freshchat if you want WhatsApp inside Freshworks, or a free inbox for many agents and no AI. Use Instant Chat Support when you want AI replies on the website inside a flat rupee plan, including on the free plan. Freshchat's public page listed US dollars on 3 December 2026.",
+  },
+  {
+    slug: "zoho-salesiq",
+    name: "Zoho SalesIQ",
+    keyword: "Zoho SalesIQ alternative in India",
+    metaTitle: "Zoho SalesIQ Alternative in India | Instant Chat Support",
+    metaDescription:
+      "A Zoho SalesIQ alternative for small Indian businesses: an AI chatbot that answers from your own pages on every plan, with no per-operator fee. SalesIQ prices checked 14 December 2026.",
+    eyebrow: "Zoho SalesIQ alternative",
+    headline: "A Zoho SalesIQ alternative with AI answers on every plan",
+    description:
+      "Zoho SalesIQ is a full live-chat suite priced per operator, and its generative Answer Bot is listed on the Enterprise plan. Instant Chat Support is a smaller tool: a website chatbot that answers from your pages on every plan, including the free one, at a flat monthly price in rupees.",
+    answerTitle: "Where SalesIQ puts its AI",
+    paragraphs: [
+      "Zoho's SalesIQ pricing page, read on 14 December 2026, listed Basic at $7, Professional at $12.75, and Enterprise at $20 per operator per month, billed annually, with local taxes on top. The free plan has 3 operators and 100 operator chats a month, and lists no chatbot.",
+      "On that page, Answer Bot, the generative AI bot that answers from your articles, and training a bot from your web pages are listed under Enterprise. Basic includes 1 chatbot built with Zoho's codeless or programmable builder.",
+      "If you already run Zoho CRM or Zoho One, SalesIQ fits into that account, and it covers WhatsApp, Instagram, calls, and visitor tracking. If you want website answers from your own pages without a per-operator price, a flat rupee plan is simpler. We do not offer WhatsApp.",
+    ],
+    cards: [
+      { title: "AI on the free plan", body: "One chatbot, 50 conversations, and 200 AI replies a month, answered from the pages you add." },
+      { title: "No per-operator price", body: "Plans are priced per workspace, with limits on chatbots, conversations, and AI replies." },
+      { title: "Train it on your pages", body: "Paste a URL or upload a PDF on any plan. Answers stay on that content." },
+      { title: "A person can take over", body: "The visitor taps Talk to a person, and the chat waits in the inbox for you." },
+      { title: "WordPress plugin, no API key", body: "Download the plugin for a chatbot and activate it. Other sites take one script." },
+      { title: "Not a Zoho suite", body: "No Zoho CRM sync, visitor tracking, calls, or WhatsApp. Leads export as CSV." },
+    ],
+    columns: ["", "Zoho SalesIQ", "Instant Chat Support"],
+    rows: [
+      ["Public list price", "USD per operator, from $7/month billed annually, plus taxes", "INR per workspace. Current prices are on the pricing page."],
+      ["Free plan", "3 operators, 100 operator chats a month, no chatbot listed", "1 chatbot, 50 conversations and 200 AI replies a month"],
+      ["AI that answers from your pages", "Answer Bot and web-page training listed on Enterprise", "Included on every plan"],
+      ["WhatsApp and social", "From Basic", "Not available"],
+      ["Human handoff", "Yes", "Yes"],
+      ["CRM", "Zoho CRM in the same account", "No CRM sync. Leads export as CSV."],
+    ],
+    stayIf: [
+      { title: "You run Zoho CRM or Zoho One", body: "SalesIQ works inside that account. Leaving the suite has a cost." },
+      { title: "You need WhatsApp, calls, or visitor tracking", body: "SalesIQ has those. We only do website chat." },
+      { title: "You have many operators and no need for AI", body: "SalesIQ's free plan gives 3 operators for human chat." },
+    ],
+    faq: [
+      {
+        question: "Does Zoho SalesIQ bill in rupees?",
+        answer:
+          "The pricing page we opened on 14 December 2026 showed US dollars and offered INR in its currency menu. Check the currency and GST at your own checkout. Our plans are listed and charged in INR.",
+      },
+      {
+        question: "Which Zoho SalesIQ plan has the AI Answer Bot?",
+        answer:
+          "On 14 December 2026, Zoho's pricing page listed Answer Bot and training a bot from web pages under Enterprise, at $20 per operator per month billed annually.",
+      },
+      {
+        question: "Can this replace SalesIQ on my website?",
+        answer:
+          "For the website chat widget with AI answers and a person taking over, yes. For WhatsApp, calls, visitor tracking, or Zoho CRM sync, no.",
+      },
+    ],
+    related: ["/pricing", "/chatbot-cost-in-india", "/live-chat", "/integrations/wordpress"],
+    verdict:
+      "Keep Zoho SalesIQ if you live in Zoho CRM or need WhatsApp, calls, and visitor tracking. Use Instant Chat Support if you want a website chatbot that answers from your pages on every plan, priced per workspace in rupees. Checked against Zoho's pricing page on 14 December 2026.",
   },
 ];
 
