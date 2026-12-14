@@ -138,7 +138,7 @@ export const howItWorksPhases: WorkPhase[] = [
     id: "deploy",
     phase: "Phase 3",
     title: "Put it on your site",
-    description: "Paste one script, or upload the WordPress plugin. WooCommerce stores use that plugin. It does not read live orders.",
+    description: "Paste one script, or upload the WordPress plugin. On a WooCommerce store, switch on the store connection and the bot can find products and show a shopper their own order once they confirm who they are.",
     icon: Code2,
     accent: "text-brand-teal",
     iconColor: "text-brand-teal",

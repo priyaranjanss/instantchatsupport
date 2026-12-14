@@ -54,7 +54,7 @@ export default async function AboutPage() {
         <ul className="grid gap-4 sm:grid-cols-2">
           {[
             ["Not WhatsApp", "There is no WhatsApp inbox, broadcast, or click-to-chat. Wati, Interakt, and Gallabox are WhatsApp products. This one is not."],
-            ["Not a store connection", "It does not look up WooCommerce or Shopify orders, stock, or carts."],
+            ["No Shopify order lookup", "On WooCommerce it can find products and show a shopper their own order after they confirm who they are. Shopify stores get answers from your content, without order lookup."],
             ["Not a model picker", "Every workspace uses the same chat model."],
             ["Not a help center on your domain", "Your content trains the bot. We do not host a public knowledge base on your website."],
           ].map(([title, body]) => (
