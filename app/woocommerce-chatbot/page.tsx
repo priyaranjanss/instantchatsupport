@@ -33,7 +33,7 @@ const content: LandingContent = {
     items: [
       { title: "Delivery and returns", body: "Put the policy in the knowledge base. The bot repeats that policy, not a guessed courier status." },
       { title: "Product questions", body: "Import a product page by URL, or upload a catalogue PDF." },
-      { title: "Order status in the chat", body: "On WooCommerce, a shopper gives the order number and the last 4 digits of their phone, and sees their order." },
+      { title: "Order status in the chat", body: "On WooCommerce, a shopper gives the order number or checkout email, plus the last 4 digits of their phone or their delivery PIN, and sees their order." },
       { title: "A person can join", body: "Shoppers tap \"Talk to a person\" or type it in Hinglish. Your phone rings until someone replies." },
       { title: "WooCommerce install", body: "Plugins → Add New → Upload Plugin. The ZIP already has your chatbot ID." },
       { title: "Shopify install", body: "Paste the script above </body> in theme.liquid. That is the whole integration." },

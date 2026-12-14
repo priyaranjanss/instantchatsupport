@@ -193,7 +193,7 @@ export default async function WordPressIntegrationPage() {
             ["Lead capture", "Names, emails, phone numbers, and companies mentioned in chat are saved as leads you can filter and export to CSV."],
             ["Tickets", "Visitors open a ticket from the widget and track it later with an access code."],
             ["Visitor ratings", "Visitors rate each chat, and the score shows on the conversation in your inbox."],
-            ["WooCommerce", "The same plugin runs on a WooCommerce store. It does not look up live orders."],
+            ["WooCommerce", "The same plugin runs on a WooCommerce store. With the store connection on, it can show a shopper their own order after they confirm who they are."],
           ].map(([title, body]) => (
             <div key={title} className="rounded-lg border border-border bg-white p-6">
               <h3 className="text-base font-semibold">{title}</h3>

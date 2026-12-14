@@ -152,7 +152,7 @@ export const ALTERNATIVES: AlternativePageData[] = [
       { title: "Answers from your content", body: "Add pages, PDFs, or short answers. The assistant uses those, not a general guess about your shop." },
       { title: "A person can take over", body: "When a visitor asks for someone, the chat sits in Needs a person until an agent takes it." },
       { title: "Rupee billing", body: "Checkout is Razorpay. You are not paying a dollar plan on an Indian card." },
-      { title: "WordPress install", body: "Upload one plugin on a WordPress site, including a store that also runs WooCommerce. The plugin only adds the chat widget." },
+      { title: "WordPress install", body: "Upload one plugin on a WordPress site. On a WooCommerce store it can also show a shopper their own order." },
       { title: "No WhatsApp", body: "If WhatsApp is the channel you need, stay with a tool that has it. We only do website chat." },
     ],
     columns: ["", "Tidio", "Instant Chat Support"],
@@ -166,7 +166,7 @@ export const ALTERNATIVES: AlternativePageData[] = [
     ],
     stayIf: [
       { title: "You need WhatsApp or Instagram", body: "Tidio connects those inboxes. We do not. Do not switch if that is how customers reach you." },
-      { title: "You want Shopify actions", body: "Tidio Growth lists native Shopify actions. We do not look up orders, carts, or stock." },
+      { title: "You want Shopify actions", body: "Tidio Growth lists native Shopify actions. We only look up orders on WooCommerce, not on Shopify." },
       { title: "Your team is already trained on Tidio", body: "Moving inboxes has a cost. Switch only if dollar billing or the one-time AI allowance is the problem." },
     ],
     faq: [
@@ -270,7 +270,7 @@ export const ALTERNATIVES: AlternativePageData[] = [
       { title: "No per-agent fee", body: "A second person can use the inbox without a new seat charge. Limits are on volume, not seats." },
       { title: "Your pages, not a blank bot", body: "Import a URL or upload a PDF. Answers stay on that content." },
       { title: "Tickets from the chat", body: "A visitor can open a ticket and track it with an access code." },
-      { title: "Install on WordPress", body: "The plugin works on a WooCommerce site. It does not read live orders." },
+      { title: "Install on WordPress", body: "The plugin works on a WooCommerce site and can show a shopper their own order after they confirm who they are." },
       { title: "No omnichannel inbox", body: "Freshchat connects email, WhatsApp, and social apps. This product is the website widget." },
     ],
     columns: ["", "Freshchat", "Instant Chat Support"],
