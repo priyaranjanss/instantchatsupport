@@ -40,11 +40,6 @@ model User {
   // Set when this account starts its one no-card trial. A second trial is refused.
   trialUsedAt              DateTime?
   tokenVersion             Int?
-  /// Super admin marks a workspace as testing so it is left out of every platform
-  /// count. Missing or false means a real customer. Super admin accounts are always
-  /// testing whatever this says (lib/workspace-counting.ts).
-  excludedFromCounts       Boolean?
-  excludedFromCountsAt     DateTime?
   chatbots                 Chatbot[]
   conversations            Conversation[]
   leads                    Lead[]
