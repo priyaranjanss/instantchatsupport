@@ -40,9 +40,6 @@ model User {
   // Set when this account starts its one no-card trial. A second trial is refused.
   trialUsedAt              DateTime?
   tokenVersion             Int?
-  /// Super admin marks a workspace as testing so it is left out of every platform
-  /// count. Missing or false means a real customer. Super admin accounts are always
-  /// testing whatever this says (lib/workspace-counting.ts).
   excludedFromCounts       Boolean?
   excludedFromCountsAt     DateTime?
   chatbots                 Chatbot[]
@@ -89,9 +86,7 @@ model Chatbot {
   userId                       String
   name                         String
   websiteUrl                   String?
-  /// WordPress plugin: add a newly published page on this site to the knowledge base.
   syncNewPages                 Boolean         @default(false)
-  /// Store actions pilot (super admin switches it on per chatbot).
   actionsPilot                 Boolean         @default(false)
   welcomeMessage               String          @default("Hello! How can I help you?")
   primaryColor                 String          @default("#436CF4")
@@ -180,8 +175,6 @@ model Conversation {
   id              String               @id @default(cuid()) @map("_id")
   chatbotId       String
   assignedAgentId String?
-  /// Why the chat went to a person (lib/handoff.ts HandoffReason) and a short
-  /// AI summary for whoever picks it up.
   handoffReason   String?
   handoffSummary  String?
   visitorName     String?
@@ -200,11 +193,7 @@ model Conversation {
   lastSeenAt         DateTime?
   agentReadAt        DateTime?
   visitorTokenHash   String?
-  /// Set when the visitor sends their first message. A chat a visitor opened but
-  /// never wrote in has none and does not count against the monthly conversation limit.
   firstVisitorMessageAt DateTime?
-  /// When the chat last went to the human queue. With ringCount and lastRungAt
-  /// it drives the repeated phone alert for a chat nobody has picked up.
   handoffAt             DateTime?
   ringCount             Int?
   lastRungAt            DateTime?
@@ -230,13 +219,8 @@ model Message {
   fileName       String?
   fileType       String?
   fileSize       Int?
-  /// false for bot messages that are not AI answers (welcome text, greetings,
-  /// handoff notices, errors). Those never count against the AI reply limit.
-  /// Missing on older rows, which count.
   billable       Boolean?
-  /// Knowledge documents an AI answer was drawn from: [{ title, url }].
   sources        Json?
-  /// Set when the owner saved this reply as one of the bot's answers.
   taughtAt       DateTime?
   createdAt      DateTime      @default(now())
   conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
@@ -335,7 +319,6 @@ model SiteSettings {
   trialEnabled         Boolean  @default(true)
   trialReminderDays    Int?     @default(3)
   trialReminderEnabled Boolean  @default(true)
-  /// Published support promise (lib/support-promise.ts). Hidden until set and enabled.
   supportPromise       Json?
 
   @@map("site_settings")
@@ -766,13 +749,10 @@ model ActionRequest {
   orderId        String
   orderNumber    String
   params         Json?
-  /// Same chatbot + action + order + params share a key: a repeat never runs twice.
   idempotencyKey String       @unique
   status         ActionStatus @default(PROPOSED)
   summary        String
-  /// Dry-run preview at proposal time.
   preview        Json?
-  /// Exact values before and after execution, used for undo.
   before         Json?
   after          Json?
   error          String?
