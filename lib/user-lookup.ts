@@ -43,6 +43,8 @@ function mapRawUser(doc: RawUserDoc): User {
     deletionScheduledAt: doc.deletionScheduledAt ? new Date(doc.deletionScheduledAt as string | Date) : null,
     trialUsedAt: doc.trialUsedAt ? new Date(doc.trialUsedAt as string | Date) : null,
     tokenVersion: typeof doc.tokenVersion === "number" ? doc.tokenVersion : null,
+    excludedFromCounts: typeof doc.excludedFromCounts === "boolean" ? doc.excludedFromCounts : null,
+    excludedFromCountsAt: doc.excludedFromCountsAt ? new Date(doc.excludedFromCountsAt as string | Date) : null,
   };
 }
 
