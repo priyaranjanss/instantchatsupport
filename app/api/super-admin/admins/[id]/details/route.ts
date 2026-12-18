@@ -85,18 +85,21 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const chatbotIds = user.chatbots.map((chatbot) => chatbot.id);
     const inChatbots = { chatbotId: { in: chatbotIds } };
 
+    // groupBy calls stay out of Promise.all: Prisma's types for groupBy break
+    // when it is inferred inside a Promise.all tuple.
+    const conversationsByStatusQuery = prisma.conversation.groupBy({ by: ["status"], where: inChatbots, _count: { _all: true } });
+    const lastChatByChatbotQuery = prisma.conversation.groupBy({ by: ["chatbotId"], where: inChatbots, _max: { updatedAt: true } });
+    const messagesBySenderQuery = prisma.message.groupBy({ by: ["sender"], where: { conversation: inChatbots }, _count: { _all: true } });
+    const leadsByStatusQuery = prisma.lead.groupBy({ by: ["status"], where: { userId }, _count: { _all: true } });
+
     const [
       conversations30,
-      conversationsByStatus,
-      lastChatByChatbot,
       messagesTotal,
       messages30,
-      messagesBySender,
       ratings,
       knowledgeActive,
       unansweredOpen,
       recentConversations,
-      leadsByStatus,
       recentLeads,
       tickets,
       payments,
@@ -108,11 +111,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       usageAlerts,
     ] = await Promise.all([
       prisma.conversation.count({ where: { ...inChatbots, createdAt: { gte: since30 } } }),
-      prisma.conversation.groupBy({ by: ["status"], where: inChatbots, _count: { _all: true } }),
-      prisma.conversation.groupBy({ by: ["chatbotId"], where: inChatbots, _max: { updatedAt: true } }),
       prisma.message.count({ where: { conversation: inChatbots } }),
       prisma.message.count({ where: { conversation: inChatbots, createdAt: { gte: since30 } } }),
-      prisma.message.groupBy({ by: ["sender"], where: { conversation: inChatbots }, _count: { _all: true } }),
       prisma.conversation.aggregate({
         where: { ...inChatbots, rating: { not: null } },
         _avg: { rating: true },
@@ -135,7 +135,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           _count: { select: { messages: true } },
         },
       }),
-      prisma.lead.groupBy({ by: ["status"], where: { userId }, _count: { _all: true } }),
       prisma.lead.findMany({
         where: { userId },
         orderBy: { createdAt: "desc" },
@@ -184,6 +183,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         select: { meter: true, threshold: true, period: true, createdAt: true },
       }),
     ]);
+
+    const conversationsByStatus = await conversationsByStatusQuery;
+    const lastChatByChatbot = await lastChatByChatbotQuery;
+    const messagesBySender = await messagesBySenderQuery;
+    const leadsByStatus = await leadsByStatusQuery;
 
     const lastChatAt = new Map(lastChatByChatbot.map((row) => [row.chatbotId, row._max.updatedAt ?? null]));
     const lastChatOverall = lastChatByChatbot.reduce<Date | null>((latest, row) => {

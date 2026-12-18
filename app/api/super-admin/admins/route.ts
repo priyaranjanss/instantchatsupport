@@ -82,19 +82,21 @@ export async function GET(request: NextRequest) {
       select: { id: true, userId: true },
     });
     const chatbotOwner = new Map(chatbots.map((chatbot) => [chatbot.id, chatbot.userId]));
-    const [logins, chats] = await Promise.all([
-      prisma.loginAttempt.groupBy({
-        by: ["userId"],
-        where: { userId: { in: userIds }, success: true },
-        _max: { createdAt: true },
-      }),
-      prisma.conversation.groupBy({
-        by: ["chatbotId"],
-        where: { chatbotId: { in: chatbots.map((chatbot) => chatbot.id) } },
-        _max: { updatedAt: true },
-        _count: { _all: true },
-      }),
-    ]);
+    // groupBy calls stay out of Promise.all: Prisma's types for groupBy break
+    // when it is inferred inside a Promise.all tuple.
+    const loginsQuery = prisma.loginAttempt.groupBy({
+      by: ["userId"],
+      where: { userId: { in: userIds }, success: true },
+      _max: { createdAt: true },
+    });
+    const chatsQuery = prisma.conversation.groupBy({
+      by: ["chatbotId"],
+      where: { chatbotId: { in: chatbots.map((chatbot) => chatbot.id) } },
+      _max: { updatedAt: true },
+      _count: { _all: true },
+    });
+    const logins = await loginsQuery;
+    const chats = await chatsQuery;
     const lastLoginBy = new Map<string, Date | null>();
     for (const row of logins) {
       if (row.userId) lastLoginBy.set(row.userId, row._max.createdAt ?? null);

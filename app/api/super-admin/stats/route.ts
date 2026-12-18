@@ -29,6 +29,14 @@ export async function GET(request: NextRequest) {
     const excludedChatbotIds = excludedChatbots.map((chatbot) => chatbot.id);
     const realAdmin = { role: ROLES.ADMIN, id: { notIn: excludedUserIds } };
 
+    // groupBy stays out of Promise.all: Prisma's types for groupBy break when
+    // it is inferred inside a Promise.all tuple.
+    const recentConversationsQuery = prisma.conversation.groupBy({
+      by: ["chatbotId"],
+      where: { createdAt: { gte: since7 }, chatbotId: { notIn: excludedChatbotIds } },
+      _count: { _all: true },
+    });
+
     const [
       realCustomers,
       testingCustomers,
@@ -46,7 +54,6 @@ export async function GET(request: NextRequest) {
       revenueAllExcluded,
       revenue30,
       revenue30Excluded,
-      recentConversationsByChatbot,
       recentUsers,
       recentPayments,
     ] = await Promise.all([
@@ -80,10 +87,6 @@ export async function GET(request: NextRequest) {
             where: { createdAt: { gte: since30 }, userId: { in: excludedUserIds } },
           })
         : null,
-      prisma.conversation.groupBy({
-        by: ["chatbotId"],
-        where: { createdAt: { gte: since7 }, chatbotId: { notIn: excludedChatbotIds } },
-      }),
       prisma.user.findMany({
         where: realAdmin,
         take: 6,
@@ -99,6 +102,7 @@ export async function GET(request: NextRequest) {
       prisma.payment.findMany({ take: 6, orderBy: { createdAt: "desc" } }),
     ]);
 
+    const recentConversationsByChatbot = await recentConversationsQuery;
     const activeChatbotIds = recentConversationsByChatbot.map((row) => row.chatbotId);
     const activeOwners = activeChatbotIds.length
       ? await prisma.chatbot.findMany({ where: { id: { in: activeChatbotIds } }, select: { userId: true } })
