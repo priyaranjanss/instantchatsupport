@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertCronAuthorized } from "@/lib/cron-auth";
-import { sendTrialExpiredEmail, sendSubscriptionExpiringEmail } from "@/lib/email";
+import { sendSubscriptionExpiringEmail } from "@/lib/email";
+import { settleEndedPlan } from "@/lib/subscription-access";
 import { deleteUserAccount } from "@/lib/account-deletion";
 import { isPaidPlan } from "@/lib/plan-pricing";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Cron Job: Moves expired trial users to FREE plan (access blocked) and sends
+ * Cron Job: Moves ended trials and ended paid periods to the Free plan and sends
  * expiring-soon reminders for trials and paid periods.
  * Vercel Cron / crontab: should run daily around 00:00.
  */
@@ -27,38 +28,24 @@ export async function GET(request: NextRequest) {
       await deleteUserAccount(row.id);
     }
 
-    const expiredTrials = await prisma.subscription.findMany({
-      where: { status: "TRIALING", currentPeriodEnd: { lte: now } },
-      include: { user: { select: { id: true, email: true, name: true } } },
+    // Ended trials and ended paid periods drop to Free; nothing locks an account.
+    const endedPlans = await prisma.subscription.findMany({
+      where: {
+        OR: [
+          { status: "TRIALING", currentPeriodEnd: { lte: now } },
+          { plan: { not: "FREE" }, currentPeriodEnd: { lte: now } },
+        ],
+      },
+      select: { userId: true, plan: true, status: true, user: { select: { email: true, name: true } } },
     });
 
     const updatedUsers = [];
 
-    for (const sub of expiredTrials) {
-      // Free is not a trial. Older rows were stored as TRIALING and would lose access here.
-      if (sub.plan === "FREE") {
-        await prisma.subscription.update({
-          where: { id: sub.id },
-          data: { status: "ACTIVE", currentPeriodEnd: null },
-        });
-        continue;
-      }
-
-      // Plan stays FREE but the user has no access until they upgrade
-      await prisma.subscription.update({
-        where: { id: sub.id },
-        data: { status: "CANCELED" },
-      });
-
+    for (const sub of endedPlans) {
+      await settleEndedPlan(sub.userId);
+      if (sub.plan === "FREE") continue;
       updatedUsers.push({ userId: sub.userId, email: sub.user.email, name: sub.user.name });
-
-      console.log(`Trial expired for user ${sub.userId} - access blocked, upgrade required`);
-
-      try {
-        await sendTrialExpiredEmail(sub.user.email, sub.user.name);
-      } catch (emailError) {
-        console.error(`Failed to send trial expiry email for user ${sub.userId}:`, emailError);
-      }
+      console.log(`${sub.status === "TRIALING" ? "Trial" : "Paid period"} ended for user ${sub.userId} - moved to Free`);
     }
 
     // Expiry reminders (trials + paid periods) — idempotent per billing period
@@ -114,8 +101,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: `Processed ${expiredTrials.length} expired trials, sent ${remindersSent} expiry reminders`,
-      count: expiredTrials.length,
+      message: `Moved ${updatedUsers.length} ended plans to Free, sent ${remindersSent} expiry reminders`,
+      count: updatedUsers.length,
       remindersSent,
       users: updatedUsers,
       timestamp: now.toISOString(),
