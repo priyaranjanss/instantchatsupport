@@ -75,10 +75,7 @@ export default function SuperAdminOwnersPage() {
   }, [owners, search, statusFilter]);
 
   return (
-    <SuperAdminLayout
-      title="Administrators"
-      description="People with full access to this console. Their accounts are always left out of platform counts."
-    >
+    <SuperAdminLayout title="Administrators" description="People with full access to this console.">
       <StatStrip
         loading={loading}
         items={[
@@ -135,7 +132,6 @@ export default function SuperAdminOwnersPage() {
                 <TH>Administrator</TH>
                 <TH>Role</TH>
                 <TH>Status</TH>
-                <TH>Counted as</TH>
                 <TH>Added</TH>
               </tr>
             </THead>
@@ -159,14 +155,6 @@ export default function SuperAdminOwnersPage() {
                   </TD>
                   <TD>
                     <StatusBadge status={owner.isSuspended ? "SUSPENDED" : "ACTIVE"} />
-                  </TD>
-                  <TD>
-                    <span
-                      className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700"
-                      title="Super admin accounts are always testing and never counted"
-                    >
-                      Testing, always
-                    </span>
                   </TD>
                   <TD className="whitespace-nowrap text-muted-foreground">{formatDate(owner.createdAt)}</TD>
                 </TR>

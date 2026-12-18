@@ -2,20 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Activity,
-  ArrowRight,
-  Bot,
-  Building2,
-  FlaskConical,
-  IndianRupee,
-  LifeBuoy,
-  Megaphone,
-  MessagesSquare,
-  Settings,
-  UserPlus,
-  Users,
-} from "lucide-react";
+import { ArrowRight, Building2, IndianRupee, LifeBuoy, Megaphone, MessagesSquare, Settings, UserPlus, Users } from "lucide-react";
 import SuperAdminLayout from "@/components/super-admin-layout";
 import { Button } from "@/components/ui/button";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -32,31 +19,18 @@ import {
 import { formatInr } from "@/lib/money";
 
 type Stats = {
-  realCustomers: number;
-  testingWorkspaces: number;
+  totalAccounts: number;
+  totalAdmins: number;
   superAdmins: number;
-  payingCustomers: number;
-  trialCustomers: number;
-  newCustomers30: number;
-  activeWorkspaces7: number;
   totalChatbots: number;
   totalConversations: number;
-  conversations30: number;
   totalMessages: number;
-  totalLeads: number;
+  activeSubscriptions: number;
+  newCustomers30: number;
   revenue: number;
   revenueLast30Days: number;
   recentUsers: Array<{ id: string; email: string; name: string; plan: string; status: string | null; createdAt: string }>;
-  recentTransactions: Array<{
-    id: string;
-    userId: string | null;
-    userEmail: string;
-    userName: string;
-    plan: string;
-    price: number;
-    createdAt: string;
-    testing?: boolean;
-  }>;
+  recentTransactions: Array<{ id: string; userEmail: string; userName: string; plan: string; price: number; createdAt: string }>;
 };
 
 export default function SuperAdminDashboardPage() {
@@ -74,7 +48,7 @@ export default function SuperAdminDashboardPage() {
   return (
     <SuperAdminLayout
       title="Platform overview"
-      description="Customers, revenue and usage across every real workspace. Testing workspaces are left out."
+      description="Customers, revenue and usage across every workspace."
       actions={
         <Button asChild>
           <Link href="/super-admin/admins">View customers</Link>
@@ -92,9 +66,9 @@ export default function SuperAdminDashboardPage() {
           },
           {
             label: "Paying customers",
-            value: formatNumber(stats?.payingCustomers),
-            hint: `of ${formatNumber(stats?.realCustomers)} real customers · ${formatNumber(stats?.trialCustomers)} on trial`,
-            href: "/super-admin/admins?counting=REAL",
+            value: formatNumber(stats?.activeSubscriptions),
+            hint: `of ${formatNumber(stats?.totalAdmins)} customer accounts`,
+            href: "/super-admin/admins",
             icon: Users,
           },
           {
@@ -106,33 +80,8 @@ export default function SuperAdminDashboardPage() {
           {
             label: "Conversations",
             value: formatNumber(stats?.totalConversations),
-            hint: `${formatNumber(stats?.conversations30)} in the last 30 days · ${formatNumber(stats?.totalMessages)} messages`,
+            hint: `${formatNumber(stats?.totalChatbots)} chatbots · ${formatNumber(stats?.totalMessages)} messages`,
             icon: MessagesSquare,
-          },
-        ]}
-      />
-
-      <StatStrip
-        loading={loading}
-        items={[
-          {
-            label: "Active this week",
-            value: formatNumber(stats?.activeWorkspaces7),
-            hint: "Real workspaces with a chat in the last 7 days",
-            icon: Activity,
-          },
-          {
-            label: "Chatbots",
-            value: formatNumber(stats?.totalChatbots),
-            hint: `${formatNumber(stats?.totalLeads)} leads captured`,
-            icon: Bot,
-          },
-          {
-            label: "Testing workspaces",
-            value: formatNumber(stats?.testingWorkspaces),
-            hint: `Left out of every number · ${formatNumber(stats?.superAdmins)} super admin`,
-            href: "/super-admin/admins?counting=TESTING",
-            icon: FlaskConical,
           },
         ]}
       />
@@ -154,11 +103,7 @@ export default function SuperAdminDashboardPage() {
           ) : (
             <ul className="divide-y divide-border">
               {stats.recentUsers.map((user) => (
-                <li key={user.id}>
-                  <Link
-                    href={`/super-admin/admins/${user.id}`}
-                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50"
-                  >
+                <li key={user.id} className="flex items-center gap-3 px-4 py-3">
                   <Avatar name={user.name || user.email} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{user.name}</p>
@@ -168,7 +113,6 @@ export default function SuperAdminDashboardPage() {
                     <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium">{toTitle(user.plan)}</span>
                     <p className="mt-1 text-xs text-muted-foreground">{formatRelative(user.createdAt)}</p>
                   </div>
-                  </Link>
                 </li>
               ))}
             </ul>
@@ -194,14 +138,7 @@ export default function SuperAdminDashboardPage() {
                 {stats.recentTransactions.map((payment) => (
                   <TR key={payment.id}>
                     <TD>
-                      <p className="truncate font-medium">
-                        {payment.userName}
-                        {payment.testing ? (
-                          <span className="ml-2 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">
-                            Testing
-                          </span>
-                        ) : null}
-                      </p>
+                      <p className="truncate font-medium">{payment.userName}</p>
                       <p className="truncate text-xs text-muted-foreground">{payment.userEmail}</p>
                     </TD>
                     <TD>
