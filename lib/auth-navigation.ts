@@ -1,5 +1,11 @@
 export const PUBLIC_RETURN_PATH_KEY = "publicReturnPath";
 
+/** Where a new account goes after it confirms its email (for example a trial it asked for). */
+export const AFTER_CONFIRM_PATH_KEY = "afterConfirmPath";
+
+/** New accounts land here after confirming email when they asked for nothing else. */
+export const DEFAULT_AFTER_CONFIRM_PATH = "/dashboard?welcome=1";
+
 const AUTH_PATH_PREFIXES = [
   "/login",
   "/register",

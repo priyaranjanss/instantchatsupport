@@ -8,6 +8,22 @@ import { Button } from "@/components/ui/button";
 import AuthShell from "@/components/auth/auth-shell";
 import { parseApiResponse } from "@/lib/api-errors";
 import { clearSessionCache } from "@/lib/client-auth";
+import {
+  AFTER_CONFIRM_PATH_KEY,
+  DEFAULT_AFTER_CONFIRM_PATH,
+  isSafeReturnPath,
+} from "@/lib/auth-navigation";
+
+function takeAfterConfirmPath(): string {
+  try {
+    const saved = window.localStorage.getItem(AFTER_CONFIRM_PATH_KEY);
+    window.localStorage.removeItem(AFTER_CONFIRM_PATH_KEY);
+    if (isSafeReturnPath(saved)) return saved.trim();
+  } catch {
+    // Storage can be blocked; fall through to the default.
+  }
+  return DEFAULT_AFTER_CONFIRM_PATH;
+}
 
 function VerificationContent() {
   const searchParams = useSearchParams();
@@ -65,7 +81,7 @@ function VerificationContent() {
     if (status !== "success") return;
     const timer = setTimeout(() => {
       clearSessionCache();
-      window.location.assign("/plans");
+      window.location.assign(takeAfterConfirmPath());
     }, 1200);
     return () => clearTimeout(timer);
   }, [status]);
@@ -86,7 +102,7 @@ function VerificationContent() {
         </div>
       ) : status === "success" ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Redirecting to the plans page.
+          <Loader2 className="h-4 w-4 animate-spin" /> Taking you to your dashboard.
         </div>
       ) : (
         <Button asChild className="w-full">

@@ -627,11 +627,11 @@ export async function sendTrialExpiredEmail(
     bodyParagraphs: [
       `Your free trial for ${escapeHtml(
         siteName
-      )} has expired. Access to your active workspace, knowledge base training, and live support routing is currently paused.`,
-      `Upgrade your plan to resume service without interruption.`,
+      )} has ended, so your account is now on the Free plan. Your chatbot keeps answering visitors within the Free plan's limits.`,
+      `Upgrade any time to get back more chatbots, conversations and the paid features you tried.`,
     ],
     cta: {
-      label: "Upgrade Account",
+      label: "See plans",
       url: upgradeUrl,
     },
     recipientEmail: email,
@@ -693,8 +693,8 @@ export async function sendSubscriptionExpiringEmail(
     greeting: `Hello ${escapeHtml(displayName)},`,
     bodyParagraphs: [
       isTrial
-        ? `Your ${escapeHtml(siteName)} trial (${escapeHtml(planLabel)} plan) ends on ${escapeHtml(endDate)} — in ${daysLeft} day${daysLeft === 1 ? "" : "s"}. Add a plan to keep your chatbots, knowledge base and live support running without interruption.`
-        : `Your ${escapeHtml(planLabel)} plan's current period ends on ${escapeHtml(endDate)} — in ${daysLeft} day${daysLeft === 1 ? "" : "s"}. Renew before then to avoid service pauses.`,
+        ? `Your ${escapeHtml(siteName)} trial (${escapeHtml(planLabel)} plan) ends on ${escapeHtml(endDate)} — in ${daysLeft} day${daysLeft === 1 ? "" : "s"}. After that your account moves to the Free plan. Pay for a plan before then to keep everything you use now.`
+        : `Your ${escapeHtml(planLabel)} plan's current period ends on ${escapeHtml(endDate)} — in ${daysLeft} day${daysLeft === 1 ? "" : "s"}. Renew before then to keep it. If you don't, your account moves to the Free plan.`,
     ],
     cta: {
       label: isTrial ? "Choose a Plan" : "Renew Plan",

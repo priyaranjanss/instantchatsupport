@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/middleware";
 import { jsonError, routeError } from "@/lib/api-route";
-import { prisma } from "@/lib/prisma";
-import { ensureFreeSubscription, getSubscriptionState } from "@/lib/subscription-access";
+import { ensureFreeSubscription, getSubscriptionState, settleEndedPlan } from "@/lib/subscription-access";
 
 export async function POST(request: NextRequest) {
   try {
@@ -17,7 +16,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const existing = await prisma.subscription.findUnique({ where: { userId: user.userId } });
+    // An ended trial or paid period becomes Free here, so choosing Free always works.
+    const existing = await settleEndedPlan(user.userId);
     const state = getSubscriptionState(existing);
 
     if (existing && existing.plan !== "FREE" && state.hasAccess) {

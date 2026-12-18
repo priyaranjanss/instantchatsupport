@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -12,10 +12,13 @@ import { Field } from "@/components/console/page";
 import { useRedirectIfAuthenticated } from "@/hooks/use-redirect-if-authenticated";
 import { requestJson } from "@/lib/api-errors";
 import { trackEvent } from "@/lib/ga";
+import { AFTER_CONFIRM_PATH_KEY, isSafeReturnPath } from "@/lib/auth-navigation";
 
 function RegisterPageContent() {
   useRedirectIfAuthenticated();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -52,6 +55,17 @@ function RegisterPageContent() {
     }
 
     trackEvent("signup");
+    // Remember a trial or page the visitor asked for, so confirming the email
+    // takes them there instead of making them choose again.
+    try {
+      if (isSafeReturnPath(nextPath)) {
+        window.localStorage.setItem(AFTER_CONFIRM_PATH_KEY, nextPath.trim());
+      } else {
+        window.localStorage.removeItem(AFTER_CONFIRM_PATH_KEY);
+      }
+    } catch {
+      // Storage can be blocked; the default landing page still works.
+    }
     // A real route change: the URL and the screen move together, and refresh keeps the state.
     router.push(
       `/register/check-email?email=${encodeURIComponent(email)}&sent=${data?.emailSent === false ? "0" : "1"}`
@@ -67,7 +81,10 @@ function RegisterPageContent() {
       footer={
         <>
           Already have an account?{" "}
-          <Link href="/login" className="font-medium text-primary hover:underline">
+          <Link
+            href={isSafeReturnPath(nextPath) ? `/login?next=${encodeURIComponent(nextPath)}` : "/login"}
+            className="font-medium text-primary hover:underline"
+          >
             Sign in
           </Link>
         </>

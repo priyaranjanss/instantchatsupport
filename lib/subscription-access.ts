@@ -116,52 +116,59 @@ export async function trialPeriodEnd(from = new Date()) {
   return new Date(from.getTime() + days * 24 * 60 * 60 * 1000);
 }
 
+/** What an ended trial or paid period becomes: the Free plan, which never ends. */
+export const ENDED_PLAN_TO_FREE = {
+  plan: "FREE",
+  status: "ACTIVE",
+  currentPeriodEnd: null,
+} as const;
+
 /**
- * The daily cron only runs when CRON_SECRET is configured, and this project
- * has no Vercel cron. Dashboard loads and sign-in call this so an ended
- * no-card trial is locked the same way the cron locks it: status CANCELED,
- * which drops entitlements to Free. The paid plan name stays for billing history.
+ * An ended no-card trial, or a paid period that ran out without renewal,
+ * drops the account to Free so its chatbot keeps answering within Free
+ * limits. It never locks the account. The daily cron only runs when
+ * CRON_SECRET is configured, so dashboard loads and sign-in call this too.
+ * The user's trialUsedAt stays set, so a second trial is still refused.
  */
-export async function settleExpiredTrial(userId: string) {
-  const now = new Date();
+export async function settleEndedPlan(userId: string) {
   const existing = await prisma.subscription.findUnique({
     where: { userId },
     include: { user: { select: { email: true, name: true } } },
   });
-  if (
-    !existing ||
-    existing.status !== "TRIALING" ||
-    existing.plan === "FREE" ||
-    !existing.currentPeriodEnd ||
-    existing.currentPeriodEnd.getTime() > now.getTime()
-  ) {
+  if (!existing || existing.plan === "FREE" || isSubscriptionUsable(existing)) {
+    if (existing && existing.plan === "FREE" && existing.status !== "ACTIVE") {
+      // A Free row is never a trial and never ends. Older rows were stored otherwise.
+      return prisma.subscription.update({
+        where: { id: existing.id },
+        data: { status: "ACTIVE", currentPeriodEnd: null },
+      });
+    }
     return existing;
   }
 
+  const wasTrial = existing.status === "TRIALING";
   const settled = await prisma.subscription.updateMany({
-    where: {
-      id: existing.id,
-      status: "TRIALING",
-      currentPeriodEnd: { lte: now },
-    },
-    data: { status: "CANCELED" },
+    where: { id: existing.id, plan: existing.plan, status: existing.status },
+    data: ENDED_PLAN_TO_FREE,
   });
 
-  if (settled.count > 0) {
+  if (settled.count > 0 && wasTrial) {
     try {
       await sendTrialExpiredEmail(existing.user.email, existing.user.name);
     } catch (error) {
       console.error(`Failed to send trial expiry email for user ${userId}:`, error);
     }
-    return prisma.subscription.findUnique({ where: { userId } });
   }
 
-  return existing;
+  return prisma.subscription.findUnique({ where: { userId } });
 }
+
+/** Older name kept for callers that only meant trials. */
+export const settleExpiredTrial = settleEndedPlan;
 
 export async function readAccountSubscription(userId: string) {
   await ensureFreeSubscription(userId);
-  const subscription = await settleExpiredTrial(userId);
+  const subscription = await settleEndedPlan(userId);
   const account = await prisma.user.findUnique({
     where: { id: userId },
     select: { trialUsedAt: true },
