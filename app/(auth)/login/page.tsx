@@ -81,7 +81,10 @@ export default function LoginPage() {
       footer={
         <>
           New to Instant Chat Support?{" "}
-          <Link href="/register" className="font-medium text-primary hover:underline">
+          <Link
+            href={isSafeReturnPath(nextPath) ? `/register?next=${encodeURIComponent(nextPath)}` : "/register"}
+            className="font-medium text-primary hover:underline"
+          >
             Create an account
           </Link>
         </>

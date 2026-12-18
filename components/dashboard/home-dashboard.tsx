@@ -21,6 +21,7 @@ import {
 import { formatLeadValue } from "@/components/leads/lead-kpi-cards";
 import { cn } from "@/lib/utils";
 import { conversationNeedsPerson } from "@/lib/needs-person";
+import SetupGuide from "@/components/dashboard/setup-guide";
 
 type Conversation = {
   id: string;
@@ -164,6 +165,8 @@ export default function HomeDashboard({
           </>
         }
       >
+        {chatbots.length === 0 ? <SetupGuide /> : null}
+
         <StatStrip
           loading={loading}
           items={[
