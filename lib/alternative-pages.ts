@@ -84,10 +84,11 @@ export const COMPETITORS: CompetitorRow[] = [
     name: "Chatbase",
     currency: "USD",
     free: "No free plan; 7-day trial",
-    entry: "Hobby $22–32/month; Basic $84–120; Business $280–400 (lower figure with annual billing)",
-    note: "No free plan. Last read on 28 November 2026.",
-    source: "https://www.chatbase.co/pricing",
-    checked: PRICE_CHECK.earlier,
+    entry:
+      "Hobby $40/month (700 message credits, 1 agent), Basic $150 (4,000 credits), Business $500 (15,000 credits). The page offers 20% off on yearly billing.",
+    note: "The shared inbox and ticketing start on Basic. Removing the Chatbase branding is a $99/month add-on. Read on 22 December 2026.",
+    source: "https://www.chatbase.com/pricing",
+    checked: "22 December 2026",
   },
   {
     name: "Botpress",
@@ -380,6 +381,65 @@ export const ALTERNATIVES: AlternativePageData[] = [
     related: ["/pricing", "/chatbot-cost-in-india", "/live-chat", "/integrations/wordpress"],
     verdict:
       "Keep Zoho SalesIQ if you live in Zoho CRM or need WhatsApp, calls, and visitor tracking. Use Instant Chat Support if you want a website chatbot that answers from your pages on every plan, priced per workspace in rupees. Checked against Zoho's pricing page on 14 December 2026.",
+  },
+  {
+    slug: "chatbase",
+    lastVerified: "22 December 2026",
+    name: "Chatbase",
+    keyword: "Chatbase alternative in India",
+    metaTitle: "Chatbase Alternative in India | Instant Chat Support",
+    metaDescription:
+      "A Chatbase alternative for Indian websites: an AI chatbot trained on your pages, a free plan, a shared inbox where a person takes over, and monthly prices in rupees. Chatbase prices checked 22 December 2026.",
+    eyebrow: "Chatbase alternative",
+    headline: "A Chatbase alternative with a free plan and rupee billing",
+    description:
+      "Chatbase builds AI agents trained on your data, with many integrations and actions. It bills in US dollars from $40 a month and has no free plan. Instant Chat Support is a website chatbot with a free plan, a shared inbox on every plan, and flat monthly prices in INR.",
+    answerTitle: "What to compare before you pick Chatbase",
+    paragraphs: [
+      "Chatbase's pricing page, read on 22 December 2026, listed Hobby at $40 a month with 700 message credits and one agent, Basic at $150 with 4,000 credits, and Business at $500 with 15,000 credits. The page offers 20% off on yearly billing. There is a 7-day trial and no free plan.",
+      "On that page, the shared inbox and ticketing, where a person answers the chat, start on Basic. Removing the Powered by Chatbase line is a $99 a month add-on, and extra credits cost $40 per 1,000. One reply can use more than one credit when actions run.",
+      "Chatbase is strong if you want AI actions, voice, and integrations such as Zendesk, HubSpot, or Salesforce. Instant Chat Support is smaller. It answers website visitors from the pages and files you add, lets a person take over from one inbox on every plan, and bills a flat amount in rupees. We do not offer WhatsApp or voice.",
+    ],
+    cards: [
+      { title: "A free plan that renews", body: "One chatbot, 50 conversations, and 200 AI replies a month, answered from the pages you add." },
+      { title: "A person can take over", body: "The shared inbox is on every plan, including Free. The visitor taps Talk to a person and the chat waits for you." },
+      { title: "Rupee billing", body: "Plans are listed and charged in INR through Razorpay, so an Indian card pays no dollar conversion." },
+      { title: "WordPress plugin, no API key", body: "Download the plugin for a chatbot and activate it. On WooCommerce it can show a shopper their own order." },
+      { title: "No voice or WhatsApp", body: "If you need phone calls, WhatsApp, or CRM actions, Chatbase covers more of that than we do." },
+    ],
+    columns: ["", "Chatbase", "Instant Chat Support"],
+    rows: [
+      ["Public list price", "USD, from $40/month for 700 message credits", "INR per workspace. Current prices are on the pricing page."],
+      ["Free plan", "None. 7-day trial.", "1 chatbot, 50 conversations and 200 AI replies a month"],
+      ["Shared inbox for a person", "From Basic, $150/month", "Every plan"],
+      ["Channels", "Website, WhatsApp, Messenger, Instagram, Slack, voice", "Website widget and WordPress plugin only"],
+      ["Integrations", "Many, including Zendesk, HubSpot, Salesforce, Shopify", "WordPress and WooCommerce. Leads export as CSV."],
+    ],
+    stayIf: [
+      { title: "You need AI actions or voice", body: "Chatbase lists actions, procedures, and voice calls. We only answer website chat." },
+      { title: "You run a helpdesk or CRM it connects to", body: "Chatbase connects to Zendesk, HubSpot, Salesforce, and others on Basic and up. We have no CRM sync." },
+      { title: "You need WhatsApp, Messenger, or Instagram", body: "Chatbase includes those channels. We do not have them." },
+    ],
+    faq: [
+      {
+        question: "Does Chatbase have a free plan?",
+        answer:
+          "Not on the pricing page we read on 22 December 2026. It offered a 7-day trial, then Hobby at $40 a month. Instant Chat Support has a free plan with 200 AI replies a month that renews.",
+      },
+      {
+        question: "How much does Chatbase cost in India?",
+        answer:
+          "Chatbase lists prices in US dollars: $40, $150, and $500 a month on 22 December 2026, with 20% off on yearly billing. An Indian card usually pays forex charges on top. Check chatbase.com/pricing before you buy.",
+      },
+      {
+        question: "Can a person take over the chat?",
+        answer:
+          "On Chatbase, the shared inbox and ticketing start on the Basic plan. On Instant Chat Support, a person can take over from the inbox on every plan, including Free.",
+      },
+    ],
+    related: ["/ai-chatbot-trained-on-your-data", "/chatbot-cost-in-india", "/pricing", "/integrations/wordpress"],
+    verdict:
+      "Choose Chatbase if you need AI actions, voice, or many helpdesk and CRM integrations. Choose Instant Chat Support if your questions arrive on your website and you want a free plan, a person taking over on every plan, and a flat price in rupees. Checked against Chatbase's pricing page on 22 December 2026.",
   },
 ];
 

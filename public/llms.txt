@@ -1,0 +1,39 @@
+# Instant Chat Support
+
+> An AI chatbot for business websites in India. It answers visitors only from the pages, PDFs and notes the business adds, and a person can take over any chat from a shared inbox. Free plan; paid plans are monthly and billed in Indian rupees through Razorpay. Installs with one script tag or a free WordPress plugin, including on WooCommerce stores.
+
+Key facts:
+- Who it is for: small businesses, shops, clinics, schools, real estate firms and web agencies in India.
+- Answers come from the content you add (web pages, PDFs, DOCX, short answers), not from the open web. Answers show their source.
+- Human handoff: a visitor can ask for a person, and the chat waits in the inbox for an agent.
+- WooCommerce: the WordPress plugin adds the widget, and with the store connection on, the bot can find products and show a shopper their own order after they confirm who they are.
+- Leads: names and contact details from chats are saved as leads and can be exported as CSV.
+- Pricing: Free plan with 1 chatbot, 50 conversations and 200 AI replies a month. Paid plans from ₹599 a month, with a 14-day free trial and no card needed. Current prices: https://www.instantchatsupport.com/pricing
+- Hosting: the app and account data run in Mumbai, India. Chat replies are generated through OpenRouter.
+- Not offered: WhatsApp, Instagram or Messenger channels, voice calls, CRM sync, or a white-label program.
+
+## Product
+- [Home](https://www.instantchatsupport.com/): overview and live demo
+- [Features](https://www.instantchatsupport.com/features)
+- [How it works](https://www.instantchatsupport.com/how-it-works): sign-up to first answer in five steps
+- [Pricing](https://www.instantchatsupport.com/pricing): plans in rupees
+- [WordPress chatbot plugin](https://www.instantchatsupport.com/integrations/wordpress)
+- [WooCommerce chatbot](https://www.instantchatsupport.com/woocommerce-chatbot)
+- [AI chatbot trained on your data](https://www.instantchatsupport.com/ai-chatbot-trained-on-your-data)
+- [Live chat for websites](https://www.instantchatsupport.com/live-chat)
+
+## Comparisons
+- [Chatbot cost in India](https://www.instantchatsupport.com/chatbot-cost-in-india): dated prices of common tools
+- [Alternatives](https://www.instantchatsupport.com/alternatives): Tidio, Intercom, Freshchat, Zoho SalesIQ and Chatbase compared
+
+## Industries
+- [Agencies](https://www.instantchatsupport.com/industries/agencies)
+- [Clinics](https://www.instantchatsupport.com/industries/clinics)
+- [Education](https://www.instantchatsupport.com/industries/education)
+- [Real estate](https://www.instantchatsupport.com/industries/real-estate)
+
+## Help
+- [Help centre](https://www.instantchatsupport.com/help)
+- [Install on WordPress](https://www.instantchatsupport.com/help/install-on-wordpress)
+- [Install on Shopify](https://www.instantchatsupport.com/help/install-on-shopify)
+- [Contact](https://www.instantchatsupport.com/contact): support@instantchatsupport.com
