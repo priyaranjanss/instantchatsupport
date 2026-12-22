@@ -28,18 +28,7 @@ const nextConfig = {
     pagesBufferLength: 2,
   },
   async redirects() {
-    // The default Vercel address serves the same pages as the real domain, and search engines
-    // had indexed those copies. Send page visits to www. API calls, the widget script and static
-    // files stay put, so old embed snippets that point at this host keep working.
-    const vercelHost = [{ type: 'host', value: 'instantchatsupport.vercel.app' }];
     return [
-      { source: '/', has: vercelHost, destination: 'https://www.instantchatsupport.com/', permanent: true },
-      {
-        source: '/:path((?!api/|_next/|widget\\.js|tinymce/|favicon|icon\\.svg|inbox-sw\\.js|inbox\\.webmanifest|demo-chat\\.html|restaurant_knowledge_base\\.pdf).+)',
-        has: vercelHost,
-        destination: 'https://www.instantchatsupport.com/:path',
-        permanent: true,
-      },
       // The homepage also answers at /index; send that duplicate to the real URL.
       { source: '/index', destination: '/', permanent: true },
       { source: '/ai-chatbot-pricing-india', destination: '/chatbot-cost-in-india', permanent: true },

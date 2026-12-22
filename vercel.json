@@ -1,5 +1,7 @@
 {
-  "regions": ["bom1"],
+  "regions": [
+    "bom1"
+  ],
   "git": {
     "deploymentEnabled": {
       "main": true,
@@ -7,7 +9,37 @@
     }
   },
   "crons": [
-    { "path": "/api/cron/refresh-knowledge", "schedule": "30 21 * * *" },
-    { "path": "/api/cron/check-trial-expiry", "schedule": "30 0 * * *" }
+    {
+      "path": "/api/cron/refresh-knowledge",
+      "schedule": "30 21 * * *"
+    },
+    {
+      "path": "/api/cron/check-trial-expiry",
+      "schedule": "30 0 * * *"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "instantchatsupport.vercel.app"
+        }
+      ],
+      "destination": "https://www.instantchatsupport.com/",
+      "permanent": true
+    },
+    {
+      "source": "/:path((?!api/|_next/|widget\\.js|tinymce/|favicon|icon\\.svg|inbox-sw\\.js|inbox\\.webmanifest|demo-chat\\.html|restaurant_knowledge_base\\.pdf).+)",
+      "has": [
+        {
+          "type": "host",
+          "value": "instantchatsupport.vercel.app"
+        }
+      ],
+      "destination": "https://www.instantchatsupport.com/:path",
+      "permanent": true
+    }
   ]
 }
