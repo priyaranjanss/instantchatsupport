@@ -9,6 +9,9 @@ import { LEGAL_LAST_UPDATED, PRIVACY_LAST_UPDATED } from "@/lib/legal";
 const CONTENT_UPDATED = "2026-12-03";
 /** Pages added or rewritten in the December 2026 search update. */
 const SEO_UPDATED = "2026-12-14";
+/** Pages added in the 22 December 2026 visibility round. */
+const ROUND_UPDATED = "2026-12-22";
+const ROUND_PATHS = new Set(["/alternatives/chatbase", "/alternatives", "/chatbot-cost-in-india"]);
 const UPDATED_PATHS = new Set(["/use-cases", "/alternatives", "/pricing", "/chatbot-cost-in-india", "/industries/agencies", "/industries/clinics", "/alternatives/zoho-salesiq"]);
 
 function isoDate(value: string): Date {
@@ -54,7 +57,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const pages: MetadataRoute.Sitemap = [...PUBLIC_PAGES, ...generated].map(({ path, lastModified }) => ({
     url: absoluteUrl(path),
-    lastModified: isoDate(UPDATED_PATHS.has(path) ? SEO_UPDATED : lastModified),
+    lastModified: isoDate(ROUND_PATHS.has(path) ? ROUND_UPDATED : UPDATED_PATHS.has(path) ? SEO_UPDATED : lastModified),
   }));
 
   const articles: MetadataRoute.Sitemap = HELP_ARTICLES.map((article) => ({
