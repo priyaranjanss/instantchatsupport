@@ -56,9 +56,9 @@ export const COMPETITORS: CompetitorRow[] = [
     currency: "USD",
     free: "Yes. 2 seats, and no Hugo AI credits.",
     entry: "Mini $45/month (4 seats, $5 of AI credit). Essentials $95 (10 seats, $25). Plus $295 (20+ seats, $75).",
-    note: "When the included AI credit runs out, Hugo stops unless pay-as-you-go is turned on. Billed in US dollars.",
+    note: "When the included AI credit runs out, Hugo stops unless pay-as-you-go is turned on. Billed in US dollars. Read again on 27 December 2026.",
     source: "https://crisp.chat/en/pricing/",
-    checked: PRICE_CHECK.recent,
+    checked: "27 December 2026",
   },
   {
     name: "Wati",
@@ -440,6 +440,64 @@ export const ALTERNATIVES: AlternativePageData[] = [
     related: ["/ai-chatbot-trained-on-your-data", "/chatbot-cost-in-india", "/pricing", "/integrations/wordpress"],
     verdict:
       "Choose Chatbase if you need AI actions, voice, or many helpdesk and CRM integrations. Choose Instant Chat Support if your questions arrive on your website and you want a free plan, a person taking over on every plan, and a flat price in rupees. Checked against Chatbase's pricing page on 22 December 2026.",
+  },
+  {
+    slug: "crisp",
+    lastVerified: "27 December 2026",
+    name: "Crisp",
+    keyword: "Crisp alternative in India",
+    metaTitle: "Crisp Alternative in India | Instant Chat Support",
+    metaDescription:
+      "A Crisp alternative for Indian websites: AI replies on the free plan, a shared inbox where a person takes over, and monthly prices in rupees. Crisp prices checked 27 December 2026.",
+    eyebrow: "Crisp alternative",
+    headline: "A Crisp alternative with AI replies on the free plan",
+    description:
+      "Crisp is a shared inbox for chat, email and social channels, billed per workspace in US dollars from $45 a month. Its free plan has no AI credits. Instant Chat Support is a website chatbot with AI replies on every plan, including Free, and flat monthly prices in INR.",
+    answerTitle: "What to compare before you pick Crisp",
+    paragraphs: [
+      "Crisp's pricing page, read on 27 December 2026, listed Free at $0 with 2 seats and 100 customer profiles, Mini at $45 a month per workspace with 4 seats, Essentials at $95 with 10 seats, and Plus at $295 with 20 or more seats and extra agents at $10 a month each. Any paid plan can be tried free for 14 days.",
+      "On that page, AI is paid for with included credits: none on Free, $5 on Mini (around 90 automated conversations), $25 on Essentials (around 450) and $75 on Plus (around 1,350). White labelling, which removes the Crisp branding, is listed on Plus.",
+      "Crisp is strong if you want one inbox for chat, email, Messenger, Instagram, WhatsApp and more, with many seats. Instant Chat Support is smaller. It answers website visitors from the pages and files you add, lets a person take over from one inbox on every plan, and bills a flat amount in rupees. We do not offer WhatsApp, email or social channels.",
+    ],
+    cards: [
+      { title: "AI replies on the free plan", body: "One chatbot, 50 conversations, and 200 AI replies a month, answered from the pages you add. The allowance renews each month." },
+      { title: "A person can take over", body: "The shared inbox is on every plan, including Free. The visitor taps Talk to a person and the chat waits for you." },
+      { title: "Rupee billing", body: "Plans are listed and charged in INR through Razorpay, so an Indian card pays no dollar conversion." },
+      { title: "WordPress plugin, no API key", body: "Download the plugin for a chatbot and activate it. On WooCommerce it can show a shopper their own order." },
+      { title: "Website chat only", body: "If you need email, WhatsApp, Instagram or Messenger in the same inbox, Crisp covers more of that than we do." },
+    ],
+    columns: ["", "Crisp", "Instant Chat Support"],
+    rows: [
+      ["Public list price", "USD per workspace, from $45/month (Mini, 4 seats)", "INR per workspace. Current prices are on the pricing page."],
+      ["Free plan", "2 seats, 100 customer profiles, no AI credits", "1 chatbot, 50 conversations and 200 AI replies a month"],
+      ["AI replies", "Included credit: $5 on Mini, $25 on Essentials, $75 on Plus", "On every plan, including Free"],
+      ["Channels", "Chat, email, Messenger, Instagram, WhatsApp, SMS and more are listed; check which plan has each", "Website widget and WordPress plugin only"],
+    ],
+    stayIf: [
+      { title: "You answer on many channels", body: "Crisp brings email, Messenger, Instagram, WhatsApp and others into one inbox. We only answer website chat." },
+      { title: "You have a large support team", body: "Crisp's Plus plan has 20 or more seats. We are built for small teams." },
+      { title: "You need separate inboxes per team", body: "Crisp lists 2 sub-inboxes on Essentials and 5 on Plus, for splitting chats by team." },
+    ],
+    faq: [
+      {
+        question: "Does Crisp have a free plan?",
+        answer:
+          "Yes. On 27 December 2026 Crisp's free plan had 2 seats and 100 customer profiles, with no AI credits. Instant Chat Support's free plan includes 200 AI replies a month that renew.",
+      },
+      {
+        question: "How much does Crisp cost in India?",
+        answer:
+          "Crisp lists prices in US dollars per workspace: $45, $95 and $295 a month on 27 December 2026. An Indian card usually pays forex charges on top. Check crisp.chat/pricing before you buy.",
+      },
+      {
+        question: "Can a person take over the chat?",
+        answer:
+          "Yes on both. Crisp is built around a shared inbox. On Instant Chat Support, a person can take over from the inbox on every plan, including Free.",
+      },
+    ],
+    related: ["/ai-chatbot-trained-on-your-data", "/chatbot-cost-in-india", "/pricing", "/live-chat"],
+    verdict:
+      "Choose Crisp if you need one inbox for many channels and a larger team. Choose Instant Chat Support if your questions arrive on your website and you want AI replies on the free plan, a person taking over on every plan, and a flat price in rupees. Checked against Crisp's pricing page on 27 December 2026.",
   },
 ];
 
