@@ -9,9 +9,9 @@ import { LEGAL_LAST_UPDATED, PRIVACY_LAST_UPDATED } from "@/lib/legal";
 const CONTENT_UPDATED = "2026-12-03";
 /** Pages added or rewritten in the December 2026 search update. */
 const SEO_UPDATED = "2026-12-14";
-/** Pages added in the 22 December 2026 visibility round. */
-const ROUND_UPDATED = "2026-12-22";
-const ROUND_PATHS = new Set(["/alternatives/chatbase", "/alternatives", "/chatbot-cost-in-india"]);
+/** Pages added or changed in the December 2026 visibility rounds. */
+const ROUND_UPDATED = "2026-12-27";
+const ROUND_PATHS = new Set(["/alternatives/chatbase", "/alternatives/crisp", "/alternatives", "/chatbot-cost-in-india"]);
 const UPDATED_PATHS = new Set(["/use-cases", "/alternatives", "/pricing", "/chatbot-cost-in-india", "/industries/agencies", "/industries/clinics", "/alternatives/zoho-salesiq"]);
 
 function isoDate(value: string): Date {
